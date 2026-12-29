@@ -153,6 +153,28 @@ and shows both to the user, and its MCP tools do the same for you.
   on `main` as it is. Push `main` before branching from it, so a PR carries
   only its own commits.
 
+## Tests
+
+A test earns its place: it checks one clear behaviour, and breaking that would
+cause a real problem. Each kind has one job:
+
+| Kind              | Checks                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------- |
+| **Unit test**     | One rule, in every combination that matters, without a screen.                        |
+| **Contract test** | A real Service and its Fake do the same, or old and new versions still work together. |
+| **Scene**         | What a person sees, above all when something fails or is hard to cause.               |
+| **Scenario**      | A main journey on the real app. Run by hand, never on GitHub.                         |
+
+- Never test class names, markup, exact copy, what the types already prove,
+  or a Fake alone, unless its real Service cannot run in a test.
+- Check a rule once, at the lowest kind that can. Many inputs to one rule are
+  one test that names the input that failed.
+- Never wait in real time: use a fake clock, or wait for the condition.
+- Before you delete a test, find what still covers it and look in its history.
+  One that came from a bug stays.
+- Which file a Kabuki app's test goes in is in
+  [testing.md](foundation/kabuki/docs/testing.md).
+
 ## Shipping
 
 Merging to `main` updates staging. Merging the pull request

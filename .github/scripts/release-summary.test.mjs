@@ -72,20 +72,6 @@ test('a package lists ten changes at most, and every break', () => {
   assert.equal(text.match(/<br>🔴 /g).length, 12);
 });
 
-test('what does not break is folded, in a table too', () => {
-  const text = summary({ ...nothing, packages: [quiet] });
-  assert.match(text, /\*\*Nothing breaks\.\*\*/);
-  assert.doesNotMatch(text, /CAUTION|🔴/);
-  assert.match(
-    text,
-    /<summary><b>1, nothing breaks<\/b><\/summary>\n\n\| \| Version \| What changes \|/,
-  );
-  assert.match(
-    text,
-    /\| \*\*rpc-toolkit\*\* .* \| Only what it uses changed \|/,
-  );
-});
-
 test('a new major breaks, though its changeset does not say so', () => {
   const plugin = {
     ...quiet,
@@ -122,31 +108,6 @@ test('a contract says what it adds and deprecates, and never breaks', () => {
     },
   ]);
   assert.match(summary({ ...nothing, contracts }), /Nothing breaks/);
-});
-
-test('a release lists its websites', () => {
-  assert.match(
-    summary({ ...nothing, websites: ['https://docs.kishore.app'] }),
-    /### Websites\n\n- https:\/\/docs\.kishore\.app/,
-  );
-});
-
-test('a pull request links its previews, when it has any', () => {
-  const previews = (websites) =>
-    summary({ ...nothing, isPullRequest: true, websites });
-  assert.match(
-    previews(['https://pr1-docs.kestack.dev']),
-    /### Previews[^#]*- https:\/\/pr1-docs\.kestack\.dev/,
-  );
-  assert.doesNotMatch(previews([]), /Previews|Websites/);
-});
-
-test('a pull request says it releases nothing yet', () => {
-  assert.match(summary(nothing), /Merging this releases everything below/);
-  assert.match(
-    summary({ ...nothing, isPullRequest: true }),
-    /Merging this releases nothing yet/,
-  );
 });
 
 test('a pull request says only what it adds to a contract', () => {

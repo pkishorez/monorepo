@@ -3,19 +3,23 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SECONDS = {
-  'devtools/devtools': 55,
-  'foundation/toolkits/std-toolkit': 43,
-  'platform/web-platform': 37,
-  'foundation/kabuki': 34,
-  'apps/connect/cloud/ui': 22,
-  'foundation/toolkits/auth-toolkit': 21,
-  'devtools/kabuki': 14,
-  'foundation/toolkits/replica-toolkit': 9,
-  'apps/connect/connect/server': 7,
-  'foundation/toolkits/ai-toolkit': 6,
-  'foundation/toolkits/rpc-toolkit': 6,
-  'apps/connect/launcher': 6,
+  'apps/connect/world': 120,
+  'devtools/devtools': 40,
+  'foundation/toolkits/std-toolkit': 28,
+  'platform/web-platform': 20,
+  'apps/connect/connect/sdk': 20,
+  'foundation/kabuki': 16,
+  'apps/connect/connect/server': 15,
+  'foundation/toolkits/auth-toolkit': 12,
+  'apps/connect/connect/ui': 12,
+  'devtools/kabuki': 10,
+  'apps/connect/apps/library': 10,
+  'apps/connect/cloud/ui': 7,
+  'foundation/toolkits/rpc-toolkit': 5,
+  'apps/connect/launcher': 5,
   'platform/cli-platform': 5,
+  'foundation/toolkits/replica-toolkit': 4,
+  'foundation/toolkits/ai-toolkit': 4,
 };
 const DEFAULT_SECONDS = 2;
 
