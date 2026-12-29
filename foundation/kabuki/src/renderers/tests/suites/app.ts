@@ -5,7 +5,7 @@ import type { SavedSnapshot } from '../../../core/index.ts';
 import type { AnySetup, AppRuntime } from '../../../shared/app/index.ts';
 import { registry } from '../../../shared/app/registry.ts';
 import { Counter } from '../fixture/actors.ts';
-import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
+import type { AnyRenderer } from '../renderer.ts';
 import { ours, running, stageOf, textOf } from '../stage.ts';
 
 const BUMPED = { _tag: 'Bumped' } as const;
@@ -25,10 +25,8 @@ const Other = Actor.define('Other', {}).build({});
 const ofAnotherApp = () =>
   Snapshot.init(Other) as unknown as Snapshot<typeof Counter>;
 
-export const appSuite = <Node>(
-  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
-) => {
-  const { views, flush } = renderer;
+const appStage = <Node>(renderer: AnyRenderer<Node>) => {
+  const { views } = renderer;
   const stage = stageOf(renderer);
   const counter = (setup?: AnySetup) => renderer.app(views.counter, setup);
   const bump = () => stage.send('Counter', BUMPED);
@@ -40,6 +38,12 @@ export const appSuite = <Node>(
     await stage.until(() => app().runtime?.running === true);
     return { app, runtime: app().runtime! };
   };
+  return { stage, counter, bump, opened };
+};
+
+export const appSuite = <Node>(renderer: AnyRenderer<Node>) => {
+  const { flush } = renderer;
+  const { stage, counter, bump, opened } = appStage(renderer);
 
   describe('an app first drawn', () => {
     it('draws init at once, then runs', async () => {
@@ -66,15 +70,6 @@ export const appSuite = <Node>(
       await flush();
       await bump();
       expect(stage.text()).toBe('6');
-    });
-
-    it('keeps the Snapshot it already has over one it is drawn with', async () => {
-      const App = counter();
-      await stage.show(App());
-      await bump();
-      await stage.close();
-      await stage.show(App({ saved: saved(9) }));
-      expect(stage.text()).toBe('1');
     });
   });
 
@@ -125,6 +120,102 @@ export const appSuite = <Node>(
       expect(stage.text()).toBe('1');
       await bump();
       expect(stage.text()).toBe('2');
+    });
+  });
+
+  describe('Time Travel', () => {
+    it('draws a Snapshot Sought while the Runtime runs on, and drops a Send from the past', async () => {
+      const { app, runtime } = await opened({ saved: saved(5) });
+      const two = at(2);
+      await flush(() => app().seek(two));
+      expect(stage.text()).toBe('2');
+      expect(app().seeking).toBe(two);
+      await bump();
+      expect(stage.text()).toBe('2');
+      expect(runtime.snapshot.root.model).toEqual({ count: 5 });
+      await flush(() => runtime.root.send(BUMPED));
+      expect(stage.text()).toBe('2');
+      await flush(() => app().toHead());
+      expect(stage.text()).toBe('6');
+      expect(app().seeking).toBe(null);
+      expect(app().runtime).toBe(runtime);
+    });
+
+    it('keeps the DOM from one Seek to the next', async () => {
+      const { app } = await opened();
+      await flush(() => app().seek(at(1)));
+      const output = stage.find('output');
+      await flush(() => app().seek(at(3)));
+      expect(stage.find('output')).toBe(output);
+      expect(output.textContent).toBe('3');
+    });
+
+    it('forks the same Runtime to a Snapshot, and carries on from there', async () => {
+      const { app, runtime } = await opened({ saved: saved(5) });
+      await flush(() => app().seek(at(2)));
+      await flush(() => app().fork(app().seeking!));
+      await stage.until(() => runtime.running);
+      expect(stage.text()).toBe('2');
+      expect(app().runtime).toBe(runtime);
+      expect(app().seeking).toBe(null);
+      await bump();
+      expect(stage.text()).toBe('3');
+    });
+  });
+
+  describe('reopen', () => {
+    it('builds the Layer again and draws a new Runtime from init', async () => {
+      const Asked = Context.Reference<string>('test/Asked', {
+        defaultValue: () => 'none',
+      });
+      const heard: Array<string> = [];
+      const layer = Layer.effectDiscard(
+        Effect.acquireRelease(
+          Effect.gen(function* () {
+            heard.push(`built, asked ${yield* Asked}`);
+          }),
+          () => Effect.sync(() => void heard.push('released')),
+        ),
+      );
+      const { app, runtime } = await opened({ layer, saved: saved(3) });
+      await flush(() =>
+        app().reopen({
+          provide: Layer.succeed(Asked, 'yes'),
+          before: Effect.sync(() => void heard.push('before')),
+          running: false,
+        }),
+      );
+      expect(heard).toEqual([
+        'built, asked none',
+        'released',
+        'built, asked yes',
+        'before',
+      ]);
+      expect(app().runtime).not.toBe(runtime);
+      expect(runtime.running).toBe(false);
+      expect(stage.text()).toBe('0');
+      await flush(() => app().start());
+      await stage.until(() => app().runtime?.running === true);
+      await bump();
+      expect(stage.text()).toBe('1');
+      await stage.close();
+      expect(heard.at(-1)).toBe('released');
+    });
+  });
+};
+
+export const sharedAppSuite = <Node>(renderer: AnyRenderer<Node>) => {
+  const { flush } = renderer;
+  const { stage, counter, bump, opened } = appStage(renderer);
+
+  describe('an app mounted again', () => {
+    it('keeps the Snapshot it already has over one it is drawn with', async () => {
+      const App = counter();
+      await stage.show(App());
+      await bump();
+      await stage.close();
+      await stage.show(App({ saved: saved(9) }));
+      expect(stage.text()).toBe('1');
     });
 
     it('keeps its own Snapshot under its own name', async () => {
@@ -181,44 +272,6 @@ export const appSuite = <Node>(
   });
 
   describe('Time Travel', () => {
-    it('draws a Snapshot Sought while the Runtime runs on, and drops a Send from the past', async () => {
-      const { app, runtime } = await opened({ saved: saved(5) });
-      const two = at(2);
-      await flush(() => app().seek(two));
-      expect(stage.text()).toBe('2');
-      expect(app().seeking).toBe(two);
-      await bump();
-      expect(stage.text()).toBe('2');
-      expect(runtime.snapshot.root.model).toEqual({ count: 5 });
-      await flush(() => runtime.root.send(BUMPED));
-      expect(stage.text()).toBe('2');
-      await flush(() => app().toHead());
-      expect(stage.text()).toBe('6');
-      expect(app().seeking).toBe(null);
-      expect(app().runtime).toBe(runtime);
-    });
-
-    it('keeps the DOM from one Seek to the next', async () => {
-      const { app } = await opened();
-      await flush(() => app().seek(at(1)));
-      const output = stage.find('output');
-      await flush(() => app().seek(at(3)));
-      expect(stage.find('output')).toBe(output);
-      expect(output.textContent).toBe('3');
-    });
-
-    it('forks the same Runtime to a Snapshot, and carries on from there', async () => {
-      const { app, runtime } = await opened({ saved: saved(5) });
-      await flush(() => app().seek(at(2)));
-      await flush(() => app().fork(app().seeking!));
-      await stage.until(() => runtime.running);
-      expect(stage.text()).toBe('2');
-      expect(app().runtime).toBe(runtime);
-      expect(app().seeking).toBe(null);
-      await bump();
-      expect(stage.text()).toBe('3');
-    });
-
     it('starts over on the same Runtime', async () => {
       const { app, runtime } = await opened({ saved: saved(5) });
       await flush(() => app().startOver());
@@ -254,44 +307,6 @@ export const appSuite = <Node>(
   });
 
   describe('reopen', () => {
-    it('builds the Layer again and draws a new Runtime from init', async () => {
-      const Asked = Context.Reference<string>('test/Asked', {
-        defaultValue: () => 'none',
-      });
-      const heard: Array<string> = [];
-      const layer = Layer.effectDiscard(
-        Effect.acquireRelease(
-          Effect.gen(function* () {
-            heard.push(`built, asked ${yield* Asked}`);
-          }),
-          () => Effect.sync(() => void heard.push('released')),
-        ),
-      );
-      const { app, runtime } = await opened({ layer, saved: saved(3) });
-      await flush(() =>
-        app().reopen({
-          provide: Layer.succeed(Asked, 'yes'),
-          before: Effect.sync(() => void heard.push('before')),
-          running: false,
-        }),
-      );
-      expect(heard).toEqual([
-        'built, asked none',
-        'released',
-        'built, asked yes',
-        'before',
-      ]);
-      expect(app().runtime).not.toBe(runtime);
-      expect(runtime.running).toBe(false);
-      expect(stage.text()).toBe('0');
-      await flush(() => app().start());
-      await stage.until(() => app().runtime?.running === true);
-      await bump();
-      expect(stage.text()).toBe('1');
-      await stage.close();
-      expect(heard.at(-1)).toBe('released');
-    });
-
     it('that fails is logged, and the app runs on', async () => {
       const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
       const { app } = await opened();

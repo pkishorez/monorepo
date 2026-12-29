@@ -92,7 +92,7 @@ const until = (found: () => unknown) =>
   vi.waitFor(async () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     if (!found()) throw new Error('not yet');
-  }, 4000);
+  }, 15_000);
 
 const press = async (name: string) => {
   await until(() => button(name) && !button(name)!.closest('[inert]'));

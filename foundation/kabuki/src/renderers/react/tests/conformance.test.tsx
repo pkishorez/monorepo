@@ -3,9 +3,12 @@ import type { ReactNode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { describe } from 'vitest';
 import { conformance } from '../../tests/conformance.ts';
 import { Ticker } from '../../tests/fixture/actors.ts';
-import type { Drawn } from '../../tests/renderer.ts';
+import type { Drawn, RendererUnderTest } from '../../tests/renderer.ts';
+import { sharedAppSuite } from '../../tests/suites/app.ts';
+import { sharedRoutingSuite } from '../../tests/suites/routing.ts';
 import { PwaProvider, useOnline, usePwa } from '../pwa/public.ts';
 import { Start, boot } from '../start/public.ts';
 import { makeRenderer } from '../start/server.ts';
@@ -28,7 +31,7 @@ const Pwa = () => (
   </output>
 );
 
-conformance<ReactNode>({
+const react: RendererUnderTest<ReactNode> = {
   name: 'React',
   views,
   routed: { app: App, bare: Bare },
@@ -79,4 +82,10 @@ conformance<ReactNode>({
       <Pwa />
     </PwaProvider>
   ),
+};
+
+conformance(react);
+describe('what every renderer shares, through React', () => {
+  sharedAppSuite(react);
+  sharedRoutingSuite(react);
 });

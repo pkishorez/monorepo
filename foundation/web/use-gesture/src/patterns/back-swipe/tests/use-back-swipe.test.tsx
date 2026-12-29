@@ -241,14 +241,11 @@ describe('leaves', () => {
     furthest,
   });
 
-  it('on a projected half of the width, or a 500 px/s flick', () => {
+  it('on a projected half of the width or a 500 px/s flick, never while moving back faster than 100 px/s', () => {
     expect(leaves(200, at(200, 0), 400)).toBe(true);
     expect(leaves(150, at(150, 400), 400)).toBe(true);
     expect(leaves(20, at(20, 500), 400)).toBe(true);
     expect(leaves(150, at(150, 0), 400)).toBe(false);
-  });
-
-  it('never while moving back faster than 100 px/s', () => {
     expect(leaves(390, at(390, -150), 400)).toBe(false);
     expect(leaves(390, at(390, -50), 400)).toBe(true);
   });

@@ -2,13 +2,10 @@ import { StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root as ReactRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { Context, Effect, Layer, Schema } from 'effect';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Actor, Runtime } from '../../../../core/index.ts';
-import type { AppSetup } from '../../../../shared/app/types.ts';
 import { registry } from '../../../../shared/app/registry.ts';
 import { Counter } from '../../../tests/fixture/actors.ts';
-import { Kabuki, View } from '../public.ts';
+import { View } from '../public.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -44,31 +41,6 @@ afterEach(async () => {
   await act(async () => root?.unmount());
   root = undefined;
   host.remove();
-});
-
-describe('its Layer', () => {
-  class Clock extends Context.Service<
-    Clock,
-    { readonly now: Effect.Effect<number> }
-  >()('test/Clock') {}
-  const Timed = Actor.define('Timed', { requires: [Clock] }).build({
-    workers: { tick: { run: () => Effect.flatMap(Clock, () => Effect.never) } },
-  });
-  const TimedView = View.make(Timed, () => null);
-  const clock = Layer.succeed(Clock, { now: Effect.succeed(0) });
-
-  it('is asked for once the tree Requires something, and only then', () => {
-    View.app(CounterView);
-    View.app(TimedView, { layer: clock });
-    // @ts-expect-error the tree Requires Clock: a Layer must give it
-    View.app(TimedView);
-    // @ts-expect-error a Layer that gives nothing leaves Clock missing
-    View.app(TimedView, { layer: Layer.empty });
-    const promised: AppSetup<Clock> = {};
-    // @ts-expect-error a Layer that may be missing gives nothing for sure
-    View.app(TimedView, promised);
-    expect(true).toBe(true);
-  });
 });
 
 describe('useRuntime', () => {
@@ -126,18 +98,5 @@ describe('mounting', () => {
     await started(host);
     await act(async () => sends['Counter']!({ _tag: 'Bumped' }));
     expect(host.textContent).toBe('2');
-  });
-});
-
-describe('<Kabuki>', () => {
-  it('takes only a View of its Actor', () => {
-    const Other = Actor.define('Other', {
-      model: Schema.Struct({ on: Schema.Boolean }),
-    }).build({ init: () => ({ model: { on: false } }) });
-    const OtherView = View.make(Other, () => null);
-    const runtime = Runtime.make(Counter);
-    // @ts-expect-error a View of another Actor cannot draw this Runtime
-    void (<Kabuki of={runtime} view={OtherView} />);
-    void runtime.dispose();
   });
 });

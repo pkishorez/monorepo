@@ -88,16 +88,7 @@ describe('Aside', () => {
 });
 
 describe('its rules', () => {
-  it('has the Inspector exactly while it is not closed', () =>
-    Effect.runPromise(
-      Story.check(Overlay, mountedAs(false), {
-        invariant: ({ state, children }) =>
-          (state._tag === 'Closed') === (children.inspector === undefined),
-        runs: 200,
-      }),
-    ));
-
-  it('keeps them in every Story of eight steps: never closed, as each change waits to be kept in the page', () => {
+  it('has the Inspector exactly while it is not closed, and a width that fits, in every Story of eight steps: never closed, as each change waits to be kept in the page', () => {
     expect(
       Story.explore(Overlay, mountedAs(false), {
         messages: [

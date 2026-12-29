@@ -2,6 +2,7 @@ import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { Runtime } from '@kestack/kabuki';
 import type { Instance } from '@kestack/kabuki/types';
+import { expect, vi } from 'vitest';
 import { App } from '../../views/app.tsx';
 import { Api, ApiError, signedOAuthQuery } from '../api/index.ts';
 import type {
@@ -354,7 +355,10 @@ export const harness = (server: Server, storage = ReplicaMemory.layer()) => {
 
 export const wait = (ms: number) =>
   Effect.promise(() => new Promise((done) => setTimeout(done, ms)));
-export const settle = wait(400);
+export const quiet = wait(100);
+
+export const until = (check: () => void, timeout = 4500) =>
+  Effect.promise(() => vi.waitFor(check, { timeout, interval: 5 }));
 
 export const run = <A>(effect: Effect.Effect<A, never, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
@@ -403,6 +407,30 @@ export function drawnData(app: Runtime, name: string, whole = false) {
   if (whole) return shown;
   return shown?._tag === 'Success' ? shown.value : undefined;
 }
+
+export const loaded = (app: Runtime, name: string) =>
+  until(() =>
+    expect(drawnData(app, name, true)).toMatchObject({
+      _tag: 'Success',
+      refreshing: false,
+    }),
+  );
+
+export const switchTo = (app: Runtime, name: string, account: Account) =>
+  Effect.gen(function* () {
+    sendTo(app, 'App', {
+      _tag: 'SwitchChosen',
+      userId: account.id,
+      email: account.email,
+    });
+    yield* until(() => {
+      expect(shownData(app, name)?.accounts.active).toBe(account.id);
+      expect(find(app, 'App')?.model).toMatchObject({
+        switching: null,
+        busy: null,
+      });
+    });
+  });
 
 export const sendTo = (
   app: Runtime,

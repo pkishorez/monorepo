@@ -13,9 +13,10 @@ import {
   routeShown,
   run,
   sendTo,
-  settle,
+  loaded,
+  quiet,
+  until,
   twoAccounts,
-  wait,
 } from './harness.ts';
 import type { Server } from './harness.ts';
 
@@ -23,12 +24,13 @@ const visit = (
   disk: ReturnType<typeof ReplicaMemory.shared>,
   server: Server,
   path: string,
+  name: string,
 ) =>
   run(
     Effect.gen(function* () {
       const app = yield* harness(server, disk.layer()).open(path);
-      yield* settle;
-      return app;
+      yield* loaded(app, name);
+      yield* quiet;
     }),
   );
 
@@ -37,23 +39,20 @@ const signedOut = () => ({ ...twoAccounts(), accounts: [], active: null });
 describe('a page read', () => {
   it('is drawn at once on the next visit, from what this browser kept, and checked again behind it', async () => {
     const disk = ReplicaMemory.shared();
-    await visit(disk, twoAccounts(), '/');
+    await visit(disk, twoAccounts(), '/', 'Home');
     await run(
       Effect.gen(function* () {
         const again = harness(twoAccounts(), disk.layer());
         const open = again.hold('Home');
         const app = yield* again.open('/');
-        yield* wait(100);
-        expect(drawnData(app, 'Home', true)).toMatchObject({
-          _tag: 'Success',
-          refreshing: true,
-        });
+        yield* until(() =>
+          expect(drawnData(app, 'Home', true)).toMatchObject({
+            _tag: 'Success',
+            refreshing: true,
+          }),
+        );
         open();
-        yield* settle;
-        expect(drawnData(app, 'Home', true)).toMatchObject({
-          _tag: 'Success',
-          refreshing: false,
-        });
+        yield* loaded(app, 'Home');
       }),
     );
   });
@@ -64,13 +63,13 @@ describe('a page read', () => {
     server.devices = {
       AAAA1111: { userCode: 'AAAA1111', status: 'pending', app: 'cli' },
     };
-    await visit(disk, server, '/device?code=AAAA1111');
+    await visit(disk, server, '/device?code=AAAA1111', 'Device');
     await run(
       Effect.gen(function* () {
         const again = harness(server, disk.layer());
         const open = again.hold('Device');
         const app = yield* again.open('/device?code=AAAA1111');
-        yield* wait(100);
+        yield* quiet;
         expect(drawnData(app, 'Device', true)).toEqual({ _tag: 'Pending' });
         open();
       }),
@@ -79,13 +78,15 @@ describe('a page read', () => {
 
   it('that answers Redirect leaves, drawing only the placeholder, and forgets what Home kept', async () => {
     const disk = ReplicaMemory.shared();
-    await visit(disk, twoAccounts(), '/');
+    await visit(disk, twoAccounts(), '/', 'Home');
     await run(
       Effect.gen(function* () {
         const again = harness(signedOut(), disk.layer());
         const app = yield* again.open('/');
-        yield* settle;
-        expect(routeShown(app)).toEqual(routes.Login({ return_to: '/' }));
+        yield* until(() =>
+          expect(routeShown(app)).toEqual(routes.Login({ return_to: '/' })),
+        );
+        yield* quiet;
       }),
     );
     await run(
@@ -93,7 +94,7 @@ describe('a page read', () => {
         const after = harness(signedOut(), disk.layer());
         const open = after.hold('Home');
         const third = yield* after.open('/');
-        yield* wait(100);
+        yield* quiet;
         expect(drawnData(third, 'Home', true)).toEqual({ _tag: 'Pending' });
         open();
       }),
@@ -106,15 +107,17 @@ describe('a page read', () => {
         const tab = harness(twoAccounts());
         const back = tab.fail('Home');
         const app = yield* tab.open('/');
-        yield* settle;
-        expect(drawnData(app, 'Home', true)).toMatchObject({
-          _tag: 'Failure',
-          offline: true,
-        });
+        yield* until(() =>
+          expect(drawnData(app, 'Home', true)).toMatchObject({
+            _tag: 'Failure',
+            offline: true,
+          }),
+        );
         back();
         sendTo(app, 'Home', { _tag: 'Retried' });
-        yield* settle;
-        expect(drawnData(app, 'Home')?.accounts.active).toBe('ada');
+        yield* until(() =>
+          expect(drawnData(app, 'Home')?.accounts.active).toBe('ada'),
+        );
       }),
     ));
 
@@ -123,14 +126,15 @@ describe('a page read', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         tab.fail('Home', false);
         sendTo(app, 'Home', { _tag: 'Retried' });
-        yield* settle;
-        expect(drawnData(app, 'Home', true)).toMatchObject({
-          _tag: 'Success',
-          trouble: { offline: false },
-        });
+        yield* until(() =>
+          expect(drawnData(app, 'Home', true)).toMatchObject({
+            _tag: 'Success',
+            trouble: { offline: false },
+          }),
+        );
       }),
     ));
 
@@ -138,11 +142,12 @@ describe('a page read', () => {
     run(
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
-        yield* tab.open('/');
-        yield* settle;
+        const app = yield* tab.open('/');
+        yield* loaded(app, 'Home');
+        yield* quiet;
         const reads = tab.calls['Home'];
         tab.shown();
-        yield* settle;
+        yield* quiet;
         expect(tab.calls['Home']).toBe((reads ?? 0) + 1);
       }),
     ));
@@ -197,14 +202,18 @@ describe('signing out here', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts(), disk.layer());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         push(app, routes.Device());
-        yield* settle;
+        yield* loaded(app, 'Device');
+        yield* quiet;
         sendTo(app, 'App', {
           _tag: 'SignOutAllChosen',
         });
-        yield* settle;
-        expect(find(app, 'App')?.model).toMatchObject({ busy: null });
+        yield* until(() => {
+          expect(tab.server.accounts).toEqual([]);
+          expect(find(app, 'App')?.model).toMatchObject({ busy: null });
+        });
+        yield* quiet;
       }),
     );
     await run(
@@ -212,7 +221,7 @@ describe('signing out here', () => {
         const again = harness(twoAccounts(), disk.layer());
         const open = again.hold('Home');
         const next = yield* again.open('/');
-        yield* wait(100);
+        yield* quiet;
         expect(drawnData(next, 'Home', true)).toEqual({ _tag: 'Pending' });
         open();
       }),

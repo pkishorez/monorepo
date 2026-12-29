@@ -82,7 +82,7 @@ An app chooses its renderer by what it imports, never by an option.
 
 ## The suite every renderer passes
 
-`src/renderers/tests/` says once what an app may count on, whichever renderer draws it. A renderer hands `conformance(…)` a `RendererUnderTest` from its own `tests/conformance.test.tsx`, or `tests/conformance.dom.test.ts` where there is no JSX, and passes all of it. What only one library has, such as React's StrictMode and Framer Motion, is tested in that renderer's folder.
+`src/renderers/tests/` says once what an app may count on, whichever renderer draws it. A renderer hands `conformance(…)` a `RendererUnderTest` from its own `tests/conformance.test.tsx`, or `tests/conformance.dom.test.ts` where there is no JSX, and passes all of it. What `src/shared/` alone decides, such as starting over or a history key, is in `sharedAppSuite` and `sharedRoutingSuite`, which run once, through React. What only one library has, such as React's StrictMode and Framer Motion, is tested in that renderer's folder.
 
 | Field                 | What it is                                                                                                 |
 | --------------------- | ---------------------------------------------------------------------------------------------------------- |

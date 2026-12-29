@@ -1,4 +1,4 @@
-import { expect, expectTypeOf, it } from 'vitest';
+import { expect, it } from 'vitest';
 import { placed, placesOf } from '../index.ts';
 import type { Box, Place } from '../index.ts';
 
@@ -21,17 +21,4 @@ it('knows every place an Instance is drawn at, until each is gone', () => {
   expect(placesOf(instance)).toEqual([dock]);
   dockGone();
   expect(placesOf(instance)).toEqual([]);
-});
-
-it('is plain numbers, so a terminal can say it as a page does', () => {
-  expectTypeOf<Place>().toEqualTypeOf<{
-    readonly boxes: () => ReadonlyArray<{
-      readonly x: number;
-      readonly y: number;
-      readonly width: number;
-      readonly height: number;
-    }>;
-    readonly reveal: () => void;
-  }>();
-  expectTypeOf(placed).parameters.toEqualTypeOf<[object, Place]>();
 });

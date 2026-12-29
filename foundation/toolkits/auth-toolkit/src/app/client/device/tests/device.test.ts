@@ -6,12 +6,14 @@ import {
   Fiber,
   Layer,
   Option,
+  Queue,
   Redacted,
   Schema,
   type Scope,
   Stream,
 } from 'effect';
 import { FetchHttpClient } from 'effect/http';
+import { TestClock } from 'effect/testing';
 import { Rpc, RpcClient, RpcGroup, RpcTest } from 'effect/rpc';
 import { client as inProcessClient } from '@kestack/rpc-toolkit/rpc/in-process';
 import { hostname } from 'node:os';
@@ -25,6 +27,7 @@ import {
 } from '../../../guard/index.js';
 import { Accounts, AccountsState } from '../../accounts/index.js';
 import type { SignInSheet } from '../../accounts/index.js';
+import { ANSWER_TIMEOUT } from '../device-login.js';
 import { device, deviceAccountsTable, DeviceSignIn } from '../index.js';
 
 const url = 'https://auth.example.com';
@@ -113,6 +116,20 @@ const shown: Array<{ url: string; code: string; open: string }> = [];
 const show = (login: { url: string; code: string; open: string }) =>
   Effect.sync(() => void shown.push(login));
 
+type DeviceSignInNow = Stream.Success<DeviceSignIn['Service']['changes']>;
+
+const signedOutUnanswered = (
+  accounts: Accounts['Service'],
+  asked: Promise<void>,
+) =>
+  Effect.gen(function* () {
+    const signingOut = yield* Effect.forkChild(accounts.signOutAll);
+    yield* Effect.promise(() => asked);
+    yield* TestClock.adjust(ANSWER_TIMEOUT);
+    yield* Fiber.join(signingOut);
+    return yield* accounts.current;
+  });
+
 const layerOf = (
   worker: Pick<Worker, 'fetch'>,
   options: Partial<Parameters<typeof device>[0]> = {},
@@ -184,24 +201,28 @@ describe('device', () => {
         Effect.gen(function* () {
           const background = yield* open();
           const terminal = Context.get(yield* open(), Accounts);
-          const heard = yield* Effect.forkChild(
-            Stream.runCollect(
-              Stream.take(Context.get(background, DeviceSignIn).changes, 3),
+          const heard = yield* Queue.unbounded<DeviceSignInNow>();
+          yield* Effect.forkChild(
+            Stream.runForEach(
+              Context.get(background, DeviceSignIn).changes,
+              (now) => Queue.offer(heard, now),
             ),
           );
-          yield* Effect.sleep('50 millis');
+          const first = yield* Queue.take(heard);
           yield* terminal.signIn();
-          yield* Effect.sleep('2100 millis');
+          yield* TestClock.adjust('2 seconds');
+          const second = yield* Queue.take(heard);
           yield* terminal.signIn();
-          return yield* Fiber.join(heard);
+          yield* TestClock.adjust('2 seconds');
+          return [first, second, yield* Queue.take(heard)];
         }),
-      ),
+      ).pipe(Effect.provide(TestClock.layer())),
     );
     expect(
       heard.map((now) => now && [now.user.id, Redacted.value(now.token)]),
     ).toEqual([null, ['ada', 'ada-token-1'], ['ada', 'ada-token-2']]);
     expect(heard[1]!.id).not.toBe(heard[2]!.id);
-  }, 10_000);
+  });
 
   it('opens the way it is told', async () => {
     await run(fakeAuthWorker(['ada']), (accounts) =>
@@ -483,23 +504,25 @@ describe('device', () => {
 
   it('signs out here when the Auth Worker does not answer the sign-out in time', async () => {
     const worker = fakeAuthWorker(['ada']);
+    const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
     const stalled = {
-      fetch: ((input, init) =>
-        new Request(input, init).url.endsWith('/sign-out')
-          ? new Promise<Response>(() => {})
-          : worker.fetch(input, init)) as typeof globalThis.fetch,
+      fetch: ((input, init) => {
+        if (!new Request(input, init).url.endsWith('/sign-out'))
+          return worker.fetch(input, init);
+        ask();
+        return new Promise<Response>(() => {});
+      }) as typeof globalThis.fetch,
     };
     const state = await run(stalled, (accounts) =>
       Effect.gen(function* () {
         yield* accounts.signIn();
-        yield* accounts.signOutAll;
-        return yield* accounts.current;
-      }),
+        return yield* signedOutUnanswered(accounts, asked);
+      }).pipe(Effect.provide(TestClock.layer())),
     );
     expect(state).toEqual(
       Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
     );
-  }, 15_000);
+  });
 });
 
 describe('device signing', () => {
@@ -628,23 +651,27 @@ describe('device signing', () => {
 
   it('signs out here in time even when where the Auth Worker is never comes', async () => {
     let lost = false;
+    const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
     const state = await run(
       fakeAuthWorker(['ada']),
       (accounts) =>
         Effect.gen(function* () {
           yield* accounts.signIn();
           lost = true;
-          yield* accounts.signOutAll;
-          return yield* accounts.current;
-        }),
+          return yield* signedOutUnanswered(accounts, asked);
+        }).pipe(Effect.provide(TestClock.layer())),
       {
-        url: Effect.suspend(() => (lost ? Effect.never : Effect.succeed(url))),
+        url: Effect.suspend(() => {
+          if (!lost) return Effect.succeed(url);
+          ask();
+          return Effect.never;
+        }),
       },
     );
     expect(state).toEqual(
       Exit.succeed(AccountsState.SignedOut({ accounts: [] })),
     );
-  }, 15_000);
+  });
 
   it('follows an Auth Worker that moves: a refused call is checked at the new one', async () => {
     const workers = twoWorkers();

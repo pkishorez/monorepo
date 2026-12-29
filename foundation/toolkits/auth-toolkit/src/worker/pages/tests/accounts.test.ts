@@ -7,7 +7,9 @@ import {
   run,
   back,
   push,
-  settle,
+  loaded,
+  quiet,
+  until,
   drawnData,
   twoAccounts,
   wait,
@@ -26,16 +28,17 @@ describe('an Account Switch in another tab', () => {
         const tab = harness(twoAccounts());
         const open = tab.hold('Home');
         const app = yield* tab.open('/');
-        yield* wait(200);
+        yield* until(() => expect(tab.calls['Home']).toBe(1));
         expect(find(app, 'Home')).toBeDefined();
         expect(drawnData(app, 'Home')).toBeUndefined();
         tab.server.active = 'grace';
         tab.shown();
         yield* wait(10);
         open();
-        yield* settle;
-        expect(activeShown(app, 'Home')).toBe('grace');
-        expect(drawnData(app, 'Home')?.signIns[0]?.id).toBe('grace-here');
+        yield* until(() => {
+          expect(activeShown(app, 'Home')).toBe('grace');
+          expect(drawnData(app, 'Home')?.signIns[0]?.id).toBe('grace-here');
+        });
       }),
     ));
 
@@ -44,17 +47,16 @@ describe('an Account Switch in another tab', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         expect(activeShown(app, 'Home')).toBe('ada');
         const open = tab.hold('Device');
         push(app, routes.Device());
-        yield* wait(200);
+        yield* until(() => expect(tab.calls['Device']).toBe(1));
         tab.server.active = 'grace';
         tab.shown();
         yield* wait(10);
         open();
-        yield* settle;
-        expect(activeShown(app, 'Device')).toBe('grace');
+        yield* until(() => expect(activeShown(app, 'Device')).toBe('grace'));
         tab.hold('Home');
         back(app);
         yield* wait(10);
@@ -67,25 +69,25 @@ describe('an Account Switch in another tab', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         push(app, routes.Device());
-        yield* settle;
+        yield* loaded(app, 'Device');
         tab.server.active = 'grace';
         const open = tab.hold('Home');
         back(app);
-        yield* wait(10);
-        expect(drawn(app, 'Home')).toMatchObject({
-          _tag: 'Success',
-          refreshing: true,
-        });
-        yield* wait(200);
+        yield* until(() =>
+          expect(drawn(app, 'Home')).toMatchObject({
+            _tag: 'Success',
+            refreshing: true,
+          }),
+        );
+        yield* quiet;
         expect(drawn(app, 'Home')).toMatchObject({
           _tag: 'Success',
           refreshing: true,
         });
         open();
-        yield* settle;
-        expect(activeShown(app, 'Home')).toBe('grace');
+        yield* until(() => expect(activeShown(app, 'Home')).toBe('grace'));
       }),
     ));
 });

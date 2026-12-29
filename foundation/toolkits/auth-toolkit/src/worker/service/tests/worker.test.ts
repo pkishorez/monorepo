@@ -75,20 +75,25 @@ describe('authWorker', () => {
       expect(response.headers.get('Vary')).toContain('Origin');
     });
 
-    it.each([
-      'https://app.example.com.attacker.test',
-      'https://notexample.com',
-      'http://app.example.com',
-      'null',
-    ])('does not trust %s', async (origin) => {
+    it('does not trust any other origin', async () => {
       const { handler } = authWorker(config);
-      const response = await handler(fromOrigin(origin));
-      expect(response.headers.has('Access-Control-Allow-Origin')).toBe(false);
-      expect(response.headers.get('Vary')).toContain('Origin');
-      const preflight = await handler(
-        fromOrigin(origin, { method: 'OPTIONS' }),
-      );
-      expect(preflight.status).toBe(403);
+      for (const origin of [
+        'https://app.example.com.attacker.test',
+        'https://notexample.com',
+        'http://app.example.com',
+        'null',
+      ]) {
+        const response = await handler(fromOrigin(origin));
+        expect(
+          response.headers.has('Access-Control-Allow-Origin'),
+          origin,
+        ).toBe(false);
+        expect(response.headers.get('Vary'), origin).toContain('Origin');
+        const preflight = await handler(
+          fromOrigin(origin, { method: 'OPTIONS' }),
+        );
+        expect(preflight.status, origin).toBe(403);
+      }
     });
 
     it('trusts plaintext origins only when the worker itself is plaintext', async () => {
@@ -121,17 +126,13 @@ describe('authWorker', () => {
     });
   });
 
-  it('disables rate limiting and fixes the Cookie Cache at five minutes', () => {
+  it('keeps auth state only in the Primary Database, a Cookie Cache of five minutes, and no rate limit', () => {
     authWorker(config);
     expect(options().rateLimit).toEqual({ enabled: false });
     expect(options().session.cookieCache).toEqual({
       enabled: true,
       maxAge: 300,
     });
-  });
-
-  it('uses only the Primary Database for persisted auth state', () => {
-    authWorker(config);
     expect(options().database).toBe(config.database);
     expect(options()).not.toHaveProperty('secondaryStorage');
     expect(options().session.storeSessionInDatabase).toBe(true);
@@ -179,26 +180,23 @@ describe('authWorker', () => {
     });
   });
 
-  it.each([
-    [undefined, 5],
-    [3, 3],
-  ] as const)(
-    'gives the multi-session plugin the Account limit (%s)',
-    (maxAccounts, expected) => {
+  it('gives the multi-session plugin the Account limit, 5 unless given', () => {
+    const limitWith = (maxAccounts?: number) => {
       makeAuthWorker({ ...config, signIn: { ...config.signIn, maxAccounts } });
-      const plugin = options().plugins.find(
+      return mocks.betterAuth.mock.lastCall?.[0].plugins.find(
         (plugin: { id: string }) => plugin.id === 'multi-session',
-      );
-      expect(plugin.options.maximumSessions).toBe(expected);
-    },
-  );
+      ).options.maximumSessions;
+    };
+    expect(limitWith()).toBe(5);
+    expect(limitWith(3)).toBe(3);
+  });
 
   describe('the User Admission Policy', () => {
     const validate = () => options().user.validateUserInfo;
 
     const google = { method: 'oauth', oauth: { providerId: 'google' } };
 
-    it('admits on true and refuses on false', async () => {
+    it('admits on true and refuses on false, and is absent unless configured', async () => {
       const admit = vi.fn(({ email }: { email: string }) =>
         email.endsWith('@example.com'),
       );
@@ -219,16 +217,13 @@ describe('authWorker', () => {
           source: google,
         }),
       ).toMatchObject({ error: 'not_admitted' });
-    });
-
-    it('is absent unless configured', () => {
       authWorker(config);
-      expect(options().user).toBeUndefined();
+      expect(options(1).user).toBeUndefined();
     });
   });
 
-  describe('config validation', () => {
-    it.each([
+  it('refuses a config that cannot work, naming what is wrong', () => {
+    for (const [overrides, message] of [
       [{ cookieDomain: '' }, /cookieDomain/],
       [{ cookieDomain: 'https://example.com' }, /cookieDomain/],
       [{ cookieDomain: '.other.com' }, /not under cookieDomain/],
@@ -248,10 +243,10 @@ describe('authWorker', () => {
         },
         /two apps/,
       ],
-    ])('refuses %j', (overrides, message) => {
-      expect(() => authWorker({ ...config, ...(overrides as object) })).toThrow(
-        message,
-      );
-    });
+    ] as const)
+      expect(
+        () => authWorker({ ...config, ...(overrides as object) }),
+        JSON.stringify(overrides),
+      ).toThrow(message);
   });
 });

@@ -20,8 +20,9 @@ const listed = async (worker: ReturnType<typeof make>, cookie: string) =>
   ).json()) as Array<{ user: { email: string }; session: { id: string } }>;
 
 describe('multi-session, as better-auth serves it', () => {
-  it('lists every Account in the browser, without their tokens', async () => {
+  it('lists every Account in the browser, without their tokens, and nobody where there is none', async () => {
     const worker = make();
+    expect(await listed(worker, '')).toEqual([]);
     const ada = await signIn(worker, 'ada@example.com');
     const mary = await signIn(worker, 'mary@example.com');
     const cookie = cookies(mary.active, ada.account, mary.account);
@@ -36,10 +37,6 @@ describe('multi-session, as better-auth serves it', () => {
       expect(entry.session.id).toBeTruthy();
       expect(entry.session).not.toHaveProperty('token');
     }
-  });
-
-  it('lists nobody for a browser with no Account', async () => {
-    expect(await listed(make(), '')).toEqual([]);
   });
 
   it('signing out of all Accounts leaves nothing', async () => {

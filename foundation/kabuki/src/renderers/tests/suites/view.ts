@@ -3,16 +3,14 @@ import { Runtime, Snapshot } from '../../../core/index.ts';
 import type { AnyLazyView } from '../../../shared/app/index.ts';
 import { Greeting, Lamp, List, Page } from '../fixture/actors.ts';
 import { drawn, forgetDraws } from '../fixture/seen.ts';
-import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
+import type { AnyRenderer } from '../renderer.ts';
 import { stageOf, textOf } from '../stage.ts';
 
 const LIST = 'List';
 const HEADER = 'List/header';
 const row = (key: string) => `List/rows[${key}]`;
 
-export const viewSuite = <Node>(
-  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
-) => {
+export const viewSuite = <Node>(renderer: AnyRenderer<Node>) => {
   const { views, app, kabuki, flush } = renderer;
   const stage = stageOf(renderer);
 

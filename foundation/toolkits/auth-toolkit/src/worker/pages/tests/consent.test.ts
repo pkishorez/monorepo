@@ -8,7 +8,11 @@ import {
   sendTo,
   find,
   push,
-  settle,
+  grace,
+  loaded,
+  quiet,
+  switchTo,
+  until,
   shownData,
   twoAccounts,
   wait,
@@ -25,7 +29,7 @@ describe('Sign in to continue', () => {
       Effect.gen(function* () {
         const tab = harness(signedOut());
         const app = yield* tab.open(`/consent?${SIGNED}`);
-        yield* settle;
+        yield* loaded(app, 'Consent');
         const request = shownData(app, 'Consent')?.request;
         expect(request?._tag).toBe('Found');
         expect(signInToContinue(request.query)).toBe(`/login?${SIGNED}`);
@@ -33,8 +37,9 @@ describe('Sign in to continue', () => {
         if (read._tag !== 'Found') throw new Error(`read ${read._tag}`);
         expect(read.path).toBe(`/login?${SIGNED}`);
         push(app, read.route);
-        yield* settle;
-        expect(shownData(app, 'Login')?.continuing).toBe('Notes');
+        yield* until(() =>
+          expect(shownData(app, 'Login')?.continuing).toBe('Notes'),
+        );
       }),
     ));
 });
@@ -52,10 +57,12 @@ describe('Allow', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open(`/consent?${SIGNED}`);
-        yield* settle;
+        yield* loaded(app, 'Consent');
         sendTo(app, 'Consent', untick('notes:write'));
         sendTo(app, 'Consent', allow);
-        yield* settle;
+        yield* until(() =>
+          expect(tab.left).toEqual(['https://client.example/callback']),
+        );
         expect(tab.consented).toEqual([
           {
             query: SIGNED,
@@ -65,7 +72,6 @@ describe('Allow', () => {
             note: 'Work',
           },
         ]);
-        expect(tab.left).toEqual(['https://client.example/callback']);
       }),
     ));
 
@@ -74,11 +80,11 @@ describe('Allow', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open(`/consent?${SIGNED}`);
-        yield* settle;
+        yield* loaded(app, 'Consent');
         sendTo(app, 'Consent', untick('notes:read'));
         sendTo(app, 'Consent', untick('notes:write'));
         sendTo(app, 'Consent', allow);
-        yield* settle;
+        yield* quiet;
         expect(tab.consented).toEqual([]);
         expect(find(app, 'Consent')?.state).toMatchObject({ _tag: 'Asking' });
       }),
@@ -89,7 +95,7 @@ describe('Allow', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open(`/consent?${SIGNED}`);
-        yield* settle;
+        yield* loaded(app, 'Consent');
         sendTo(app, 'Consent', untick('notes:write'));
         yield* wait(10);
         expect(find(app, 'Consent')?.model).toMatchObject({
@@ -100,8 +106,9 @@ describe('Allow', () => {
         );
         if (other._tag !== 'Found') throw new Error(`read ${other._tag}`);
         push(app, other.route);
-        yield* settle;
-        expect(find(app, 'Consent')?.model).toMatchObject({ refused: [] });
+        yield* until(() =>
+          expect(find(app, 'Consent')?.model).toMatchObject({ refused: [] }),
+        );
       }),
     ));
 
@@ -110,14 +117,10 @@ describe('Allow', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open(`/consent?${SIGNED}`);
-        yield* settle;
+        yield* loaded(app, 'Consent');
         sendTo(app, 'Consent', untick('notes:write'));
-        sendTo(app, 'App', {
-          _tag: 'SwitchChosen',
-          userId: 'grace',
-          email: 'grace@acme.dev',
-        });
-        yield* settle;
+        yield* switchTo(app, 'Consent', grace);
+        yield* quiet;
         expect(find(app, 'Consent')?.model).toMatchObject({
           refused: ['notes:write'],
         });

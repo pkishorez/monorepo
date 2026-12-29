@@ -11,20 +11,21 @@ describe('returnDestination', () => {
     expect(returnDestination('/device?code=ABCD')).toBe('/device?code=ABCD');
   });
 
-  it.each([
-    'https://evil.example',
-    '//evil.example',
-    '/\\evil.example',
-    '',
-    '/\t/evil.example',
-    '/\n/evil.example',
-    '/\r/evil.example',
-    ' //evil.example',
-    '/\u0000/evil.example',
-    '/x\\..\\evil',
-  ])('refuses %j, going home instead', (value) =>
-    expect(returnDestination(value)).toBe('/'),
-  );
+  it('goes home instead of anywhere else', () => {
+    for (const value of [
+      'https://evil.example',
+      '//evil.example',
+      '/\\evil.example',
+      '',
+      '/\t/evil.example',
+      '/\n/evil.example',
+      '/\r/evil.example',
+      ' //evil.example',
+      '/\u0000/evil.example',
+      '/x\\..\\evil',
+    ])
+      expect(returnDestination(value), JSON.stringify(value)).toBe('/');
+  });
 
   it('normalizes a path to the one a browser would follow', () => {
     expect(returnDestination('/a/../device?code=1#x')).toBe('/device?code=1#x');
@@ -37,26 +38,28 @@ describe('returnDestination for an app under the Shared Cookie Domain', () => {
     origin: 'https://auth.example.com',
   };
 
-  it.each([
-    'https://app.example.com/notes?id=1#top',
-    'https://example.com/',
-    'https://deep.app.example.com/x',
-  ])('goes back to %j', (value) =>
-    expect(returnDestination(value, trust)).toBe(value),
-  );
+  it('goes back to an app under it', () => {
+    for (const value of [
+      'https://app.example.com/notes?id=1#top',
+      'https://example.com/',
+      'https://deep.app.example.com/x',
+    ])
+      expect(returnDestination(value, trust), value).toBe(value);
+  });
 
-  it.each([
-    'https://evil.example/',
-    'https://example.com.evil.example/',
-    'https://evilexample.com/',
-    'http://app.example.com/',
-    'javascript:alert(1)',
-    'https://user:pass@app.example.com/',
-    'https://app.example.com\t.evil.example/',
-    'https://evil.example\\@app.example.com/',
-  ])('refuses %j', (value) =>
-    expect(returnDestination(value, trust)).toBe('/'),
-  );
+  it('goes home instead of anywhere outside it', () => {
+    for (const value of [
+      'https://evil.example/',
+      'https://example.com.evil.example/',
+      'https://evilexample.com/',
+      'http://app.example.com/',
+      'javascript:alert(1)',
+      'https://user:pass@app.example.com/',
+      'https://app.example.com\t.evil.example/',
+      'https://evil.example\\@app.example.com/',
+    ])
+      expect(returnDestination(value, trust), JSON.stringify(value)).toBe('/');
+  });
 
   it('allows http when the Auth Worker itself runs on http', () => {
     expect(

@@ -6,7 +6,11 @@ import {
   harness,
   run,
   sendTo,
-  settle,
+  grace,
+  loaded,
+  quiet,
+  switchTo,
+  until,
   shownData,
   twoAccounts,
   wait,
@@ -32,12 +36,7 @@ const connection = {
   allowedAt: '2026-10-01T00:00:00.000Z',
 };
 
-const switchToGrace = (app: Runtime) =>
-  sendTo(app, 'App', {
-    _tag: 'SwitchChosen',
-    userId: 'grace',
-    email: 'grace@acme.dev',
-  });
+const switchToGrace = (app: Runtime) => switchTo(app, 'Home', grace);
 
 describe('a removal that lands after an Account Switch', () => {
   it('signing out everywhere else: hides none of the new Account’s Sign-ins', () =>
@@ -45,16 +44,14 @@ describe('a removal that lands after an Account Switch', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const answer = tab.holdAction('revokeOthers');
         sendTo(app, 'Home', { _tag: 'ConfirmOpened' });
         sendTo(app, 'Home', { _tag: 'OthersRevokeConfirmed' });
         yield* wait(10);
-        switchToGrace(app);
-        yield* settle;
-        expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
+        yield* switchToGrace(app);
         answer();
-        yield* settle;
+        yield* quiet;
         expect(drawn(app)).toEqual(['grace-here', 'grace-laptop']);
         expect(model(app).pending).toEqual([]);
       }),
@@ -72,18 +69,18 @@ describe('a removal that lands after an Account Switch', () => {
           },
         ];
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const signedOut = tab.holdAction('revokeSignIn');
         const removed = tab.holdAction('revokeGrant');
         sendTo(app, 'Home', { _tag: 'SignInRevokeChosen', id: 'ada-laptop' });
         sendTo(app, 'Home', { _tag: 'GrantRevokeChosen', id: 'ada-claude' });
         yield* wait(10);
-        switchToGrace(app);
-        yield* settle;
+        yield* switchToGrace(app);
+        yield* quiet;
         const loads = tab.calls['Home'];
         signedOut();
         removed();
-        yield* settle;
+        yield* quiet;
         expect(drawn(app)).toEqual(['grace-here', 'grace-laptop']);
         expect(model(app)).toMatchObject({
           pending: [],
@@ -118,7 +115,7 @@ describe('a note', () => {
           },
         ];
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         sendTo(app, 'Home', { _tag: 'Opened', id: about.thing });
         sendTo(app, 'Home', {
           _tag: 'NoteAsked',
@@ -126,13 +123,16 @@ describe('a note', () => {
           id: about.id,
         });
         sendTo(app, 'Home', { _tag: 'NoteChosen', note: ' Work laptop ' });
-        yield* settle;
-        expect(opened(app)).toMatchObject({
-          open: about.thing,
-          noting: null,
+        yield* until(() => {
+          expect(opened(app)).toMatchObject({
+            open: about.thing,
+            noting: null,
+          });
+          expect(model(app).pending).toEqual([]);
+          expect(JSON.stringify(shownData(app, 'Home'))).toContain(
+            'Work laptop',
+          );
         });
-        expect(model(app).pending).toEqual([]);
-        expect(JSON.stringify(shownData(app, 'Home'))).toContain('Work laptop');
       }),
     ),
   );
@@ -142,7 +142,7 @@ describe('a note', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const written = tab.holdAction('writeNote');
         sendTo(app, 'Home', {
           _tag: 'NoteAsked',
@@ -151,10 +151,9 @@ describe('a note', () => {
         });
         sendTo(app, 'Home', { _tag: 'NoteChosen', note: 'Work laptop' });
         yield* wait(10);
-        switchToGrace(app);
-        yield* settle;
+        yield* switchToGrace(app);
         written();
-        yield* settle;
+        yield* quiet;
         expect(opened(app)).toMatchObject({ noting: null, notes: {} });
         expect(model(app).pending).toEqual([]);
       }),
@@ -181,15 +180,16 @@ describe('what a change left on the page', () => {
         const tab = harness(twoAccounts());
         tab.server.grants.ada = [claude];
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         sendTo(app, 'Home', { _tag: 'GrantRevokeChosen', id: 'claude' });
-        yield* settle;
-        expect(shownData(app, 'Home')?.grants).toEqual([]);
+        yield* until(() => expect(shownData(app, 'Home')?.grants).toEqual([]));
+        yield* quiet;
         tab.server.grants.ada = [claude];
         tab.shown();
-        yield* settle;
-        expect(shownData(app, 'Home')?.grants).toHaveLength(1);
-        expect(changesOf(app).removed).toEqual({});
+        yield* until(() => {
+          expect(shownData(app, 'Home')?.grants).toHaveLength(1);
+          expect(changesOf(app).removed).toEqual({});
+        });
       }),
     ));
 
@@ -198,7 +198,7 @@ describe('what a change left on the page', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const landed = tab.hold('Home');
         sendTo(app, 'Home', {
           _tag: 'NoteAsked',
@@ -206,12 +206,15 @@ describe('what a change left on the page', () => {
           id: 'ada-laptop',
         });
         sendTo(app, 'Home', { _tag: 'NoteChosen', note: 'Work laptop' });
-        yield* wait(50);
+        yield* quiet;
         expect(changesOf(app).notes['ada-laptop']?.note).toBe('Work laptop');
         landed();
-        yield* settle;
-        expect(changesOf(app).notes).toEqual({});
-        expect(JSON.stringify(shownData(app, 'Home'))).toContain('Work laptop');
+        yield* until(() => {
+          expect(changesOf(app).notes).toEqual({});
+          expect(JSON.stringify(shownData(app, 'Home'))).toContain(
+            'Work laptop',
+          );
+        });
       }),
     ));
 });
@@ -221,8 +224,8 @@ it('no note is asked for while what it is about is being signed out', () =>
     Effect.gen(function* () {
       const tab = harness(twoAccounts());
       const app = yield* tab.open('/');
-      yield* settle;
-      const revoked = tab.holdAction('revokeSignIn');
+      yield* loaded(app, 'Home');
+      tab.holdAction('revokeSignIn');
       sendTo(app, 'Home', { _tag: 'Opened', id: 'ada-laptop' });
       sendTo(app, 'Home', { _tag: 'SignInRevokeChosen', id: 'ada-laptop' });
       sendTo(app, 'Home', {
@@ -232,8 +235,6 @@ it('no note is asked for while what it is about is being signed out', () =>
       });
       yield* wait(10);
       expect(find(app, 'Home')!.model).toMatchObject({ noting: null });
-      revoked();
-      yield* settle;
     }),
   ));
 
@@ -242,11 +243,12 @@ it('what was opened closes once it is signed out or removed', () =>
     Effect.gen(function* () {
       const tab = harness(twoAccounts());
       const app = yield* tab.open('/');
-      yield* settle;
+      yield* loaded(app, 'Home');
       sendTo(app, 'Home', { _tag: 'Opened', id: 'ada-laptop' });
       sendTo(app, 'Home', { _tag: 'SignInRevokeChosen', id: 'ada-laptop' });
-      yield* settle;
-      expect(find(app, 'Home')!.model).toMatchObject({ open: null });
-      expect(drawn(app)).toEqual(['ada-here']);
+      yield* until(() => {
+        expect(find(app, 'Home')!.model).toMatchObject({ open: null });
+        expect(drawn(app)).toEqual(['ada-here']);
+      });
     }),
   ));

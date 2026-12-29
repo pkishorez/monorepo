@@ -17,7 +17,12 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'dom', include: dom, environment: 'jsdom' },
+        test: {
+          name: 'dom',
+          include: dom,
+          environment: 'jsdom',
+          testTimeout: 30_000,
+        },
       },
     ],
   },

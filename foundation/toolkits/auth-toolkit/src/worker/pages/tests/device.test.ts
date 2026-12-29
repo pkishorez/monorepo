@@ -10,11 +10,21 @@ import {
   push,
   routeShown,
   sendTo,
-  settle,
+  loaded,
+  shownData,
+  until,
   twoAccounts,
 } from './harness.ts';
 
 const state = (app: Runtime) => find(app, 'Device')!.state;
+
+const asked = (app: Runtime, userCode: string) =>
+  until(() =>
+    expect(shownData(app, 'Device')?.lookup).toMatchObject({ userCode }),
+  );
+
+const asking = (app: Runtime) =>
+  until(() => expect(state(app)).toEqual({ _tag: 'Asking', failure: null }));
 
 const withCodes = () => {
   const server = twoAccounts();
@@ -28,13 +38,14 @@ const withCodes = () => {
 const approved = (app: Runtime) =>
   Effect.gen(function* () {
     sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
-    yield* settle;
-    expect(state(app)).toEqual({
-      _tag: 'Done',
-      code: 'AAAA1111',
-      app: 'acme-cli',
-      approved: true,
-    });
+    yield* until(() =>
+      expect(state(app)).toEqual({
+        _tag: 'Done',
+        code: 'AAAA1111',
+        app: 'acme-cli',
+        approved: true,
+      }),
+    );
   });
 
 describe('the Device Screen after an answer', () => {
@@ -43,13 +54,12 @@ describe('the Device Screen after an answer', () => {
       Effect.gen(function* () {
         const tab = harness(withCodes());
         const app = yield* tab.open('/device');
-        yield* settle;
+        yield* loaded(app, 'Device');
         push(app, routes.Device({ code: 'AAAA1111' }));
-        yield* settle;
+        yield* asked(app, 'AAAA1111');
         yield* approved(app);
         back(app);
-        yield* settle;
-        expect(state(app)).toEqual({ _tag: 'Asking', failure: null });
+        yield* asking(app);
       }),
     ));
 
@@ -58,19 +68,20 @@ describe('the Device Screen after an answer', () => {
       Effect.gen(function* () {
         const tab = harness(withCodes());
         const app = yield* tab.open('/device?code=AAAA1111');
-        yield* settle;
+        yield* asked(app, 'AAAA1111');
         yield* approved(app);
         push(app, routes.Device({ code: 'BBBB2222' }));
-        yield* settle;
-        expect(state(app)).toEqual({ _tag: 'Asking', failure: null });
+        yield* asked(app, 'BBBB2222');
+        yield* asking(app);
         sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
-        yield* settle;
-        expect(state(app)).toEqual({
-          _tag: 'Done',
-          code: 'BBBB2222',
-          app: 'notes-cli',
-          approved: true,
-        });
+        yield* until(() =>
+          expect(state(app)).toEqual({
+            _tag: 'Done',
+            code: 'BBBB2222',
+            app: 'notes-cli',
+            approved: true,
+          }),
+        );
       }),
     ));
 
@@ -79,33 +90,32 @@ describe('the Device Screen after an answer', () => {
       Effect.gen(function* () {
         const tab = harness(withCodes());
         const app = yield* tab.open('/device?code=AAAA1111');
-        yield* settle;
+        yield* asked(app, 'AAAA1111');
         tab.server.devices = {};
         sendTo(app, 'Device', { _tag: 'Approved', userId: 'ada', note: '' });
-        yield* settle;
+        yield* until(() => expect(state(app)).toMatchObject({ _tag: 'Ended' }));
         push(app, routes.Device());
-        yield* settle;
-        expect(state(app)).toEqual({ _tag: 'Asking', failure: null });
+        yield* asking(app);
       }),
     ));
 });
 
 describe('a code typed by hand', () => {
-  const typed = (path: string) =>
+  const typed = (path: string, route: ReturnType<typeof routes.Device>) =>
     run(
       Effect.gen(function* () {
         const tab = harness(withCodes());
         const app = yield* tab.open(path);
-        yield* settle;
+        yield* loaded(app, 'Device');
         sendTo(app, 'Device', { _tag: 'CodeEntered', code: ' AAAA1111 ' });
-        yield* settle;
-        return routeShown(app);
+        yield* until(() => expect(routeShown(app), path).toEqual(route));
       }),
     );
 
   it('goes where routes.Device goes, keeping the hinted Account', async () => {
-    expect(await typed('/device')).toEqual(routes.Device({ code: 'AAAA1111' }));
-    expect(await typed('/device?account=ada%40acme.dev')).toEqual(
+    await typed('/device', routes.Device({ code: 'AAAA1111' }));
+    await typed(
+      '/device?account=ada%40acme.dev',
       routes.Device({ code: 'AAAA1111', account: 'ada@acme.dev' }),
     );
   });

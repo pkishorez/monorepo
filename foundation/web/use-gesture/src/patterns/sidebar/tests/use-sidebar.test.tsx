@@ -88,6 +88,11 @@ const render = (options: Partial<SidebarOptions> = {}) => {
   return onOpenChange;
 };
 
+const remount = () => {
+  act(() => root.unmount());
+  root = createRoot(host);
+};
+
 const swipe = (from: number, to: number, ms = 16, rest = 0) => {
   act(() => pointer('pointerdown', from));
   for (let step = 1; step <= 5; step += 1) {
@@ -133,41 +138,61 @@ describe('useSidebar', () => {
     expect(sidebar.dragging).toBe(false);
   });
 
-  it('falls back closed from a short, slow Swipe', () => {
-    const onOpenChange = render();
-    swipe(10, 60, 16, 200);
-    expect(onOpenChange).not.toHaveBeenCalled();
-    expect(sidebar.open).toBe(false);
-  });
-
-  it('opens from a slow Swipe of a third of its width', () => {
-    const onOpenChange = render();
-    swipe(10, 80, 16, 200);
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-  });
-
-  it('closes from a slow Swipe back of a third of its width', () => {
-    const onOpenChange = render({ defaultOpen: true });
-    swipe(150, 80, 16, 200);
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-  });
-
-  it('stays open from a short, slow Swipe back', () => {
-    const onOpenChange = render({ defaultOpen: true });
-    swipe(150, 100, 16, 200);
-    expect(onOpenChange).not.toHaveBeenCalled();
-  });
-
-  it('opens from a short flick, carried by its momentum', () => {
-    const onOpenChange = render();
-    swipe(10, 80, 10);
-    expect(onOpenChange).toHaveBeenCalledWith(true);
-  });
-
-  it('opens from a Swipe that starts anywhere by default', () => {
-    const onOpenChange = render();
-    swipe(100, 350, 16, 200);
-    expect(onOpenChange).toHaveBeenCalledWith(true);
+  it('opens and closes from a third of its width or a flick, wherever the Swipe starts', () => {
+    const cases = [
+      {
+        name: 'short and slow',
+        open: false,
+        swipe: [10, 60, 16, 200],
+        ends: false,
+      },
+      {
+        name: 'slow, a third',
+        open: false,
+        swipe: [10, 80, 16, 200],
+        ends: true,
+      },
+      {
+        name: 'slow, a third back',
+        open: true,
+        swipe: [150, 80, 16, 200],
+        ends: false,
+      },
+      {
+        name: 'short and slow back',
+        open: true,
+        swipe: [150, 100, 16, 200],
+        ends: true,
+      },
+      { name: 'short flick', open: false, swipe: [10, 80, 10, 0], ends: true },
+      {
+        name: 'from anywhere',
+        open: false,
+        swipe: [100, 350, 16, 200],
+        ends: true,
+      },
+      {
+        name: 'back from anywhere',
+        open: true,
+        swipe: [300, 150, 16, 200],
+        ends: false,
+      },
+    ] as const;
+    for (const {
+      name,
+      open,
+      swipe: [from, to, ms, rest],
+      ends,
+    } of cases) {
+      remount();
+      const onOpenChange = render({ defaultOpen: open });
+      expect(sidebar.x.get(), name).toBe(open ? 0 : -200);
+      swipe(from, to, ms, rest);
+      expect(onOpenChange.mock.calls, name).toEqual(
+        ends === open ? [] : [[ends]],
+      );
+      expect(sidebar.open, name).toBe(ends);
+    }
   });
 
   it('opens only from its edge strip when `edge` opts in', () => {
@@ -233,14 +258,6 @@ describe('useSidebar', () => {
     });
   });
 
-  it('closes from a Swipe back anywhere while open', () => {
-    const onOpenChange = render({ defaultOpen: true });
-    expect(sidebar.x.get()).toBe(0);
-    swipe(300, 150, 16, 200);
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(sidebar.open).toBe(false);
-  });
-
   it('works from the right edge', () => {
     const onOpenChange = render({ side: 'right', edge: 24 });
     expect(sidebar.x.get()).toBe(200);
@@ -251,24 +268,20 @@ describe('useSidebar', () => {
   describe('at its edge', () => {
     const right = () => innerWidth - 5;
 
-    it('keeps its side from the browser’s edge swipe, closed and open', () => {
+    it('keeps its side from the browser’s edge swipe, closed and open, with or without an edge strip', () => {
       render();
-      expect(guarded(5)).toBe(true);
+      expect(guarded(5), 'left, closed').toBe(true);
       render({ open: true });
-      expect(guarded(5)).toBe(true);
-      expect(guarded(100)).toBe(false);
-    });
-
-    it('keeps the right side when it lives there, closed and open', () => {
+      expect(guarded(5), 'left, open').toBe(true);
+      expect(guarded(100), 'left, open, past the edge').toBe(false);
+      remount();
       render({ side: 'right' });
-      expect(guarded(right())).toBe(true);
+      expect(guarded(right()), 'right, closed').toBe(true);
       render({ side: 'right', open: true });
-      expect(guarded(right())).toBe(true);
-    });
-
-    it('also keeps it when it opens only from an edge strip', () => {
+      expect(guarded(right()), 'right, open').toBe(true);
+      remount();
       render({ edge: 40, open: true });
-      expect(guarded(5)).toBe(true);
+      expect(guarded(5), 'left, open, with an edge strip').toBe(true);
     });
 
     it('leaves the other edge to the browser while closed', () => {
@@ -319,15 +332,13 @@ describe('useSidebar', () => {
     expect(settling()).toMatchObject({ visualDuration: 0.25, bounce: 0 });
   });
 
-  it('stays shut when its width changes', () => {
+  it('stays shut or open when its width changes', () => {
     render({ open: false, width: 390 });
     render({ open: false, width: 1280 });
     expect(sidebar.x.get()).toBe(-1280);
     render({ open: false, width: 600 });
     expect(sidebar.x.get()).toBe(-600);
-  });
-
-  it('stays open when its width changes', () => {
+    remount();
     render({ open: true, width: 1280 });
     render({ open: true, width: 390 });
     expect(sidebar.x.get()).toBe(0);

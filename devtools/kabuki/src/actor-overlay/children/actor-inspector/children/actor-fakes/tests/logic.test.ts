@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
@@ -117,29 +117,16 @@ const onePlay = ({
 }) => running.filter(({ name }) => name === 'play').length <= 1;
 
 describe('its rules', () => {
-  it('never plays two Scenes at once', () =>
-    Effect.runPromise(
-      Story.check(
-        Fakes,
-        {},
-        {
-          messages: Schema.TaggedStruct('Played', {
-            id: Schema.Literals(['opens', 'opens/breaks']),
-          }),
-          commands: plays,
-          invariant: onePlay,
-          runs: 200,
-        },
-      ),
-    ));
-
-  it('keeps them in every Story', () => {
+  it('never plays two Scenes at once, in every Story', () => {
     expect(
       Story.explore(
         Fakes,
         {},
         {
-          messages: [{ _tag: 'Played', id: 'opens' }],
+          messages: [
+            { _tag: 'Played', id: 'opens' },
+            { _tag: 'Played', id: 'opens/breaks' },
+          ],
           commands: plays,
           invariant: onePlay,
           depth: 12,

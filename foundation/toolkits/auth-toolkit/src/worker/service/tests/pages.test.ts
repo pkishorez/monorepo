@@ -151,33 +151,35 @@ describe('the Pages API', () => {
     expect((await ask(worker, '/nowhere')).response.status).toBe(404);
   });
 
-  it.each([
-    ['theme=dark', 'dark'],
-    ['other=1; theme=light', 'light'],
-    ['theme=sepia', null],
-  ] as const)('reads the Theme from the cookie (%s)', async (cookie, theme) => {
-    const { answer } = await ask(make(), '/error', cookie);
-    expect(answer.data?.theme).toBe(theme);
+  it('reads the Theme from the cookie', async () => {
+    const worker = make();
+    for (const [cookie, theme] of [
+      ['theme=dark', 'dark'],
+      ['other=1; theme=light', 'light'],
+      ['theme=sepia', null],
+    ] as const) {
+      const { answer } = await ask(worker, '/error', cookie);
+      expect(answer.data?.theme, cookie).toBe(theme);
+    }
   });
 
-  it.each([
-    [undefined, 5],
-    [3, 3],
-  ] as const)(
-    'says how many Accounts one browser may hold (%s)',
-    async (maxAccounts, expected) => {
+  it('says how many Accounts one browser may hold, 5 unless given', async () => {
+    for (const [maxAccounts, expected] of [
+      [undefined, 5],
+      [3, 3],
+    ] as const) {
       const { answer } = await ask(
         make({ signIn: { ...config.signIn, maxAccounts } }),
         '/error',
       );
-      expect(answer.data).toMatchObject({
+      expect(answer.data, `maxAccounts ${maxAccounts}`).toMatchObject({
         brand: { name: 'Example', logo: null, accent: null },
         maxAccounts: expected,
         cookieDomain: 'example.com',
         origin: baseURL,
       });
-    },
-  );
+    }
+  });
 });
 
 describe('the Home Page', () => {

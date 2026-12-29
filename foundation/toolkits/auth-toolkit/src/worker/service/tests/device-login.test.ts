@@ -1,75 +1,38 @@
 import { memory } from '../database/memory.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { baseURL, makeWith } from './fixture.js';
+import { baseURL, get, makeWith, postAsProgram, signIn } from './fixture.js';
 
 const make = makeWith(memory);
 
 const DEVICE_CODE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code';
 
-type Handler = ReturnType<typeof make>['handler'];
-
-const post = (
-  handler: Handler,
-  path: string,
-  body: unknown,
-  headers: Record<string, string> = {},
-) =>
-  handler(
-    new Request(`${baseURL}/api/auth${path}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify(body),
-    }),
-  );
-
-const get = (
-  handler: Handler,
-  path: string,
-  headers: Record<string, string> = {},
-) => handler(new Request(`${baseURL}/api/auth${path}`, { headers }));
-
-const signedInUser = async (auth: ReturnType<typeof make>['auth']) => {
-  const { internalAdapter } = await auth.$context;
-  const user = await internalAdapter.createUser(
-    { name: 'Ada', email: 'ada@example.com', emailVerified: true },
-    { method: 'email-password' },
-  );
-  const session = await internalAdapter.createSession(user.id);
-  return { user, bearer: { authorization: `Bearer ${session.token}` } };
-};
-
 describe('Device Login', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('is part of the Identity Role: no Authorization Server Role needed', async () => {
-    const { handler } = make();
-    const code = await post(handler, '/device/code', { client_id: 'demo' });
-    expect(code.status).toBe(200);
-    const body = (await code.json()) as {
+  it('issues a Session token once a signed-in User approves the code', async () => {
+    const worker = make();
+    const { user, token } = await signIn(worker, 'ada@example.com');
+    const bearer = { authorization: `Bearer ${token}` };
+    const asked = await postAsProgram(worker, '/device/code', {
+      client_id: 'demo',
+    });
+    expect(asked.status).toBe(200);
+    const code = (await asked.json()) as {
       device_code: string;
       user_code: string;
       verification_uri: string;
       verification_uri_complete: string;
       interval: number;
-      expires_in: number;
     };
-    expect(body.verification_uri).toBe(`${baseURL}/device`);
-    expect(body.verification_uri_complete).toBe(
-      `${baseURL}/device?user_code=${body.user_code}`,
+    expect(code.verification_uri).toBe(`${baseURL}/device`);
+    expect(code.verification_uri_complete).toBe(
+      `${baseURL}/device?user_code=${code.user_code}`,
     );
-    expect(body.interval).toBeGreaterThan(0);
-  });
-
-  it('issues a Session token once a signed-in User approves the code', async () => {
-    const { auth, handler } = make();
-    const { user, bearer } = await signedInUser(auth);
-    const code = (await (
-      await post(handler, '/device/code', { client_id: 'demo' })
-    ).json()) as { device_code: string; user_code: string };
+    expect(code.interval).toBeGreaterThan(0);
 
     const poll = () =>
-      post(
-        handler,
+      postAsProgram(
+        worker,
         '/device/token',
         {
           grant_type: DEVICE_CODE_GRANT,
@@ -86,7 +49,7 @@ describe('Device Login', () => {
     vi.setSystemTime(Date.now() + 10_000);
 
     const pending = await get(
-      handler,
+      worker,
       `/device?user_code=${code.user_code}`,
       bearer,
     );
@@ -94,12 +57,12 @@ describe('Device Login', () => {
       status: 'pending',
       client_id: 'demo',
     });
-    const anonymous = await post(handler, '/device/approve', {
+    const anonymous = await postAsProgram(worker, '/device/approve', {
       userCode: code.user_code,
     });
     expect(anonymous.status).toBe(401);
-    const approved = await post(
-      handler,
+    const approved = await postAsProgram(
+      worker,
       '/device/approve',
       { userCode: code.user_code },
       bearer,
@@ -108,7 +71,7 @@ describe('Device Login', () => {
     const lookUp = async () =>
       (
         (await (
-          await get(handler, `/device?user_code=${code.user_code}`, bearer)
+          await get(worker, `/device?user_code=${code.user_code}`, bearer)
         ).json()) as { status?: string }
       ).status;
     expect(await lookUp()).toBe('approved');
@@ -120,38 +83,44 @@ describe('Device Login', () => {
     expect(issued.token_type).toBe('Bearer');
     expect(await lookUp()).not.toBe('approved');
 
-    const me = await get(handler, '/get-session', {
+    const me = await get(worker, '/get-session', {
       authorization: `Bearer ${issued.access_token}`,
     });
     expect(await me.json()).toMatchObject({ user: { id: user.id } });
-    const sessions = await get(handler, '/list-sessions', {
+    const sessions = await get(worker, '/list-sessions', {
       authorization: `Bearer ${issued.access_token}`,
     });
     expect(await sessions.json()).toContainEqual(
       expect.objectContaining({ userAgent: 'demo/1.2.0 (laptop)' }),
     );
-    const out = await post(
-      handler,
+    const out = await postAsProgram(
+      worker,
       '/sign-out',
       {},
       { authorization: `Bearer ${issued.access_token}` },
     );
     expect(out.status).toBe(200);
-    const after = await get(handler, '/get-session', {
+    const after = await get(worker, '/get-session', {
       authorization: `Bearer ${issued.access_token}`,
     });
     expect(await after.json()).toBeNull();
   });
 
   it('reports a denied code to the program', async () => {
-    const { auth, handler } = make();
-    const { bearer } = await signedInUser(auth);
+    const worker = make();
+    const { token } = await signIn(worker, 'ada@example.com');
+    const bearer = { authorization: `Bearer ${token}` };
     const code = (await (
-      await post(handler, '/device/code', { client_id: 'demo' })
+      await postAsProgram(worker, '/device/code', { client_id: 'demo' })
     ).json()) as { device_code: string; user_code: string };
-    await get(handler, `/device?user_code=${code.user_code}`, bearer);
-    await post(handler, '/device/deny', { userCode: code.user_code }, bearer);
-    const denied = await post(handler, '/device/token', {
+    await get(worker, `/device?user_code=${code.user_code}`, bearer);
+    await postAsProgram(
+      worker,
+      '/device/deny',
+      { userCode: code.user_code },
+      bearer,
+    );
+    const denied = await postAsProgram(worker, '/device/token', {
       grant_type: DEVICE_CODE_GRANT,
       device_code: code.device_code,
       client_id: 'demo',

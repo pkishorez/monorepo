@@ -6,7 +6,7 @@ import { memoryAdapter } from '../../../shared/routing/router/index.ts';
 import type { Blocker } from '../../../shared/routing/types.ts';
 import { fakeData } from '../fixture/routes.ts';
 import { seen } from '../fixture/seen.ts';
-import type { BrowserRenderer, RendererUnderTest } from '../renderer.ts';
+import type { AnyRenderer } from '../renderer.ts';
 import { stageOf, textOf } from '../stage.ts';
 
 const STATE = '@kestack/kabuki/routing';
@@ -17,10 +17,14 @@ const kept = () =>
 const scrollTo = (y: number) =>
   Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
 
-export const routingSuite = <Node>(
-  renderer: BrowserRenderer<Node> | RendererUnderTest<Node>,
-) => {
-  const { routed, flush, kabuki } = renderer;
+const heldBlocker = () => {
+  const { blocker } = seen;
+  expect(blocker.state).toBe('blocked');
+  return blocker as Extract<Blocker, { state: 'blocked' }>;
+};
+
+const routingStage = <Node>(renderer: AnyRenderer<Node>) => {
+  const { routed, flush } = renderer;
   const stage = stageOf(renderer);
   const scrolled: Array<[number, number]> = [];
   let made = 0;
@@ -78,6 +82,13 @@ export const routingSuite = <Node>(
   const reads = (text: string) =>
     stage.until(() => stage.text().includes(text));
   const status = () => stage.find('output').dataset;
+  return { stage, scrolled, open, openBrowser, link, click, reads, status };
+};
+
+export const routingSuite = <Node>(renderer: AnyRenderer<Node>) => {
+  const { routed, flush, kabuki } = renderer;
+  const { stage, scrolled, open, link, click, reads, status } =
+    routingStage(renderer);
 
   describe('a mounted Router', () => {
     it('draws each Route through the Outlet of the one above it, or its fallback', async () => {
@@ -166,7 +177,7 @@ export const routingSuite = <Node>(
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const url = '/top/leaf';
       const App = renderer.app(routed.bare, {
-        name: `bare-${made++}`,
+        name: 'bare',
         layer: Layer.merge(
           fakeData().layer,
           Layer.succeed(Adapter, memoryAdapter(url)),
@@ -260,90 +271,90 @@ export const routingSuite = <Node>(
       await reads('home');
       expect(scrolled.at(-1)).toEqual([0, 300]);
     });
-
-    it('says whether Back and Forward stay in the app', async () => {
-      const { adapter } = await open('/');
-      const can = () => [status()['back'], status()['forward']];
-      expect(can()).toEqual(['false', 'false']);
-      await click(link('settings'));
-      await reads('settings general');
-      expect(can()).toEqual(['true', 'false']);
-      await flush(() => adapter.go(-1));
-      await reads('home');
-      expect(can()).toEqual(['false', 'true']);
-    });
-
-    it('keeps the key a load before wrote, so a reload puts its scroll back', async () => {
-      history.replaceState({ [STATE]: { key: '0', index: 0 } }, '', '/');
-      history.pushState({ [STATE]: { key: '3', index: 1 } }, '', '/settings');
-      for (const [key, y] of [
-        ['0', 100],
-        ['3', 700],
-      ] as const)
-        sessionStorage.setItem(
-          `kabuki:scroll:${key}`,
-          JSON.stringify({ window: [0, y] }),
-        );
-      await openBrowser();
-      expect(stage.text()).toContain('settings general');
-      expect(kept()).toEqual({ key: '3', index: 1 });
-      expect(scrolled.at(-1)).toEqual([0, 700]);
-      await flush(() => history.back());
-      await reads('home');
-      expect(stage.text()).toContain('Home back');
-      expect(kept()).toEqual({ key: '0', index: 0 });
-      expect(scrolled.at(-1)).toEqual([0, 100]);
-    });
   });
 
   describe('a blocker', () => {
-    const held = () => {
-      const { blocker } = seen;
-      expect(blocker.state).toBe('blocked');
-      return blocker as Extract<Blocker, { state: 'blocked' }>;
-    };
-
     it('holds a push and a Back while it says so', async () => {
       seen.blocks = true;
       const { adapter } = await open('/');
       await click(link('settings'));
       expect(stage.text()).toContain('home');
-      await flush(() => held().proceed());
+      await flush(() => heldBlocker().proceed());
       await reads('settings general');
       await stage.until(() => adapter.url() === '/settings');
       await flush(() => adapter.go(-1));
       await stage.until(() => seen.blocker.state === 'blocked');
       await stage.until(() => adapter.url() === '/settings');
       expect(stage.text()).toContain('settings general');
-      await flush(() => held().reset());
+      await flush(() => heldBlocker().reset());
       expect(seen.blocker.state).toBe('idle');
       expect(stage.text()).toContain('settings general');
       seen.blocks = false;
       await flush(() => adapter.go(-1));
       await reads('home');
     });
+  });
+};
 
-    it('counts an in-page #anchor entry after the one drawn, so a blocked Back is undone by one', async () => {
-      history.replaceState(null, '', '/settings');
-      await openBrowser();
-      expect(kept()).toEqual({ key: '0', index: 0 });
-      await flush(() => {
-        history.pushState(null, '', '/settings#top');
-        dispatchEvent(new PopStateEvent('popstate', { state: null }));
-      });
-      await stage.until(() => kept()?.key === '1');
-      expect(kept()).toEqual({ key: '1', index: 1 });
-      seen.blocks = true;
-      let popped = 0;
-      const pop = () => void (popped += 1);
-      addEventListener('popstate', pop);
-      await flush(() => history.back());
-      await stage.until(() => popped === 2);
-      removeEventListener('popstate', pop);
-      expect(location.hash).toBe('#top');
-      held();
-      expect(kept()).toEqual({ key: '1', index: 1 });
-      expect(stage.text()).toContain('settings general');
+export const sharedRoutingSuite = <Node>(renderer: AnyRenderer<Node>) => {
+  const { flush } = renderer;
+  const { stage, scrolled, open, openBrowser, link, click, reads, status } =
+    routingStage(renderer);
+
+  it('says whether Back and Forward stay in the app', async () => {
+    const { adapter } = await open('/');
+    const can = () => [status()['back'], status()['forward']];
+    expect(can()).toEqual(['false', 'false']);
+    await click(link('settings'));
+    await reads('settings general');
+    expect(can()).toEqual(['true', 'false']);
+    await flush(() => adapter.go(-1));
+    await reads('home');
+    expect(can()).toEqual(['false', 'true']);
+  });
+
+  it('keeps the key a load before wrote, so a reload puts its scroll back', async () => {
+    history.replaceState({ [STATE]: { key: '0', index: 0 } }, '', '/');
+    history.pushState({ [STATE]: { key: '3', index: 1 } }, '', '/settings');
+    for (const [key, y] of [
+      ['0', 100],
+      ['3', 700],
+    ] as const)
+      sessionStorage.setItem(
+        `kabuki:scroll:${key}`,
+        JSON.stringify({ window: [0, y] }),
+      );
+    await openBrowser();
+    expect(stage.text()).toContain('settings general');
+    expect(kept()).toEqual({ key: '3', index: 1 });
+    expect(scrolled.at(-1)).toEqual([0, 700]);
+    await flush(() => history.back());
+    await reads('home');
+    expect(stage.text()).toContain('Home back');
+    expect(kept()).toEqual({ key: '0', index: 0 });
+    expect(scrolled.at(-1)).toEqual([0, 100]);
+  });
+
+  it('counts an in-page #anchor entry after the one drawn, so a blocked Back is undone by one', async () => {
+    history.replaceState(null, '', '/settings');
+    await openBrowser();
+    expect(kept()).toEqual({ key: '0', index: 0 });
+    await flush(() => {
+      history.pushState(null, '', '/settings#top');
+      dispatchEvent(new PopStateEvent('popstate', { state: null }));
     });
+    await stage.until(() => kept()?.key === '1');
+    expect(kept()).toEqual({ key: '1', index: 1 });
+    seen.blocks = true;
+    let popped = 0;
+    const pop = () => void (popped += 1);
+    addEventListener('popstate', pop);
+    await flush(() => history.back());
+    await stage.until(() => popped === 2);
+    removeEventListener('popstate', pop);
+    expect(location.hash).toBe('#top');
+    heldBlocker();
+    expect(kept()).toEqual({ key: '1', index: 1 });
+    expect(stage.text()).toContain('settings general');
   });
 };

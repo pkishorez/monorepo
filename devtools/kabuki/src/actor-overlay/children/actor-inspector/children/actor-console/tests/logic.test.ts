@@ -1,4 +1,4 @@
-import { Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
@@ -78,30 +78,17 @@ const oneRun = ({
 }) => running.filter(({ name }) => name === 'evaluate').length <= 1;
 
 describe('its rules', () => {
-  it('never runs two pieces of code at once', () =>
-    Effect.runPromise(
-      Story.check(
-        Console,
-        {},
-        {
-          messages: Schema.Union([
-            Schema.TaggedStruct('Ran', { code: Schema.Literals(['1', '2']) }),
-            Schema.TaggedStruct('Cleared', {}),
-          ]),
-          commands: answers,
-          invariant: oneRun,
-          runs: 200,
-        },
-      ),
-    ));
-
-  it('keeps them in every Story of six steps: never closed, as each run adds to the list', () => {
+  it('never runs two pieces of code at once, in every Story of six steps: never closed, as each run adds to the list', () => {
     expect(
       Story.explore(
         Console,
         {},
         {
-          messages: [{ _tag: 'Ran', code: '1' }, { _tag: 'Cleared' }],
+          messages: [
+            { _tag: 'Ran', code: '1' },
+            { _tag: 'Ran', code: '2' },
+            { _tag: 'Cleared' },
+          ],
           commands: answers,
           invariant: oneRun,
           depth: 6,

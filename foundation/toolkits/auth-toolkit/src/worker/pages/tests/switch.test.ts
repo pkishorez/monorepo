@@ -1,13 +1,16 @@
 import { Effect } from 'effect';
 import type { Runtime } from '@kestack/kabuki';
 import { describe, expect, it } from 'vitest';
+import { SWITCH_DELAY, SWITCH_MINIMUM } from '../app.ts';
 import type { Read } from '../index.ts';
 import {
   find,
   harness,
   run,
   sendTo,
-  settle,
+  loaded,
+  quiet,
+  until,
   shownData,
   twoAccounts,
   wait,
@@ -46,24 +49,26 @@ describe('an Account Switch from the Account menu', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const confirm = tab.holdAction('switchTo');
         const load = tab.hold('Home');
         choose(app, 'grace');
         yield* wait(50);
         expect(root(app).switching).toMatchObject({ shownAt: null });
-        yield* wait(150);
-        expect(root(app).switching?.shownAt).not.toBeNull();
+        yield* until(() =>
+          expect(root(app).switching?.shownAt).toEqual(expect.any(Number)),
+        );
         confirm();
-        yield* wait(600);
+        yield* wait(SWITCH_MINIMUM + 100);
         expect(root(app).switching?.step).toBe('confirmed');
         expect(homeResult(app)).toBe('Success');
         expect(shownData(app, 'Home')?.accounts.active).toBe('ada');
         load();
-        yield* wait(50);
-        expect(homeResult(app)).toBe('Success');
-        expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
-        expect(root(app).switching).toBeNull();
+        yield* until(() => {
+          expect(homeResult(app)).toBe('Success');
+          expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
+          expect(root(app).switching).toBeNull();
+        });
         expect(root(app).busy).toBeNull();
         expect(root(app).toasts.map(({ text }) => text)).toEqual([
           'Switched to grace@acme.dev',
@@ -76,11 +81,12 @@ describe('an Account Switch from the Account menu', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         choose(app, 'grace');
-        yield* wait(100);
-        expect(root(app).switching).toBeNull();
-        expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
+        yield* until(() => {
+          expect(root(app).switching).toBeNull();
+          expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
+        }, SWITCH_DELAY);
       }),
     ));
 
@@ -89,17 +95,17 @@ describe('an Account Switch from the Account menu', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const confirm = tab.holdAction('switchTo');
         choose(app, 'grace');
-        yield* wait(170);
-        expect(root(app).switching?.shownAt).not.toBeNull();
+        yield* until(() =>
+          expect(root(app).switching?.shownAt).toEqual(expect.any(Number)),
+        );
         confirm();
         yield* wait(50);
         expect(shownData(app, 'Home')?.accounts.active).toBe('grace');
         expect(root(app).switching?.step).toBe('landed');
-        yield* wait(350);
-        expect(root(app).switching).toBeNull();
+        yield* until(() => expect(root(app).switching).toBeNull());
       }),
     ));
 
@@ -108,10 +114,12 @@ describe('an Account Switch from the Account menu', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
+        yield* quiet;
         const loads = tab.calls['Home'];
         choose(app, 'nobody');
-        yield* settle;
+        yield* until(() => expect(root(app).toasts).toHaveLength(1));
+        yield* quiet;
         expect(root(app).switching).toBeNull();
         expect(root(app).busy).toBeNull();
         expect(root(app).toasts.map(({ text }) => text)).toEqual([
@@ -127,7 +135,7 @@ describe('an Account Switch from the Account menu', () => {
       Effect.gen(function* () {
         const tab = harness(twoAccounts());
         const app = yield* tab.open('/');
-        yield* settle;
+        yield* loaded(app, 'Home');
         const confirm = tab.holdAction('switchTo');
         choose(app, 'grace');
         sendTo(app, 'App', {
@@ -136,7 +144,10 @@ describe('an Account Switch from the Account menu', () => {
           email: 'ada@acme.dev',
         });
         confirm();
-        yield* settle;
+        yield* until(() =>
+          expect(shownData(app, 'Home')?.accounts.active).toBe('grace'),
+        );
+        yield* quiet;
         expect(tab.server.accounts.map(({ id }) => id)).toEqual([
           'ada',
           'grace',

@@ -84,3 +84,5 @@ export interface BrowserRenderer<Node> extends Pick<
 > {
   readonly views: BrowserViews;
 }
+
+export type AnyRenderer<Node> = BrowserRenderer<Node> | RendererUnderTest<Node>;

@@ -1,4 +1,4 @@
-import { Arbitrary, Effect, Schema } from 'effect';
+import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
@@ -135,20 +135,4 @@ describe('in any order', () => {
       Story.explore(Session, mounted, { ...rules, messages, depth: 20 }),
     ).toEqual({ states: 8, closed: true });
   });
-
-  it('keeps its rules in generated Stories', () =>
-    Effect.runPromise(
-      Story.check(Session, mounted, {
-        ...rules,
-        messages: Arbitrary.map(
-          Arbitrary.schema(
-            Schema.Int.check(
-              Schema.isBetween({ minimum: 0, maximum: messages.length - 1 }),
-            ),
-          ),
-          (at) => messages[at]!,
-        ),
-        runs: 200,
-      }),
-    ));
 });

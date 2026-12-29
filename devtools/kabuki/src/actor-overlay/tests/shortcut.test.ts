@@ -32,11 +32,8 @@ describe('a shortcut', () => {
     );
   });
 
-  it('reads a plus as the key itself', () => {
+  it('reads a plus as the key itself, and nothing from a key it does not know', () => {
     expect(shortcutKeys('ctrl++')).toMatchObject({ key: '+', ctrl: true });
-  });
-
-  it('is nothing when a part is not a key it knows', () => {
     expect(shortcutKeys('hyper+/')).toBeNull();
     expect(shortcutKeys('')).toBeNull();
   });

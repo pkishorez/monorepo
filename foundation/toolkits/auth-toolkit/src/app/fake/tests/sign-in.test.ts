@@ -197,46 +197,27 @@ describe('the Sign-in fake', () => {
     expect(after).toEqual(['ada@kestack.test *']);
   });
 
-  it('refuses one more Account past the most the browser holds', async () => {
+  it('refuses one more Account past the most the browser holds, whether or not one is active', async () => {
     const users = ['a', 'b', 'c', 'd', 'e'].map((name) =>
       fakeUser({ email: `${name}@kestack.test` })!,
     );
-    const exit = await run(
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Accounts;
-          yield* accounts.check;
-          return yield* Effect.exit(accounts.signIn());
-        }),
-      { start: { accounts: users, active: users[0]!.id, asking: null } },
-    );
-    expect(exit).toMatchObject({
-      _tag: 'Failure',
-      cause: {
-        reasons: [{ error: { _tag: 'AccountLimitReached', limit: 5 } }],
-      },
-    });
-  });
-
-  it('refuses one more Account past the most the browser holds, with none of them active', async () => {
-    const users = ['a', 'b', 'c', 'd', 'e'].map((name) =>
-      fakeUser({ email: `${name}@kestack.test` })!,
-    );
-    const exit = await run(
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Accounts;
-          yield* accounts.check;
-          return yield* Effect.exit(accounts.signIn());
-        }),
-      { start: { accounts: users, active: null, asking: null } },
-    );
-    expect(exit).toMatchObject({
-      _tag: 'Failure',
-      cause: {
-        reasons: [{ error: { _tag: 'AccountLimitReached', limit: 5 } }],
-      },
-    });
+    for (const active of [users[0]!.id, null]) {
+      const exit = await run(
+        () =>
+          Effect.gen(function* () {
+            const accounts = yield* Accounts;
+            yield* accounts.check;
+            return yield* Effect.exit(accounts.signIn());
+          }),
+        { start: { accounts: users, active, asking: null } },
+      );
+      expect(exit, `active: ${active}`).toMatchObject({
+        _tag: 'Failure',
+        cause: {
+          reasons: [{ error: { _tag: 'AccountLimitReached', limit: 5 } }],
+        },
+      });
+    }
   });
 
   it('withdraws a sign-in the app gives up on', async () => {

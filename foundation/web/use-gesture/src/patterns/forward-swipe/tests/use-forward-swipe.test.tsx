@@ -188,13 +188,10 @@ describe('comes', () => {
     furthest,
   });
 
-  it('on a projected half of the width, or a 500 px/s flick', () => {
+  it('on a projected half of the width or a 500 px/s flick, never when the finger came back more than 10px', () => {
     expect(comes(200, at(200, 0), 400)).toBe(true);
     expect(comes(20, at(20, 500), 400)).toBe(true);
     expect(comes(150, at(150, 0), 400)).toBe(false);
-  });
-
-  it('never when the finger came back more than 10px', () => {
     expect(comes(300, at(300, 0, 320), 400)).toBe(false);
   });
 });
