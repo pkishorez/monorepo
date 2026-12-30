@@ -365,14 +365,14 @@ export const rise: Story = {
         lightStreets(put, now, shape);
         const [turn, lens] = [22, 24];
         look([
-          { at: 0, y: 2.4, turn, tilt: 13, wide: 23, tall: 17, lens },
-          { at: 1, y: 2.4, turn, tilt: 13, wide: 26, tall: 20.4, lens },
-          { at: 2, y: 2.9, turn, tilt: 13, wide: 27, tall: 20.4, lens },
-          { at: 3, y: 3.5, turn, tilt: 13, wide: 28, tall: 20.4, lens },
-          { at: 4, y: 4.1, turn, tilt: 13, wide: 29, tall: 20.6, lens },
-          { at: 5, y: 5.4, turn, tilt: 13, wide: 31.5, tall: 20.8, lens },
-          { at: 6, y: 6, turn, tilt: 13, wide: 34, tall: 20.9, lens },
-          { at: 7, y: 6.6, turn, tilt: 12.5, wide: 35.5, tall: 21, lens },
+          { at: 0, y: 3.4, turn, tilt: 13, wide: 33, tall: 22, lens },
+          { at: 1, y: 3.4, turn, tilt: 13, wide: 36, tall: 25, lens },
+          { at: 2, y: 3.8, turn, tilt: 13, wide: 37, tall: 25, lens },
+          { at: 3, y: 4.3, turn, tilt: 13, wide: 38, tall: 25, lens },
+          { at: 4, y: 4.8, turn, tilt: 13, wide: 39, tall: 25.2, lens },
+          { at: 5, y: 5.8, turn, tilt: 13, wide: 41, tall: 25.4, lens },
+          { at: 6, y: 6.3, turn, tilt: 13, wide: 42.5, tall: 25.6, lens },
+          { at: 7, y: 6.8, turn, tilt: 12.5, wide: 44, tall: 26, lens },
           { at: 8, y: 7.4, turn, tilt: 9.5, wide: 55, tall: 43, lens },
           { at: 9, y: 17, turn, tilt: 9, wide: 60, tall: 46, lens },
         ]);
