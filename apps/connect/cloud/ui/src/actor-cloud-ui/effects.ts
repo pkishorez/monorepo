@@ -8,6 +8,11 @@ import type { Account } from './shared/index.ts';
 
 type Self = SelfOf<typeof CloudUiShape>;
 
+const spoken = (error: { readonly _tag: string; readonly message: string }) =>
+  error._tag === 'AuthWorkerUnavailable'
+    ? 'The sign-in can’t be reached. Check your connection and try again.'
+    : error.message;
+
 const plain = ({ id, email, name, image }: Account): Account => ({
   id,
   email,
@@ -49,8 +54,8 @@ export const watchAccounts = (self: Self) =>
 
 export const check = (self: Self) =>
   Effect.flatMap(Accounts, ({ check }) => check).pipe(
-    Effect.catch(({ message }) =>
-      self.send({ _tag: 'CheckFailed', why: message }),
+    Effect.catch((error) =>
+      self.send({ _tag: 'CheckFailed', why: spoken(error) }),
     ),
     Effect.catchDefect((defect) =>
       self.send({ _tag: 'CheckFailed', why: String(defect) }),
@@ -63,7 +68,7 @@ export const signIn = (self: Self) =>
   ).pipe(
     Effect.match({
       onSuccess: () => null,
-      onFailure: ({ message }) => message,
+      onFailure: spoken,
     }),
     Effect.catchDefect((defect) => Effect.succeed(String(defect))),
     Effect.flatMap((why) => self.send({ _tag: 'SignInEnded', why })),
@@ -85,10 +90,10 @@ export const addAccount = (self: Self) =>
   ).pipe(
     Effect.match({
       onSuccess: () => null,
-      onFailure: ({ _tag, message }) =>
-        _tag === 'SignInCancelled'
+      onFailure: (error) =>
+        error._tag === 'SignInCancelled'
           ? null
-          : `Couldn’t add an account: ${message}`,
+          : `Couldn’t add an account: ${spoken(error)}`,
     }),
     Effect.catchDefect((defect) => Effect.succeed(String(defect))),
     Effect.flatMap((problem) => self.send({ _tag: 'AccountChanged', problem })),

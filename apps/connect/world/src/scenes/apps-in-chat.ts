@@ -10,9 +10,9 @@ import {
   scene,
   starts,
   text,
-} from './shared.ts';
+} from './shared/index.ts';
 import { Locator } from '@kestack/kabuki/fake';
-import type { World } from './shared.ts';
+import type { World } from './shared/index.ts';
 import type { Computer } from '../fakes/index.ts';
 
 const ADA = 'Ada-MacBook';

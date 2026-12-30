@@ -8,7 +8,7 @@ import {
   pressText,
   scene,
   text,
-} from './shared.ts';
+} from './shared/index.ts';
 
 const ADA = 'Ada-MacBook';
 

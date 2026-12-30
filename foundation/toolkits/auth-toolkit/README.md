@@ -218,9 +218,10 @@ way, and close a socket whose person signed out or changed.
 
 ### `@kestack/auth-toolkit/google-button`
 
-| Export         | What it does                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GoogleButton` | Google's own sign-in button, as its branding guidelines draw it, with Google Sans fetched only on a page that draws it. |
+| Export         | What it does                                                                                                                                                                                                                                                                  |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GoogleButton` | Google's own sign-in button, as its branding guidelines draw it, with Google Sans fetched only on a page that draws it. `theme="contrast"` is dark on a light page and light on a dark one, `size="large"` is 52px tall, and `children` take the place of its logo and words. |
+| `GoogleLogo`   | The "G" alone, in Google's colours, for a `GoogleButton` with `children`.                                                                                                                                                                                                     |
 
 Its font file is imported with a `?url` suffix, so the app's bundler must resolve such imports, as Vite does.
 

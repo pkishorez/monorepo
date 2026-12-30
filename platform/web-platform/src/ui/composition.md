@@ -206,6 +206,10 @@ Apps compose web-platform's components; they never restyle them.
 - **Return the Promise.** An async `onClick` returns its Promise, and the
   button shows it is pending and ignores presses until it settles. Never
   keep a loading flag of your own for it.
+- **A label that changes rolls, and moves nothing.** Change the words and
+  the button rolls the old ones out. Give `labels` every label it can
+  show, and it keeps room for the widest. For an icon, or a button that is
+  not a `Button`, use `Roll`.
 - **Destructive actions ask first.** A `destructive` button opens a
   confirmation, and the button that confirms repeats the verb: "Delete
   project", not "Confirm".

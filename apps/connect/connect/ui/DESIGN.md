@@ -46,6 +46,21 @@ an App       the App itself, on the whole screen
     is asked are felt on a phone, in Apps too: a light tap for something small, a firm one for a button, one for each touch. **Haptics** in Settings turns it off,
     for this device. Connect has no sounds.
 
+## Signed out: the landing
+
+It is the Cloud UI's, and the first thing anyone sees of Connect.
+
+- **One globe says what Connect is.** It turns once round the world: the US, Brazil,
+  Europe, Africa, India, Japan. At each a Computer is set down, its Apps slide out, and
+  a line joins it to the one phone in front. Europe goes away and comes back.
+- **Nothing bounces, and nothing is slow motion.** A Computer lands fast and stays still.
+- **It answers a finger** with a ripple and a light tap. It needs no touch to be understood.
+- **One action**, Continue with Google, at the thumb. It opens Google and says so in the same
+  place, with nothing on the page moving.
+- **What went wrong takes the place of the line under the title**, never a second line.
+  When the sign-in can’t be reached, the one action is **Try again**.
+- **The theme is at the top right**, as no Settings can be reached yet.
+
 ## An App from a folder
 
 - **Add is always there**, on every Computer, with every App already on it, as the last row of

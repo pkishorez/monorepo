@@ -21,6 +21,7 @@ export const SignInState = Schema.Struct({
       adding: Schema.Boolean,
     }),
   ),
+  isAway: Schema.optionalKey(Schema.Boolean),
 });
 export type SignInState = typeof SignInState.Type;
 
@@ -53,6 +54,7 @@ const withUser = (
         `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`,
       )
     : Effect.succeed({
+        ...now,
         accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
         active: user.id,
         asking: null,
@@ -86,6 +88,16 @@ export const endSignIn = (state: State) =>
           active: null,
         }),
   );
+
+export const goAway = (state: State) =>
+  SubscriptionRef.update(state, (now) => ({
+    ...now,
+    asking: null,
+    isAway: true,
+  }));
+
+export const comeBack = (state: State) =>
+  SubscriptionRef.update(state, (now) => ({ ...now, isAway: false }));
 
 export interface SignInOptions {
   /** Remembers the Accounts last signed in, as `browser`'s `cache`. */
@@ -134,6 +146,21 @@ export const signIn = ({ cache }: SignInOptions = {}) =>
             "Ends the Active Account's Sign-in, as one that expires or is revoked from another device: the other Accounts stay signed in, none active. The app sees it at its next check, such as when the tab is shown again.",
         }),
         (_, state) => endSignIn(state),
+      ),
+      GoAway: Fake.control(
+        SignInState,
+        Schema.Struct({}).annotate({
+          description:
+            'The sign-in service can’t be reached: a check fails, and so does a sign-in, the one being asked included.',
+        }),
+        (_, state) => goAway(state),
+      ),
+      ComeBack: Fake.control(
+        SignInState,
+        Schema.Struct({}).annotate({
+          description: 'The sign-in service answers again.',
+        }),
+        (_, state) => comeBack(state),
       ),
     },
     layer: (state) => accountsOver(state, { cache }),

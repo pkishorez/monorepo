@@ -10,7 +10,7 @@ import {
   press,
   scene,
   text,
-} from './shared.ts';
+} from './shared/index.ts';
 
 const video = (line: string) => text(`First video: ${line}`);
 

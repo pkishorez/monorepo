@@ -1,5 +1,5 @@
 import { Locator } from '@kestack/kabuki/fake';
-import { button, computers, press, scene, text } from './shared.ts';
+import { button, computers, press, scene, text } from './shared/index.ts';
 
 const ADA = 'Ada-MacBook';
 

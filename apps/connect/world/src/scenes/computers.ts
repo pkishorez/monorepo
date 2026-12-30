@@ -9,7 +9,7 @@ import {
   press,
   scene,
   text,
-} from './shared.ts';
+} from './shared/index.ts';
 
 const later = 'Todos is removed. Ada-MacBook will get this when it’s back.';
 

@@ -111,6 +111,20 @@ describe('a switch', () => {
     expect(document.cookie).toContain('kui-theme=dark');
   });
 
+  it('fades the page as one where the browser can, and still ends on the theme', () => {
+    const fade = vi.fn((change: () => void) => {
+      change();
+      return { ready: Promise.resolve() };
+    });
+    Object.assign(document, { startViewTransition: fade });
+    run(window, themeScript());
+    expect(fade).not.toHaveBeenCalled();
+    switchTo('dark');
+    expect(fade).toHaveBeenCalledOnce();
+    expect(shown()).toBe('dark');
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
   it('ignores a name that is no theme', () => {
     run(window, themeScript());
     switchTo('sepia');

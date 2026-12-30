@@ -28,6 +28,8 @@
 - `fakeDeviceSigning` signs a device's calls with the `signIn` fake's `DeviceSignIn`, so a program on a device and a browser tab can share one page. The fake's `SignInElsewhere` control signs someone in without the app asking, as a terminal does.
 - `signedElsewhere` in `client` is for a program whose guarded calls another program signs and sends.
 - `Guard.make` and `Authz.Permissions` refuse a name or words the Auth Worker could not show a person: blank, or over 200 characters.
+- `GoogleButton` takes `theme="contrast"`, which is dark on a light page and light on a dark one, `size="large"`, 52px tall, and `children` in place of its logo and words. `GoogleLogo` is the "G" alone, for those. With `aria-busy` it keeps its full look while disabled.
+- The Sign-in fake has `GoAway` and `ComeBack`: while it is away, a check and a sign-in fail as they do when the Auth Worker can’t be reached.
 
 **Patch**
 

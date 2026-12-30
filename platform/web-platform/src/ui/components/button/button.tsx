@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { feedback } from '../../foundations/index.ts';
 import type { TouchHaptic } from '../../foundations/index.ts';
 import { answerPress } from '../shared/index.ts';
+import { Roll } from '../roll/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
   CONTENT_CLASS,
@@ -42,6 +43,12 @@ export type ButtonProps = Omit<
    */
   readonly haptic?: TouchHaptic;
   /**
+   * Every label it may show, when its words change, such as "Check again" and "Checking…".
+   *
+   * It is as wide as the widest from the start, so nothing around it moves.
+   */
+  readonly labels?: ReadonlyArray<string>;
+  /**
    * For placing it only: margin, flex or grid placement, a width in a layout.
    *
    * Never size, padding, type, color or radius: those are a variant or a
@@ -55,13 +62,15 @@ export type ButtonProps = Omit<
  * UI SDK's Button, drawn in the tokens.
  *
  * It is pending while the Promise its `onClick` returns runs, focusable
- * when disabled, and a link through `render`.
+ * when disabled, and a link through `render`. When its words change, they
+ * roll up into the next.
  */
 export function Button({
   variant = 'primary',
   size = 'default',
   flush,
   haptic,
+  labels,
   className,
   children,
   ...props
@@ -74,7 +83,17 @@ export function Button({
       )}
       className={buttonClass(variant, size, className, flush)}
     >
-      <span className={CONTENT_CLASS}>{children}</span>
+      <span className={CONTENT_CLASS}>
+        {typeof children === 'string' ? (
+          <Roll
+            says={children}
+            {...(labels === undefined ? {} : { room: labels })}
+            className="justify-items-center"
+          />
+        ) : (
+          children
+        )}
+      </span>
       <Spinner aria-hidden="true" className={SPINNER_CLASS} />
     </Primitive>
   );

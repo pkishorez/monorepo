@@ -12,7 +12,7 @@ import {
   scene,
   text,
   updates,
-} from './shared.ts';
+} from './shared/index.ts';
 
 const couldNotOpen = text('Connect couldn’t open');
 

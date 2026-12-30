@@ -168,6 +168,13 @@ the font only on a page that draws the button, and not when the computer has it.
 The file is imported `?url`, so the app's bundler ships it. Google allows three
 labels, all plain Latin, so the Latin file is the only one.
 
+`theme="contrast"` draws Google's dark button on a light page and its light one
+on a dark page. Google's guidelines tie neither to a page's colour.
+`size="large"` keeps the colours and the font, 52px tall, for a page whose one
+action it is. `aria-busy` keeps the whole look while it is disabled: Google
+says nothing about waiting, so what it shows then is the page's to give, as
+`children`.
+
 ```tsx
 // Correct: the answer's two halves, the second still an answer
 <Button tone="primary" size="lg">Approve</Button>

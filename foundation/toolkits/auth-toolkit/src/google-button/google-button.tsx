@@ -1,8 +1,15 @@
 import latin from '@fontsource/google-sans/files/google-sans-latin-500-normal.woff2?url';
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-/** `auto` follows the page: dark under `.dark`, `data-theme="dark"` or web-platform's `data-ui-theme="dark"`, else light. */
-export type GoogleButtonTheme = 'light' | 'dark' | 'auto';
+/**
+ * `auto` follows the page: dark under `.dark`, `data-theme="dark"` or web-platform's `data-ui-theme="dark"`, else light.
+ *
+ * `contrast` is the other way round, so the button stands out: dark on a light page, light on a dark one.
+ */
+export type GoogleButtonTheme = 'light' | 'dark' | 'auto' | 'contrast';
+
+/** `default` is Google's 40px, `large` a 52px pill, for the one action of a whole page. */
+export type GoogleButtonSize = 'default' | 'large';
 
 /** The only words Google's branding guidelines allow on the button. */
 export type GoogleButtonLabel =
@@ -16,6 +23,9 @@ export interface GoogleButtonProps extends Omit<
 > {
   theme?: GoogleButtonTheme;
   label?: GoogleButtonLabel;
+  size?: GoogleButtonSize;
+  /** Drawn in place of the logo and the label, to say something else while it waits. */
+  children?: ReactNode;
 }
 
 const css = `
@@ -27,17 +37,42 @@ const css = `
     src: local('Google Sans Medium'), local('GoogleSans-Medium'), url(${latin}) format('woff2');
   }
 
+  .gsi-material-button--light,
+  .gsi-material-button--auto,
+  .dark .gsi-material-button--contrast,
+  [data-theme='dark'] .gsi-material-button--contrast,
+  [data-ui-theme='dark'] .gsi-material-button--contrast {
+    --gsi-fill: #ffffff;
+    --gsi-line: #747775;
+    --gsi-text: #1f1f1f;
+    --gsi-touched: #303030;
+    --gsi-off-fill: #ffffff61;
+    --gsi-off-line: #1f1f1f1f;
+  }
+
+  .gsi-material-button--dark,
+  .gsi-material-button--contrast,
+  .dark .gsi-material-button--auto,
+  [data-theme='dark'] .gsi-material-button--auto,
+  [data-ui-theme='dark'] .gsi-material-button--auto {
+    --gsi-fill: #131314;
+    --gsi-line: #8e918f;
+    --gsi-text: #e3e3e3;
+    --gsi-touched: #ffffff;
+    --gsi-off-fill: #13131461;
+    --gsi-off-line: #8e918f1f;
+  }
+
   .gsi-material-button {
-    -moz-user-select: none;
     -webkit-user-select: none;
-    -ms-user-select: none;
-    -webkit-appearance: none;
+    user-select: none;
+    appearance: none;
+    background-color: var(--gsi-fill);
     background-image: none;
-    border: 1px solid #747775;
-    -webkit-border-radius: 4px;
+    border: 1px solid var(--gsi-line);
     border-radius: 4px;
-    -webkit-box-sizing: border-box;
     box-sizing: border-box;
+    color: var(--gsi-text);
     cursor: pointer;
     font-family: 'Google Button Sans', arial, sans-serif;
     font-size: 14px;
@@ -47,7 +82,6 @@ const css = `
     padding: 0 12px;
     position: relative;
     text-align: center;
-    -webkit-transition: background-color .218s, border-color .218s, box-shadow .218s;
     transition: background-color .218s, border-color .218s, box-shadow .218s;
     vertical-align: middle;
     white-space: nowrap;
@@ -56,19 +90,10 @@ const css = `
     height: 40px;
   }
 
-  .gsi-material-button--light,
-  .gsi-material-button--auto {
-    background-color: white;
-    color: #1f1f1f;
-  }
-
-  .gsi-material-button--dark,
-  .dark .gsi-material-button--auto,
-  [data-theme='dark'] .gsi-material-button--auto,
-  [data-ui-theme='dark'] .gsi-material-button--auto {
-    background-color: #131314;
-    color: #e3e3e3;
-    border-color: #8e918f;
+  .gsi-material-button--large {
+    border-radius: 26px;
+    font-size: 16px;
+    height: 52px;
   }
 
   .gsi-material-button .gsi-material-button-icon {
@@ -79,21 +104,19 @@ const css = `
   }
 
   .gsi-material-button .gsi-material-button-content-wrapper {
-    -webkit-align-items: center;
     align-items: center;
     display: flex;
-    -webkit-flex-direction: row;
-    flex-direction: row;
-    -webkit-flex-wrap: nowrap;
-    flex-wrap: nowrap;
     height: 100%;
     justify-content: space-between;
     position: relative;
     width: 100%;
   }
 
+  .gsi-material-button--large .gsi-material-button-content-wrapper {
+    justify-content: center;
+  }
+
   .gsi-material-button .gsi-material-button-contents {
-    -webkit-flex-grow: 1;
     flex-grow: 1;
     font-family: 'Google Button Sans', arial, sans-serif;
     font-weight: 500;
@@ -103,89 +126,48 @@ const css = `
     vertical-align: top;
   }
 
+  .gsi-material-button--large .gsi-material-button-contents {
+    flex-grow: 0;
+  }
+
   .gsi-material-button .gsi-material-button-state {
-    -webkit-transition: opacity .218s;
+    background-color: var(--gsi-touched);
     transition: opacity .218s;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     opacity: 0;
     position: absolute;
-    right: 0;
-    top: 0;
   }
 
-  .gsi-material-button--light:disabled,
-  .gsi-material-button--auto:disabled {
+  .gsi-material-button:disabled {
     cursor: default;
-    background-color: #ffffff61;
-    border-color: #1f1f1f1f;
   }
 
-  .gsi-material-button--dark:disabled,
-  .dark .gsi-material-button--auto:disabled,
-  [data-theme='dark'] .gsi-material-button--auto:disabled,
-  [data-ui-theme='dark'] .gsi-material-button--auto:disabled {
-    cursor: default;
-    background-color: #13131461;
-    border-color: #8e918f1f;
+  .gsi-material-button:disabled:not([aria-busy='true']) {
+    background-color: var(--gsi-off-fill);
+    border-color: var(--gsi-off-line);
   }
 
-  .gsi-material-button--dark:disabled .gsi-material-button-state,
-  .dark .gsi-material-button--auto:disabled .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:disabled .gsi-material-button-state,
-  [data-ui-theme='dark'] .gsi-material-button--auto:disabled .gsi-material-button-state {
-    background-color: #e3e3e31f;
-  }
-
-  .gsi-material-button:disabled .gsi-material-button-contents {
+  .gsi-material-button:disabled:not([aria-busy='true']) .gsi-material-button-contents,
+  .gsi-material-button:disabled:not([aria-busy='true']) .gsi-material-button-icon {
     opacity: 38%;
   }
 
-  .gsi-material-button:disabled .gsi-material-button-icon {
-    opacity: 38%;
-  }
-
-  .gsi-material-button--light:not(:disabled):active .gsi-material-button-state,
-  .gsi-material-button--light:not(:disabled):focus .gsi-material-button-state,
-  .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
-  .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state {
-    background-color: #303030;
-    opacity: 12%;
-  }
-
-  .gsi-material-button--dark:not(:disabled):active .gsi-material-button-state,
-  .gsi-material-button--dark:not(:disabled):focus .gsi-material-button-state,
-  .dark .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
-  .dark .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
-  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):active .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state,
-  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):focus .gsi-material-button-state {
-    background-color: white;
+  .gsi-material-button:not(:disabled):active .gsi-material-button-state,
+  .gsi-material-button:not(:disabled):focus-visible .gsi-material-button-state {
     opacity: 12%;
   }
 
   .gsi-material-button:not(:disabled):hover {
-    -webkit-box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .30), 0 1px 3px 1px rgba(60, 64, 67, .15);
     box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .30), 0 1px 3px 1px rgba(60, 64, 67, .15);
   }
 
-  .gsi-material-button--light:not(:disabled):hover .gsi-material-button-state,
-  .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state {
-    background-color: #303030;
-    opacity: 8%;
-  }
-
-  .gsi-material-button--dark:not(:disabled):hover .gsi-material-button-state,
-  .dark .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state,
-  [data-theme='dark'] .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state,
-  [data-ui-theme='dark'] .gsi-material-button--auto:not(:disabled):hover .gsi-material-button-state {
-    background-color: white;
+  .gsi-material-button:not(:disabled):hover .gsi-material-button-state {
     opacity: 8%;
   }
 `;
 
-const GoogleIcon = () => (
+/** Google's "G" in its own colours, the only way its guidelines let it be drawn. */
+export const GoogleLogo = () => (
   <svg
     version="1.1"
     xmlns="http://www.w3.org/2000/svg"
@@ -217,13 +199,16 @@ const GoogleIcon = () => (
  * Google's own "Sign in with Google" button, as its branding guidelines draw
  * it.
  *
- * It has no busy look: while the page leaves for Google, disable it and say so
- * beside it. Place it with `className`; it sets no margin or width.
+ * While the page leaves for Google, disable it with `aria-busy`: it keeps its
+ * solid look, and no press gets through. Say what happens beside it, or in it
+ * with `children`. Place it with `className`; it sets no margin or width.
  */
 export function GoogleButton({
   theme = 'light',
   label = 'Sign in with Google',
+  size = 'default',
   className,
+  children,
   ...props
 }: GoogleButtonProps) {
   return (
@@ -232,14 +217,18 @@ export function GoogleButton({
       <button
         type="button"
         {...props}
-        className={`gsi-material-button gsi-material-button--${theme} ${className ?? ''}`}
+        className={`gsi-material-button gsi-material-button--${theme} gsi-material-button--${size} ${className ?? ''}`}
       >
         <div className="gsi-material-button-state" />
         <div className="gsi-material-button-content-wrapper">
-          <div className="gsi-material-button-icon">
-            <GoogleIcon />
-          </div>
-          <span className="gsi-material-button-contents">{label}</span>
+          {children ?? (
+            <>
+              <div className="gsi-material-button-icon">
+                <GoogleLogo />
+              </div>
+              <span className="gsi-material-button-contents">{label}</span>
+            </>
+          )}
         </div>
       </button>
     </>

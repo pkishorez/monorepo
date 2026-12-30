@@ -3,10 +3,12 @@ import { bearer } from '../guard/index.js';
 import {
   AccountLimitReached,
   Accounts,
+  type AccountsError,
   type AccountsLayer,
   type AccountsState,
   acting,
   AuthWorkerRejected,
+  AuthWorkerUnavailable,
   DeviceSignIn,
   deviceSignInOf,
   makeAccounts,
@@ -36,7 +38,16 @@ export const accountsOver = (
   Layer.unwrap(
     Effect.gen(function* () {
       yield* warn;
-      const read = Effect.map(SubscriptionRef.get(state), snapshotOf);
+      const read = Effect.flatMap(SubscriptionRef.get(state), (now) =>
+        now.isAway
+          ? Effect.fail(
+              new AuthWorkerUnavailable({
+                url: FAKE_AUTH_WORKER,
+                kind: 'unreachable',
+              }),
+            )
+          : Effect.succeed(snapshotOf(now)),
+      );
       const changed = (change: (now: SignInState) => SignInState) =>
         Effect.andThen(SubscriptionRef.update(state, change), read);
 
@@ -48,7 +59,7 @@ export const accountsOver = (
           Stream.runDrain,
         );
       const signIn = (_: unknown, now: AccountsState) =>
-        Effect.suspend(() => {
+        Effect.suspend((): Effect.Effect<Snapshot, AccountsError> => {
           const here = now._tag === 'Checking' ? [] : now.accounts;
           const adding = here.length > 0;
           if (here.length >= MAX_ACCOUNTS)
@@ -56,10 +67,13 @@ export const accountsOver = (
               new AccountLimitReached({ limit: MAX_ACCOUNTS }),
             );
           const turn = ++latest;
-          return SubscriptionRef.update(state, (s) => ({
-            ...s,
-            asking: { adding },
-          })).pipe(
+          return read.pipe(
+            Effect.andThen(
+              SubscriptionRef.update(state, (s) => ({
+                ...s,
+                asking: { adding },
+              })),
+            ),
             Effect.andThen(answered(turn)),
             Effect.andThen(read),
             Effect.onInterrupt(() =>
@@ -74,17 +88,19 @@ export const accountsOver = (
         read,
         signIn,
         switchTo: (userId) =>
-          Effect.flatMap(SubscriptionRef.get(state), ({ accounts }) =>
-            accounts.some(({ id }) => id === userId)
-              ? changed((s) => ({ ...s, active: userId }))
-              : Effect.fail(
-                  new AuthWorkerRejected({
-                    url: FAKE_AUTH_WORKER,
-                    status: 400,
-                    code: 'account_not_signed_in',
-                    reason: 'That account is not signed in on this browser.',
-                  }),
-                ),
+          Effect.flatMap(
+            SubscriptionRef.get(state),
+            ({ accounts }): Effect.Effect<Snapshot, AccountsError> =>
+              accounts.some(({ id }) => id === userId)
+                ? changed((s) => ({ ...s, active: userId }))
+                : Effect.fail(
+                    new AuthWorkerRejected({
+                      url: FAKE_AUTH_WORKER,
+                      status: 400,
+                      code: 'account_not_signed_in',
+                      reason: 'That account is not signed in on this browser.',
+                    }),
+                  ),
           ),
         signOut: (userId) =>
           changed((s) => {
@@ -105,7 +121,7 @@ export const accountsOver = (
       const made = yield* makeAccounts({
         source,
         last: yield* remembered.last,
-        checkOnStart: true,
+        checkOnStart: 'by the maker',
         keep: remembered.keep,
       });
 
@@ -122,7 +138,15 @@ export const accountsOver = (
         return user && (yield* deviceSignInOf(user, fakeToken.make(user)));
       });
       return Layer.mergeAll(
-        Layer.succeed(Accounts, made.accounts),
+        Layer.succeed(Accounts, {
+          ...made.accounts,
+          state: Stream.unwrap(
+            Effect.as(
+              Effect.forkScoped(Effect.ignore(made.settle)),
+              made.accounts.state,
+            ),
+          ),
+        }),
         Layer.succeed(DeviceSignIn, {
           current: held,
           changes: Stream.merge(

@@ -23,7 +23,19 @@ describe('GoogleButton', () => {
 
   it('disables, with no busy look of its own', () => {
     const html = renderToStaticMarkup(<GoogleButton disabled />);
-    expect(html).toContain('disabled=""');
-    expect(html).not.toMatch(/spinner|aria-busy/i);
+    const button = html.slice(html.indexOf('<button'));
+    expect(button).toContain('disabled=""');
+    expect(button).not.toMatch(/spinner|aria-busy/i);
+  });
+
+  it('draws what it is given in place of the logo and the label', () => {
+    const html = renderToStaticMarkup(
+      <GoogleButton disabled aria-busy>
+        Opening Google…
+      </GoogleButton>,
+    );
+    const button = html.slice(html.indexOf('<button'));
+    expect(button).toContain('Opening Google…');
+    expect(button).not.toContain('Sign in with Google');
   });
 });

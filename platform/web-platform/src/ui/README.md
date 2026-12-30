@@ -152,7 +152,7 @@ ui/
       tests/
     menu/ context-menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
     radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
-    tooltip/ collapsible/ toast/ spinner/ iframe/ skeleton/ empty/ badge/ kbd/
+    tooltip/ collapsible/ toast/ spinner/ roll/ iframe/ skeleton/ empty/ badge/ kbd/
     scroll-area/ resizable/  the same shape, one folder each
   blocks/
     gallery/

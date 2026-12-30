@@ -4,6 +4,7 @@ import { connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import { Accounts } from '@kestack/plugin-accounts';
 import { Downloads } from '@kestack/plugin-downloads';
+import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { platform } from '@kestack/web-platform/plugins';
 import { CloudUiView } from './actor-cloud-ui/index.ts';
@@ -35,6 +36,7 @@ const layer = replicaLayer.pipe(
       devicePageLayer,
       keptConnectUiCodeLayer.pipe(Layer.provideMerge(Downloads.layer)),
       accounts,
+      Haptics.layer,
     ),
   ),
   Layer.provideMerge(ReplicaIdb.layer({ prefix: DEVICE.storage })),

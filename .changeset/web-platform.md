@@ -48,6 +48,7 @@
 - `Pressable` is a button with no look of its own, for what no `Button` fits. It sinks and is felt as every button is.
 - `ToastNotice` is a toast for what the app's state says: it shows once, leaves after a few seconds or as soon as the state goes, and `onGone` clears the state.
 - `press` is the class for how a control answers a finger, `--press-depth` how far it goes, and `ease-land` the spring it lands with.
+- A `Button` rolls its label when the words change, and `labels` keeps room for the widest one, so nothing beside it moves. `ui/components/roll` gives `Roll`, the same for an icon or any other words.
 
 **Patch**
 
@@ -81,4 +82,5 @@
 - On a Stack or Trail screen, a swipe from the left edge always goes back, even over a `SwipeRow` that goes right.
 - A tap on the dim beside an open `Sidebar` shuts it right up to the screen's edge. The last 24px ignored it.
 - A `Sidebar` is felt as it opens and shuts, and a `SidebarLink` as it is pressed: one light tap each.
+- Picking a theme fades the whole page once, where the browser has View Transitions, a phone app included. It swapped at once.
 - A menu, a submenu and a popover open where their button lies at rest, and stay there while it sinks and springs back.

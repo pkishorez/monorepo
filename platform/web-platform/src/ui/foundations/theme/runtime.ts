@@ -100,9 +100,25 @@ export function runtime(config: RuntimeConfig): void {
       requestAnimationFrame(() => requestAnimationFrame(() => style.remove()));
   };
 
+  const isNative = (): boolean =>
+    (
+      window as { readonly Capacitor?: NativeApp }
+    ).Capacitor?.isNativePlatform?.() === true;
+
   const onIOSSafari = (): boolean =>
+    !isNative() &&
     typeof CSS !== 'undefined' &&
     CSS.supports?.('-webkit-touch-callout', 'none') === true;
+
+  const crossfade = (change: () => void): void => {
+    const isPlain =
+      framed ||
+      onIOSSafari() ||
+      typeof document.startViewTransition !== 'function' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isPlain) return change();
+    document.startViewTransition(change).ready.catch(() => undefined);
+  };
 
   const fadeIn = (background: string): void => {
     const cover = document.createElement('div');
@@ -142,9 +158,9 @@ export function runtime(config: RuntimeConfig): void {
 
   const matchBars = (scheme: 'light' | 'dark'): void => {
     const app = (window as { readonly Capacitor?: NativeApp }).Capacitor;
-    if (framed || app?.isNativePlatform?.() !== true) return;
+    if (framed || !isNative()) return;
     void app
-      .nativePromise?.('SystemBars', 'setStyle', {
+      ?.nativePromise?.('SystemBars', 'setStyle', {
         style: scheme === 'dark' ? 'DARK' : 'LIGHT',
       })
       .catch(() => undefined);
@@ -183,7 +199,7 @@ export function runtime(config: RuntimeConfig): void {
   const show = (theme: Theme): void => {
     if (theme === shown) return;
     shown = theme;
-    paint(theme, true);
+    crossfade(() => paint(theme, true));
     for (const frame of frames())
       frame.postMessage({ type: names.shown, theme }, '*');
   };

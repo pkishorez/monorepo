@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { CloudUi } from '@kestack/connect-cloud-ui';
 import { Locator, Scene } from '@kestack/kabuki/fake';
-import type { Computer } from '../fakes/index.ts';
+import type { Computer } from '../../fakes/index.ts';
 
 export const scene = Scene.for(CloudUi);
 
@@ -49,6 +49,8 @@ export const grace = { email: 'grace@kestack.test', name: 'Grace' };
 export const signIn = {
   answer: (who: typeof ada) => Scene.control('Sign-in', 'Answer', who),
   cancel: Scene.control('Sign-in', 'Cancel', {}),
+  goesAway: Scene.control('Sign-in', 'GoAway', {}),
+  comesBack: Scene.control('Sign-in', 'ComeBack', {}),
   already: (who: typeof ada) =>
     Scene.control('Sign-in', 'AlreadySignedIn', who),
 };
@@ -129,8 +131,6 @@ export const device = {
     Scene.control('This device', 'OpenLink', { address }),
 };
 
-export type World = { readonly [fake: string]: unknown };
-
 const Device = Schema.Struct({
   keeps: Schema.Array(Schema.String),
   reloads: Schema.Int,
@@ -161,3 +161,5 @@ export const computerIn = (world: World, name: Computer) => {
   if (found === undefined) throw new Error(`No Computer is named ${name}`);
   return found;
 };
+
+export type World = { readonly [fake: string]: unknown };

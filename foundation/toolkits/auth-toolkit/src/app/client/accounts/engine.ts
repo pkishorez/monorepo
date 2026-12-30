@@ -22,7 +22,7 @@ export interface Source {
 export interface MakeOptions {
   readonly source: Source;
   readonly last: Snapshot | null;
-  readonly checkOnStart: boolean;
+  readonly checkOnStart: boolean | 'by the maker';
   readonly keep?: (snapshot: Snapshot) => Effect.Effect<void>;
   readonly connect?: (
     peers: Peers,
@@ -161,7 +161,7 @@ export const makeAccounts = ({
       ),
     );
 
-    if (checkOnStart) yield* Effect.forkScoped(Effect.ignore(settle));
+    if (checkOnStart === true) yield* Effect.forkScoped(Effect.ignore(settle));
 
     const accounts = Accounts.of({
       state: SubscriptionRef.changes(ref),

@@ -2,12 +2,12 @@ import { onAgents } from './agents.ts';
 import { onAppsInChat } from './apps-in-chat.ts';
 import { onApps } from './apps.ts';
 import { onAssistant } from './assistant.ts';
+import { accounts, cutOff, signedOut } from './cloud-ui/index.ts';
 import { onComputers } from './computers.ts';
 import { onLocalApps } from './local-apps.ts';
-import { ada, button, computers, scene, signIn, text } from './shared.ts';
+import { ada, button, computers, scene, signIn, text } from './shared/index.ts';
 import { routing } from './routing.ts';
 import { onSchedules } from './schedules.ts';
-import { accounts, signedOut } from './signing-in.ts';
 import { onUpdates } from './updates.ts';
 
 const opensAsAda = {
@@ -17,6 +17,7 @@ const opensAsAda = {
 
 export const scenes = [
   signedOut,
+  cutOff,
   scene.opens('Opens Connect to use its Apps', {
     ...opensAsAda,
     next: onApps,

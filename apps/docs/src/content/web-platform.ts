@@ -206,6 +206,11 @@ const TABLE = [
             summary: 'Work under way, for an unknown time.',
           },
           {
+            slug: 'roll',
+            title: 'Roll',
+            summary: 'Words or an icon that change in place.',
+          },
+          {
             slug: 'loader',
             title: 'Loader',
             summary: 'Covers a screen until all of it is ready.',

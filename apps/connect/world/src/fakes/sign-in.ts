@@ -45,6 +45,11 @@ export const signIn = Fake.group({
       'EndSignIn',
       'Ends the sign-in of the account shown, as one that ran out.',
     ),
+    GoAway: answers(
+      'GoAway',
+      'The sign-in can’t be reached, as when the service is down.',
+    ),
+    ComeBack: answers('ComeBack', 'The sign-in can be reached again.'),
     AlreadySignedIn: Fake.steps(
       Who.annotate({
         description: 'Signs this person in here without Connect asking.',

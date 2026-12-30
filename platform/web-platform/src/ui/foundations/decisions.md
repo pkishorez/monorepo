@@ -128,6 +128,10 @@ replaced it and why.
 - **No transitions fire while the theme changes.** Every transition is
   off until the next frame has painted, so all colors swap together
   rather than each fading at its own pace.
+- **A switch fades the whole page once.** Where the browser has View
+  Transitions, the old page fades into the new one as one picture, in the
+  browser's own quarter of a second. Under reduced motion, in a frame, and
+  where the browser has none, it swaps at once.
 - **On iOS Safari, a switch fades the new theme in.** iOS 26 Safari
   ignores `theme-color` and reads its status bar's color from the page
   once, again only when a large opaque fixed layer appears: a new
@@ -135,9 +139,9 @@ replaced it and why.
   drawer opened. So there a switch covers the page in the new background,
   in the browser's top layer, and fades it out over 200ms on the Out
   curve; Safari reads the cover, and the reader sees the new theme fade
-  in. Other browsers swap at once, as above. It is an opacity fade alone,
-  so it stays under reduced motion. Not in a frame, which owns no status
-  bar.
+  in. A phone app has no such bar, so it fades as above. It is an opacity
+  fade alone, so it stays under reduced motion. Not in a frame, which owns
+  no status bar.
 - **The cookie sits on the widest domain the browser accepts,** so every
   app on the site shares one pick. Browsers refuse a public suffix such as
   `app`, so on `docs.example.app` it lands on `example.app`; on

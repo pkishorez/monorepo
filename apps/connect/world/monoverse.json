@@ -5,6 +5,10 @@
     "src/fakes": {
       "for": ["src/scenes"],
       "why": "A Scene changes the world only through the Fakes, and names their Computers."
+    },
+    "src/scenes/shared": {
+      "for": ["src/scenes"],
+      "why": "The people, buttons and Controls every Scene speaks of."
     }
   }
 }

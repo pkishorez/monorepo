@@ -31,6 +31,7 @@ that did not download whole is never used.
 ```
 src/
 ├── actor-cloud-ui/                   signs in and out, and changes accounts
+│   ├── view/landing/                 the page before anyone is signed in, with its globe
 │   └── children/actor-connect-ui/    one account's Connect: the first Computer, then its UI, and a way out when that breaks
 ├── rpc/for-connect-ui/               answers what the Connect UI asks
 ├── services/
@@ -45,6 +46,8 @@ One loader covers the whole page while it opens, updates or reloads, and lets go
 once the Connect UI says it is ready: when nothing it draws is `aria-busy`. The
 build draws the same cover into `index.html`, so a reload has no blank moment, and
 the iOS and Android splash screens look the same.
+
+How the globe is drawn is in [docs/globe.md](docs/globe.md).
 
 Whoever is signed out leaves nothing on this device, as
 [AGENTS.md](../../AGENTS.md#what-the-device-keeps) says. The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in

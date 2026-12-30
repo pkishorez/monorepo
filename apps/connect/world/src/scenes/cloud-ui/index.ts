@@ -12,11 +12,21 @@ import {
   scene,
   signIn,
   text,
-} from './shared.ts';
+} from '../shared/index.ts';
 
 const GOOGLE = 'Continue with Google';
 
+const LEAVING = 'Opening Google…';
+
 const firstComputer = text('Your first Computer goes here');
+
+const promise = text(
+  'Run your Apps on your own Computers, and open them on any device.',
+);
+
+const cannotBeReached = Locator.role('alert').hasText(
+  'The sign-in can’t be reached. Check your connection and try again.',
+);
 
 const accountsOf = ({ email }: { readonly email: string }) =>
   press(`Accounts. Signed in as ${email}`);
@@ -25,11 +35,11 @@ const signsOut = [accountsOf(ada), choose(`Sign out of ${ada.email}`)];
 
 export const signedOut = scene.opens('Opens Connect signed out', {
   about: 'Nothing of Connect shows until someone is signed in.',
-  see: [button(GOOGLE)],
+  see: [promise, button(GOOGLE)],
   next: [
     scene('taps Continue with Google', {
       steps: [press(GOOGLE)],
-      see: [button(GOOGLE).disabled()],
+      see: [button(LEAVING).disabled()],
       next: [
         scene('signs in as Ada', {
           steps: [signIn.answer(ada)],
@@ -51,10 +61,33 @@ export const signedOut = scene.opens('Opens Connect signed out', {
           ],
         }),
         scene('closes the sign-in', {
+          about: 'They know they closed it, so nothing is said.',
           steps: [signIn.cancel],
-          see: [button(GOOGLE)],
+          see: [promise, button(GOOGLE)],
+        }),
+        scene('the sign-in goes away', {
+          steps: [signIn.goesAway],
+          see: [cannotBeReached, button(GOOGLE)],
+          next: [
+            scene('it comes back, and she signs in', {
+              steps: [signIn.comesBack, press(GOOGLE), signIn.answer(ada)],
+              see: [firstComputer],
+            }),
+          ],
         }),
       ],
+    }),
+  ],
+});
+
+export const cutOff = scene.opens('Opens Connect while the sign-in is away', {
+  about: 'It is the same page, with one more try as its button.',
+  steps: [signIn.goesAway],
+  see: [cannotBeReached, button('Try again')],
+  next: [
+    scene('tries again once it is back', {
+      steps: [signIn.comesBack, press('Try again')],
+      see: [promise, button(GOOGLE)],
     }),
   ],
 });
