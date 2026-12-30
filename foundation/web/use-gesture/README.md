@@ -53,7 +53,7 @@ pnpm add @kestack/use-gesture react
 | `useGesture`       | Reads every finger of each Gesture its nearest zone hears, as Motion values, and never classifies it.                                                                                                                                               |
 | `useSwipe`         | The Swipe: fingers moving one way, with live offset, velocity and whether letting go now would Commit.                                                                                                                                              |
 | `useSidebar`       | A panel that follows a swipe open or shut from one side of the screen and settles by the finger's momentum.                                                                                                                                         |
-| `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past half its width or on a flick, then goes back.                                                                                                                                      |
+| `useBackSwipe`     | A stacked screen dragged 1:1 off to the right, which leaves past 40% of its width or on a flick, then goes back.                                                                                                                                    |
 | `useForwardSwipe`  | The screen just gone back from, drawn back in 1:1 from the right edge by a swipe left, to go forward to it.                                                                                                                                         |
 | `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.                                                                                                                                             |
 | `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.                                                                                                                                          |
@@ -126,7 +126,7 @@ const dim = useTransform(back.progress, (p) => 0.1 * (1 - p));
 <motion.div style={{ x: back.x }}>{top}</motion.div>
 ```
 
-- It leaves when its momentum would carry it past half the width, or on a
+- It leaves when its momentum would carry it past 40% of the width, or on a
   500 px/s flick, unless it was moving back faster than 100 px/s or the
   finger came back more than 10px from the furthest point it reached.
 - It springs off, seeded with the release's velocity, and only then calls
@@ -139,7 +139,7 @@ const dim = useTransform(back.progress, (p) => 0.1 * (1 - p));
   may be a function, read as fingers take it, for a screen narrower than
   the viewport.
 - `useForwardSwipe` is the same the other way: a swipe left draws the
-  screen ahead in from the right edge (`in`, `progress`), and past half,
+  screen ahead in from the right edge (`in`, `progress`), and past 40%,
   or on a flick, calls `onForward` at once. It keeps the right edge from
   the browser's own forward swipe.
 - Pulled left of rest, it gives with capped tension, never past 16px. It
@@ -154,7 +154,8 @@ the swipe row recipe in `@kestack/web-platform`, cut down.
 ```tsx
 const swipe = useSwipe({
   direction: 'left',
-  commit: { distance: width * 0.4, velocity: 650 },
+  travel: () => ({ span: width }),
+  onPass: () => tap(),
   onCommit: ({ velocity }) => void leave(velocity),
   onCancel: home,
 });
@@ -167,9 +168,13 @@ useMotionValueEvent(swipe.willCommit, 'change', setArmed);
   to the zones around it and to the list's scroll.
 - `offset`, `velocity` and `willCommit` are Motion values, so following the
   finger never re-renders React.
-- It Commits on distance or on a flick, and Cancels with a reason, such as
-  `short` or `interrupted`. With `reversal: 10`, a finger that came back
-  more than 10px from the furthest point it reached Cancels, `reversed`.
+- `travel` says how far the row has to go, and the row then Commits as every
+  Pattern does: at 40% of the way with its momentum, or on a 500 px/s flick,
+  and never once the finger came back more than 10px.
+- `onPass` runs as the finger crosses the point where letting go will Commit,
+  and again as it comes back over it: the moment for a haptic. Every Pattern
+  has it too.
+- It Cancels with a reason, such as `short`, `reversed` or `interrupted`.
 
 ### Any gesture, from every finger
 

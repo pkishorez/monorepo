@@ -46,6 +46,25 @@ const PROJECTION = 0.15;
 
 export const DEFAULT_COMMIT: CommitRule = { distance: 80, velocity: 500 };
 
+/** How far what a Swipe moves has to go, and how far along it already was as the fingers took it, both in px. */
+export type Travel = { readonly span: number; readonly from?: number };
+
+const SHARE = 0.4;
+const FLICK = 500;
+const RETURNING = -100;
+export const TURNED_BACK = 10;
+
+export const carries = (
+  { span, from = 0 }: Travel,
+  offset: number,
+  velocity: number,
+  furthest: number,
+) =>
+  (from + offset + velocity * PROJECTION >= span * SHARE ||
+    velocity >= FLICK) &&
+  velocity > RETURNING &&
+  furthest - offset <= TURNED_BACK;
+
 export type Movement = { readonly dx: number; readonly dy: number };
 
 const AXES = {
@@ -94,6 +113,17 @@ export const startsFrom = (
       return y >= viewport.height - from.within;
   }
 };
+
+export const EDGE_STRIP = 24;
+
+export const isOneFingerAt = (
+  side: 'left' | 'right',
+  strip: number,
+  point: { readonly x: number },
+  fingers: Iterable<{ readonly end?: unknown }>,
+) =>
+  [...fingers].filter((finger) => finger.end === undefined).length === 1 &&
+  (side === 'left' ? point.x <= strip : point.x >= innerWidth - strip);
 
 export const commits = (rule: CommitRule, offset: number, velocity: number) =>
   (rule.distance !== undefined && offset >= rule.distance) ||

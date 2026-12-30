@@ -1,29 +1,29 @@
 import { MotionGlobalConfig } from 'motion/react';
-import { act } from 'react';
+import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GestureProvider, GestureZone } from '../../../gesture/index.ts';
+import { useSwipe } from '../../../swipe/index.ts';
 import {
   type BackSwipe,
   type BackSwipeOptions,
   useBackSwipe,
 } from '../index.ts';
-import { leaves } from '../use-back-swipe.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const WIDTH = 400;
 
-const pointer = (type: string, x: number, y = 300) => {
+const pointer = (type: string, x: number, zone = 'zone') => {
   const event = new MouseEvent(type, {
     bubbles: true,
     cancelable: true,
     clientX: x,
-    clientY: y,
+    clientY: 300,
     button: 0,
   });
   Object.assign(event, { pointerId: 1, pointerType: 'touch' });
-  host.querySelector('[data-testid="zone"]')?.dispatchEvent(event);
+  host.querySelector(`[data-testid="${zone}"]`)?.dispatchEvent(event);
 };
 
 const touch = (type: string, x: number) => {
@@ -47,13 +47,17 @@ function Probe(props: BackSwipeOptions) {
   return null;
 }
 
-const render = (options: Partial<BackSwipeOptions> = {}) => {
+const render = (
+  options: Partial<BackSwipeOptions> = {},
+  inside: ReactNode = null,
+) => {
   const onBack = vi.fn();
   act(() =>
     root.render(
       <GestureProvider>
         <GestureZone data-testid="zone">
           <Probe width={WIDTH} onBack={onBack} {...options} />
+          {inside}
         </GestureZone>
       </GestureProvider>,
     ),
@@ -109,7 +113,7 @@ describe('useBackSwipe', () => {
     expect(back.progress.get()).toBe(0.25);
   });
 
-  it('leaves past half the width, then calls onBack', async () => {
+  it('leaves past 40% of the width, then calls onBack', async () => {
     const onBack = render();
     act(() => pointer('pointerdown', 50));
     through([100, 150, 200, 250, 300]);
@@ -117,6 +121,42 @@ describe('useBackSwipe', () => {
     expect(back.x.get()).toBe(WIDTH);
     expect(back.progress.get()).toBe(1);
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells once as the finger crosses the point where it leaves, and once back over it', () => {
+    const onPass = vi.fn();
+    render({ onPass });
+    act(() => pointer('pointerdown', 50));
+    through([100, 150, 200]);
+    expect(onPass).not.toHaveBeenCalled();
+    through([215, 250, 300]);
+    expect(onPass.mock.calls).toEqual([[true]]);
+    through([295, 285, 240]);
+    expect(onPass.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('takes a swipe from the left edge from a zone inside that wants it', async () => {
+    const onInner = vi.fn();
+    const Inner = () => {
+      useSwipe({ direction: 'right', onStart: onInner });
+      return null;
+    };
+    const onBack = render(
+      {},
+      <GestureZone data-testid="inner">
+        <Inner />
+      </GestureZone>,
+    );
+    act(() => pointer('pointerdown', 100, 'inner'));
+    through([150, 200, 300]);
+    await lift(300);
+    expect(onInner).toHaveBeenCalledOnce();
+    expect(onBack).not.toHaveBeenCalled();
+    act(() => pointer('pointerdown', 10, 'inner'));
+    through([60, 110, 210]);
+    await lift(210);
+    expect(onInner).toHaveBeenCalledOnce();
+    expect(onBack).toHaveBeenCalledOnce();
   });
 
   it('stays from a short drag set down slowly', async () => {
@@ -230,23 +270,5 @@ describe('useBackSwipe', () => {
     await lift(350);
     expect(back.x.get()).toBe(0);
     expect(onBack).not.toHaveBeenCalled();
-  });
-});
-
-describe('leaves', () => {
-  const at = (offset: number, velocity: number, furthest = offset) => ({
-    offset,
-    velocity,
-    projected: offset,
-    furthest,
-  });
-
-  it('on a projected half of the width or a 500 px/s flick, never while moving back faster than 100 px/s', () => {
-    expect(leaves(200, at(200, 0), 400)).toBe(true);
-    expect(leaves(150, at(150, 400), 400)).toBe(true);
-    expect(leaves(20, at(20, 500), 400)).toBe(true);
-    expect(leaves(150, at(150, 0), 400)).toBe(false);
-    expect(leaves(390, at(390, -150), 400)).toBe(false);
-    expect(leaves(390, at(390, -50), 400)).toBe(true);
   });
 });

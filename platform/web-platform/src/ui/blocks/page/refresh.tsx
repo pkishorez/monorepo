@@ -13,7 +13,7 @@ import {
   GestureZone,
   usePullToRefresh,
 } from '@kestack/use-gesture';
-import { cn, SPRING } from '../../foundations/index.ts';
+import { cn, feedback, SPRING } from '../../foundations/index.ts';
 import {
   REFRESH_ARC_CLASS,
   REFRESH_BAND_CLASS,
@@ -69,6 +69,7 @@ function Moving({
   const pull = usePullToRefresh({
     distance: BAND,
     enabled: !open,
+    onPass: () => feedback('pass'),
     onRefresh: () => {
       held.jump(pull.y.get());
       start();

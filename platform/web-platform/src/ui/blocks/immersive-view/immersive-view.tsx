@@ -16,7 +16,7 @@ import {
   useTransform,
   type MotionValue,
 } from 'motion/react';
-import { EASINGS, SPRING, cn } from '../../foundations/index.ts';
+import { EASINGS, SPRING, cn, feedback } from '../../foundations/index.ts';
 
 const OPEN = { type: 'spring', visualDuration: 0.5, bounce: 0 } as const;
 const CLOSE = { type: 'spring', visualDuration: 0.36, bounce: 0 } as const;
@@ -79,6 +79,7 @@ function Tracking({ children }: { readonly children: ReactNode }) {
   const swipe = useSwipe({
     direction: 'down',
     reversal: 24,
+    onPass: () => feedback('pass'),
     onCommit: () => view?.close(),
     onCancel: () => {
       if (view) void animate(view.offset, 0, SPRING);

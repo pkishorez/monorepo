@@ -8,7 +8,6 @@ import {
   type ForwardSwipeOptions,
   useForwardSwipe,
 } from '../index.ts';
-import { comes } from '../use-forward-swipe.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -177,21 +176,5 @@ describe('useForwardSwipe', () => {
     through([300, 250]);
     act(() => forward.reset());
     expect(forward.in.get()).toBe(0);
-  });
-});
-
-describe('comes', () => {
-  const at = (offset: number, velocity: number, furthest = offset) => ({
-    offset,
-    velocity,
-    projected: offset,
-    furthest,
-  });
-
-  it('on a projected half of the width or a 500 px/s flick, never when the finger came back more than 10px', () => {
-    expect(comes(200, at(200, 0), 400)).toBe(true);
-    expect(comes(20, at(20, 500), 400)).toBe(true);
-    expect(comes(150, at(150, 0), 400)).toBe(false);
-    expect(comes(300, at(300, 0, 320), 400)).toBe(false);
   });
 });

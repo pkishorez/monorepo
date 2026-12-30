@@ -24,7 +24,7 @@ so tuning it is one file.
   gives with capped tension, 24px at most, when pulled left, and dims the
   page under it less as it goes.
 - Let go, it closes on a flick of 500px/s, or when its momentum would
-  carry it past 35% of the screen; otherwise it springs back. A release
+  carry it past 40% of the screen, felt as a light tap at that point; otherwise it springs back. A release
   that moved it swallows the click.
 - The × closes it too, so the swipe is never the only way.
 

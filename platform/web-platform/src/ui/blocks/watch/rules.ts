@@ -1,20 +1,4 @@
-import type { SwipeRelease } from '@kestack/use-gesture/types';
-
-export const FLICK = 500;
-
-export const REVERSAL = 10;
-
 export const PULL = 24;
-
-const SHARE = 0.35;
-const RETURNING = -100;
-const PROJECTION = 0.15;
-
-export const passes = (at: number, release: SwipeRelease, span: number) =>
-  (at + release.velocity * PROJECTION >= span * SHARE ||
-    release.velocity >= FLICK) &&
-  release.velocity > RETURNING &&
-  release.furthest - release.offset <= REVERSAL;
 
 export type Box = {
   readonly left: number;

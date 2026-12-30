@@ -184,6 +184,21 @@ describe('useSwipe', () => {
     expect(onCommit).toHaveBeenCalledTimes(1);
   });
 
+  it('tells a flick that Commits short of the point as it lifts, and a short one never', () => {
+    const onPass = vi.fn();
+    render({ onPass, travel: () => ({ span: 400 }) });
+    act(() => pointer('pointerdown', 1, 0, 0));
+    drag(1, 0, 0, 100, 10);
+    expect(onPass).not.toHaveBeenCalled();
+    act(() => pointer('pointerup', 1, 0, 100));
+    expect(onPass.mock.calls).toEqual([[true]]);
+    act(() => pointer('pointerdown', 1, 0, 0));
+    drag(1, 0, 0, 100, 10);
+    act(() => vi.advanceTimersByTime(200));
+    act(() => pointer('pointerup', 1, 0, 100));
+    expect(onPass).toHaveBeenCalledOnce();
+  });
+
   it('shows a flick stop being one while the finger rests, then Cancels', () => {
     const { onCommit, onCancel } = render({ commit: { velocity: 500 } });
     act(() => pointer('pointerdown', 1, 0, 0));

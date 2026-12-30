@@ -20,8 +20,8 @@ How the Sidebar block behaves, and why. The swipes are in
 ## The drawer
 
 - A swipe right from anywhere pulls the drawer out under the finger, as far
-  as it has gone. Let go past a third and it opens; short of it, it slides
-  back. Pulled past open it gives at most `stretch` px, and springs back.
+  as it has gone. Let go past 40% of its width, or on a flick, and it opens;
+  short of it, it slides back. Pulled past open it gives at most `stretch` px, and springs back.
 - The swipe, its springs and catching it mid-flight are use-gesture's
   `useSidebar`, the same under every effect. It needs a Gesture Zone around
   where the swipe starts.
@@ -30,6 +30,13 @@ How the Sidebar block behaves, and why. The swipes are in
   still, and the keyboard starts on what is marked `data-autofocus`, else the
   current link, else the drawer. As it shuts, the keyboard goes back to the
   trigger, if it was inside. Shut, it is inert.
+- The dim has `role="button"`, hidden from screen readers: use-gesture cancels a
+  touch at the screen's edge on anything it cannot tell is pressed.
+- Opening and closing it is one light tap, whichever way: the button, the dim,
+  Esc, or the point in a swipe where letting go acts. Light, as it is a way
+  around and not a task, where a Drawer opens firm.
+- A `SidebarLink` is felt as a tab is, one light tap, and the drawer that shuts
+  behind it adds none. A column beside the page is felt the same.
 - ↑ and ↓, Home and End move the keyboard among its links.
 - A drawer left open as the screen grows past the breakpoint is shut, or the
   page would stay held still under a column.

@@ -7,7 +7,13 @@ import {
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useGesture } from '../../gesture/index.ts';
-import { type SwipeRelease, tension, useSwipe } from '../../swipe/index.ts';
+import {
+  EDGE_STRIP,
+  isOneFingerAt,
+  type SwipeRelease,
+  tension,
+  useSwipe,
+} from '../../swipe/index.ts';
 
 export type SidebarOptions = {
   /** The screen edge it lives on. */
@@ -28,6 +34,8 @@ export type SidebarOptions = {
    * wants its Direction.
    */
   readonly edge?: number | undefined;
+  /** Fingers crossed the point where letting go will act, or came back over it: for a haptic. */
+  readonly onPass?: (passed: boolean) => void;
   /** Whether Swipes open and close it: true by default. */
   readonly enabled?: boolean;
   /**
@@ -68,15 +76,11 @@ const CLOSE_SPRING = {
   bounce: 0,
 } as const;
 
-const EDGE_STRIP = 24;
-
-const COMMIT = 0.3;
-
 /**
  * A sidebar that follows a Swipe toward open, from anywhere or only from its
- * `edge`, and a Swipe back from anywhere to close, then settles open or
- * closed by where the fingers' momentum would carry it, past COMMIT of its
- * width either way.
+ * `edge`, and a Swipe back from anywhere to close, then settles by
+ * where the fingers' momentum would carry it: past 40% of its width it goes,
+ * and short of it stays as it was.
  */
 export function useSidebar(options: SidebarOptions): Sidebar {
   const {
@@ -167,17 +171,11 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     moving.current = way;
   };
 
-  const release = (way: 'open' | 'close') => (at?: SwipeRelease) => {
+  const release = (way: 'open' | 'close', goes: boolean, at?: SwipeRelease) => {
     if (moving.current !== way) return;
-    if (at === undefined) return settle(open);
-    const headed =
-      way === 'open'
-        ? base.current + at.projected
-        : base.current - at.projected;
-    const opens =
-      way === 'open' ? headed >= width * COMMIT : headed > width * (1 - COMMIT);
-    settle(opens, (way === 'open' ? sign : -sign) * at.velocity);
-    change(opens);
+    const next = goes ? way === 'open' : open;
+    settle(next, (way === 'open' ? sign : -sign) * (at?.velocity ?? 0));
+    change(next);
   };
 
   const opening = useSwipe({
@@ -185,25 +183,26 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     direction: side === 'left' ? 'right' : 'left',
     ...(edge === undefined ? {} : { from: { edge: side, within: edge } }),
     onStart: grab('open'),
-    onCommit: release('open'),
-    onCancel: (_reason, at) => release('open')(at),
+    travel: () => ({ span: width, from: base.current }),
+    onPass: (passed) => options.onPass?.(passed),
+    onCommit: (at) => release('open', true, at),
+    onCancel: (_reason, at) => release('open', false, at),
   });
   const closing = useSwipe({
     enabled: enabled && open,
     direction: side === 'left' ? 'left' : 'right',
     onStart: grab('close'),
-    onCommit: release('close'),
-    onCancel: (_reason, at) => release('close')(at),
+    travel: () => ({ span: width, from: width - base.current }),
+    onPass: (passed) => options.onPass?.(passed),
+    onCommit: (at) => release('close', true, at),
+    onCancel: (_reason, at) => release('close', false, at),
   });
 
-  const strip = edge ?? EDGE_STRIP;
   useGesture({
     enabled,
     guardsEdge: side,
     captures: (point, pointers) =>
-      [...pointers.values()].filter((finger) => finger.end === undefined)
-        .length === 1 &&
-      (side === 'left' ? point.x <= strip : point.x >= innerWidth - strip),
+      isOneFingerAt(side, edge ?? EDGE_STRIP, point, pointers.values()),
   });
 
   useEffect(() => {

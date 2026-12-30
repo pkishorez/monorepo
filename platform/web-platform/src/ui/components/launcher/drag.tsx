@@ -1,12 +1,14 @@
 import { useGesture, useSwipe } from '@kestack/use-gesture';
-import type { SwipeRelease } from '@kestack/use-gesture/types';
+import type { Travel } from '@kestack/use-gesture/types';
 import { useEffect, useRef } from 'react';
-import { FLICK, REVERSAL } from './motion.ts';
+import { feedback } from '../../foundations/index.ts';
 
 export type Drag = {
   readonly start: () => void;
   readonly follow: (right: number) => void;
-  readonly release: (velocity: number, reversed: boolean) => void;
+  readonly travel: () => Travel;
+  readonly close: (velocity: number) => void;
+  readonly stay: (velocity: number) => void;
 };
 
 export function SwipeAway({
@@ -21,28 +23,25 @@ export function SwipeAway({
   const tracking = useRef(false);
   const moved = useRef(false);
 
-  const release = (at?: SwipeRelease) => {
+  const letGo = (way: 'close' | 'stay', velocity = 0) => {
     if (!tracking.current) return;
     tracking.current = false;
-    latest.current.release(
-      at === undefined ? 0 : at.velocity,
-      at === undefined || at.furthest - at.offset > REVERSAL,
-    );
+    latest.current[way](velocity);
   };
 
   const swipe = useSwipe({
     direction: 'right',
     fingers: 1,
-    commit: { velocity: FLICK },
-    reversal: REVERSAL,
+    travel: () => latest.current.travel(),
+    onPass: () => feedback('pass'),
     enabled,
     onStart: () => {
       tracking.current = true;
       moved.current = true;
       latest.current.start();
     },
-    onCommit: release,
-    onCancel: (_reason, at) => release(at),
+    onCommit: (at) => letGo('close', at.velocity),
+    onCancel: (_reason, at) => letGo('stay', at?.velocity),
   });
 
   useGesture({

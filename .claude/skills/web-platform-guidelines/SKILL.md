@@ -126,6 +126,17 @@ page, or a drawer from the left.
   is the next tab, puts a finished row back, or brings back the screen just
   closed. Swipe down closes a Drawer.
   With a Sidebar, right opens it and left closes it.
+- **One point where letting go acts, for every swipe:** 40% of the way with its
+  momentum, or on a 500px/s flick. Turning back cancels. use-gesture's `travel`
+  does it; never a number of your own.
+- **That point is felt, once, as a light tap,** and again if the finger comes
+  back over it. Swiping between tabs, scrolling and paging photos are silent.
+- **A row wins on itself, going back wins everywhere else,** the left edge
+  included, 24px of it, even over a row that swipes right.
+- **A Drawer has one height, its content's.** Never half open, never a Drawer
+  from a Drawer. What needs more is a page in the Stack.
+- **A Sidebar is light:** one light tap as it opens or shuts, and one for the
+  entry pressed, which shuts it without another.
 - **Tabs swipe on a phone, and always stay at the top.** Every `Tabs` has
   its panels in `TabsPanels`, and its `TabsList` right inside it, where it
   is held at the top while the content scrolls. A tap on a phone slides

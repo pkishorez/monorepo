@@ -76,4 +76,9 @@
 - A long press opens a `ContextMenu` in 350ms, where it took 500ms.
 - In the dark theme, menus, dialogs and toasts stand clear of what is under them: a lighter fill, an edge of light and a deeper shadow.
 - Red, quiet text and the focus ring have more contrast in the light theme, and red in paper. A toast's success and warning icons have their color.
+- Every swipe acts at the same point: 40% of the way with its momentum, or on a 500px/s flick. A Drawer, a Launcher, a Sidebar, a Stack, a Trail, a Watch and a `SwipeRow` each had a number of its own.
+- Every swipe that closes or acts is felt as one light tap at the point where letting go acts. A swipe between tabs is not felt.
+- On a Stack or Trail screen, a swipe from the left edge always goes back, even over a `SwipeRow` that goes right.
+- A tap on the dim beside an open `Sidebar` shuts it right up to the screen's edge. The last 24px ignored it.
+- A `Sidebar` is felt as it opens and shuts, and a `SidebarLink` as it is pressed: one light tap each.
 - A menu, a submenu and a popover open where their button lies at rest, and stay there while it sinks and springs back.

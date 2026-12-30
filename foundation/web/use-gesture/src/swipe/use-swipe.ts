@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Direction, type Pointers, useGesture } from '../gesture/index.ts';
 import {
   along,
+  carries,
   type CommitRule,
   commits,
   createVelocity,
@@ -14,8 +15,10 @@ import {
   release,
   reversed,
   startsFrom,
+  TURNED_BACK,
   type SwipeCancel,
   type SwipeRelease,
+  type Travel,
 } from './rules.ts';
 
 export type { Direction } from '../gesture/index.ts';
@@ -25,6 +28,7 @@ export type {
   Fingers,
   SwipeCancel,
   SwipeRelease,
+  Travel,
 } from './rules.ts';
 
 const down = (pointers: Pointers) =>
@@ -59,6 +63,22 @@ export type SwipeOptions = {
    * Unset, coming back never Cancels.
    */
   readonly reversal?: number;
+  /**
+   * How far what moves with the fingers, such as a screen or a sheet, has to go.
+   *
+   * It is read as they move. The Swipe then Commits as every Pattern does, in
+   * place of `commit` and `reversal`: at 40% of the way, its momentum counted,
+   * or on a 500 px/s flick, and never once the fingers turned back.
+   */
+  readonly travel?: () => Travel;
+  /**
+   * The fingers crossed the point where letting go will Commit, or came back
+   * over it: for a haptic.
+   *
+   * A flick that Commits short of it says so as the finger lifts, so every
+   * Commit was told of.
+   */
+  readonly onPass?: (passed: boolean) => void;
   /** The touch's Direction is `direction`, with the right fingers: it is Tracking. */
   readonly onStart?: () => void;
   /** It met its CommitRule as its first finger lifted. */
@@ -92,6 +112,7 @@ export type Swipe = {
 type Run = {
   phase: 'possible' | 'tracking' | 'done';
   locked: boolean;
+  passed: boolean;
   pointers: Pointers;
   readonly velocity: ReturnType<typeof createVelocity>;
   readonly unsubscribes: Array<() => void>;
@@ -142,13 +163,24 @@ export function useSwipe(options: SwipeOptions): Swipe {
     latest.current.onCancel?.(reason, at);
   };
 
+  const goes = (speed: number) => {
+    const { travel, reversal } = latest.current;
+    return travel === undefined
+      ? commits(rule(), offset.get(), speed) &&
+          !reversed(reversal, offset.get(), furthest.get())
+      : carries(travel(), offset.get(), speed, furthest.get());
+  };
+
+  const pass = (current: Run, passed: boolean) => {
+    if (passed === current.passed) return;
+    current.passed = passed;
+    latest.current.onPass?.(passed);
+  };
+
   const measure = (current: Run) => {
     const speed = current.velocity.at(performance.now(), offset.get());
     velocity.set(speed);
-    willCommit.set(
-      commits(rule(), offset.get(), speed) &&
-        !reversed(latest.current.reversal, offset.get(), furthest.get()),
-    );
+    willCommit.set(goes(speed));
   };
 
   const step = (current: Run) => {
@@ -164,6 +196,7 @@ export function useSwipe(options: SwipeOptions): Swipe {
       current.timer = setInterval(() => measure(current), TICK);
       setState('tracking');
       latest.current.onStart?.();
+      current.passed = goes(0);
     }
     if (current.phase !== 'tracking') return;
     const signed = along(direction, move);
@@ -175,6 +208,7 @@ export function useSwipe(options: SwipeOptions): Swipe {
     progress.set(distance === undefined ? 0 : value / distance);
     current.velocity.add(performance.now(), value);
     measure(current);
+    pass(current, goes(0));
   };
 
   const end = (current: Run) => {
@@ -209,6 +243,7 @@ export function useSwipe(options: SwipeOptions): Swipe {
       run.current = {
         phase: 'possible',
         locked: false,
+        passed: false,
         pointers,
         velocity: createVelocity(),
         unsubscribes: [],
@@ -243,10 +278,16 @@ export function useSwipe(options: SwipeOptions): Swipe {
       measure(current);
       const at = release(offset.get(), velocity.get(), furthest.get());
       if (willCommit.get()) {
+        pass(current, true);
         stop(current);
         latest.current.onCommit?.(at);
       } else {
-        const back = reversed(latest.current.reversal, at.offset, at.furthest);
+        const { travel, reversal } = latest.current;
+        const back = reversed(
+          travel === undefined ? reversal : TURNED_BACK,
+          at.offset,
+          at.furthest,
+        );
         cancel(current, back ? 'reversed' : 'short', at);
       }
     },

@@ -1,5 +1,5 @@
 export { useSwipe } from './use-swipe.ts';
-export { tension } from './rules.ts';
+export { EDGE_STRIP, isOneFingerAt, tension } from './rules.ts';
 export type {
   CommitRule,
   Direction,
@@ -10,4 +10,5 @@ export type {
   SwipeOptions,
   SwipeRelease,
   SwipeState,
+  Travel,
 } from './use-swipe.ts';

@@ -138,7 +138,7 @@ describe('useSidebar', () => {
     expect(sidebar.dragging).toBe(false);
   });
 
-  it('opens and closes from a third of its width or a flick, wherever the Swipe starts', () => {
+  it('opens and closes from 40% of its width or a flick, wherever the Swipe starts', () => {
     const cases = [
       {
         name: 'short and slow',
@@ -147,15 +147,15 @@ describe('useSidebar', () => {
         ends: false,
       },
       {
-        name: 'slow, a third',
+        name: 'slow, 40%',
         open: false,
-        swipe: [10, 80, 16, 200],
+        swipe: [10, 95, 16, 200],
         ends: true,
       },
       {
-        name: 'slow, a third back',
+        name: 'slow, 40% back',
         open: true,
-        swipe: [150, 80, 16, 200],
+        swipe: [150, 65, 16, 200],
         ends: false,
       },
       {

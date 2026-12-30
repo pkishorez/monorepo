@@ -14,4 +14,5 @@ export type {
   SwipeCancel,
   SwipeOptions,
   SwipeRelease,
+  Travel,
 } from './swipe/index.ts';

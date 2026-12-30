@@ -1,8 +1,8 @@
 import { renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import type { ComponentProps, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import type { ComponentProps, MouseEvent, ReactNode } from 'react';
+import { cn, feedback } from '../../foundations/index.ts';
 import {
   BAR_CLASS,
   BAR_MOVE,
@@ -111,6 +111,7 @@ export function SidebarLink({
   current = false,
   render,
   className,
+  onClick,
   ...props
 }: SidebarLinkProps) {
   const item = useRef<HTMLLIElement>(null);
@@ -132,6 +133,10 @@ export function SidebarLink({
         'a',
         {
           ...props,
+          onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+            feedback('change');
+            onClick?.(event);
+          },
           'data-sidebar-link': '',
           'aria-current': current ? 'page' : undefined,
           className: cn(LINK_CLASS, className),

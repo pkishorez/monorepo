@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  carries,
   commits,
   createVelocity,
   fingersMatch,
@@ -41,6 +42,29 @@ describe('commits', () => {
     expect(commits(rule, 10, 600)).toBe(true);
     expect(commits(rule, 10, 100)).toBe(false);
     expect(commits({ velocity: 500 }, 1000, 0)).toBe(false);
+  });
+});
+
+it('goes at 40% of the way, its momentum counted, or on a flick, but not once turned back', () => {
+  const goes = {
+    'slowly to 40%': carries({ span: 400 }, 160, 0, 160),
+    'slowly, short of it': carries({ span: 400 }, 150, 0, 150),
+    'carried past by momentum': carries({ span: 400 }, 110, 400, 110),
+    'a flick, however short': carries({ span: 400 }, 20, 500, 20),
+    'from where it already was': carries({ span: 400, from: 100 }, 60, 0, 60),
+    'moving back': carries({ span: 400 }, 390, -150, 390),
+    'come back 11px': carries({ span: 400 }, 300, 0, 311),
+    'come back 10px': carries({ span: 400 }, 300, 0, 310),
+  };
+  expect(goes).toEqual({
+    'slowly to 40%': true,
+    'slowly, short of it': false,
+    'carried past by momentum': true,
+    'a flick, however short': true,
+    'from where it already was': true,
+    'moving back': false,
+    'come back 11px': false,
+    'come back 10px': true,
   });
 });
 

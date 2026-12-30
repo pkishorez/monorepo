@@ -161,7 +161,7 @@ export function Tabs({
       {...props}
       controller={control}
       onValueChange={(value, details) => {
-        feedback('change');
+        if (details.event?.type !== 'scrollend') feedback('change');
         props.onValueChange?.(value, details);
       }}
       data-tabs=""

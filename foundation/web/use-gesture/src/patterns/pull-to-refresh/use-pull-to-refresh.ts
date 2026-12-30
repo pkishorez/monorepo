@@ -12,6 +12,8 @@ export type PullToRefreshOptions = {
   readonly onRefresh: () => Promise<unknown> | void;
   readonly distance?: number;
   readonly enabled?: boolean;
+  /** Fingers crossed the point where letting go will refresh, or came back over it: for a haptic. */
+  readonly onPass?: (passed: boolean) => void;
 };
 
 export type PullState = 'idle' | 'pulling' | 'armed' | 'refreshing';
@@ -62,6 +64,7 @@ export function usePullToRefresh(options: PullToRefreshOptions): PullToRefresh {
     enabled: enabled && state !== 'refreshing',
     direction: 'down',
     commit: { distance: limit },
+    onPass: (passed) => options.onPass?.(passed),
     onStart: () => {
       animation.current?.stop();
       pulling.current = true;

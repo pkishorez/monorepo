@@ -107,6 +107,29 @@ describe('Sidebar on a phone', () => {
     expect(felt.mock.calls.flat()).toEqual(['light']);
   });
 
+  it('gives one light haptic to a followed link, though it shuts the drawer too, and to a tap on the dim', () => {
+    const felt = vi.fn();
+    const now = vi.spyOn(performance, 'now');
+    let clock = 1e6;
+    now.mockImplementation(() => clock);
+    render(<Chats />);
+    const stop = onHaptic(felt);
+    const taps = [
+      () => click(byLabel('Chats')),
+      () => click(host.querySelector<HTMLElement>('a[href="#two"]')!),
+      () => click(byLabel('Chats')),
+      () => click(host.querySelector('[aria-hidden="true"]')!),
+    ];
+    for (const tap of taps) {
+      felt.mockClear();
+      clock += 1000;
+      tap();
+      expect(felt.mock.calls.flat()).toEqual(['light']);
+    }
+    stop();
+    now.mockRestore();
+  });
+
   it('draws its trigger and close as a Button through `render`, still opening, shutting and giving the keyboard back', () => {
     render(
       <Sidebar>

@@ -24,16 +24,13 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../components/button/index.ts';
-import { cn, SPRING } from '../../foundations/index.ts';
+import { cn, feedback, SPRING } from '../../foundations/index.ts';
 import {
-  FLICK,
   type Geometry,
   NO_GEOMETRY,
   nearly,
-  passes,
   place,
   PULL,
-  REVERSAL,
   travel,
 } from './rules.ts';
 import {
@@ -640,39 +637,42 @@ function Drag(drag: DragProps) {
     rise.set(-tension(was.current === 1 ? at - span : at, PULL));
   };
 
-  const release = (way: 'down' | 'up', at?: SwipeRelease) => {
+  const isPageRising = (way: 'down' | 'up') =>
+    way === 'up' && was.current === 0;
+
+  const wayToGo = (way: 'down' | 'up') => {
+    const { geometry, miniHeight } = latest.current;
+    const span =
+      way === 'down' && was.current === 1
+        ? miniHeight()
+        : travel(geometry.get());
+    return { span, from: base.current };
+  };
+
+  const release = (way: 'down' | 'up', goes: boolean, velocity = 0) => {
     if (active.current !== way) return;
     active.current = null;
-    const { shrunk, sink, geometry, miniHeight, ...act } = latest.current;
-    const span = travel(geometry.get());
-    const velocity = at?.velocity ?? 0;
-    if (way === 'down' && was.current === 0) {
-      if (at !== undefined && passes(shrunk.get() * span, at, span))
-        return act.minimize(velocity / span);
-      return act.settle(0, -velocity / span);
-    }
-    if (way === 'down') {
-      if (at !== undefined && passes(sink.get(), at, miniHeight()))
-        return act.close(velocity);
-      return act.home(velocity);
-    }
-    if (was.current === 1) {
-      if (at !== undefined && passes((1 - shrunk.get()) * span, at, span))
-        return act.expand(-velocity / span);
-      return act.settle(1, velocity / span);
-    }
-    return act.settle(0, 0);
+    const { geometry, ...act } = latest.current;
+    const speed = velocity / travel(geometry.get());
+    if (isPageRising(way)) return act.settle(0, 0);
+    if (way === 'up') return goes ? act.expand(-speed) : act.settle(1, speed);
+    if (was.current === 0)
+      return goes ? act.minimize(speed) : act.settle(0, -speed);
+    return goes ? act.close(velocity) : act.home(velocity);
   };
 
   const options = (way: 'down' | 'up') => ({
     direction: way,
     fingers: 1,
-    commit: { velocity: FLICK },
-    reversal: REVERSAL,
+    travel: () => wayToGo(way),
+    onPass: () => {
+      if (!isPageRising(way)) feedback('pass');
+    },
     enabled: !drag.ending.current,
     onStart: () => start(way),
-    onCommit: (at: SwipeRelease) => release(way, at),
-    onCancel: (_reason: unknown, at?: SwipeRelease) => release(way, at),
+    onCommit: (at: SwipeRelease) => release(way, true, at.velocity),
+    onCancel: (_reason: unknown, at?: SwipeRelease) =>
+      release(way, false, at?.velocity),
   });
 
   const down = useSwipe(options('down'));

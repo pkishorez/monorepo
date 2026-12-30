@@ -5,18 +5,12 @@ import {
   useGesture,
   useSwipe,
 } from '@kestack/use-gesture';
-import type { SwipeRelease } from '@kestack/use-gesture/types';
 import { type AnimationPlaybackControls, animate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { cn, SPRING } from '../../foundations/index.ts';
+import { cn, feedback, SPRING } from '../../foundations/index.ts';
 import { GRIP_CLASS, SHEET_CLASS } from './styles.ts';
 
-const FLICK = 500;
-const CLOSES_PAST = 0.35;
-const RETURNING = -100;
-const REVERSAL = 10;
-const PROJECTION = 0.15;
 const PULL = 24;
 
 const LEAVE = SPRING;
@@ -24,12 +18,6 @@ const STAY = SPRING;
 
 const reduced = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
-export const closes = (from: number, at: SwipeRelease, height: number) =>
-  (from + at.velocity * PROJECTION >= height * CLOSES_PAST ||
-    at.velocity >= FLICK) &&
-  at.velocity > RETURNING &&
-  at.furthest - at.offset <= REVERSAL;
 
 export type SheetBodyProps = {
   readonly className?: string | undefined;
@@ -92,21 +80,18 @@ function Drag({ children, backdrop, onSwipeAway }: SheetBodyProps) {
 
   const stay = (velocity = 0) => run(0, velocity, STAY);
 
-  const decide = (at?: SwipeRelease) => {
+  const letGo = (closes: boolean, velocity = 0) => {
     if (!tracking.current) return;
     tracking.current = false;
-    if (at === undefined || !closes(y.current, at, heightOf())) {
-      return stay(at?.velocity ?? 0);
-    }
-    if (!latest.current()) return stay(at.velocity);
-    run(heightOf(), at.velocity, LEAVE);
+    if (closes && latest.current()) run(heightOf(), velocity, LEAVE);
+    else stay(velocity);
   };
 
   const swipe = useSwipe({
     direction: 'down',
     fingers: 1,
-    commit: { velocity: FLICK },
-    reversal: REVERSAL,
+    travel: () => ({ span: heightOf(), from: base.current }),
+    onPass: () => feedback('pass'),
     onStart: () => {
       animation.current?.stop();
       base.current = y.current;
@@ -114,8 +99,8 @@ function Drag({ children, backdrop, onSwipeAway }: SheetBodyProps) {
       backdrop.current?.setAttribute('data-held', '');
       moved.current = true;
     },
-    onCommit: decide,
-    onCancel: (_reason, at) => decide(at),
+    onCommit: (at) => letGo(true, at.velocity),
+    onCancel: (_reason, at) => letGo(false, at?.velocity),
   });
 
   useGesture({

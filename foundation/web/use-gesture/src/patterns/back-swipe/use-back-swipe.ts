@@ -6,7 +6,13 @@ import {
 } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { useGesture } from '../../gesture/index.ts';
-import { type SwipeRelease, tension, useSwipe } from '../../swipe/index.ts';
+import {
+  EDGE_STRIP,
+  isOneFingerAt,
+  type SwipeRelease,
+  tension,
+  useSwipe,
+} from '../../swipe/index.ts';
 
 /** Where the screen was, in px, and how fast it was going, in px/s, as it was decided gone. */
 export type BackSwipeLeave = {
@@ -44,6 +50,8 @@ export type BackSwipeOptions = {
   readonly onBack: (leave: BackSwipeLeave) => void;
   /** Fingers took the screen: stop anything else that moves it. */
   readonly onTake?: () => void;
+  /** Fingers crossed the point where letting go will act, or came back over it: for a haptic. */
+  readonly onPass?: (passed: boolean) => void;
 };
 
 export type BackSwipe = {
@@ -60,11 +68,6 @@ export type BackSwipe = {
 };
 
 const PULL = 16;
-const COMMIT = 0.5;
-const FLICK = 500;
-const RETURNING = -100;
-const REVERSAL = 10;
-const PROJECTION = 0.15;
 
 const LEAVE_SPRING = {
   type: 'spring',
@@ -74,11 +77,6 @@ const LEAVE_SPRING = {
 const GONE = 0.98;
 const STAY_SPRING = { type: 'spring', visualDuration: 0.2, bounce: 0 } as const;
 
-export const leaves = (from: number, at: SwipeRelease, width: number) =>
-  (from + at.velocity * PROJECTION >= width * COMMIT || at.velocity >= FLICK) &&
-  at.velocity > RETURNING &&
-  at.furthest - at.offset <= REVERSAL;
-
 const reduced = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
@@ -86,9 +84,10 @@ const reduced = () =>
  * The Back Swipe: a one-finger Swipe right, from anywhere on a stacked screen,
  * that drags it 1:1 off to the right and lets the screen below show.
  *
- * Let go past half the width, or flicked, it springs off and calls `onBack`;
+ * Let go past 40% of the width, or flicked, it springs off and calls `onBack`;
  * otherwise it springs back. Fingers take it mid-spring from where it is.
- * While enabled it keeps the left edge from the browser's own back swipe,
+ * While enabled it keeps the left edge from the browser's own back swipe, and
+ * from the zones inside it, so a swipe from there always goes back,
  * and the click under a release that moved it.
  */
 export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
@@ -157,21 +156,18 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
     });
   };
 
-  const decide = (at?: SwipeRelease) => {
+  const letGo = (then: (velocity?: number) => void, at?: SwipeRelease) => {
     if (!tracking.current) return;
     tracking.current = false;
-    if (at === undefined) return stay();
-    const from = base.current + at.offset;
-    if (leaves(from, at, width.current)) leave(at.velocity);
-    else stay(at.velocity);
+    then(at?.velocity);
   };
 
   const swipe = useSwipe({
     enabled,
     direction: 'right',
     fingers: 1,
-    commit: { velocity: FLICK },
-    reversal: REVERSAL,
+    travel: () => ({ span: width.current, from: base.current }),
+    onPass: (passed) => latest.current.onPass?.(passed),
     onStart: () => {
       animation.current?.stop();
       latest.current.onTake?.();
@@ -180,13 +176,15 @@ export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
       tracking.current = true;
       moved.current = true;
     },
-    onCommit: decide,
-    onCancel: (_reason, at) => decide(at),
+    onCommit: (at) => letGo(leave, at),
+    onCancel: (_reason, at) => letGo(stay, at),
   });
 
   useGesture({
     enabled,
     guardsEdge: 'left',
+    captures: (point, pointers) =>
+      isOneFingerAt('left', EDGE_STRIP, point, pointers.values()),
     onStart: () => {
       moved.current = false;
     },

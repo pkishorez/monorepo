@@ -53,9 +53,9 @@ the stack under it share one Gesture and never fight
 listens apart from use-gesture, and a finger lift it misses leaves it
 stuck mid-drag, ignoring every touch after.
 
-- **It follows the finger down from the first pixel.** Let go past a third
-  of its height, counting where its speed would carry it, or flicked down,
-  it springs off and closes. Brought back first, or let go short, it
+- **It follows the finger down from the first pixel.** Let go past
+  40% of its height, counting where its speed would carry it, or flicked
+  down, it springs off and closes, felt as a light tap at that point. Brought back first, or let go short, it
   springs back. Both springs take 250ms with no bounce, and start at the
   finger's speed.
 - **It is pinned to the bottom.** Pulled up, it gives with capped tension,

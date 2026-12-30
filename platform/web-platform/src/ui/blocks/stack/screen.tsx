@@ -7,6 +7,7 @@ import {
   SELECTABLE,
   WithinScreen,
 } from '../../components/shared/index.ts';
+import { feedback } from '../../foundations/index.ts';
 import { BASE_CLASS, SCREEN_ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
@@ -54,6 +55,7 @@ function Forward() {
   const { isWide, next, sheet } = useWithin('StackScreen');
   const swipe = useForwardSwipe({
     enabled: !isWide && next === 'kept',
+    onPass: () => feedback('pass'),
     onForward: (come) => {
       swipe.reset();
       sheet.current?.comeIn(come);

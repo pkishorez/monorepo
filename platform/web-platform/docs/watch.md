@@ -23,7 +23,7 @@ How the Watch moves, and why. The gestures themselves are in
 - The page's color stays until a third of the way down, then fades, and its
   details fade faster, so the app shows through only as the video nears the
   mini player.
-- Let go, it goes on as the Drawer's sheet does: past 35% of the way with
+- Let go, it goes on as the Drawer's sheet does: past 40% of the way with
   its momentum, or on a 500px/s flick, unless it was moving back or the
   finger came back more than 10px. It settles on `SPRING`, seeded with the
   finger's speed. A press that opens it again comes in on a spring of

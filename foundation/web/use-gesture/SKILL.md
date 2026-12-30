@@ -289,7 +289,8 @@ lands within 24px of its side (or `edge` px) is always its own, even over a
 zone inside it that wants the same Direction, such as swipeable tabs; a
 touch of more fingers there is left to the zones. It closes from a Swipe back
 anywhere; it settles by where the momentum would
-carry it, past half its width. A pull arms at `distance` of indicator travel,
+carry it, past 40% of its width, and stays as it was once the finger turned
+back. A pull arms at `distance` of indicator travel,
 which takes twice that pull, and holds at `distance` while `onRefresh`
 runs. It starts only where the list is already at its top.
 
@@ -301,7 +302,7 @@ edge by more than `stretch`, so no gap shows. Without it, it stops dead.
 A back swipe takes a one-finger Swipe right from anywhere on a stacked
 screen; `x` follows it 1:1 and `progress` is `x` over the width, for the
 screen drawn below. Let go, it leaves when `offset + velocity × 0.15s`
-reaches half the width or the velocity 500 px/s, while the velocity is
+reaches 40% of the width or the velocity 500 px/s, while the velocity is
 above −100 px/s and the finger came back at most 10px from its furthest
 point; a release after the finger rested 90ms has no velocity. Leaving
 springs to the width (`visualDuration` 0.28, no bounce, seeded) and then
@@ -309,7 +310,8 @@ calls `onBack`; staying springs to 0 (0.2). Fingers take it mid-spring.
 Pop the screen in `onBack`, then `reset()` once the screen below is the
 top one. Turn it off (`enabled: false`) on the first screen, while a sheet
 is open, and where a right swipe means something else, such as a sidebar
-that opens with it. It guards the left edge from the browser's back swipe
+that opens with it. A one-finger touch within 24px of the left edge is always
+its own, even over a zone inside it that wants a swipe right, such as a row. It guards the left edge from the browser's back swipe
 and prevents the click under a release that moved it.
 
 ## `useSwipe`
@@ -321,6 +323,8 @@ const swipe = useSwipe({
   from: { edge: 'top', within: 24 }, // optional; owns touches there
   commit: { velocity: 800 }, // { distance: 80, velocity: 500 } by default
   reversal: 10, // optional; Cancels a release this far back from the furthest point
+  travel: () => ({ span: width }), // for what moves with the fingers; the Patterns' rule, in place of commit and reversal
+  onPass, // (passed) => …, letting go will Commit from here, or no longer will
   onStart, // Tracking: the touch's Direction is its own, with the right fingers
   onCommit, // (release) => …
   onCancel, // (reason, release?) => …

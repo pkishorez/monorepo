@@ -16,15 +16,28 @@ the numbers and choices in `src/patterns/` and `src/swipe/`.
   furthest point they reached Cancel, `reversed`, whatever the Commit rule
   says.
 
+## Where letting go acts
+
+One rule, for everything that moves with a finger: the Sidebar, the Back and
+Forward Swipes, and any Swipe given `travel`.
+
+- It acts when `offset + velocity × 0.15s` reaches 40% of the way, or on a
+  500 px/s flick. A half was too far for a thumb on a wide phone, and a third
+  went off by accident.
+- It stays when the finger was moving back faster than 100 px/s, or came back
+  more than 10px from the furthest point it reached.
+- `onPass` tells of the point as the finger crosses it, by place alone, as a
+  speed rises and falls many times in one Swipe. A flick that acts short of it
+  is told of as the finger lifts, so every act is felt once.
+
 ## The Sidebar
 
 - Its springs are drawer-fast with no bounce. Shutting is quicker than
   opening, as the eye has already moved on. A Swipe's velocity still
   carries into either. `visualDuration` slows both for a panel that takes the
   whole screen's place, where drawer-fast reads as a jump.
-- A Swipe has to carry it, with its momentum, only under half its width to
-  open or close it, so a relaxed drag does it on a phone, where it spans
-  the screen.
+- Let go short, or brought back, it returns to how it was, open or closed.
+
 - Fingers take it from wherever it is, even mid-spring. Opening Swipes are
   measured toward open, closing ones toward closed.
 - With `stretch`, a Swipe toward open while it is open pulls it past open,
@@ -55,6 +68,9 @@ the numbers and choices in `src/patterns/` and `src/swipe/`.
 - Fingers take the screen from wherever it is, even short of rest while it
   still settles in from a back. It follows from there. Only past where it
   was taken, or past rest, does it give with tension.
+- A one-finger touch landing within 24px of the left edge is the Back
+  Swipe's, even where a zone inside wants a swipe right
+  ([ADR 0018](./adr/0018-a-back-swipe-owns-its-screens-left-edge.md)).
 - The Forward Swipe goes forward at once, with `in` left where it was, as
   the caller draws the rest of the way in.
 

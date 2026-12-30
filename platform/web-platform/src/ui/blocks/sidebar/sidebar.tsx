@@ -145,19 +145,19 @@ export function Sidebar({
     width: travel,
     stretch,
     enabled: swipe && swipes,
+    onPass: () => feedback('pass'),
     ...(held === undefined ? {} : { open: held }),
     ...(defaultOpen === undefined ? {} : { defaultOpen }),
     ...(onOpenChange ? { onOpenChange } : {}),
   });
-  const { open, setOpen } = sidebar;
+  const { open } = sidebar;
   useEffect(() => {
-    if (wide && open) setOpen(false);
-  }, [wide, open, setOpen]);
-  const wasOpen = useRef(open);
-  useEffect(() => {
-    if (open && !wasOpen.current) feedback('open', 'light');
-    wasOpen.current = open;
-  }, [open]);
+    if (wide && open) sidebar.setOpen(false);
+  });
+  const setOpen = (next: boolean) => {
+    if (next !== open) feedback(next ? 'open' : 'change', 'light');
+    sidebar.setOpen(next);
+  };
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -242,13 +242,21 @@ export type SidebarCloseProps = Omit<ComponentProps<'button'>, 'type'> & {
 };
 
 /** A button that shuts the drawer. */
-export function SidebarClose({ onClick, render, ...props }: SidebarCloseProps) {
+export function SidebarClose({
+  onClick,
+  onPointerDown,
+  render,
+  ...props
+}: SidebarCloseProps) {
   const { setOpen } = useShared('SidebarClose');
   return renderElement(
     'button',
     {
       type: 'button',
       ...props,
+      onPointerDown: answerPress(onPointerDown, () =>
+        feedback('press', 'light'),
+      ),
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented) setOpen(false);
@@ -367,6 +375,7 @@ export function SidebarContent({
       {effect !== 'overlay' && (
         <motion.div
           aria-hidden
+          role="button"
           onClick={() => setOpen(false)}
           style={{ opacity: progress, visibility: shown }}
           className={cn(
@@ -459,6 +468,7 @@ function Panel({
       {effect === 'overlay' && (
         <motion.div
           aria-hidden
+          role="button"
           onClick={() => setOpen(false)}
           style={{ opacity: progress, visibility: hiddenWhileShut }}
           className={cn(

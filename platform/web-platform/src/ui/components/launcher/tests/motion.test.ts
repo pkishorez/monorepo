@@ -4,7 +4,6 @@ import {
   clipOf,
   dimOf,
   type Geometry,
-  swipedAway,
   WIDTH,
   widthIn,
 } from '../motion.ts';
@@ -26,13 +25,6 @@ describe('the Launcher’s motion', () => {
   it('slides the panel just past the window’s right edge to close it', () => {
     expect(awayOf(GEOMETRY, 0)).toBe(444);
     expect(awayOf(GEOMETRY, 1)).toBe(1024);
-  });
-
-  it('closes on a swipe right past a third of the screen, or a flick', () => {
-    expect(swipedAway(100, 0, 400)).toBe(false);
-    expect(swipedAway(160, 0, 400)).toBe(true);
-    expect(swipedAway(40, 600, 400)).toBe(true);
-    expect(swipedAway(300, -600, 400)).toBe(false);
   });
 
   it('dims the page less as the panel slides away', () => {

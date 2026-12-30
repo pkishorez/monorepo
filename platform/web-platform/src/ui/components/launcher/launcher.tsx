@@ -38,7 +38,6 @@ import {
   NO_GEOMETRY,
   PULL,
   SLIDE_PAST,
-  swipedAway,
   WIDTH,
   widthIn,
 } from './motion.ts';
@@ -353,13 +352,13 @@ function Screen({
       const at = base.current + right;
       x.set(at >= 0 ? at : tension(at, PULL));
     },
-    release: (velocity: number, reversed: boolean) => {
-      const thrownAt = reversed ? 0 : velocity;
-      if (!swipedAway(x.get(), thrownAt, width.get())) {
-        stop();
-        if (still()) return x.jump(0);
-        return run(animate(x, 0, { ...LETS_GO, velocity: thrownAt }));
-      }
+    travel: () => ({ span: width.get(), from: base.current }),
+    stay: (velocity: number) => {
+      stop();
+      if (still()) return x.jump(0);
+      run(animate(x, 0, { ...LETS_GO, velocity }));
+    },
+    close: (velocity: number) => {
       thrown.current = velocity;
       latest.current.setOpen(false);
     },

@@ -13,7 +13,6 @@ import {
   DialogTrigger,
 } from '../index.ts';
 import type { DialogProps } from '../index.ts';
-import { closes } from '../sheet.tsx';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -282,20 +281,6 @@ describe('Dialog', () => {
   it('takes clicks whatever holds it, such as a Trail’s screens, which take none', () => {
     draw({ defaultOpen: true });
     expect(classes(slot('dialog-layer'))).toContain('pointer-events-auto');
-  });
-
-  it('leaves when let go far enough down or flicked, and not when brought back', () => {
-    const at = (offset: number, velocity: number, furthest = offset) => ({
-      offset,
-      velocity,
-      projected: offset,
-      furthest,
-    });
-    expect(closes(40, at(40, 0), 400)).toBe(false);
-    expect(closes(160, at(160, 0), 400)).toBe(true);
-    expect(closes(40, at(40, 800), 400)).toBe(true);
-    expect(closes(160, at(160, -300), 400)).toBe(false);
-    expect(closes(160, at(160, 0, 240), 400)).toBe(false);
   });
 
   it('keeps its close button over a bar', () => {

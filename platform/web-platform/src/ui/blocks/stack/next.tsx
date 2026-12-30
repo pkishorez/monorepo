@@ -23,7 +23,7 @@ import {
   still,
   useEscape,
 } from '../../components/shared/index.ts';
-import { SPRING } from '../../foundations/index.ts';
+import { feedback, SPRING } from '../../foundations/index.ts';
 import { DIM_CLASS, SHEET, ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
@@ -119,6 +119,7 @@ function Sheet({
     width,
     onBack: close,
     onTake: () => coming.current?.stop(),
+    onPass: () => feedback('pass'),
   });
   const { x } = swipe;
   const isPanel = isWide && wide === 'panel';

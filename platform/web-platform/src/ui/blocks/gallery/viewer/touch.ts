@@ -1,6 +1,7 @@
 import { useGesture } from '@kestack/use-gesture';
 import type { Pointer, Pointers } from '@kestack/use-gesture/types';
 import { useEffect, useRef } from 'react';
+import { feedback } from '../../../foundations/index.ts';
 import {
   MAX_ZOOM,
   about,
@@ -272,8 +273,10 @@ export function useTouch(stage: Stage, enabled: boolean): void {
         if (
           (moved.y >= CLOSE_PX && speed.y > -RISING_SPEED) ||
           speed.y >= CLOSE_FLICK
-        )
+        ) {
+          feedback('pass');
           return stage.close();
+        }
         stage.showControls(was.controls);
       }
       stage.settle();

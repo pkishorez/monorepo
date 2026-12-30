@@ -9,26 +9,13 @@ export const GROWS = { duration: 0.25, ease: IN_OUT } as const;
 
 export const FADES = CLOSES;
 
-export const FLICK = 500;
-
-export const REVERSAL = 10;
-
 export const PULL = 24;
-
-const SHARE = 0.35;
-const PROJECTION = 0.15;
 
 export const clamp = (value: number, low = 0, high = 1) =>
   Math.min(Math.max(value, low), high);
 
 export const dimOf = (x: number, width: number) =>
   clamp(1 - x / Math.max(width, 1));
-
-export const swipedAway = (x: number, velocity: number, width: number) => {
-  if (velocity >= FLICK) return true;
-  if (velocity <= -FLICK) return false;
-  return x + velocity * PROJECTION >= width * SHARE;
-};
 
 export type Rect = {
   readonly left: number;

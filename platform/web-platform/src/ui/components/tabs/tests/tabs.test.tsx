@@ -2,6 +2,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onFeedback } from '../../../foundations/index.ts';
 import { Tabs, TabsList, TabsPanel, TabsPanels, TabsTab } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -250,6 +251,24 @@ describe('Tabs', () => {
       false,
       true,
     ]);
+  });
+
+  it('is felt for a pressed tab, and not for a swipe to one', () => {
+    vi.useFakeTimers({ toFake: [...CLOCK] });
+    const felt = vi.fn();
+    const stop = onFeedback(felt);
+    draw(<Swiping />);
+    lay();
+    scroll(300);
+    act(() => {
+      viewport().dispatchEvent(new Event('scrollend'));
+      vi.advanceTimersByTime(200);
+    });
+    expect(tabsOf()[1]!.getAttribute('aria-selected')).toBe('true');
+    expect(felt).not.toHaveBeenCalled();
+    act(() => tabsOf()[2]!.click());
+    expect(felt).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('slides to the panel of a pressed tab, never past it, with the browser’s snap off until it lands', () => {

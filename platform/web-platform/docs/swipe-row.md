@@ -4,10 +4,11 @@ How a Swipe Row moves, and why. The gestures themselves are in
 [touch.md](./touch.md).
 
 - The row is a Gesture Zone of its own, so its swipe hears only it, inside
-  the page's zone.
+  the page's zone. On itself it wins over going back, but not within 24px of
+  the screen's left edge, which always goes back.
 - It follows the finger and, behind it, shows what letting go does. The
   distance to commit, 40% of the row's width, follows the width as it
-  changes. A flick of 650px/s commits however short.
+  changes. A flick of 500px/s commits however short.
 - **One color, from the first pixel.** Behind the row is the solid color of
   what it does. Its words grow and come into view with the finger, and where
   letting go acts they pop and the row says `pass`, which is felt as a light

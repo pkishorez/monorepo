@@ -38,6 +38,8 @@ export type ForwardSwipeOptions = {
   readonly onForward: (come: ForwardSwipeCome) => void;
   /** Fingers took the screen: stop anything else that moves it. */
   readonly onTake?: () => void;
+  /** Fingers crossed the point where letting go will act, or came back over it: for a haptic. */
+  readonly onPass?: (passed: boolean) => void;
 };
 
 export type ForwardSwipe = {
@@ -51,22 +53,11 @@ export type ForwardSwipe = {
   readonly reset: () => void;
 };
 
-const COMMIT = 0.5;
-const FLICK = 500;
-const RETURNING = -100;
-const REVERSAL = 10;
-const PROJECTION = 0.15;
-
 const AWAY_SPRING = {
   type: 'spring',
   visualDuration: 0.2,
   bounce: 0,
 } as const;
-
-export const comes = (from: number, at: SwipeRelease, width: number) =>
-  (from + at.velocity * PROJECTION >= width * COMMIT || at.velocity >= FLICK) &&
-  at.velocity > RETURNING &&
-  at.furthest - at.offset <= REVERSAL;
 
 const reduced = () =>
   window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -76,7 +67,7 @@ const reduced = () =>
  * from anywhere on a stacked screen, that draws the screen just gone back from
  * in from the right edge 1:1.
  *
- * Let go past half the width, or flicked, `onForward` runs at once and the
+ * Let go past 40% of the width, or flicked, `onForward` runs at once and the
  * caller takes it the rest of the way; otherwise it springs away. While
  * enabled it keeps the right edge from the browser's own forward swipe.
  */
@@ -118,22 +109,19 @@ export function useForwardSwipe(options: ForwardSwipeOptions): ForwardSwipe {
     });
   };
 
-  const decide = (at?: SwipeRelease) => {
+  const forward = ({ offset, velocity }: SwipeRelease) => {
     if (!tracking.current) return;
     tracking.current = false;
-    if (at === undefined) return away();
-    const from = Math.min(base.current + at.offset, width.current);
-    if (comes(from, at, width.current))
-      latest.current.onForward({ from, velocity: at.velocity });
-    else away(at.velocity);
+    const from = Math.min(base.current + offset, width.current);
+    latest.current.onForward({ from, velocity });
   };
 
   const swipe = useSwipe({
     enabled,
     direction: 'left',
     fingers: 1,
-    commit: { velocity: FLICK },
-    reversal: REVERSAL,
+    travel: () => ({ span: width.current, from: base.current }),
+    onPass: (passed) => latest.current.onPass?.(passed),
     onStart: () => {
       animation.current?.stop();
       latest.current.onTake?.();
@@ -142,8 +130,12 @@ export function useForwardSwipe(options: ForwardSwipeOptions): ForwardSwipe {
       tracking.current = true;
       moved.current = true;
     },
-    onCommit: decide,
-    onCancel: (_reason, at) => decide(at),
+    onCommit: forward,
+    onCancel: (_reason, at) => {
+      if (!tracking.current) return;
+      tracking.current = false;
+      away(at?.velocity);
+    },
   });
 
   useGesture({
