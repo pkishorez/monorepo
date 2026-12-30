@@ -6,6 +6,63 @@
   --primary-foreground: #2c3746;
 }
 
+[data-ui-theme='light'] {
+  --foreground: #101b33;
+}
+
+[data-ui-theme='dark'] {
+  --foreground: #f5f8ff;
+}
+
+[data-ui-theme].tags {
+  transition: --background 1.4s ease-in-out;
+
+  &[data-night] {
+    --background: #c9d8ec;
+  }
+}
+
+@property --background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --accent-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --muted-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --secondary-foreground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@utility dusk {
+  transition:
+    --background 500ms ease-in-out,
+    --foreground 500ms ease-in-out,
+    --accent 500ms ease-in-out,
+    --accent-foreground 500ms ease-in-out,
+    --muted-foreground 500ms ease-in-out,
+    --secondary-foreground 500ms ease-in-out;
+}
+
 @custom-variant short (@media (max-height: 30rem));
 
 @layer base {

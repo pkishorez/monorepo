@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
 import googleSans from './google-sans.json';
 
-const FIRM = 14;
 const FINE = 0.018;
 const LONG = 74;
 const TALL = 64;
@@ -12,7 +11,7 @@ const LOW = -0.28;
 const BOLD = 0.01;
 const SMOOTH = 3;
 const FAR = 0.3;
-const MELTS = 0.8;
+const EMPTY = -9;
 
 const smoothed = (from: Float32Array) => {
   const to = from.slice();
@@ -39,15 +38,14 @@ export const widthOf = (letter: string) =>
 export const DISC = '•';
 
 const discField = () =>
-  Float32Array.from({ length: LONG * TALL }, (_, i) =>
-    Math.exp(
-      FIRM *
-        (CAPITAL / 2 -
-          Math.hypot(
-            LEFT + (i % LONG) * FINE,
-            LOW + Math.floor(i / LONG) * FINE - CAPITAL / 2,
-          )),
-    ),
+  Float32Array.from(
+    { length: LONG * TALL },
+    (_, i) =>
+      CAPITAL / 2 -
+      Math.hypot(
+        LEFT + (i % LONG) * FINE,
+        LOW + Math.floor(i / LONG) * FINE - CAPITAL / 2,
+      ),
   );
 
 const fields = new Map<string, Float32Array>([[DISC, discField()]]);
@@ -101,7 +99,7 @@ const fieldOf = (letter: string) => {
   }
   away = away.map((near, i) => Math.sqrt(near) * (isIn[i] ? -1 : 1));
   for (let i = 0; i < SMOOTH; i += 1) away = smoothed(away);
-  const field = away.map((one) => Math.exp(FIRM * (BOLD - one)));
+  const field = away.map((one) => BOLD - one);
   fields.set(letter, field);
   return field;
 };
@@ -113,6 +111,11 @@ export interface Drop {
   readonly em: number;
   readonly x: number;
   readonly y: number;
+}
+
+export interface Softness {
+  readonly soft?: number;
+  readonly sticky?: number;
 }
 
 export const liquid = ({
@@ -150,11 +153,11 @@ export const liquid = ({
   let [leftmost, rightmost, lowest, highest] = [0, columns, 0, rows];
   let low = 0;
   let half = 0.35;
+  let round = 0.1;
+  let goo = 0;
 
   const pour = ({ from, to, u, em, x, y }: Drop) => {
-    const [a, b, disc] = [fieldOf(from), fieldOf(to), fieldOf(DISC)];
-    const round = MELTS * Math.sin(u * Math.PI) - 0.05;
-    const melt = round > 0 ? Math.exp((FIRM * CAPITAL * (round - 1)) / 2) : 0;
+    const [a, b] = [fieldOf(from), fieldOf(to)];
     const grow = step / em / FINE;
     const firstX = ((start - x) / em - LEFT) / FINE;
     const firstY = ((low - y) / em - LOW) / FINE;
@@ -182,19 +185,22 @@ export const liquid = ({
         const r = (1 - h) * v;
         const s = h * v;
         const one =
-          (1 - u) *
+          em *
+          ((1 - u) *
             (a[k]! * p +
               a[k + 1]! * q +
               a[k + LONG]! * r +
               a[k + LONG + 1]! * s) +
-          u *
-            (b[k]! * p +
-              b[k + 1]! * q +
-              b[k + LONG]! * r +
-              b[k + LONG + 1]! * s) +
-          melt * disc[k]!;
+            u *
+              (b[k]! * p +
+                b[k + 1]! * q +
+                b[k + LONG]! * r +
+                b[k + LONG + 1]! * s));
         const i = row * columns + column;
-        if (one > mass[i]!) mass[i] = one;
+        const other = mass[i]!;
+        const close = Math.max(0, goo - Math.abs(one - other));
+        mass[i] =
+          Math.max(one, other) + (goo ? (close * close) / (4 * goo) : 0);
       }
     }
   };
@@ -216,21 +222,38 @@ export const liquid = ({
     way[k + 2] = wayZ;
     corners += 1;
   };
-  const cut = (column: number, row: number) => {
-    corner(column, row, half, 0, 0, 1);
-    corner(column, row, -half, 0, 0, -1);
+  const cut = (
+    column: number,
+    row: number,
+    deep: number,
+    wayX: number,
+    wayY: number,
+  ) => {
+    const long = Math.hypot(wayX, wayY) || 1;
+    const out = Math.max(0, 1 - deep / round);
+    const up = Math.sqrt(1 - out * out);
+    const z = half - round * (1 - up);
+    const [x, y] = [(wayX / long) * out, (wayY / long) * out];
+    corner(column, row, z, x, y, up);
+    corner(column, row, -z, x, y, -up);
     return corners - 2;
   };
   const point = (i: number) => {
-    if (inside[i]! < 0) inside[i] = cut(i % columns, Math.floor(i / columns));
+    if (inside[i]! < 0)
+      inside[i] = cut(
+        i % columns,
+        Math.floor(i / columns),
+        mass[i]!,
+        mass[i - 1]! - mass[i + 1]!,
+        mass[i - columns]! - mass[i + columns]!,
+      );
     return inside[i]!;
   };
   const crossing = (i: number, isUp: boolean) => {
     const kept = isUp ? upward : across;
     if (kept[i]! < 0) {
       const j = i + (isUp ? columns : 1);
-      const first = Math.log(Math.max(1e-6, mass[i]!));
-      const v = first / (first - Math.log(Math.max(1e-6, mass[j]!)));
+      const v = mass[i]! / (mass[i]! - mass[j]!);
       const w = 1 - v;
       const column = (i % columns) + (isUp ? 0 : v);
       const row = Math.floor(i / columns) + (isUp ? v : 0);
@@ -240,9 +263,9 @@ export const liquid = ({
         (mass[i - columns]! - mass[i + columns]!) * w +
         (mass[j - columns]! - mass[j + columns]!) * v;
       const long = Math.hypot(sx, sy) || 1;
-      kept[i] = cut(column, row);
-      corner(column, row, half, sx / long, sy / long, 0);
-      corner(column, row, -half, sx / long, sy / long, 0);
+      kept[i] = cut(column, row, 0, sx, sy);
+      corner(column, row, half - round, sx / long, sy / long, 0);
+      corner(column, row, round - half, sx / long, sy / long, 0);
     }
     return kept[i]!;
   };
@@ -259,13 +282,13 @@ export const liquid = ({
         k === 0 ? i : k === 1 ? i + 1 : k === 2 ? i + columns + 1 : i + columns;
       const two =
         k === 0 ? i + 1 : k === 1 ? i + columns + 1 : k === 2 ? i + columns : i;
-      const isHeld = mass[one]! > 1;
+      const isHeld = mass[one]! > 0;
       if (isHeld) {
         ring[sides] = point(one);
         rim[sides] = 0;
         sides += 1;
       }
-      if (isHeld !== mass[two]! > 1) {
+      if (isHeld !== mass[two]! > 0) {
         ring[sides] = crossing(
           k === 1 ? i + 1 : k === 2 ? i + columns : i,
           k % 2 === 1,
@@ -287,18 +310,24 @@ export const liquid = ({
     }
   };
 
-  const flow = (drops: readonly Drop[], deep: number) => {
+  const flow = (
+    drops: readonly Drop[],
+    deep: number,
+    { soft = 0.1, sticky = 0 }: Softness = {},
+  ) => {
     const [first, last] = [
       Math.max(0, lowest - 2) * columns,
       Math.min(rows, highest + 2) * columns,
     ];
-    mass.fill(0, first, last);
+    mass.fill(EMPTY, first, last);
     for (const one of [inside, across, upward]) one.fill(-1, first, last);
     [corners, count] = [0, 0];
     [leftmost, rightmost, lowest, highest] = [columns, 0, rows, 0];
     const em = Math.max(...drops.map((drop) => drop.em));
     low = Math.min(...drops.map(({ y }) => y)) - em * 0.3;
     half = deep / 2;
+    round = Math.min(soft, half * 0.9);
+    goo = sticky;
     for (const drop of drops) pour(drop);
     const [near, far] = [
       Math.max(1, leftmost - 1),
@@ -311,10 +340,10 @@ export const liquid = ({
     )
       for (let i = row * columns + near; i < row * columns + far; i += 1)
         if (
-          (mass[i]! > 1 ||
-            mass[i + 1]! > 1 ||
-            mass[i + columns]! > 1 ||
-            mass[i + columns + 1]! > 1) &&
+          (mass[i]! > 0 ||
+            mass[i + 1]! > 0 ||
+            mass[i + columns]! > 0 ||
+            mass[i + columns + 1]! > 0) &&
           corners < most - 16
         )
           cell(i);
@@ -358,6 +387,7 @@ export const lettering = (text: string, tall: number, deep: number) => {
           ];
     }),
     deep,
+    { soft: em * 0.035 },
   );
   return shape;
 };

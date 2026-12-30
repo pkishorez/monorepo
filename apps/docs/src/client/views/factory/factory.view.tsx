@@ -106,7 +106,7 @@ function Caption({
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col items-center gap-3 text-center text-foreground transition-colors duration-500 short:gap-1"
+      className="flex flex-col items-center gap-3 text-center short:gap-1"
     >
       {by && (
         <motion.p
@@ -189,9 +189,11 @@ function Town({
   labels,
   isPlaced,
   isShown,
+  isNight,
   time,
 }: {
   readonly isPlaced: boolean;
+  readonly isNight: boolean;
   readonly labels: RefObject<HTMLUListElement | null>;
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
@@ -204,8 +206,10 @@ function Town({
   return (
     <motion.nav
       aria-label="My apps"
+      data-ui-theme="light"
+      data-night={isNight || undefined}
       style={{ opacity }}
-      className={isPlaced ? undefined : 'invisible'}
+      className={isPlaced ? 'tags' : 'tags invisible'}
     >
       <ul ref={labels} inert={!isShown}>
         {HOMES.map(({ name, folder }) => (
@@ -312,7 +316,7 @@ function FactoryPage() {
   return (
     <div
       data-ui-theme={theme}
-      className="isolate text-foreground transition-colors duration-500"
+      className="isolate dusk text-foreground"
       style={{ height: `${(LAST * SCREENS + 1) * 100}svh` }}
     >
       <div
@@ -359,12 +363,13 @@ function FactoryPage() {
         labels={labels}
         isPlaced={stage === 'open'}
         isShown={current === WORLD}
+        isNight={isNight ?? false}
         time={time}
       />
       <Ending isShown={isDimmed} time={time} />
       <div
         data-ui-theme={isDimmed ? 'dark' : theme}
-        className="text-foreground transition-colors duration-500"
+        className="dusk text-foreground"
       >
         <Header />
         <Rail scenes={SCENES} current={current} onGo={go} />

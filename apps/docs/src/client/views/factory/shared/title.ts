@@ -4,9 +4,11 @@ import { CAPITAL, DISC, type Drop, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
 import { ease, mix, span } from './time.ts';
 
-const MORPHS = [0.3, 0.76] as const;
-const STAGGER = 0.25;
+const MORPHS = [0.2, 0.8] as const;
+const STAGGER = 0.18;
 const BEAD = 0.74;
+const BALL = 0.62;
+const HOP = 1.5;
 
 export interface Line {
   readonly text: string;
@@ -73,64 +75,58 @@ const arriving = (
   });
 };
 
-const GONE: Line = { text: '', wide: 1, y: 0 };
-
-interface Pair {
-  readonly from: string;
-  readonly to: string;
+interface Letter {
+  readonly letter: string;
+  readonly em: number;
+  readonly x: number;
+  readonly y: number;
 }
 
-const pairUp = (from: string, to: string): readonly Pair[] => {
-  const many = Math.max(from.length, to.length);
-  const spread = (text: string) => {
-    const spots = Array.from({ length: many }, () => '');
-    [...text].forEach((one, i) => {
-      spots[Math.floor(((i + 0.5) * many) / text.length)] = one;
-    });
-    return spots;
-  };
-  const [first, second] = [spread(from), spread(to)];
-  return first.map((one, i) => ({ from: one, to: second[i] ?? '' }));
-};
+const lettersOf = ({ lines }: Title): readonly Letter[] =>
+  lines
+    .flatMap((line) => {
+      const em = tallOf(line) / CAPITAL;
+      const letters = [...line.text];
+      const long = letters.reduce((sum, one) => sum + widthOf(one), 0) * em;
+      let left = (line.x ?? 0) - long / 2;
+      return letters.flatMap((letter) => {
+        const wide = widthOf(letter) * em;
+        left += wide;
+        return letter === ' '
+          ? []
+          : [{ letter, em, x: left - wide / 2, y: line.y }];
+      });
+    })
+    .toSorted((a, b) => a.x - b.x);
 
-const flowLine = (from: Line, to: Line, all: number): readonly Drop[] => {
-  const pairs = pairUp(from.text, to.text);
-  const [first, second] = [from, to].map((line) => tallOf(line) / CAPITAL) as [
-    number,
-    number,
-  ];
-  const isGoing = to.text === '';
-  const wides: number[] = [];
-  const drops = pairs.map(({ from: a, to: b }, j) => {
-    const late = (j / pairs.length) * STAGGER;
-    const u = ease(all, late, late + 1 - STAGGER);
-    const whole = isGoing ? first : mix(first, second, u);
-    const seen = a.trim() ? (b.trim() ? 1 : 1 - u) : u;
-    wides.push(
-      isGoing
-        ? widthOf(a) * first
-        : mix(widthOf(a) * first, widthOf(b) * second, u),
-    );
+const beading = (
+  from: readonly Letter[],
+  to: readonly Letter[],
+  part: number,
+): readonly Drop[] => {
+  const many = Math.max(from.length, to.length);
+  return Array.from({ length: many }, (_, k) => {
+    const [a, b] = [from, to].map(
+      (all) => all[Math.floor((k * all.length) / many)],
+    ) as [Letter, Letter];
+    const late = (k / many) * STAGGER;
+    const own = span(part, late, late + 1 - STAGGER);
+    const [melt, go, bloom] = [
+      ease(own, 0, 0.42),
+      ease(own, 0.12, 0.78),
+      ease(own, 0.58, 1),
+    ];
+    const whole = mix(a.em, b.em, go);
+    const em = whole * mix(1, BALL, melt - bloom);
+    const high = HOP * Math.sin(Math.PI * Math.sqrt(go));
     return {
-      from: a.trim() || DISC,
-      to: b.trim() || DISC,
-      u,
-      em: whole * seen * (1 - 0.14 * Math.sin(u * Math.PI)),
-      y: isGoing
-        ? from.y + tallOf(from) * 0.7 * u
-        : mix(from.y, to.y, u) + 0.2 * Math.sin(u * Math.PI),
+      from: melt < 1 ? a.letter : DISC,
+      to: melt < 1 ? DISC : b.letter,
+      u: melt < 1 ? melt : bloom,
+      em,
+      x: mix(a.x, b.x, go),
+      y: mix(a.y, b.y, go) + high + ((whole - em) * CAPITAL) / 2,
     };
-  });
-  const long = wides.reduce((sum, one) => sum + one, 0);
-  let left =
-    mix(from.x ?? 0, isGoing ? (from.x ?? 0) : (to.x ?? 0), ease(all, 0, 1)) -
-    long / 2;
-  return drops.flatMap((drop, j) => {
-    const wide = wides[j] ?? 0;
-    left += wide;
-    return drop.em < 0.22 || (drop.from === DISC && drop.to === DISC)
-      ? []
-      : [{ ...drop, x: left - wide / 2 }];
   });
 };
 
@@ -153,6 +149,7 @@ export const titles = (
         .uColour as { readonly value: THREE.Color };
       const inkOf = ({ colour: day, atNight }: Title) =>
         new THREE.Color(day).lerp(new THREE.Color(atNight), now.night);
+      const letters = all.map(lettersOf);
       let shown = Number.NaN;
       return {
         object: mesh,
@@ -161,27 +158,36 @@ export const titles = (
           const [from, to] = [all[i], all[i + 1]];
           if (!from || !to) return;
           const part = span(t, i + MORPHS[0], i + MORPHS[1]);
-          const u = ease(part, 0, 1);
-          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.43, 0.57));
+          const [first, second] = [from.lines[0], to.lines[0]];
+          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.5, 0.7));
+          mesh.position.z = mix(
+            first?.z ?? 0,
+            second?.z ?? 0,
+            ease(part, 0, 0.35),
+          );
           const isArriving = now.arrival < 1 && i + part === 0;
           const step = isArriving ? now.arrival - 1 : i + part;
           if (step === shown) return;
           shown = step;
-          if (isArriving)
-            return flow(
-              arriving(from, dots, now.arrival),
-              from.lines[0]?.deep ?? 0.7,
-            );
-          flow(
-            from.lines.flatMap((line, k) =>
-              flowLine(line, to.lines[k] ?? GONE, part),
-            ),
-            mix(from.lines[0]?.deep ?? 0.7, to.lines[0]?.deep ?? 0.7, u),
+          const deep = mix(
+            first?.deep ?? 0.7,
+            second?.deep ?? 0.7,
+            ease(part, 0, 1),
           );
-          mesh.position.z = mix(
-            from.lines[0]?.z ?? 0,
-            to.lines[0]?.z ?? 0,
-            ease(part, 0, 0.35),
+          const loose = isArriving
+            ? 1 - ease(now.arrival, 0.4, 1)
+            : ease(part, 0, 0.4) * (1 - ease(part, 0.6, 1));
+          flow(
+            isArriving
+              ? arriving(from, dots, now.arrival)
+              : beading(letters[i] ?? [], letters[i + 1] ?? [], part),
+            deep,
+            {
+              soft: mix(0.1, 0.32, loose),
+              sticky: isArriving
+                ? 0.3 * Math.sin(now.arrival * Math.PI)
+                : 0.3 * loose,
+            },
           );
         },
       };

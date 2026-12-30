@@ -12,8 +12,10 @@ The story is in `src/client/views/factory/films/rise.ts`, the world in
 of the apps in this repo: `town.ts` lists them. At the end of the page the
 camera flies around the island by itself, in `films/tour.ts`.
 
-The big words flow from one into the next: `shared/title.ts` says which letter
-becomes which, and `shared/liquid.ts` shapes them.
+Each part grows out of the one below it, from Effect at the bottom to the roof.
+The big words change the same way every time: each letter rounds into a bead,
+the bead hops to its new place, and the next letter opens from it.
+`shared/title.ts` says which bead goes where, and `shared/liquid.ts` shapes them.
 
 The look is a white winter model: matte like foam board, with snow falling. Only
 the factory is bright: blue is what others made; orange, apricot and white are
@@ -21,7 +23,8 @@ what we made. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
 everything around it. The big words are one blue, dark by day and pale at night.
 Switching the theme lets the sun set and the moon rise,
-with web-platform's own fade off (`fades: false`). Halfway, `SafariBars` in
+with web-platform's own fade off (`fades: false`). `dusk` in `styles.css` fades
+the page's own colours together instead. Halfway, `SafariBars` in
 `factory.view.tsx` makes iOS Safari recolour its bars. `shared/light.ts` holds
 the light of each hour in between, and `films/heavens.ts` and `films/lamps.ts`
 what is seen of it.

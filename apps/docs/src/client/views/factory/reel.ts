@@ -13,6 +13,7 @@ const LEAST = 0.5;
 const DUSK = 2.8;
 const ARRIVES = 2;
 const DOTS_AT = 0.35;
+const TURNS = 0.36;
 
 export type Spot = readonly [number, number];
 
@@ -145,7 +146,7 @@ export const openReel = async (
     homes: () =>
       HOMES.map(({ x, z, tall }) => stage.where([x, LAND + tall + RIDGE, z])),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
-    isNight: () => now.night > 0.5,
+    isNight: () => now.night > (wanted ? TURNS : 1 - TURNS),
     isMoving: () => now.night !== wanted || (isArriving && now.arrival < 1),
     isArriving: () => isArriving && now.arrival < 1,
     dots: () => {

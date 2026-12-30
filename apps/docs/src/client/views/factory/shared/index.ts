@@ -1,4 +1,4 @@
-export { brick } from './brick.ts';
+export { brick, stretchy } from './brick.ts';
 export { sawtooth, screen } from './building.ts';
 export { crowd } from './crowd.ts';
 export { lightAt } from './light.ts';

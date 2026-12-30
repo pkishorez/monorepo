@@ -1,4 +1,4 @@
-import { custom, film, slab } from '@kestack/film-toolkit';
+import { custom, film, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
   brick,
@@ -17,6 +17,7 @@ import {
   type Shape,
   type Size,
   type Story,
+  stretchy,
   tallOf,
   type Title,
   titles,
@@ -42,8 +43,11 @@ const LONG = WIDE + 3 * EACH;
 const DEEP = 5.6;
 const KABUKI_AT = FLOOR + GIANT + TOOL;
 const HALL_AT = KABUKI_AT + KABUKI;
-const ROOF_AT = HALL_AT + HALL;
+const DEVTOOLS_AT = HALL_AT + HALL;
+const DEVTOOLS = 1.4;
+const ROOF_AT = DEVTOOLS_AT + DEVTOOLS;
 const ROOF = 2.1;
+const TEETH = 1.7;
 
 const PARTS = [
   { x: -1.5 * EACH, tool: 'RPC', giant: undefined, platform: 'Web' },
@@ -52,12 +56,29 @@ const PARTS = [
   { x: 1.5 * EACH, tool: 'Replica', giant: 'TanStack DB', platform: 'CLI' },
 ] as const;
 
-const slide = (t: number, from: number, side: number) => {
-  const u = ease(t, from, from + 0.38);
+const GROWS = 0.34;
+const SEED = 0.2;
+
+const growing = (
+  [wide, tall, deep]: Size,
+  from: number,
+  start: Pick<Size, 0 | 2> = [wide - 0.5, tall, deep - 0.5] as Size,
+) => {
+  const grown = (t: number) => pop(t, from + 0.04, from + GROWS, 0.7);
   return {
-    x: side * 26 * (1 - u),
-    y: 0.3 * (1 - ease(t, from + 0.3, from + 0.42)),
-    scale: t > from ? 1 : 0,
+    sizeAt: (t: number): Size => {
+      const u = ease(t, from, from + GROWS * 0.8);
+      return [
+        mix(start[0], wide, u),
+        tall * mix(SEED, 1, grown(t)),
+        mix(start[2], deep, u),
+      ];
+    },
+    pose: (t: number) => ({
+      y: -(tall * SEED + 0.05) * (1 - ease(t, from, from + 0.1)),
+      scale: t > from ? 1 : 0,
+    }),
+    seen: (t: number) => pop(t, from + 0.24, from + 0.46),
   };
 };
 
@@ -66,10 +87,13 @@ const base = (t: number): Size => {
   return [mix(15.4, LONG + 1.7, u), FLOOR, mix(2.6, 7.8, u)];
 };
 
-const scanAt = (t: number) => mix(FLOOR, ROOF_AT, ease(t, 5.4, 6.05));
+const scanAt = (t: number) => mix(FLOOR, DEVTOOLS_AT, ease(t, 5.2, 5.5));
 const scanned = (y: number) => (t: number) =>
-  t > 5.4 && t < 6.1
-    ? 0.5 * Math.exp(-(((scanAt(t) - y) / 0.9) ** 2)) * ease(t, 5.4, 5.5)
+  t > 5.18 && t < 5.6
+    ? 0.4 *
+      Math.exp(-(((scanAt(t) - y) / 0.9) ** 2)) *
+      ease(t, 5.18, 5.24) *
+      (1 - ease(t, 5.5, 5.6))
     : 0;
 
 const words = (put: Put, now: Now, shape: Shape) => {
@@ -83,13 +107,6 @@ const words = (put: Put, now: Now, shape: Shape) => {
     atNight: WORD.night,
     lines: [{ text, wide: 11.4, most: 2.15, y: y + 0.35, z: -1.4, ...more }],
   });
-  const lift = (t: number) => {
-    const step = t % 1;
-    const high = t > 6 ? 2.5 : t < 1 || t > 5 ? 0.4 : 1;
-    return t < 7
-      ? high * ease(step, 0.1, 0.34) * (1 - ease(step, 0.74, 0.92))
-      : 0;
-  };
   put(
     'title',
     titles(
@@ -112,7 +129,7 @@ const words = (put: Put, now: Now, shape: Shape) => {
         title('GIANTS', FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
         title('TOOLKITS', KABUKI_AT),
         title('KABUKI', HALL_AT),
-        title('PLATFORMS', ROOF_AT),
+        title('PLATFORMS', DEVTOOLS_AT),
         title('DEVTOOLS', ROOF_AT),
         {
           colour: '#ffffff',
@@ -132,7 +149,7 @@ const words = (put: Put, now: Now, shape: Shape) => {
       ],
       (t) => 0.15 * now.night * ease(t, 6.8, 7),
     ),
-    (t) => ({ y: lift(t) }),
+    () => ({}),
   );
 };
 
@@ -153,65 +170,60 @@ const factory = (put: Put, now: Now) => {
     }),
     () => ({}),
   );
-  const arrive = (t: number, from: number, i: number) => {
-    const { x = 0 } = PARTS[i] ?? {};
-    const isOuter = i === 0 || i === PARTS.length - 1;
-    const come = slide(t, from + (isOuter ? 0.05 : 0), Math.sign(x));
-    return { ...come, x: x + come.x };
-  };
-  PARTS.forEach(({ tool, giant, platform }, i) => {
-    if (giant)
-      put(
-        giant,
-        brick({
-          size: [WIDE, GIANT, DEEP],
-          colour: OTHERS.soft,
-          ink: INK,
-          glow: scanned(FLOOR + GIANT / 2),
-          label: { text: giant, tall: 0.32 },
-        }),
-        (t) => {
-          const come = arrive(t, 1.26, i);
-          return { ...come, y: FLOOR + come.y };
-        },
-      );
-    const tall = giant ? TOOL : TOOL + GIANT;
+  const layer = (
+    name: string,
+    size: Size,
+    from: number,
+    at: { readonly x?: number; readonly y: number },
+    paint: { readonly colour: Hex; readonly ink: Hex },
+    label: { readonly tall: number; readonly middle?: number },
+    start?: Size,
+  ) => {
+    const { sizeAt, pose, seen } = growing(size, from, start);
     put(
-      tool,
+      name,
       brick({
-        size: [WIDE, tall, DEEP],
-        colour: MINE.soft,
-        ink: INK,
-        glow: scanned(KABUKI_AT - TOOL / 2),
-        label: {
-          text: tool,
-          tall: 0.44,
-          middle: tall - TOOL / 2,
-        },
+        size,
+        sizeAt,
+        ...paint,
+        glow: scanned(at.y + size[1] / 2),
+        label: { text: name, seen, ...label },
       }),
       (t) => {
-        const come = arrive(t, 2.26, i);
-        return { ...come, y: FLOOR + (giant ? GIANT : 0) + come.y };
+        const { y, scale } = pose(t);
+        return { x: at.x ?? 0, y: at.y + y, scale };
       },
     );
-    const landing = (t: number) => {
-      const come = arrive(t, 4.26, i);
-      return { ...come, y: HALL_AT + come.y };
-    };
-    put(
+  };
+  const mine = { colour: MINE.soft, ink: INK };
+  PARTS.forEach(({ x, tool, giant, platform }, i) => {
+    const late = i * 0.035;
+    if (giant)
+      layer(
+        giant,
+        [WIDE, GIANT, DEEP],
+        1.26 + late,
+        { x, y: FLOOR },
+        { colour: OTHERS.soft, ink: INK },
+        { tall: 0.32 },
+      );
+    const tall = giant ? TOOL : TOOL + GIANT;
+    layer(
+      tool,
+      [WIDE, tall, DEEP],
+      2.26 + late,
+      { x, y: giant ? FLOOR + GIANT : FLOOR },
+      mine,
+      { tall: 0.44, middle: tall - TOOL / 2 },
+    );
+    const opens = 4.26 + late;
+    layer(
       platform,
-      brick({
-        size: [WIDE, HALL, DEEP],
-        colour: MINE.pale,
-        ink: INK,
-        glow: scanned(HALL_AT + HALL / 2),
-        label: {
-          text: platform,
-          tall: 0.42,
-          middle: HALL - 0.62,
-        },
-      }),
-      landing,
+      [WIDE, HALL, DEEP],
+      opens,
+      { x, y: HALL_AT },
+      { colour: MINE.pale, ink: INK },
+      { tall: 0.42, middle: HALL - 0.62 },
     );
     for (const side of [1, -1])
       put(
@@ -223,34 +235,25 @@ const factory = (put: Put, now: Now) => {
           glow: () => mix(0.05, 0.3, now.night),
         }),
         (t) => {
-          const at = landing(t);
+          const u = pop(t, opens + 0.2, opens + 0.42);
           return {
-            ...at,
-            y: at.y + 0.38,
+            x,
+            y: HALL_AT + 0.38 + 0.72 * (1 - u),
             z: side * (DEEP / 2),
             turn: side > 0 ? 0 : 180,
-            scale: side > 0 || t > 7 ? at.scale : 0,
+            scale: side > 0 || t > 7 ? Math.max(0, u) : 0,
           };
         },
       );
   });
-  put(
+  layer(
     'Kabuki',
-    brick({
-      size: [LONG + 0.6, KABUKI, DEEP + 0.4],
-      colour: MINE.strong,
-      ink: INK,
-      glow: scanned(KABUKI_AT + KABUKI / 2),
-      label: {
-        text: 'Kabuki',
-        tall: 0.46,
-        seen: (t) => pop(t, 4.12, 4.38),
-      },
-    }),
-    (t) => {
-      const come = slide(t, 3.28, 1);
-      return { ...come, y: KABUKI_AT + come.y };
-    },
+    [LONG + 0.6, KABUKI, DEEP + 0.4],
+    3.26,
+    { y: KABUKI_AT },
+    { colour: MINE.strong, ink: INK },
+    { tall: 0.46 },
+    [3, KABUKI, 3],
   );
   put(
     'scan',
@@ -277,34 +280,47 @@ const factory = (put: Put, now: Now) => {
               bevelThickness: 0.03,
               bevelSegments: 3,
             }).rotateX(-Math.PI / 2),
-            {
-              colour: MINE.strong,
-              glow: (t) => 0.9 * ease(t, 5.3, 5.45) * (1 - ease(t, 6.1, 6.5)),
-            },
+            { colour: MINE.soft, glow: () => 0.5 },
           ),
         );
         return { object };
       },
     }),
     (t) => ({
-      y: scanAt(t) - 0.12,
-      scale: ease(t, 5.12, 5.42) * (1 - ease(t, 6.04, 6.24)),
+      y: scanAt(t) + 0.06,
+      scale:
+        mix(0.9, 1, ease(t, 5.12, 5.22)) * mix(1, 0.93, ease(t, 5.48, 5.58)),
+      ...(t > 5.12 && t < 5.58 ? {} : { scale: 0 }),
     }),
   );
+  layer(
+    'DevTools',
+    [LONG + 0.3, DEVTOOLS, DEEP + 0.3],
+    5.46,
+    { y: DEVTOOLS_AT },
+    mine,
+    { tall: 0.46 },
+    [LONG + 0.3, DEVTOOLS, DEEP + 0.3],
+  );
+  const roof: Size = [LONG + 0.9, ROOF, DEEP + 0.7];
+  const { sizeAt, pose } = growing(roof, 6.22);
   put(
     'roof',
     custom({
-      size: [LONG + 0.9, ROOF, DEEP + 0.7],
-      build: (workshop) => ({
-        object: workshop.solid(
-          slab([LONG + 0.9, ROOF, DEEP + 0.7], { corner: 0.5, edge: 0.24 }),
-          { colour: MINE.roof, rough: 1 },
-        ),
-      }),
+      size: roof,
+      build: (workshop) => {
+        const body = stretchy(roof, { corner: 0.5, edge: 0.24 });
+        const object = workshop.solid(body.shape, {
+          colour: MINE.roof,
+          rough: 1,
+        });
+        object.frustumCulled = false;
+        return { object, frame: (t) => body.to(sizeAt(t)) };
+      },
     }),
     (t) => {
-      const come = slide(t, 6.28, -1);
-      return { ...come, y: ROOF_AT + come.y };
+      const { y, scale } = pose(t);
+      return { y: ROOF_AT + y, scale };
     },
   );
   put(
@@ -312,16 +328,17 @@ const factory = (put: Put, now: Now) => {
     sawtooth({
       wide: LONG - 0.6,
       deep: 4.4,
-      tall: 1.7,
+      tall: TEETH,
       colour: MINE.roof,
       teeth: 4,
       glass: MINE.glass,
       glow: () => 0.4,
     }),
-    (t) => {
-      const come = slide(t, 6.28, -1);
-      return { ...come, y: ROOF_AT + ROOF - 0.05 + come.y, turn: 180 };
-    },
+    (t) => ({
+      y: ROOF_AT + ROOF - 0.05 - (TEETH + 0.1) * (1 - pop(t, 6.52, 6.82, 0.6)),
+      turn: 180,
+      scale: t > 6.52 ? 1 : 0,
+    }),
   );
 };
 
@@ -354,8 +371,8 @@ export const rise: Story = {
           { at: 3, y: 3.5, turn, tilt: 13, wide: 28, tall: 20.4, lens },
           { at: 4, y: 4.1, turn, tilt: 13, wide: 29, tall: 20.6, lens },
           { at: 5, y: 5.4, turn, tilt: 13, wide: 31.5, tall: 20.8, lens },
-          { at: 6, y: 5.4, turn, tilt: 13, wide: 32, tall: 20.8, lens },
-          { at: 7, y: 5.9, turn, tilt: 12.5, wide: 33, tall: 21, lens },
+          { at: 6, y: 6, turn, tilt: 13, wide: 34, tall: 20.9, lens },
+          { at: 7, y: 6.6, turn, tilt: 12.5, wide: 35.5, tall: 21, lens },
           { at: 8, y: 7.4, turn, tilt: 9.5, wide: 55, tall: 43, lens },
           { at: 9, y: 17, turn, tilt: 9, wide: 60, tall: 46, lens },
         ]);

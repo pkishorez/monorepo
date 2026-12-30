@@ -16,7 +16,7 @@ export const COLOURS = {
 
 export const WORD = { day: '#1d55bd', night: '#cfe3ff' } as const;
 
-export const INK = '#172550';
+export const INK = '#172550' as const;
 
 export const OTHERS = { strong: '#74b7f7', soft: '#bcdcfa' } as const;
 
