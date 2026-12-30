@@ -177,6 +177,9 @@ Screen, which sends on someone already signed in.
 2. `bundle-app.mts` puts the browser's files inside a module, and pairs the
    server with the worker. So a deployment has no assets to bind.
 
+`build:pages` makes only the module of pages, from source, and leaves it as it is when
+nothing in it changed. The fake Auth Worker and the samples' run on it.
+
 The second step fails when the server calls `createRequire`. Cloudflare has no
 `import.meta.url`, so that would break every request. It happens when an
 older-style package is bundled beside something it must `require`. List that

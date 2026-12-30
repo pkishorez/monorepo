@@ -112,6 +112,20 @@ const FakeAuthWorker = Cloudflare.Worker(
     );
     return {
       main: './src/worker.fake.ts',
+      build: {
+        input: {
+          resolve: {
+            conditionNames: [
+              '@kestack/source',
+              'workerd',
+              'worker',
+              'module',
+              'browser',
+              'development',
+            ],
+          },
+        },
+      },
       dev: { port: yield* Config.Number('PORT') },
       workersDev: false,
       compatibility,

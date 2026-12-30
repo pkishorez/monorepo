@@ -39,6 +39,10 @@
       "types": "./dist/worker/service/index.d.ts",
       "default": "./dist/worker/worker.js"
     },
+    "./worker/pages": {
+      "types": "./src/worker/pages.d.ts",
+      "default": "./dist/worker/assets.js"
+    },
     "./worker/vite": {
       "@kestack/source": "./src/worker/vite.ts",
       "default": "./src/worker/vite.ts"
@@ -121,6 +125,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && vp build --config vite.app.config.ts && node scripts/bundle-app.mts && tsc -p tsconfig.build.json && cp -R src/worker/service/database/migrations dist/worker/service/database/",
+    "build:pages": "node --conditions=@kestack/source scripts/build-pages.mts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit && tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run",

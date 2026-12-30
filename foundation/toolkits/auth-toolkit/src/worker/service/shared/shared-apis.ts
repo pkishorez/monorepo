@@ -43,7 +43,7 @@ type Read =
 
 const TIMEOUT_MS = 3000;
 const KEPT_MS = 5 * 60_000;
-const RETRY_MS = 30_000;
+const RETRY_MS = { deployed: 30_000, local: 1000 };
 const LONGEST_PAGE = 64 * 1024;
 const PERMISSION = /^[\x21\x23-\x5b\x5d-\x7e]+$/;
 
@@ -94,7 +94,10 @@ const ask = async (address: string): Promise<Read> => {
 
 const kept = new Map<string, { readonly read: Read; readonly until: number }>();
 
-const read = async (address: string): Promise<Read> => {
+const read = async (
+  address: string,
+  host: keyof typeof RETRY_MS,
+): Promise<Read> => {
   const held = kept.get(address);
   if (held && held.until > Date.now()) return held.read;
   const answer = await ask(address);
@@ -104,7 +107,8 @@ const read = async (address: string): Promise<Read> => {
     );
   kept.set(address, {
     read: answer,
-    until: Date.now() + (answer._tag === 'Unanswered' ? RETRY_MS : KEPT_MS),
+    until:
+      Date.now() + (answer._tag === 'Unanswered' ? RETRY_MS[host] : KEPT_MS),
   });
   return answer;
 };
@@ -147,9 +151,10 @@ export const keptSharedApis = async (
 export const readSharedApis = async (
   addresses: ReadonlyArray<string>,
   rows: Rows,
+  host: keyof typeof RETRY_MS,
 ): Promise<SharedApis> => {
   const [reads, found] = await Promise.all([
-    Promise.all(addresses.map(read)),
+    Promise.all(addresses.map((address) => read(address, host))),
     rows.findMany<Row>({ model: MODEL }),
   ]);
   const rowOf = new Map(found.map((row) => [row.identifier, row]));

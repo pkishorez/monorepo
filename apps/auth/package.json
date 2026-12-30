@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
-    "start:fake": "alchemy dev --stage fake",
+    "start:fake": "bun --conditions=@kestack/source --bun node_modules/alchemy/bin/cli.js dev --stage fake",
     "dev": "portless auth.kishore --force pnpm start",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit"

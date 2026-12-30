@@ -28,6 +28,7 @@
 - `fakeDeviceSigning` signs a device's calls with the `signIn` fake's `DeviceSignIn`, so a program on a device and a browser tab can share one page. The fake's `SignInElsewhere` control signs someone in without the app asking, as a terminal does.
 - `signedElsewhere` in `client` is for a program whose guarded calls another program signs and sends.
 - `Guard.make` and `Authz.Permissions` refuse a name or words the Auth Worker could not show a person: blank, or over 200 characters.
+- `worker/pages` is the built pages alone, for a Worker that runs from source with `makeAuthWorker`.
 - `GoogleButton` takes `theme="contrast"`, which is dark on a light page and light on a dark one, `size="large"`, 52px tall, and `children` in place of its logo and words. `GoogleLogo` is the "G" alone, for those. With `aria-busy` it keeps its full look while disabled.
 - The Sign-in fake may start with someone signed in: `signIn({ startsAs: { email, name } })`.
 - The Sign-in fake has `GoAway` and `ComeBack`: while it is away, a check and a sign-in fail as they do when the Auth Worker can’t be reached.
@@ -42,4 +43,4 @@
 - When a device sign-in is approved and denied at once, the first answer holds.
 - A request that brings an authorization is never known by its cookie, a web socket's opening included, and never gets a cookie back.
 - A package whose RPCs use `Authz.required` builds its type declarations: `User` is exported.
-- Local development with `fakeGoogle()` polls device sign-in codes every second instead of every five seconds.
+- Local development with `fakeGoogle()` polls device sign-in codes every second instead of every five seconds, and asks an API that was still starting to describe itself again after one second instead of 30.

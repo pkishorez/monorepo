@@ -1,7 +1,9 @@
 import { decodeJwt } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memory } from '../database/memory.js';
+import { fakeGoogle } from '../fake-google/index.js';
 import {
+  config,
   cookies,
   fromPages,
   get,
@@ -284,6 +286,33 @@ describe('APIs that are shared', () => {
     expect(issued.access_token).toBeTruthy();
     expect(warned).toHaveBeenCalled();
   });
+
+  it.each([
+    { host: 'local', google: fakeGoogle(), isKnown: true },
+    { host: 'deployed', google: config.signIn.google, isKnown: false },
+  ])(
+    'two seconds after an API started, a $host worker knows it: $isKnown',
+    async ({ host, google, isKnown }) => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const api = `https://${host}.example.com`;
+      const worker = makeWith(memory)({
+        signIn: { google },
+        sharedApis: [api],
+      });
+      const { active, account } = await signIn(worker, 'ada@example.com');
+      const isAsked = async () =>
+        (
+          await askToConnect(worker, cookies(active, account), {
+            api,
+            scope: 'files:read',
+          })
+        ).pathname.endsWith('/consent');
+      expect(await isAsked()).toBe(false);
+      putApi(api, 'Files', { 'files:read': 'See your files' });
+      later(2 / 60);
+      expect(await isAsked()).toBe(isKnown);
+    },
+  );
 
   it('offers a permission added later, and stops giving one taken away', async () => {
     const { worker, user, cookie } = await ada();

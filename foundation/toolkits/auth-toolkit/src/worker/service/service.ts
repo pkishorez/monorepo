@@ -182,7 +182,11 @@ export const makeAuthWorker = (
 
   const answerOAuth = async (request: Request) => {
     const { adapter } = await auth.$context;
-    const apis = await readSharedApis(resolved.sharedApis, adapter);
+    const apis = await readSharedApis(
+      resolved.sharedApis,
+      adapter,
+      isFakeGoogle(signIn.google) ? 'local' : 'deployed',
+    );
     return authKnowing(apis).handler(request);
   };
   const answer = async (request: Request, apiPath: string) =>

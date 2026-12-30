@@ -111,6 +111,12 @@ Peer dependencies, all optional; install the ones your doors need:
 | `makeAuthWorker` | `authWorker` with built pages of its own, as `PagesApp`: the App Shell and its assets, by path.                |
 | `PAGES_API_PATH` | `/pages/api`: where the pages read their data, as JSON. A host that serves the pages itself sends it here.     |
 
+### `@kestack/auth-toolkit/worker/pages`
+
+| Export   | What it does                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| `assets` | The built pages, for `makeAuthWorker` in a Worker that runs from source. In this repo, `build:pages` makes them. |
+
 ### `@kestack/auth-toolkit/worker/vite`
 
 Published as source alone, and read from `src`. A deployment's
