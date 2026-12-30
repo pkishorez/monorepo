@@ -6,9 +6,12 @@ import { BrowserAct } from '../../../../../../../server/workbench/rpc/workbench/
 import { KabukiSessions } from '../../../../../../replica/index.js';
 import {
   CloseBrowser,
+  StopScenarios,
   WorkbenchBrowsers,
+  WorkbenchInstances,
 } from '../../../../../replica/index.js';
 import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
+import { Refused } from '../../shared/index.js';
 
 export const AppBrowserShape = Actor.define('AppBrowser', {
   description:
@@ -16,7 +19,13 @@ export const AppBrowserShape = Actor.define('AppBrowser', {
   requires: [
     Navigation,
     WorkbenchServer,
-    ...Replica.requires(WorkbenchBrowsers, KabukiSessions, CloseBrowser),
+    ...Replica.requires(
+      WorkbenchBrowsers,
+      WorkbenchInstances,
+      KabukiSessions,
+      CloseBrowser,
+      StopScenarios,
+    ),
   ],
   props: {
     project: Schema.String,
@@ -26,10 +35,11 @@ export const AppBrowserShape = Actor.define('AppBrowser', {
   },
   data: {
     browsers: WorkbenchBrowsers.data,
+    instances: WorkbenchInstances.data,
     sessions: KabukiSessions.data,
   },
   model: {
-    refused: Schema.NullOr(Schema.String),
+    refused: Schema.NullOr(Refused),
     waiting: Schema.Array(BrowserAct),
   },
   state: { Idle: {}, Passing: {} },
@@ -48,6 +58,11 @@ export const AppBrowserShape = Actor.define('AppBrowser', {
       title: 'Go back to the browser',
       description: 'Closes the view of its Kabuki Session, which goes on',
     }),
+    TestsStopped: Schema.Struct({}).annotate({
+      title: 'Stop the tests',
+      description: 'Stops the Scenarios that play and those that wait',
+    }),
+    RefusalSeen: {},
     Refused: {
       message: Schema.String.annotate({
         examples: ['DevTools isn’t running.'],

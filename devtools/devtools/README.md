@@ -153,6 +153,8 @@ browsers are listed under it: click one to watch it beside the apps.
   gestures and the keyboard on one.
 - The first of each kind is downloaded, once for every project. On a Mac only,
   for now; Safari needs macOS 15 or later.
+- Chrome is drawn in a window and Safari in an iPhone. **Full screen** shows it as
+  large as fits, and is used the same way.
 - The browser has no window. Its page shows in DevTools: click it, then type.
   Shift+Tab leaves it. **Open in Chrome** opens the same running page in a
   tab, for a Chrome.
@@ -186,16 +188,19 @@ to see that a screen looks and moves right.
 
 A [Scenario](../workbench/README.md#write-a-scenario) walks through the real
 apps as a person would. A group of apps whose `workbench.ts` names a file of
-them ends with **Tests**: its Sections one after another, each with what it is about.
-Play one, a Section or all, and see each step with its time and a picture of every
-browser. Press a picture to go through them all, each with its step's name.
+them ends with **Tests**: its Sections, each a part of the story, and under each its
+Scenarios with what they prove and how they last ended. Play one, a Section or all,
+and see each step with its time and a picture of every browser, in the window or the
+iPhone it was. Press a picture to go through them all, each with its step's name.
 
 ```sh
 devtools scenarios               # all of this worktree's, in a terminal
 devtools scenarios connect       # those of one group
-devtools scenarios connect/live  # those of one Section
+devtools scenarios connect/updates # those of one Section
 devtools scenarios add-an-app    # some, by their names
 devtools scenarios --rebuild     # building every app, changed or not
+devtools scenarios --keep-open   # leaving open all they open, to look at
+devtools scenarios --clean       # one after another, sharing nothing
 ```
 
 - They play on the apps that run in the worktree, what you have not committed
@@ -203,11 +208,21 @@ devtools scenarios --rebuild     # building every app, changed or not
   again, with its data kept.
 - An app is built at most once in a play, and what you save meanwhile counts for
   the next one. An app first built after you saved has that change.
-- Those of one Section play at the same time, each signed in as people of its own.
-  The Sections play one after another.
-- A browser or a Computer a Scenario adds is its own, marked **by a test**, and
-  goes once it passes. When it fails they stay open to look at, until it plays
-  again. Nothing you opened or added is ever stopped or deleted.
+- Several play at the same time, each signed in as people of its own.
+- An app `onlyForTests` is listed under **Tests**. **Start all** leaves it out; the
+  Scenarios that need it start it.
+- What they start is marked **Test**, and what you start **You**. Theirs stops as soon as no Scenario
+  needs it, passed, failed or stopped, and is deleted with its data. Data that was
+  there before stays.
+- What you start is yours: they use it, and never stop or delete it.
+- While they use an app or a browser, nobody can stop, restart or delete it. DevTools
+  says so at once, with **Stop tests** beside it.
+- Each Scenario shows how long it took, as do its Section, its group and the whole
+  play when all of their Scenarios played together.
+- To look at why one fails, choose **Play and keep open** beside **Play**. Everything
+  stays, and is yours to stop and delete.
+- What several need first, such as a person with a Computer, is a
+  [Setup](../workbench/README.md#share-what-scenarios-do-first), played once for them.
 - An app that runs another way than its first, such as with the real Google, is
   left alone: the Scenarios that need it fail and say so.
 - The command needs DevTools running, and ends with 1 when one failed.

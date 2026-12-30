@@ -82,7 +82,8 @@ export const toStart = (
     }
     return usedFirst(apps)
       .filter(
-        ([id, { group }]) =>
+        ([id, { group, onlyForTests }]) =>
+          !onlyForTests &&
           (asked._tag === 'All' || group === asked.group) &&
           !instances.some((one) => one.app === id && isUp(one)),
       )

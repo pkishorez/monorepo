@@ -234,7 +234,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             );
             if (!(yield* isThere))
               return yield* refuse(`There is no browser ${browser}.`);
-            yield* browsers.close(browser);
+            yield* instances.closeBrowser(browser);
             return (yield* isThere)
               ? yield* refuse(`${browser} is still closing.`)
               : `closed ${browser}`;
@@ -295,6 +295,8 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           folder,
           scenarios: wanted,
           rebuild = false,
+          clean = false,
+          keepOpen = false,
         }) =>
           Effect.gen(function* () {
             const place = yield* placeWith(folder);
@@ -304,6 +306,8 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
               ...place,
               scenarios: ids,
               rebuild,
+              clean,
+              keepOpen,
             })).map(({ id }) => id);
             yield* scenarios.settle(asked);
             return (yield* printedRuns(asked)).join('\n\n');

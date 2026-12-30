@@ -7,17 +7,27 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 
+const HOW = {
+  rebuild: { rebuild: true, keepOpen: false },
+  'keep-open': { rebuild: false, keepOpen: true },
+} as const;
+
 export function PlayMenu({
   name,
-  onRebuild,
-  children,
+  onPlay,
 }: {
   readonly name: string;
-  readonly onRebuild: () => void;
-  readonly children: string;
+  readonly onPlay: (how: {
+    readonly rebuild: boolean;
+    readonly keepOpen: boolean;
+  }) => void;
 }) {
   return (
-    <Menu onAction={onRebuild}>
+    <Menu
+      onAction={(action) => {
+        if (action === 'rebuild' || action === 'keep-open') onPlay(HOW[action]);
+      }}
+    >
       <MenuTrigger
         render={
           <Button
@@ -31,7 +41,8 @@ export function PlayMenu({
         <EllipsisIcon aria-hidden />
       </MenuTrigger>
       <MenuContent>
-        <MenuItem value="rebuild">{children}</MenuItem>
+        <MenuItem value="rebuild">Build and play</MenuItem>
+        <MenuItem value="keep-open">Play and keep open</MenuItem>
       </MenuContent>
     </Menu>
   );

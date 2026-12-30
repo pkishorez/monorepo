@@ -269,6 +269,43 @@ describe('fake', () => {
       }),
     ));
 
+  it('refuses to stop, restart or delete what the Scenarios use, until they end', () =>
+    run(
+      Effect.gen(function* () {
+        const server = yield* WorkbenchServer;
+        const at = { ...MAIN, worktree: 'feat-workbench' };
+        yield* server.playScenarios({
+          ...at,
+          scenarios: ['connect'],
+          rebuild: false,
+        });
+        const used = (yield* server.instances).filter(
+          ({ usedBy }) => usedBy.length > 0,
+        );
+        const theirs = (yield* server.browsers).find(
+          ({ scenario }) => scenario !== null,
+        );
+        expect(used.map(({ isForTests }) => isForTests)).toEqual([false, true]);
+        const name = used[0]?.name ?? '';
+        const what = { _tag: 'Instance', name } as const;
+        for (const change of [
+          server.stop({ ...at, what: { _tag: 'All' } }),
+          server.start({ ...at, what, takeOver: false, rebuild: false }),
+          server.deleteInstance({ ...at, name }),
+          server.closeBrowser(theirs?.id ?? ''),
+          server.removeProject(MAIN.project),
+        ])
+          expect((yield* Effect.flip(Effect.asVoid(change))).message).toContain(
+            'Tests are using',
+          );
+        yield* server.stopScenarios;
+        expect(yield* server.stop({ ...at, what })).toHaveLength(1);
+        expect(
+          (yield* server.instances).some(({ isForTests }) => isForTests),
+        ).toBe(false);
+      }),
+    ));
+
   it('has no Scenarios where a workbench.ts names none', () =>
     run(
       Effect.gen(function* () {

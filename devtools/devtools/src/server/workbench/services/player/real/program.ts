@@ -3,7 +3,7 @@ import { JOIN_PAGE } from '../../playwright/contract/index.js';
 export const PROGRAM = `
 import { pathToFileURL } from 'node:url';
 const saying = (error) => error instanceof Error ? error.message : String(error);
-const end = (problem) => process.send({ _tag: 'Ended', problem }, () => process.exit());
+const end = (problem, given = null) => process.send({ _tag: 'Ended', problem, given }, () => process.exit());
 process.on('disconnect', () => process.exit());
 const unwaited = (error) => end('A step that was not awaited failed: ' + saying(error));
 process.on('unhandledRejection', unwaited).on('uncaughtException', unwaited);
@@ -21,18 +21,21 @@ const answered = ({ id, answer, problem }) => {
   if (problem === undefined) resolve(answer);
   else reject(new Error(problem));
 };
-process.once('message', async ({ playwright, file, scenario: id, pictures }) => {
+process.once('message', async ({ playwright, file, part, given, pictures }) => {
   process.on('message', answered);
   try {
     const engines = await import(playwright);
     const { default: sections } = await import(pathToFileURL(file).href);
-    const scenarios = Object.values(sections).map(({ scenarios }) => scenarios);
-    await Object.assign({}, ...scenarios)[id].playOn({
+    const scenarios = Object.assign({}, ...Object.values(sections).map(({ scenarios }) => scenarios));
+    const played = part._tag === 'Scenario'
+      ? scenarios[part.id]
+      : Object.values(scenarios).flatMap(({ setups }) => setups).find(({ id }) => id === part.id);
+    const answer = await played.playOn({
       pictures,
       ask,
       join: (browser) => joinPage(engines, browser),
-    });
-    end(null);
+    }, given);
+    end(null, answer ?? null);
   } catch (error) {
     end(saying(error));
   }
@@ -45,10 +48,13 @@ const [file] = process.argv.slice(1);
 const listed = async () => {
   const { default: sections } = await import(pathToFileURL(file).href);
   return Object.entries(sections).flatMap(([id, { name, about, scenarios }]) =>
-    Object.entries(scenarios).map(([scenario, { name: title }]) => ({
+    Object.entries(scenarios).map(([scenario, { name: title, about: proves, setups, isAlone }]) => ({
       id: scenario,
       name: title,
+      about: proves,
       section: { id, name, about },
+      setups: setups.map(({ id, name }) => ({ id, name })),
+      isAlone,
     })),
   );
 };

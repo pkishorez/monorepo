@@ -4,13 +4,15 @@ export {
   seeComputerOnline,
   seeConnect,
   seeNoComputer,
+  seeNoConnect,
   seeSignedInAs,
   seeSignedOut,
+  signOut,
 } from './connect.ts';
 export { LAPTOP, openOn, PHONE } from './device.ts';
 export { button, see, until } from './page.ts';
 export { chooseInGoogle, newPerson, signIn } from './person.ts';
-export { connected, signedOut } from './start.ts';
+export { appsRunning, signedIn, withAComputer } from './start.ts';
 export {
   damageSavedConnect,
   keptFor,

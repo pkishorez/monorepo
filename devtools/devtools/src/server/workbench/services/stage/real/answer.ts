@@ -1,26 +1,18 @@
-import { Clock, Effect } from 'effect';
+import { Effect } from 'effect';
 import type {
   ScenarioAnswers,
   ScenarioCall,
 } from '@kestack/workbench/scenario';
-import type { SelfOf } from '@kestack/kabuki/types';
 import {
   InstanceRefused,
   isUp,
-} from '../../../../../rpc/workbench/contract/index.js';
-import type { WorktreeAt } from '../../../../../rpc/workbench/contract/index.js';
-import { Browsers } from '../../../../browsers/contract/index.js';
-import type { Play } from '../../../../builds/contract/index.js';
-import { Instances } from '../../../../instances/contract/index.js';
-import type { ScenariosShape } from '../shape.js';
+} from '../../../rpc/workbench/contract/index.js';
+import type { WorktreeAt } from '../../../rpc/workbench/contract/index.js';
+import { Browsers } from '../../browsers/contract/index.js';
+import { Instances } from '../../instances/contract/index.js';
+import type { StageAsked } from '../contract/index.js';
 
-type Self = SelfOf<typeof ScenariosShape>;
-
-interface Playing extends Play {
-  readonly id: string;
-  readonly at: WorktreeAt;
-  readonly rebuild: boolean;
-}
+type Playing = Omit<StageAsked, 'scenario'>;
 
 const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
@@ -75,7 +67,7 @@ const asked = (at: WorktreeAt, what: string) =>
   });
 
 const start = (
-  { id, at, since, tree, rebuild }: Playing,
+  { id, play, at, since, tree, rebuild }: Playing,
   what: ReadonlyArray<string>,
 ) =>
   Effect.gen(function* () {
@@ -87,7 +79,7 @@ const start = (
           what: yield* asked(at, one),
           takeOver: false,
           rebuild,
-          playedBy: { scenario: id, since, tree },
+          playedBy: { play, part: id, since, tree },
         });
         return started.map(({ name }) => name);
       }),
@@ -102,11 +94,15 @@ const stop = ({ id, at }: Playing, what: string) =>
     const instances = yield* Instances;
     const { name } = yield* instances.named(at, what);
     const row = yield* rowOf(at, name);
-    if (row?.scenario !== id)
+    if (row?.usedBy.includes(id) !== true)
       return yield* refuse(
         `${name} is not this Scenario’s own, so it can’t stop it.`,
       );
-    yield* instances.stop({ ...at, what: { _tag: 'Instance', name } });
+    yield* instances.stop({
+      ...at,
+      what: { _tag: 'Instance', name },
+      holder: id,
+    });
     return null;
   });
 
@@ -127,11 +123,10 @@ const openBrowser = (
     return { name: id, ...page.at };
   });
 
-export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
+export const answer = (playing: Playing) => (call: ScenarioCall) =>
   Effect.gen(function* () {
-    const { id, at } = playing;
+    const { at } = playing;
     const instances = yield* Instances;
-    const now = yield* Clock.currentTimeMillis;
     switch (call._tag) {
       case 'Start':
         return yield* start(playing, call.what);
@@ -142,19 +137,18 @@ export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
       case 'ReadLog':
         return (yield* instances.log(yield* instances.named(at, call.name)))
           .text;
+      case 'WaitForPrinted':
+        return yield* instances.printed(
+          yield* instances.named(at, call.name),
+          call.pattern,
+        );
       case 'FindData':
         return yield* instances.data(yield* instances.named(at, call.name));
       case 'BeginStep':
-        yield* self.send({ _tag: 'StepBegan', id, name: call.name, now });
+        yield* playing.began(call.name);
         return null;
       case 'EndStep':
-        yield* self.send({
-          _tag: 'StepEnded',
-          id,
-          problem: call.problem,
-          pictures: call.pictures,
-          now,
-        });
+        yield* playing.ended(call);
         return null;
     }
   }) satisfies Effect.Effect<

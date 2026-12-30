@@ -1,7 +1,9 @@
 # A browser is Chrome or Safari
 
 **Status:** accepted. Amends
-[ADR 0024](./0024-the-workbench-opens-browsers-without-a-window.md)
+[ADR 0024](./0024-the-workbench-opens-browsers-without-a-window.md).
+Amended by [ADR 0031](./0031-scenarios-share-browsers-and-setups.md): Scenarios share
+one Chrome.
 
 Most people open these apps on an iPhone, and Safari has rules of its own for
 storage, Service Workers, touch and what a page may connect to. Chrome at a

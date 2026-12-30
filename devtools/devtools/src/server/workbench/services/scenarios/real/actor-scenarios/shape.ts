@@ -5,10 +5,7 @@ import {
   ScenarioRun,
   ScenarioStep,
 } from '../../../../rpc/workbench/contract/index.js';
-import { Browsers } from '../../../browsers/contract/index.js';
-import { Addresses } from '../../../addresses/contract/index.js';
-import { Instances } from '../../../instances/contract/index.js';
-import { Player } from '../../../player/contract/index.js';
+import { Stage } from '../../../stage/contract/index.js';
 
 export const Chosen = Schema.Struct({
   id: Schema.String,
@@ -22,6 +19,13 @@ export const Chosen = Schema.Struct({
   since: Schema.Number,
   tree: Schema.NullOr(Schema.String),
   rebuild: Schema.Boolean,
+  setups: Schema.Array(
+    Schema.Struct({ id: Schema.String, name: Schema.String }),
+  ),
+  isAlone: Schema.Boolean,
+  oneByOne: Schema.Boolean,
+  play: Schema.String,
+  keepOpen: Schema.Boolean,
 });
 
 export const Step = ScenarioStep;
@@ -37,7 +41,7 @@ const id = Schema.String.annotate({
 export const ScenariosShape = Actor.define('Scenarios', {
   description:
     'Plays Scenarios on the running apps of their worktree, up to a limit at a time',
-  requires: [Addresses, Browsers, Instances, Player],
+  requires: [Stage],
   input: { limit: Schema.Number },
   model: {
     limit: Schema.Number,

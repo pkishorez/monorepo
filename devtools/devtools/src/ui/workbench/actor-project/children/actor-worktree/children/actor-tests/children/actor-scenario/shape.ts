@@ -33,10 +33,13 @@ export const ScenarioShape = Actor.define('Scenario', {
   },
   model: { refused: Schema.NullOr(Schema.String) },
   message: {
-    Played: Schema.Struct({ rebuild: Schema.Boolean }).annotate({
+    Played: Schema.Struct({
+      rebuild: Schema.Boolean,
+      keepOpen: Schema.Boolean,
+    }).annotate({
       title: 'Play it',
       description:
-        'Plays this Scenario on the running apps of this worktree. With rebuild, each app it uses is built and started again, even when no code changed',
+        'Plays this Scenario on the running apps of this worktree. With rebuild, each app it uses is built and started again, even when no code changed. With keepOpen, what it opened stays open to look at',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',

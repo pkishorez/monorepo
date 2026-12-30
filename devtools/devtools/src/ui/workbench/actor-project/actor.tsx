@@ -7,7 +7,10 @@ import { ProjectShape } from './shape.js';
 import { Body } from './view/index.js';
 
 export const Project = ProjectShape.build({
+  init: () => ({ model: { refused: null } }),
   on: {
+    Refused: ({ message }) => ({ model: { refused: message } }),
+    RefusalSeen: () => ({ model: { refused: null } }),
     Removed: (_, { props }) => ({
       command: removeThenLeave({ id: props.project }),
     }),

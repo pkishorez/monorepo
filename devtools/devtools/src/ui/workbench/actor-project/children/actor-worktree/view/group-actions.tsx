@@ -1,4 +1,4 @@
-import { EllipsisIcon } from 'lucide-react';
+import { EllipsisIcon, PlayIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -10,6 +10,7 @@ import {
 import { groupState } from '../shared/index.js';
 import type { AppCard, GroupState } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
+import { IconAction } from './shared/index.js';
 
 interface Actions {
   readonly name: string;
@@ -39,15 +40,11 @@ export function GroupButton({
       {verb}
     </Button>
   ) : (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-label={`${verb} of ${name}`}
-      className="text-muted-foreground"
-      onClick={press}
-    >
-      {verb}
-    </Button>
+    <IconAction
+      label={`${verb} of ${name}`}
+      Icon={state === 'All' ? SquareIcon : PlayIcon}
+      onPress={press}
+    />
   );
 }
 
@@ -101,12 +98,12 @@ export function GroupHeader({
     onRebuild: () => send({ _tag: 'Rebuilt', what }),
   };
   return (
-    <div className="-me-2 flex min-h-row items-center gap-1 ps-2 pe-1">
+    <div className="-me-2 flex min-h-row items-center gap-1 pe-1">
       <h2 className="flex-1 text-caption font-medium text-muted-foreground">
         {name}
       </h2>
-      <GroupButton {...actions} />
       <GroupMenu {...actions} />
+      <GroupButton {...actions} />
     </div>
   );
 }

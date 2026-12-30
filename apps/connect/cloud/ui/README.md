@@ -28,6 +28,12 @@ open, which goes on as it was. The next page to open or reload finds it there an
 switches at once, and every other open tab reloads into it with it. A version
 that did not download whole is never used.
 
+A version that downloaded whole and is broken can leave a device stuck, with no
+way to ask for the next. Then raise `reset` in [vite.config.ts](vite.config.ts) and
+deploy the fix: each device clears what this site keeps on it, once, and opens
+again still signed in. See
+[ADR 0064](../../../../foundation/kabuki/docs/adr/0064-a-reset-number-starts-every-device-afresh.md).
+
 ```
 src/
 ├── actor-cloud-ui/                   signs in and out, and changes accounts

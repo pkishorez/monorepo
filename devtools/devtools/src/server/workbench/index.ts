@@ -15,6 +15,7 @@ import { projectsLayer } from './services/projects/real/index.js';
 import { readerLayer } from './services/reader/real/index.js';
 import { scenariosLayer } from './services/scenarios/real/index.js';
 import { secretsLayer } from './services/secrets/real/index.js';
+import { stageLayer } from './services/stage/real/index.js';
 import { worktreesLayer } from './services/worktrees/real/index.js';
 
 export const workbenchRoutes = ({
@@ -31,6 +32,7 @@ export const workbenchRoutes = ({
     scenarioRoutes,
   ).pipe(
     Layer.provide(scenariosLayer),
+    Layer.provide(stageLayer),
     Layer.provide(instancesLayer({ devtools, token })),
     Layer.provide(browsersLayer({ token })),
     Layer.provide(

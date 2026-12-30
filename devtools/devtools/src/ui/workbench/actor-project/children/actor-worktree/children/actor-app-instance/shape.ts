@@ -7,6 +7,7 @@ import {
   OpenBrowser,
   StartInstances,
   StopInstances,
+  StopScenarios,
   WorkbenchApps,
   WorkbenchBrowsers,
   WorkbenchInstances,
@@ -15,6 +16,7 @@ import {
 } from '../../../../../replica/index.js';
 import { KabukiSessions } from '../../../../../../replica/index.js';
 import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
+import { Refused } from '../../shared/index.js';
 
 const way = Schema.String.annotate({ examples: ['fake', 'google'] });
 
@@ -33,6 +35,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       KabukiSessions,
       StartInstances,
       StopInstances,
+      StopScenarios,
       DeleteInstance,
       OpenBrowser,
     ),
@@ -50,7 +53,7 @@ export const AppInstanceShape = Actor.define('AppInstance', {
     log: WorkbenchLog.data,
     sessions: KabukiSessions.data,
   },
-  model: { refused: Schema.NullOr(Schema.String) },
+  model: { refused: Schema.NullOr(Refused) },
   state: {
     Idle: {},
     AskingSecrets: { way: Schema.String },
@@ -108,6 +111,11 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       title: 'Go back to the app',
       description: 'Closes the view of its Kabuki Session, which goes on',
     }),
+    TestsStopped: Schema.Struct({}).annotate({
+      title: 'Stop the tests',
+      description: 'Stops the Scenarios that play and those that wait',
+    }),
+    RefusalSeen: {},
     Refused: {
       message: Schema.String.annotate({
         examples: ['DevTools isn’t running.'],

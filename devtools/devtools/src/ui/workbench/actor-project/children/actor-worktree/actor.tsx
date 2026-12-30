@@ -18,7 +18,16 @@ import {
 } from '../../../replica/index.js';
 import { KabukiSessions } from '../../../../replica/index.js';
 import { WorktreeShape } from './shape.js';
-import { placeIn, startAsked, stopAsked } from './shared/index.js';
+import {
+  changeRefused,
+  closeRefused,
+  placeIn,
+  refusedWith,
+  startAsked,
+  startRefused,
+  stopAsked,
+  unlessRefused,
+} from './shared/index.js';
 import { Body } from './view/index.js';
 
 const failed = ({ message }: { readonly message: string }) => ({
@@ -35,25 +44,30 @@ export const Worktree = WorktreeShape.build({
         WorkbenchScenarios.refresh({ project, worktree }),
       ],
     }),
-    Refused: ({ message }) => ({ model: { refused: message } }),
-    Started: ({ what }, self) => ({
-      model: { refused: null },
-      command: StartInstances.run(startAsked(placeIn(self), what), { failed }),
-    }),
-    Rebuilt: ({ what }, self) => ({
-      model: { refused: null },
-      command: StartInstances.run(
-        startAsked(placeIn(self), what, { rebuild: true }),
-        { failed },
-      ),
-    }),
-    TestsPlayed: ({ group }, { props }) => ({
+    Refused: ({ message }) => ({ model: { refused: refusedWith(message) } }),
+    RefusalSeen: () => ({ model: { refused: null } }),
+    Started: ({ what }, self) =>
+      unlessRefused(startRefused(placeIn(self), what), () => ({
+        command: StartInstances.run(startAsked(placeIn(self), what), {
+          failed,
+        }),
+      })),
+    Rebuilt: ({ what }, self) =>
+      unlessRefused(startRefused(placeIn(self), what), () => ({
+        command: StartInstances.run(
+          startAsked(placeIn(self), what, { rebuild: true }),
+          {
+            failed,
+          },
+        ),
+      })),
+    TestsPlayed: ({ groups }, { props }) => ({
       model: { refused: null },
       command: PlayScenarios.run(
         {
           project: props.project,
           worktree: props.worktree,
-          scenarios: [group],
+          scenarios: groups,
           rebuild: false,
         },
         { failed },
@@ -63,21 +77,24 @@ export const Worktree = WorktreeShape.build({
       model: { refused: null },
       command: StopScenarios.run({}, { failed }),
     }),
-    Stopped: ({ what }, self) => ({
-      model: { refused: null },
-      command: StopInstances.run(stopAsked(placeIn(self), what), { failed }),
-    }),
-    Deleted: ({ instance }, { props }) => ({
-      model: { refused: null },
-      command: DeleteInstance.run(
-        {
-          project: props.project,
-          worktree: props.worktree,
-          name: instance,
-        },
-        { failed },
+    Stopped: ({ what }, self) =>
+      unlessRefused(changeRefused(placeIn(self), what), () => ({
+        command: StopInstances.run(stopAsked(placeIn(self), what), { failed }),
+      })),
+    Deleted: ({ instance: name }, self) =>
+      unlessRefused(
+        changeRefused(placeIn(self), { _tag: 'Instance', name }),
+        () => ({
+          command: DeleteInstance.run(
+            {
+              project: self.props.project,
+              worktree: self.props.worktree,
+              name,
+            },
+            { failed },
+          ),
+        }),
       ),
-    }),
     BrowserAdded: ({ instance }, { props }) => ({
       model: { refused: null },
       command: OpenBrowser.run(
@@ -90,10 +107,15 @@ export const Worktree = WorktreeShape.build({
         { failed },
       ),
     }),
-    BrowserStopped: ({ id }) => ({
-      model: { refused: null },
-      command: CloseBrowser.run({ id }, { failed }),
-    }),
+    BrowserStopped: ({ id }, self) => {
+      const { browsers, instances } = placeIn(self);
+      const browser = browsers.find((one) => one.id === id);
+      return browser === undefined
+        ? {}
+        : unlessRefused(closeRefused(instances, browser), () => ({
+            command: CloseBrowser.run({ id }, { failed }),
+          }));
+    },
     Returned: (_, { props }) => ({
       command: Router.replace(
         routes.Workbench.Worktree({

@@ -90,11 +90,14 @@ const make = (token: string | null) =>
           url: urlOf(address, id, token),
           port,
           scenario,
-          profile: join(
-            folder,
-            'browsers',
-            `${kind === 'Safari' ? 'safari-' : ''}${scenario === null ? '' : 'scenario-'}${number}`,
-          ),
+          profile:
+            scenario === null
+              ? join(
+                  folder,
+                  'browsers',
+                  `${kind === 'Safari' ? 'safari-' : ''}${number}`,
+                )
+              : null,
           log: join(folder, 'browsers', `${number}.log`),
         };
         const opened = yield* Effect.orDie(root.operations.open({ chosen }));

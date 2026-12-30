@@ -48,12 +48,20 @@ export type WayInput = CommandInput | StaticSiteInput;
 
 type Instances = 'one-per-worktree' | 'many-per-worktree';
 
+interface Described {
+  /** One sentence on what it is, shown with it. */
+  readonly about?: string;
+  readonly instances?: Instances;
+  /**
+   * Only the Scenarios of its group use it: it is listed with them, and
+   * starting the group leaves it out.
+   */
+  readonly onlyForTests?: boolean;
+}
+
 export type AppInput =
-  | (WayInput & { readonly instances?: Instances; readonly ways?: never })
-  | {
-      readonly ways: Readonly<Record<string, WayInput>>;
-      readonly instances?: Instances;
-    };
+  | (WayInput & Described & { readonly ways?: never })
+  | (Described & { readonly ways: Readonly<Record<string, WayInput>> });
 
 interface Addresses {
   readonly url: UrlReference;
@@ -212,6 +220,8 @@ export const workbench = (
             group,
             ways: [first, ...others] as const,
             instances: input.instances ?? 'one-per-worktree',
+            ...(input.about === undefined ? {} : { about: input.about }),
+            ...(input.onlyForTests ? { onlyForTests: true } : {}),
           },
         ];
       }),

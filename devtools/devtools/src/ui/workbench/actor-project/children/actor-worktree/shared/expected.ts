@@ -4,7 +4,7 @@ import type {
   StartInstances,
   StopInstances,
 } from '../../../../replica/index.js';
-import { appGroups, latestInstance } from './place.js';
+import { appCards, appGroups, latestInstance } from './place.js';
 import type { AppCard, Place } from './place.js';
 
 const inGroup = (what: Asked, { app }: AppCard) =>
@@ -21,8 +21,7 @@ const startingIds = (place: Place, what: Asked) =>
         .flatMap((card) => latestInstance(card)?.id ?? []);
 
 const stoppingIds = (place: Place, what: Asked) =>
-  appGroups(place)
-    .flatMap(({ cards }) => cards)
+  appCards(place)
     .flatMap((card) =>
       card.instances.filter(
         (instance) =>

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
 import { Schema } from 'effect';
-import { build } from 'vite';
+import { build, defaultClientConditions, defaultServerConditions } from 'vite';
 import type { InlineConfig, Plugin } from 'vite';
 import {
   appManifest,
@@ -50,7 +50,7 @@ const buildScript = async (config: InlineConfig): Promise<string> => {
   return built.output[0].code;
 };
 
-const buildServer = (folder: string) =>
+const buildServer = (folder: string, conditions: ReadonlyArray<string>) =>
   buildScript({
     root: folder,
     configFile: false,
@@ -61,7 +61,10 @@ const buildServer = (folder: string) =>
         `import app from ${JSON.stringify(join(folder, 'src/app-server.ts'))};\nimport { runAppServerOnNode } from '@kestack/connect-sdk/server/node';\nrunAppServerOnNode(app);\n`,
       ),
     ],
-    ssr: { noExternal: true },
+    ssr: {
+      noExternal: true,
+      resolve: { conditions: [...conditions, ...defaultServerConditions] },
+    },
     build: {
       ssr: true,
       rolldownOptions: {
@@ -71,12 +74,15 @@ const buildServer = (folder: string) =>
     },
   });
 
-const buildUi = (folder: string) =>
+const buildUi = (folder: string, conditions: ReadonlyArray<string>) =>
   buildScript({
     root: folder,
     configFile: false,
     logLevel: 'error',
-    resolve: { dedupe: ['effect', 'react', 'react-dom'] },
+    resolve: {
+      dedupe: ['effect', 'react', 'react-dom'],
+      conditions: [...conditions, ...defaultClientConditions],
+    },
     plugins: [
       virtualEntry(
         UI_ENTRY,
@@ -101,13 +107,18 @@ const buildUi = (folder: string) =>
   });
 
 /** Makes an App's three files, or leaves the last ones as they were when it fails. */
-export const buildApp = async (folder: string): Promise<AppManifest> => {
+export const buildApp = async (
+  folder: string,
+  conditions: ReadonlyArray<string> = [],
+): Promise<AppManifest> => {
   const found = Schema.decodeUnknownSync(AppPackage)(
     JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')),
   );
   const manifest = appManifest(found);
-  const server = await buildServer(folder);
-  const ui = await buildUi(folder);
+  const [server, ui] = await Promise.all([
+    buildServer(folder, conditions),
+    buildUi(folder, conditions),
+  ]);
   const dist = join(folder, 'dist');
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist);

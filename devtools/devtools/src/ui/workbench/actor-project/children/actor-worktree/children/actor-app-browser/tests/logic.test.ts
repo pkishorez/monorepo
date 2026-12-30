@@ -33,7 +33,7 @@ it('says why it could not be stopped', () =>
     Effect.scoped(
       Effect.map(Story.make(AppBrowser, mounted), (s) => {
         s.send(DOWN);
-        expect(s.model.refused).toBe(DOWN.message);
+        expect(s.model.refused?.message).toBe(DOWN.message);
       }),
     ),
   ));

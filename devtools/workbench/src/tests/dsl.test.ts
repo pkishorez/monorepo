@@ -126,6 +126,22 @@ describe('workbench', () => {
     });
   });
 
+  it('says what an app is, and that only the tests of its group use it', () => {
+    const bank = app({
+      folder: 'bank',
+      command: 'x',
+      about: 'A pretend bank.',
+      onlyForTests: true,
+    });
+    expect(workbench({ shop: { bank } }).apps['shop/bank']).toMatchObject({
+      about: 'A pretend bank.',
+      onlyForTests: true,
+    });
+    expect(() => decode(workbench({ bank }))).toThrow(
+      'an app only for tests is in a group',
+    );
+  });
+
   it('is plain JSON that decodes as its Definition', () => {
     expect(decode(JSON.parse(JSON.stringify(written)))).toEqual(written);
   });

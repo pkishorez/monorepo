@@ -3,6 +3,7 @@ import { Stack } from 'alchemy';
 import { makeRandom } from 'alchemy/Random';
 import { Effect } from 'effect';
 import { d1Database } from '@kestack/auth-toolkit/worker/alchemy';
+import { backend } from '@kestack/web-platform/app/alchemy';
 import { address } from '../shared/address.ts';
 import { localStack, onlyHere } from '../shared/local-stack.ts';
 import { localWorker } from '../shared/local-worker.ts';
@@ -16,6 +17,7 @@ const AuthWorker = Cloudflare.Worker(
     );
     return {
       ...localWorker,
+      ...backend({ dev: true }),
       main: './worker.ts',
       env: {
         DB: yield* d1Database('samples-auth'),

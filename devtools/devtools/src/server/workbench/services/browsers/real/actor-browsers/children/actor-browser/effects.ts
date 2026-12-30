@@ -1,5 +1,4 @@
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { rm } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { Cause, Effect, Option, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
@@ -14,7 +13,7 @@ const LONGEST_WAIT = '30 seconds';
 const openAndFollow = (self: Self) =>
   Effect.gen(function* () {
     const { chosen } = (yield* self.get).model;
-    const { kind, url, port, profile, scenario, log } = chosen;
+    const { kind, url, port, profile, log } = chosen;
     const playwright = yield* Playwright;
     const addresses = yield* Addresses;
     const isNeeded = !(yield* playwright.isDownloaded(kind));
@@ -26,10 +25,6 @@ const openAndFollow = (self: Self) =>
       LONGEST_WAIT,
     );
     if (Option.isNone(answered)) return `${url} doesn’t answer.`;
-    if (scenario !== null)
-      yield* Effect.promise(() =>
-        rm(profile, { recursive: true, force: true }),
-      );
     const page = yield* playwright.open({ kind, program, profile, url });
     yield* Effect.sync(() => {
       mkdirSync(dirname(log), { recursive: true });

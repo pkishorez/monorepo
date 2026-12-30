@@ -283,7 +283,7 @@ describe('all of them', () => {
 });
 
 it(
-  'builds an app only once those it uses answer, so no build replaces files one is still reading',
+  'builds at once, and starts what has no address only when those it uses answer',
   () =>
     inShop(() =>
       Effect.gen(function* () {
@@ -295,7 +295,7 @@ it(
           'shop-web',
           'tools-log',
         ]);
-        yield* logSays('shop-api', 'Waiting for auth to answer\n$ echo built');
+        yield* logSays('shop-agent-1', 'built\nWaiting for auth to answer');
       }),
     ),
   15_000,

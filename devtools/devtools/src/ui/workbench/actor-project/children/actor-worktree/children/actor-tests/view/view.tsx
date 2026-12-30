@@ -1,10 +1,11 @@
+import { PlayIcon } from 'lucide-react';
 import { useId } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Code } from '@kestack/web-platform/ui/blocks/code';
-import { freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
-import { ListChevron } from '@kestack/web-platform/ui/blocks/list';
+import { ListChevron, ListDot } from '@kestack/web-platform/ui/blocks/list';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
@@ -21,10 +22,14 @@ import {
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../../../../routes.js';
+import type { WorkbenchScenarioStep } from '../../../../../../replica/index.js';
 import {
   fakeAppsIn,
   isLive,
+  lastPictures,
   placeIn,
+  playSpan,
+  runSpan,
   runStatus,
   runTitle,
   testSections,
@@ -34,7 +39,11 @@ import {
 } from '../../../shared/index.js';
 import type { FakeApp, Test, TestSection } from '../../../shared/index.js';
 import {
+  FramedPicture,
+  frameShape,
+  IconAction,
   PlayMenu,
+  PlayTime,
   Row,
   ROW_LINK,
   ROW_TEXT,
@@ -43,6 +52,38 @@ import {
 import type { TestsShape } from '../shape.js';
 
 type Self = ViewPropsOf<typeof TestsShape>;
+
+function Thumbnail({
+  pictures,
+}: {
+  readonly pictures: WorkbenchScenarioStep['pictures'];
+}) {
+  return (
+    <span
+      aria-hidden
+      className="flex h-10 w-16 shrink-0 items-center justify-center gap-1"
+    >
+      {pictures.length === 0 ? (
+        <span className="size-full rounded-inset bg-muted/50" />
+      ) : (
+        pictures.map((picture, at) => (
+          <span
+            key={picture.file + at}
+            style={{ flexGrow: frameShape(picture.kind) }}
+            className={cn(
+              'min-w-0 basis-0',
+              picture.kind === 'Safari' && 'max-w-6',
+            )}
+          >
+            <FramedPicture picture={picture} />
+          </span>
+        ))
+      )}
+    </span>
+  );
+}
+
+const AS_USUAL = { rebuild: false, keepOpen: false };
 
 function TestRow({
   test,
@@ -55,8 +96,8 @@ function TestRow({
 }) {
   const { id, name, run } = test;
   const isShown = shown === id;
-  const title = runTitle(test);
-  const endedAt = isLive(test) ? null : (run?.endedAt ?? null);
+  const { tone, text } = runStatus(test);
+  const isPlain = run === null || run.status === 'Passed';
   return (
     <Row
       isShown={isShown}
@@ -69,31 +110,38 @@ function TestRow({
             scenario: id,
           })}
           aria-current={isShown ? 'page' : undefined}
-          aria-label={`Open ${name}, ${title}`}
-          className={cn(ROW_TEXT, ROW_LINK)}
+          aria-label={`Open ${name}, ${runTitle(test)}`}
+          className={cn(ROW_TEXT, ROW_LINK, 'py-1.5')}
         >
-          <RowText
-            tone={runStatus(test).tone}
-            title={name}
-            caption={
-              endedAt === null ? title : `${title} · ${freshness(endedAt)}`
-            }
-          />
+          <ListDot tone={tone} />
+          <Thumbnail pictures={lastPictures(test)} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-control font-medium text-pretty">{name}</span>
+            {!isPlain && (
+              <span
+                className={cn(
+                  'truncate text-caption text-muted-foreground',
+                  run.status === 'Failed' && 'text-destructive',
+                )}
+              >
+                {text}
+              </span>
+            )}
+          </span>
         </Router.Link>
       }
+      end={<PlayTime span={runSpan(test)} />}
       action={
-        !isLive(test) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Play ${name}`}
-            className="text-muted-foreground"
-            onClick={() =>
-              send({ _tag: 'Played', scenarios: [id], rebuild: false })
+        isLive(test) ? (
+          <span aria-hidden className="size-8" />
+        ) : (
+          <IconAction
+            label={`Play ${name}`}
+            Icon={PlayIcon}
+            onPress={() =>
+              send({ _tag: 'Played', scenarios: [id], ...AS_USUAL })
             }
-          >
-            Play
-          </Button>
+          />
         )
       }
     />
@@ -105,14 +153,11 @@ function OnFakes({
   props: { project, worktree },
 }: Pick<Self, 'props'> & { readonly apps: ReadonlyArray<FakeApp> }) {
   return (
-    <section aria-label="On fakes" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 px-2">
-        <h2 className="text-lede font-semibold">On fakes</h2>
-        <p className="max-w-[65ch] text-caption text-pretty text-muted-foreground">
-          Play the Scenes and Moves of an app that is open here.
-        </p>
-      </div>
-      <ul className="flex flex-col gap-0.5 rounded-card p-1 ring-(length:--hairline) ring-border">
+    <section aria-label="On fakes">
+      <h2 className="flex min-h-row items-center text-caption font-medium text-muted-foreground">
+        On fakes
+      </h2>
+      <ul className="-mx-2">
         {apps.map(({ session, title, instance, browser }) => (
           <li key={session}>
             <Row
@@ -138,11 +183,7 @@ function OnFakes({
                   aria-label={`Play the Scenes and Moves of ${title}`}
                   className={cn(ROW_TEXT, ROW_LINK)}
                 >
-                  <RowText
-                    tone="ready"
-                    title={title}
-                    caption="Scenes and Moves"
-                  />
+                  <RowText tone="ready" title={title} note="Scenes and Moves" />
                 </Router.Link>
               }
               action={<ListChevron />}
@@ -155,69 +196,74 @@ function OnFakes({
 }
 
 function Section({
-  number,
   section: { id, name, about, tests },
   shown,
   props,
   send,
 }: Pick<Self, 'props' | 'send'> & {
-  readonly number: number;
   readonly section: TestSection;
   readonly shown: string | null;
 }) {
   const heading = useId();
-  const { tone, text } = testsSummary(tests);
   return (
-    <section aria-labelledby={heading} className="flex flex-col gap-3">
-      <div className="flex items-start gap-3 px-2">
-        <span
-          aria-hidden
-          className="w-4 text-lede text-muted-foreground tabular-nums"
-        >
-          {number}
-        </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 id={heading} className="text-lede font-semibold">
+    <section aria-labelledby={heading} className="flex flex-col gap-1">
+      <div className="-me-2 flex items-center gap-1 pe-1">
+        <div className="min-w-0 flex-1">
+          <h2 id={heading} className="text-control font-semibold">
             {name}
           </h2>
-          <p className="max-w-[65ch] text-caption text-pretty text-muted-foreground">
+          <p className="text-caption text-pretty text-muted-foreground">
             {about}
           </p>
         </div>
-        {!tests.some(isLive) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={`Play all of ${name}`}
-            className="-mt-1 text-muted-foreground"
-            onClick={() =>
+        <span className="shrink-0 text-caption text-muted-foreground">
+          <PlayTime span={playSpan(tests)} />
+        </span>
+        {tests.some(isLive) ? (
+          <span aria-hidden className="size-8" />
+        ) : (
+          <IconAction
+            label={`Play all of ${name}`}
+            Icon={PlayIcon}
+            onPress={() =>
               send({
                 _tag: 'Played',
                 scenarios: [`${props.group}/${id}`],
-                rebuild: false,
+                ...AS_USUAL,
               })
             }
-          >
-            Play
-          </Button>
+          />
         )}
       </div>
-      <ul className="ms-7 flex flex-col gap-0.5 rounded-card p-1 ring-(length:--hairline) ring-border">
+      <ul className="-mx-2">
         {tests.map((test) => (
           <li key={test.id}>
             <TestRow test={test} shown={shown} props={props} send={send} />
           </li>
         ))}
       </ul>
-      <p
-        className={cn(
-          'ms-7 px-3 text-caption text-muted-foreground tabular-nums',
-          tone === 'failed' && 'text-destructive',
-        )}
-      >
-        {text}
-      </p>
     </section>
+  );
+}
+
+function Played({ tests }: { readonly tests: ReadonlyArray<Test> }) {
+  const span = playSpan(tests);
+  return (
+    <span className="tabular-nums">
+      {testsSummary(tests).text}
+      {span !== null && (
+        <>
+          {' · '}
+          <PlayTime span={span} />
+        </>
+      )}
+      {span !== null && span.to !== null && (
+        <>
+          {' · '}
+          <Freshness at={span.to} />
+        </>
+      )}
+    </span>
   );
 }
 
@@ -230,8 +276,8 @@ export function Body(self: Self) {
   const onFakes = fakeAppsIn(self, placeIn(self), props.group);
   const tests = testsIn(self, props.group);
   const title = `${props.group} tests`;
-  const playAll = (rebuild: boolean) =>
-    send({ _tag: 'Played', scenarios: tests.map(({ id }) => id), rebuild });
+  const playAll = (how: typeof AS_USUAL) =>
+    send({ _tag: 'Played', scenarios: tests.map(({ id }) => id), ...how });
   const unreadable = testsUnreadable(self);
   const isLoading = data.scenarios.value._tag === 'Pending';
   return (
@@ -244,15 +290,13 @@ export function Body(self: Self) {
                 <TrailBack label={`Back to ${props.worktree}`} />
                 <HeaderTitle
                   subtitle={
-                    tests.length === 0 ? undefined : testsSummary(tests).text
+                    tests.length === 0 ? undefined : <Played tests={tests} />
                   }
                 >
                   {title}
                 </HeaderTitle>
                 {tests.length > 0 && !tests.some(isLive) && (
-                  <PlayMenu name={title} onRebuild={() => playAll(true)}>
-                    Build and play all
-                  </PlayMenu>
+                  <PlayMenu name={title} onPlay={playAll} />
                 )}
               </Header>
             }
@@ -267,13 +311,13 @@ export function Body(self: Self) {
                       Stop
                     </Button>
                   ) : (
-                    <Button onClick={() => playAll(false)}>Play all</Button>
+                    <Button onClick={() => playAll(AS_USUAL)}>Play all</Button>
                   )}
                 </Dock>
               )
             }
           >
-            <div className="flex flex-col gap-8 pt-3">
+            <div className="flex flex-col gap-7 pt-3">
               {unreadable !== null && (
                 <div
                   role="alert"
@@ -320,24 +364,15 @@ export function Body(self: Self) {
                     </EmptyDescription>
                   </Empty>
                 )}
-              {tests.length > 0 && (
-                <>
-                  {testSections(tests).map((section, at) => (
-                    <Section
-                      key={section.id}
-                      number={at + 1}
-                      section={section}
-                      shown={shown}
-                      props={props}
-                      send={send}
-                    />
-                  ))}
-                  <p className="px-2 text-caption text-pretty text-muted-foreground">
-                    They play on the apps that run here, as people of their own.
-                    Each part plays at once, one after another.
-                  </p>
-                </>
-              )}
+              {testSections(tests).map((section) => (
+                <Section
+                  key={section.id}
+                  section={section}
+                  shown={shown}
+                  props={props}
+                  send={send}
+                />
+              ))}
             </div>
           </Page>
         </TrailScreen>

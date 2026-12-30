@@ -14,49 +14,55 @@ import {
 
 const TEN_MINUTES = 600;
 
-export default scenario('Connect one app to two APIs', async (run) => {
-  const ada = newPerson('ada');
-  const [auth, todos, notes, partner] = await run.start(
-    'samples/auth',
-    'samples/todos',
-    'samples/notes',
-    'samples-partner',
-  );
-  const page = await run.browser(partner);
+export default scenario(
+  {
+    name: 'Connect one app to two APIs',
+    about: 'Each API is allowed on its own, and removing the app ends both.',
+  },
+  async (run) => {
+    const ada = newPerson('ada');
+    const [auth, todos, notes, partner] = await run.start(
+      'samples/auth',
+      'samples/todos',
+      'samples/notes',
+      'samples-partner',
+    );
+    const page = await run.browser(partner);
 
-  await run.step(
-    'Approve it for Todos, and Notes is still closed',
-    async () => {
-      await signIn(page, auth, { as: ada.as, to: auth });
+    await run.step(
+      'Approve it for Todos, and Notes is still closed',
+      async () => {
+        await signIn(page, auth, { as: ada.as, to: auth });
+        await page.goto(addressOf(partner));
+        await connectPartner(page, 'Todos');
+        await see(button(page, 'Connect Notes'));
+      },
+    );
+    const tokens = await tokensFor(run, { page, partner, api: 'todos' });
+    const askWithToken = async (url: string) =>
+      (
+        await fetch(url, {
+          headers: { authorization: `Bearer ${tokens.access_token}` },
+        })
+      ).status;
+
+    await run.step('The token for Todos opens nothing at Notes', async () => {
+      expect(await askWithToken(`${addressOf(todos)}/todos`)).toBe(200);
+      expect(await askWithToken(`${addressOf(notes)}/mcp`)).toBe(401);
+    });
+    await run.step('Approve it for Notes, on its own', async () => {
+      await connectPartner(page, 'Notes');
+      await page.goto(addressOf(auth));
+      await see(page.getByText('2 connections'));
+    });
+    await run.step('Remove it once, and both are over', async () => {
       await page.goto(addressOf(partner));
-      await connectPartner(page, 'Todos');
-      await see(button(page, 'Connect Notes'));
-    },
-  );
-  const tokens = await tokensFor(run, { page, partner, api: 'todos' });
-  const askWithToken = async (url: string) =>
-    (
-      await fetch(url, {
-        headers: { authorization: `Bearer ${tokens.access_token}` },
-      })
-    ).status;
-
-  await run.step('The token for Todos opens nothing at Notes', async () => {
-    expect(await askWithToken(`${addressOf(todos)}/todos`)).toBe(200);
-    expect(await askWithToken(`${addressOf(notes)}/mcp`)).toBe(401);
-  });
-  await run.step('Approve it for Notes, on its own', async () => {
-    await connectPartner(page, 'Notes');
-    await page.goto(addressOf(auth));
-    await see(page.getByText('2 connections'));
-  });
-  await run.step('Remove it once, and both are over', async () => {
-    await page.goto(addressOf(partner));
-    await removeOnHomePage(page, auth, 'Partner', 'Remove Partner');
-    for (const api of ['Todos', 'Notes']) {
-      await button(page, `Renew access to ${api}`).click();
-      await see(partOf(page, api).getByText('Access was removed'));
-    }
-    expect(tokens.expires_in).toBeLessThanOrEqual(TEN_MINUTES);
-  });
-});
+      await removeOnHomePage(page, auth, 'Partner', 'Remove Partner');
+      for (const api of ['Todos', 'Notes']) {
+        await button(page, `Renew access to ${api}`).click();
+        await see(partOf(page, api).getByText('Access was removed'));
+      }
+      expect(tokens.expires_in).toBeLessThanOrEqual(TEN_MINUTES);
+    });
+  },
+);

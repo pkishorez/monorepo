@@ -11,8 +11,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "pnpm -F @kestack/connect-server -F @kestack/connect-ui -F \"@kestack/connect-app-*\" build",
-    "start": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' alchemy dev --stage local",
+    "build": "pnpm --parallel -F @kestack/connect-server -F @kestack/connect-ui -F \"@kestack/connect-app-*\" build",
+    "start": "bun --conditions=@kestack/source --bun node_modules/alchemy/bin/cli.js dev --stage local",
     "dev": "pnpm -F \"@kestack/connect-sdk...\" build && pnpm build && pnpm start",
     "lint": "vp check alchemy.run.ts && pnpm lint:tsc",
     "lint:tsc": "tsc --noEmit"

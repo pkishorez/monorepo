@@ -54,10 +54,11 @@ export const TestsShape = Actor.define('Tests', {
         examples: [['first-time']],
       }),
       rebuild: Schema.Boolean,
+      keepOpen: Schema.Boolean,
     }).annotate({
       title: 'Play Scenarios',
       description:
-        'Plays these Scenarios by their ids on the running apps of this worktree. With rebuild, each app they use is built and started again, even when no code changed',
+        'Plays these Scenarios by their ids on the running apps of this worktree. With rebuild, each app they use is built and started again, even when no code changed. With keepOpen, what they opened stays open to look at',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',

@@ -1,105 +1,19 @@
-import { mkdir } from 'node:fs/promises';
-import { createServer } from 'node:net';
-import type { AddressInfo } from 'node:net';
-import { stripVTControlCharacters } from 'node:util';
+import { randomUUID } from 'node:crypto';
 import { Effect, Queue, Stream } from 'effect';
-import type { BrowserContext, BrowserType, Page } from 'playwright-core';
+import type { BrowserContext, Page } from 'playwright-core';
 import { BROWSER_SIZE } from '../../../rpc/workbench/contract/index.js';
 import type { BrowserKind } from '../../../rpc/workbench/contract/index.js';
-import { PlaywrightFailed } from '../contract/index.js';
 import type { OpenAsked, OpenPage, PageAt } from '../contract/index.js';
 import { handOn } from './act.js';
+import { attempt, failed } from './attempt.js';
+import type { Kind } from './kinds/kind.js';
+import { KINDS } from './kinds/kinds.js';
 import { linesOf } from './lines.js';
 import { runApart } from './run.js';
+import { makeWindows } from './windows.js';
 
-const LOOPBACK = '127.0.0.1';
 const LONGEST_RUN = '1 minute';
 const LEFT_TO_CODE_MS = 1_000;
-const PHONE_SIZE = { width: 390, height: 844 };
-
-const failed = (cause: unknown) =>
-  new PlaywrightFailed({
-    message: stripVTControlCharacters(
-      cause instanceof Error ? cause.message : String(cause),
-    ).trim(),
-  });
-
-const attempt = <A>(work: () => Promise<A>) =>
-  Effect.tryPromise({ try: work, catch: failed });
-
-const freePort = attempt(
-  () =>
-    new Promise<number>((resolve, reject) => {
-      const probe = createServer();
-      probe.once('error', reject);
-      probe.listen(0, LOOPBACK, () => {
-        const { port } = probe.address() as AddressInfo;
-        probe.close(() => resolve(port));
-      });
-    }),
-);
-
-interface Engine {
-  readonly engine: PageAt['engine'];
-  readonly hasWheel: boolean;
-  readonly options: (port: number) => Promise<LaunchOptions>;
-}
-
-type LaunchOptions = NonNullable<
-  Parameters<BrowserType['launchPersistentContext']>[1]
->;
-
-const ENGINES: Readonly<Record<BrowserKind, Engine>> = {
-  Chrome: {
-    engine: 'chromium',
-    hasWheel: true,
-    options: async (port) => ({
-      args: [
-        `--remote-debugging-port=${port}`,
-        `--remote-allow-origins=http://${LOOPBACK}:${port}`,
-        '--disable-extensions',
-        '--disable-background-networking',
-        '--disable-default-apps',
-        '--disable-sync',
-      ],
-    }),
-  },
-  Safari: {
-    engine: 'webkit',
-    hasWheel: false,
-    options: async () => (await import('playwright-core')).devices['iPhone 15'],
-  },
-};
-
-const launch = ({ kind, program, profile }: OpenAsked, port: number) =>
-  Effect.acquireRelease(
-    attempt(async () => {
-      await mkdir(profile, { recursive: true });
-      const { engine, options } = ENGINES[kind];
-      const playwright = await import('playwright-core');
-      return playwright[engine].launchPersistentContext(profile, {
-        ...(await options(port)),
-        executablePath: program,
-        headless: true,
-        viewport: BROWSER_SIZE[kind],
-        handleSIGHUP: false,
-        handleSIGINT: false,
-        handleSIGTERM: false,
-      });
-    }),
-    (context) => Effect.promise(() => context.close().catch(() => undefined)),
-  );
-
-const reachable = (context: BrowserContext, kind: BrowserKind) =>
-  attempt(async (): Promise<PageAt> => {
-    const browser = context.browser();
-    if (browser === null) throw new Error(`${kind} closed as it opened.`);
-    const { endpoint } = await browser.bind(`DevTools ${kind}`, {
-      host: LOOPBACK,
-      port: 0,
-    });
-    return { engine: ENGINES[kind].engine, endpoint };
-  });
 
 const dismissUnanswered = (context: BrowserContext) =>
   context.on('dialog', (dialog) => {
@@ -180,29 +94,33 @@ const REDRAWN = `new Promise((done) =>
 const backToSize = (page: Page, kind: BrowserKind) =>
   page.setViewportSize(BROWSER_SIZE[kind]);
 
-const photographAsPhone = async (page: Page) => {
-  await page.setViewportSize(PHONE_SIZE);
+const photographAt = async (
+  page: Page,
+  size: NonNullable<Kind['phoneSize']>,
+  kind: BrowserKind,
+) => {
+  await page.setViewportSize(size);
   try {
     await page.evaluate(REDRAWN);
     return await photograph(page);
   } finally {
-    await backToSize(page, 'Chrome');
+    await backToSize(page, kind);
   }
 };
 
-const inspectorOf = (page: Page, host: string) =>
-  attempt(async () => {
-    const session = await page.context().newCDPSession(page);
-    const { targetInfo } = await session.send('Target.getTargetInfo');
-    await session.detach();
-    return `http://${host}/devtools/inspector.html?ws=${host}/devtools/page/${targetInfo.targetId}`;
-  });
-
-export const openPage = (asked: OpenAsked) =>
+const openPage = (
+  openWindow: Effect.Success<typeof makeWindows>,
+  { url, ...asked }: OpenAsked,
+) =>
   Effect.gen(function* () {
     const { kind } = asked;
-    const port = yield* freePort;
-    const context = yield* launch(asked, port);
+    const { engine, hasWheel, phoneSize, inspector } = KINDS[kind];
+    const { context, port, endpoint } = yield* openWindow(asked);
+    const window = `http://${randomUUID()}.invalid/`;
+    yield* attempt(() =>
+      context.addCookies([{ name: 'window', value: 'this', url: window }]),
+    );
+    const at: PageAt = { engine, endpoint, window };
     const ended = Effect.callback<void>((resume) => {
       const done = () => resume(Effect.void);
       context.once('close', done);
@@ -211,17 +129,25 @@ export const openPage = (asked: OpenAsked) =>
     dismissUnanswered(context);
     const lines = yield* linesOf(context);
     const page = yield* pageIn(context);
-    yield* attempt(() => page.goto(asked.url, { waitUntil: 'commit' }));
+    yield* attempt(() => page.goto(url, { waitUntil: 'commit' }));
     const current = pageIn(context);
-    const at = yield* reachable(context, kind);
-    const act = handOn(ENGINES[kind]);
+    const act = handOn({ hasWheel });
+    const pictures = yield* Stream.share(
+      Stream.switchMap(newestPages(context), picturesOf(kind)),
+      {
+        capacity: 1,
+        strategy: 'sliding',
+        replay: 1,
+        idleTimeToLive: '1 second',
+      },
+    );
     return {
       ended,
       lines,
       addresses: Stream.switchMap(newestPages(context), addressesOf).pipe(
         Stream.changes,
       ),
-      pictures: Stream.switchMap(newestPages(context), picturesOf(kind)),
+      pictures,
       act: (acts) =>
         Effect.flatMap(current, (now) =>
           Effect.promise(() => act(now, acts)),
@@ -229,9 +155,9 @@ export const openPage = (asked: OpenAsked) =>
       screenshot: ({ isPhone }) =>
         Effect.flatMap(current, (now) =>
           attempt(() =>
-            (isPhone && kind === 'Chrome' ? photographAsPhone : photograph)(
-              now,
-            ),
+            isPhone && phoneSize !== null
+              ? photographAt(now, phoneSize, kind)
+              : photograph(now),
           ),
         ),
       at,
@@ -253,10 +179,15 @@ export const openPage = (asked: OpenAsked) =>
           ),
         ),
       inspector:
-        kind === 'Chrome'
-          ? Effect.flatMap(current, (now) =>
-              inspectorOf(now, `${LOOPBACK}:${port}`),
-            )
-          : Effect.fail(failed(`${kind} has no view of its own to open.`)),
+        inspector === null
+          ? Effect.fail(failed(`${kind} has no view of its own to open.`))
+          : Effect.flatMap(current, (now) =>
+              attempt(() => inspector(now, port)),
+            ),
     } satisfies OpenPage;
   });
+
+export const makeOpen = Effect.map(
+  makeWindows,
+  (openWindow) => (asked: OpenAsked) => openPage(openWindow, asked),
+);

@@ -23,7 +23,14 @@ export const appsIn = (
   secrets: Readonly<Record<string, string>>,
 ): ReadonlyArray<App> =>
   Object.entries(apps).map(([id, app]) => {
-    const { name, group, ways, instances } = app;
+    const {
+      name,
+      group,
+      ways,
+      instances,
+      about = null,
+      onlyForTests = false,
+    } = app;
     return {
       id,
       name,
@@ -44,5 +51,7 @@ export const appsIn = (
       instances,
       uses: [...new Set(ways.flatMap(appsUsedBy))],
       data: ways.flatMap(dataNames)[0] ?? null,
+      about,
+      onlyForTests,
     };
   });

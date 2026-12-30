@@ -19,6 +19,7 @@ import { Reader } from '../../reader/contract/index.js';
 import type { Scenarios } from '../../scenarios/contract/index.js';
 import { scenariosLayer } from '../../scenarios/real/index.js';
 import type { Secrets } from '../../secrets/contract/index.js';
+import { stageLayer } from '../../stage/real/index.js';
 import { secretsLayer } from '../../secrets/real/index.js';
 import { worktreesLayer } from '../../worktrees/real/index.js';
 import type { Instances } from '../contract/index.js';
@@ -77,6 +78,10 @@ const definition = Definition.make({
     'shop/broken': app('broken', 'shop', [
       program(WAIT, { build: 'echo no; exit 2' }),
     ]),
+    'shop/pretend-bank': {
+      ...app('pretend-bank', 'shop', [program(WAIT)]),
+      onlyForTests: true,
+    },
     'tools/log': app('log', 'tools', [program(WAIT)]),
     'shop/agent': {
       ...app('agent', 'shop', [
@@ -88,6 +93,7 @@ const definition = Definition.make({
           },
           build: 'echo built',
           data: { _tag: 'Env', env: 'AGENT_HOME' },
+          env: { AUTH_URL: url('auth') },
         }),
       ]),
       instances: 'many-per-worktree',
@@ -104,7 +110,7 @@ export const git = (...args: ReadonlyArray<string>) =>
     ...args,
   ]);
 
-const makeShop = () => {
+export const makeShop = () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'instances-')));
   const main = join(root, 'shop');
   const other = join(root, 'shop-login');
@@ -133,14 +139,15 @@ type Needs =
 export const inShop = <A, E>(
   play: (shop: ReturnType<typeof makeShop>) => Effect.Effect<A, E, Needs>,
   {
+    shop = makeShop(),
     token = null,
     player = playerLayer({ conditions: ['@kestack/source'] }),
   }: {
+    readonly shop?: ReturnType<typeof makeShop>;
     readonly token?: string | null;
     readonly player?: Layer.Layer<Player>;
   } = {},
 ) => {
-  const shop = makeShop();
   const { dataFolder, playwright } = shop;
   return Effect.runPromise(
     Effect.gen(function* () {
@@ -150,6 +157,7 @@ export const inShop = <A, E>(
       Effect.scoped,
       Effect.provide(
         scenariosLayer.pipe(
+          Layer.provide(stageLayer),
           Layer.provideMerge(
             instancesLayer({ devtools: 'http://127.0.0.1:1', token }),
           ),

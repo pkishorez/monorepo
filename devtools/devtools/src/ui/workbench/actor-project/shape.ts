@@ -22,7 +22,14 @@ export const ProjectShape = Actor.define('Project', {
     projects: WorkbenchProjects.data,
     instances: WorkbenchInstances.data,
   },
+  model: { refused: Schema.NullOr(Schema.String) },
   message: {
+    Refused: {
+      message: Schema.String.annotate({
+        examples: ['Tests are using ui.'],
+      }),
+    },
+    RefusalSeen: {},
     Removed: Schema.Struct({}).annotate({
       title: 'Remove the project',
       description:

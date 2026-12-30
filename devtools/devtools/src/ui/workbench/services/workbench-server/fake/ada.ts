@@ -11,7 +11,7 @@ import { placeNameIn } from './instances.js';
 const HOME = '/Users/ada';
 const CODE = `${HOME}/code`;
 
-const WEB_APPS = ['connect/ui', 'web', 'notes'];
+const WEB_APPS = ['connect/ui', 'connect/ui-to-update', 'web', 'notes'];
 
 const way = (id: string, name = 'default', missing: Array<string> = []) => ({
   name,
@@ -34,6 +34,8 @@ const app = (
     instances: 'one-per-worktree',
     uses: [],
     data: '.alchemy',
+    about: null,
+    onlyForTests: false,
     ...given,
   };
 };
@@ -74,6 +76,10 @@ export const APPS: Readonly<Record<string, ReadonlyArray<App>>> = {
       uses: ['auth', 'connect/cloud'],
       instances: 'many-per-worktree',
       data: 'KESTACK_HOME',
+    }),
+    app('connect/ui-to-update', {
+      about: 'A copy of ui, for the test “Add an App”.',
+      onlyForTests: true,
     }),
   ],
   notes: [app('notes', { data: 'data' })],
@@ -182,7 +188,7 @@ export const logFor = ({ app: id, status }: Pick<Instance, 'app' | 'status'>) =>
         ? '$ pnpm build\n'
         : RUNNING_LOG;
 
-const instance = (
+export const instance = (
   place: string,
   name: string,
   status: Instance['status'],
@@ -202,7 +208,8 @@ const instance = (
     placeName: placeNameIn({ project: projectId, worktree, name }),
     uses: [],
     startedAt: 1,
-    scenario: null,
+    isForTests: false,
+    usedBy: [],
     ...given,
   };
 };
@@ -245,6 +252,10 @@ export const PICTURE = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" font-family="system-ui"><rect width="1280" height="800" fill="#fff"/><rect width="280" height="800" fill="#f4f4f5"/><g fill="#d4d4d8"><rect x="32" y="40" width="120" height="16" rx="8"/><rect x="32" y="96" width="200" height="12" rx="6"/><rect x="32" y="128" width="168" height="12" rx="6"/><rect x="32" y="160" width="184" height="12" rx="6"/></g><text x="780" y="380" text-anchor="middle" font-size="32" font-weight="600" fill="#18181b">Good morning, Ada</text><rect x="680" y="420" width="200" height="48" rx="24" fill="#18181b"/><text x="780" y="451" text-anchor="middle" font-size="18" fill="#fff">New chat</text></svg>`,
 )}`;
 
+export const PHONE_PICTURE = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 393 659" font-family="system-ui"><rect width="393" height="659" fill="#fff"/><rect x="24" y="24" width="96" height="14" rx="7" fill="#d4d4d8"/><text x="196" y="310" text-anchor="middle" font-size="24" font-weight="600" fill="#18181b">Good morning, Ada</text><rect x="116" y="340" width="160" height="44" rx="22" fill="#18181b"/><text x="196" y="368" text-anchor="middle" font-size="16" fill="#fff">New chat</text></svg>`,
+)}`;
+
 export const browserIn = (
   { project: projectId, worktree, name, address }: Instance,
   { number, kind }: Pick<Browser, 'number' | 'kind'>,
@@ -262,7 +273,7 @@ export const browserIn = (
     status,
     problem: null,
     url: `${address ?? `https://${name}.${worktree}.${projectId}.kishore.computer`}/chats`,
-    picture: PICTURE,
+    picture: kind === 'Safari' ? PHONE_PICTURE : PICTURE,
     inspector: kind === 'Chrome' ? `/browsers/${id}/inspector` : null,
   };
 };

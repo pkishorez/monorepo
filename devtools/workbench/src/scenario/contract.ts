@@ -10,11 +10,13 @@ const Joined = Schema.Struct({
   name: Schema.String,
   engine: Schema.Literals(['chromium', 'webkit']),
   endpoint: Schema.String,
+  window: Schema.String,
 });
 
 const Picture = Schema.Struct({
   file: Schema.String,
   browser: Schema.NullOr(Schema.String),
+  kind: BrowserKind,
 });
 
 export const ScenarioCall = Schema.Union([
@@ -25,6 +27,10 @@ export const ScenarioCall = Schema.Union([
     kind: BrowserKind,
   }),
   Schema.TaggedStruct('ReadLog', { name: Schema.String }),
+  Schema.TaggedStruct('WaitForPrinted', {
+    name: Schema.String,
+    pattern: Schema.String,
+  }),
   Schema.TaggedStruct('FindData', { name: Schema.String }),
   Schema.TaggedStruct('BeginStep', { name: Schema.String }),
   Schema.TaggedStruct('EndStep', {
@@ -38,6 +44,7 @@ export interface ScenarioAnswers {
   readonly Stop: null;
   readonly OpenBrowser: typeof Joined.Type;
   readonly ReadLog: string;
+  readonly WaitForPrinted: string;
   readonly FindData: string;
   readonly BeginStep: null;
   readonly EndStep: null;

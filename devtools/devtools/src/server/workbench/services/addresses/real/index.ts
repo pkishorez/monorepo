@@ -75,7 +75,7 @@ export const addressesLayer = Layer.succeed(Addresses)({
     Effect.asVoid(
       Effect.repeat(isOpen(port), {
         until: (open) => open,
-        schedule: Schedule.spaced('200 millis'),
+        schedule: Schedule.spaced('25 millis'),
       }),
     ),
   certificate: Effect.sync(() => {

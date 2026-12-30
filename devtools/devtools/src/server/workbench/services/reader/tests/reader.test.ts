@@ -105,6 +105,7 @@ describe('Reader', () => {
       'connect/todos',
       'connect/library',
       'connect/ui-to-update',
+      'connect/ui-to-rescue',
       'samples/auth',
       'samples/todos',
       'samples/notes',

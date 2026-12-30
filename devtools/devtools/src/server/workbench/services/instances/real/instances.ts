@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, watch } from 'node:fs';
 import { join, relative } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import {
@@ -15,6 +15,9 @@ import { Runtime } from '@kestack/kabuki';
 import {
   currentInstance,
   InstanceRefused,
+  inUseText,
+  isAskedFor,
+  isOfTests,
   isUp,
   WorkbenchUnreadable,
 } from '../../../rpc/workbench/contract/index.js';
@@ -38,6 +41,16 @@ import type { InstancesCalls, PlayedBy } from '../contract/index.js';
 import { Worktrees } from '../../worktrees/contract/index.js';
 import { Workbench } from './actor-workbench/index.js';
 import { appsIn, missingSecrets } from './apps.js';
+import {
+  endAfter,
+  endLeft,
+  isAsPlayed,
+  isUsedByOthers,
+  startedByTests,
+  testsShown,
+  usedAlso,
+} from './for-tests.js';
+import type { End, ForTests } from './for-tests.js';
 import { dataIn, erase, instanceFolder, keep, keptIn, logIn } from './kept.js';
 import type { Kept } from './kept.js';
 import { hostFor } from './naming.js';
@@ -49,6 +62,29 @@ import type { ToStart } from './to-start.js';
 const LONGEST_ANSWER = '1 minute';
 
 const LOG_SHOWN = 400_000;
+
+const LONGEST_PRINT = '30 seconds';
+
+const printedIn = (file: string) =>
+  existsSync(file) ? stripVTControlCharacters(readFileSync(file, 'utf8')) : '';
+
+const lastPrinted = (file: string, pattern: string) => {
+  const found = [...printedIn(file).matchAll(new RegExp(pattern, 'g'))].at(-1);
+  return found === undefined ? null : (found[1] ?? found[0]);
+};
+
+const waitUntilPrinted = (file: string, pattern: string) =>
+  Effect.callback<string>((resume) => {
+    const look = () => {
+      const found = lastPrinted(file, pattern);
+      if (found === null) return;
+      watching.close();
+      resume(Effect.succeed(found));
+    };
+    const watching = watch(file, look);
+    look();
+    return Effect.sync(() => watching.close());
+  });
 
 const refuse = (message: string) =>
   Effect.fail(new InstanceRefused({ message }));
@@ -78,16 +114,14 @@ const browserRow = (
   instance: name,
 });
 
-const addedBy = (
-  { instances }: App,
-  before: Kept | undefined,
-  playedBy: PlayedBy | undefined,
-) => {
-  const scenario =
-    before === undefined && instances === 'many-per-worktree'
-      ? playedBy?.scenario
-      : before?.scenario;
-  return scenario === undefined ? {} : { scenario };
+const dataFolder = ({ path }: Place, { folder, data }: App['ways'][number]) =>
+  data?._tag === 'Folder' ? join(path, folder, data.folder) : null;
+
+const refuseInUse = (asked: ReadonlyArray<Kept>, holder?: string) => {
+  const names = asked
+    .filter((kept) => isUsedByOthers(kept, holder))
+    .map(({ name }) => name);
+  return names.length === 0 ? Effect.void : refuse(inUseText(names));
 };
 
 const make = ({ devtools, token }: InstancesOptions) =>
@@ -109,7 +143,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
 
     const row = (place: Place, kept: Kept): InstanceRow => {
       const held = live(kept.folder);
-      const { name, app, way, startedAt, scenario = null } = kept;
+      const { name, app, way, startedAt } = kept;
       const at = {
         id: rowId(place, name),
         project: place.project,
@@ -118,7 +152,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
         app,
         way,
         startedAt,
-        scenario,
+        ...testsShown(kept),
       };
       if (held === undefined)
         return {
@@ -193,6 +227,70 @@ const make = ({ devtools, token }: InstancesOptions) =>
         { concurrency: 'unbounded', discard: true },
       );
 
+    const rekeep = (
+      { path }: Place,
+      { name, app, way, startedAt, tree }: Kept,
+      tests: ForTests | null,
+    ) => {
+      keep(path, name, {
+        app,
+        way,
+        startedAt,
+        ...(tree === undefined ? {} : { tree }),
+        ...(tests === null ? {} : { tests }),
+      });
+    };
+
+    const removeInstance = (
+      place: Place,
+      kept: Kept,
+      { withData }: { readonly withData: boolean },
+    ) =>
+      Effect.gen(function* () {
+        const { folder, app, way } = kept;
+        const { apps } = yield* definitionIn(place);
+        yield* stopInstance(kept);
+        yield* Effect.ignore(root.operations.forget({ folder }));
+        const chosen = apps[app]?.ways.find(({ name }) => name === way);
+        const data = chosen === undefined ? null : dataFolder(place, chosen);
+        if (data !== null && withData) {
+          if (relative(place.path, data).startsWith('..'))
+            return yield* refuse(
+              `Its data is outside this worktree, in ${data}, so it was not deleted.`,
+            );
+          yield* Effect.promise(() => erase(data));
+        }
+        yield* Effect.promise(() => erase(folder));
+        return undefined;
+      });
+
+    const end = (place: Place, kept: Kept, how: End) => {
+      switch (how._tag) {
+        case 'Leave':
+          return Effect.void;
+        case 'Keep':
+          return Effect.sync(() => rekeep(place, kept, how.tests));
+        case 'Stop':
+          return Effect.andThen(
+            stopInstance(kept),
+            Effect.sync(() => rekeep(place, kept, null)),
+          );
+        case 'Remove':
+          return removeInstance(place, kept, how);
+      }
+    };
+
+    const endEach = (how: (kept: Kept) => End) =>
+      Effect.flatMap(places, (all) =>
+        Effect.forEach(
+          all.flatMap((place) =>
+            keptIn(place.path).map((kept) => ({ place, kept })),
+          ),
+          ({ place, kept }) => Effect.ignore(end(place, kept, how(kept))),
+          { concurrency: 'unbounded', discard: true },
+        ),
+      ).pipe(oneStart.withPermit);
+
     const othersWithAddress = (folder: string, host: string) =>
       Effect.map(places, (all) =>
         all.flatMap((place) =>
@@ -226,15 +324,15 @@ const make = ({ devtools, token }: InstancesOptions) =>
     ) =>
       Effect.gen(function* () {
         const before = keptIn(place.path).find((one) => one.name === name);
-        const isAsPlayed =
+        const wasUp = before !== undefined && isUp(row(place, before));
+        if (
           playedBy !== undefined &&
-          before !== undefined &&
-          isUp(row(place, before)) &&
-          (before.startedAt >= playedBy.since ||
-            (!rebuild &&
-              playedBy.tree !== null &&
-              before.tree === playedBy.tree));
-        if (isAsPlayed) return name;
+          wasUp &&
+          isAsPlayed(before, playedBy, rebuild)
+        ) {
+          rekeep(place, before, usedAlso(before, app, playedBy));
+          return name;
+        }
         const way = wayNamed(app, wayName);
         const missing = missingSecrets(way, yield* secrets.read(place.project));
         if (missing.length > 0)
@@ -260,17 +358,34 @@ const make = ({ devtools, token }: InstancesOptions) =>
               kept.name !== name,
           )
           .map((kept) => ({ place, kept }));
+        yield* refuseInUse([
+          ...(before === undefined || playedBy !== undefined ? [] : [before]),
+          ...[...others, ...otherWays].map(({ kept }) => kept),
+        ]);
         yield* Effect.forEach(
           [...others, ...otherWays],
           ({ kept }) => stopInstance(kept),
           { concurrency: 'unbounded' },
         );
+        const data = dataFolder(place, way);
+        const tests =
+          playedBy === undefined
+            ? null
+            : usedAlso(
+                before ?? {},
+                app,
+                playedBy,
+                startedByTests(before, {
+                  isUp: wasUp,
+                  hasData: data !== null && existsSync(data),
+                }),
+              );
         const folder = keep(place.path, name, {
           app: id,
           way: way.name,
           startedAt: yield* Clock.currentTimeMillis,
           ...(tree === null ? {} : { tree }),
-          ...addedBy(app, before, playedBy),
+          ...(tests === null ? {} : { tests }),
         });
         const rows = rowsIn(place);
         const plan = planFor({
@@ -297,13 +412,6 @@ const make = ({ devtools, token }: InstancesOptions) =>
       }).pipe(
         Effect.catchTag('Stopped', () => refuse('DevTools is stopping.')),
       );
-
-    const isAskedFor = (asked: Asked, { name, app }: Kept) => {
-      if (asked._tag === 'All') return true;
-      if (asked._tag === 'Instance') return name === asked.name;
-      if (asked._tag === 'App') return app === asked.app;
-      return app.startsWith(`${asked.group}/`);
-    };
 
     const at = (asked: InstanceAt) =>
       Effect.flatMap(placeAt(asked), (place) => {
@@ -366,7 +474,11 @@ const make = ({ devtools, token }: InstancesOptions) =>
         return asked;
       });
 
+    yield* Effect.forkScoped(endEach(endLeft));
+
     return Instances.of({
+      letGo: ({ holder, keepOpen }) =>
+        endEach((kept) => endAfter(kept, holder, keepOpen)),
       apps: (asked) =>
         Effect.flatMap(
           Effect.mapError(
@@ -414,12 +526,13 @@ const make = ({ devtools, token }: InstancesOptions) =>
             .map(({ success }) => success);
           return rowsIn(place).filter(({ name }) => names.includes(name));
         }),
-      stop: ({ project, worktree, what }) =>
+      stop: ({ project, worktree, what, holder }) =>
         Effect.gen(function* () {
           const place = yield* placeAt({ project, worktree });
           const asked = keptIn(place.path).filter((kept) =>
             isAskedFor(what, kept),
           );
+          yield* refuseInUse(asked, holder);
           const names = asked
             .filter((kept) => isOn(row(place, kept)))
             .map(({ name }) => name);
@@ -438,29 +551,10 @@ const make = ({ devtools, token }: InstancesOptions) =>
             app?.instances === 'one-per-worktree'
               ? keptIn(place.path).filter((one) => one.app === kept.app)
               : [kept];
+          yield* refuseInUse(removed);
           yield* Effect.forEach(
             removed,
-            (one) =>
-              Effect.gen(function* () {
-                const { folder, way } = one;
-                yield* stopInstance(one);
-                yield* Effect.ignore(root.operations.forget({ folder }));
-                const chosen = app?.ways.find(({ name }) => name === way);
-                if (chosen?.data?._tag === 'Folder') {
-                  const data = join(
-                    place.path,
-                    chosen.folder,
-                    chosen.data.folder,
-                  );
-                  if (relative(place.path, data).startsWith('..'))
-                    return yield* refuse(
-                      `Its data is outside this worktree, in ${data}, so it was not deleted.`,
-                    );
-                  yield* Effect.promise(() => erase(data));
-                }
-                yield* Effect.promise(() => erase(folder));
-                return undefined;
-              }),
+            (one) => removeInstance(place, one, { withData: true }),
             { discard: true },
           );
           return removed.map(({ name }) => rowId(place, name));
@@ -498,6 +592,17 @@ const make = ({ devtools, token }: InstancesOptions) =>
           });
           return browserRow(place, kept, opened);
         }),
+      closeBrowser: (id) =>
+        Effect.gen(function* () {
+          const found = (yield* browsers.list).find((one) => one.id === id);
+          if (found === undefined) return;
+          const on = (yield* places)
+            .flatMap(({ path }) => keptIn(path))
+            .find(({ folder }) => folder === found.folder);
+          if (isOfTests(found, testsShown(on ?? {})))
+            return yield* refuse(inUseText([id]));
+          yield* browsers.close(id);
+        }),
       settle: (asked) =>
         at(asked).pipe(
           Effect.flatMap(
@@ -531,12 +636,22 @@ const make = ({ devtools, token }: InstancesOptions) =>
             ? dataIn(kept.folder)
             : join(place.path, way.folder, way.data.folder);
         }),
+      printed: (asked, pattern) =>
+        Effect.flatMap(at(asked), ({ kept }) =>
+          waitUntilPrinted(logIn(kept.folder), pattern).pipe(
+            Effect.timeoutOption(LONGEST_PRINT),
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  refuse(`${asked.name} did not print ${pattern} in time.`),
+                onSome: Effect.succeed,
+              }),
+            ),
+          ),
+        ),
       log: (asked) =>
         Effect.map(at(asked), ({ kept }) => {
-          const file = logIn(kept.folder);
-          const printed = existsSync(file)
-            ? stripVTControlCharacters(readFileSync(file, 'utf8'))
-            : '';
+          const printed = printedIn(logIn(kept.folder));
           return { text: printed.slice(-LOG_SHOWN), end: printed.length };
         }),
     });

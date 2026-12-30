@@ -58,7 +58,11 @@ export const pretendPlaywright = () => {
               new TextEncoder().encode(isPhone ? 'phone' : 'desktop'),
             ),
           run: (code) => Effect.succeed(`ran ${code}`),
-          at: { engine: 'chromium', endpoint: 'ws://127.0.0.1:9' },
+          at: {
+            engine: 'chromium',
+            endpoint: 'ws://127.0.0.1:9',
+            window: 'one',
+          },
           inspector: Effect.succeed('http://127.0.0.1:9/inspector'),
           ended: Deferred.await(over),
         };

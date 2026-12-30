@@ -23,7 +23,7 @@ const failed = ({ message }: { readonly message: string }) => ({
 export const Tests = TestsShape.build({
   init: () => ({ model: { refused: null } }),
   on: {
-    Played: ({ scenarios, rebuild }, { props }) => ({
+    Played: ({ scenarios, rebuild, keepOpen }, { props }) => ({
       model: { refused: null },
       command: PlayScenarios.run(
         {
@@ -31,6 +31,7 @@ export const Tests = TestsShape.build({
           worktree: props.worktree,
           scenarios,
           rebuild,
+          keepOpen,
         },
         { failed },
       ),

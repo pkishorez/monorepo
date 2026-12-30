@@ -23,7 +23,12 @@ import {
 } from '@kestack/web-platform/ui/components/empty';
 import type { routes } from '../../../../../../../routes.js';
 import { isUp } from '../../../../../../replica/index.js';
-import { InstanceMenu } from '../../../view/shared/index.js';
+import { ownerShown } from '../../../shared/index.js';
+import {
+  InstanceMenu,
+  OwnerMark,
+  RefusedToast,
+} from '../../../view/shared/index.js';
 import { sessionsWithin, shownInstance } from '../shared/index.js';
 import type { Shown } from '../shared/index.js';
 import type { AppInstanceShape } from '../shape.js';
@@ -64,7 +69,10 @@ function Facts({
 }) {
   return (
     <dl className="flex flex-col">
-      <Fact name="Status">
+      <Fact
+        name="Status"
+        end={isUp(instance) && <OwnerMark owner={ownerShown(instance)} />}
+      >
         <span role="status" className="flex items-center gap-2">
           <StatusDot tone={tone} />
           {text}
@@ -251,12 +259,14 @@ export function Body(self: Self) {
             dock={<Actions shown={shown} send={send} />}
           >
             <div className="flex flex-col gap-8 pt-3">
-              <Facts shown={shown} send={send} />
-              {model.refused !== null && (
-                <p role="alert" className="text-label text-destructive">
-                  {model.refused}
-                </p>
-              )}
+              <div className="flex flex-col gap-3">
+                {app.about !== null && (
+                  <p className="max-w-[65ch] text-body text-pretty text-muted-foreground">
+                    {app.about}
+                  </p>
+                )}
+                <Facts shown={shown} send={send} />
+              </div>
               <Sessions
                 sessions={sessions}
                 instance={props}
@@ -285,6 +295,11 @@ export function Body(self: Self) {
           )}
         </TrailNext>
       </Trail>
+      <RefusedToast
+        refused={model.refused}
+        onStopTests={() => send({ _tag: 'TestsStopped' })}
+        onSeen={() => send({ _tag: 'RefusalSeen' })}
+      />
       <SecretsDialog {...self} />
       <TakeOverDrawer {...self} />
     </div>

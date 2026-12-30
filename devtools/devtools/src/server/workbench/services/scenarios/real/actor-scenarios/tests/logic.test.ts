@@ -17,6 +17,11 @@ const chosen = (scenario: string): Chosen => ({
   since: 1,
   tree: 'a-tree',
   rebuild: false,
+  setups: [],
+  isAlone: false,
+  oneByOne: false,
+  play: 'shop/main/shop.1',
+  keepOpen: false,
 });
 
 const [A, B, C] = [chosen('a'), chosen('b'), chosen('c')];
@@ -61,7 +66,7 @@ it('plays the next waiting Scenario as soon as one ends', () =>
       _tag: 'StepEnded',
       id: A.id,
       problem: null,
-      pictures: [{ file: '1-1.png', browser: 'Laptop' }],
+      pictures: [{ file: '1-1.png', browser: 'Laptop', kind: 'Chrome' }],
       now: 3,
     });
     s.send(passed);
@@ -121,3 +126,13 @@ it('never exceeds its limit and never waits while idle, in every order of four e
     ).closed,
   ).toBe(false);
 });
+
+it('plays one at a time when asked to', () =>
+  story((s) => {
+    const alone = (one: Chosen): Chosen => ({ ...one, oneByOne: true });
+    s.send({ _tag: 'Chose', chosen: [alone(A), alone(B)], now: 1 });
+    expect(s.state).toMatchObject({ active: [{ id: A.id }] });
+    s.send(passed);
+    expect(s.state).toMatchObject({ active: [{ id: B.id }] });
+    s.expectRunning('keep');
+  }));

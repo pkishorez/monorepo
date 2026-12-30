@@ -24,7 +24,7 @@ const written = (main: string, files: Readonly<Record<string, string>>) => {
   for (const [name, body] of Object.entries(files))
     writeFileSync(
       join(main, 'scenarios', `${name}.ts`),
-      `import { scenario } from ${JSON.stringify(API)};\nexport default scenario('${name}', async (run) => {\n${body}\n});\n`,
+      `import { scenario } from ${JSON.stringify(API)};\nexport default scenario({ name: '${name}', about: 'Every one.' }, async (run) => {\n${body}\n});\n`,
     );
   const names = Object.keys(files);
   writeFileSync(
@@ -75,6 +75,17 @@ const upIn = (worktree: string) =>
       .toSorted();
   });
 
+const onlyUp = (names: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const instances = yield* Instances;
+    const now = Effect.provideService(upIn('main'), Instances, instances);
+    yield* Effect.promise(() =>
+      expect
+        .poll(() => Effect.runPromise(now), { timeout: 10_000 })
+        .toEqual(names),
+    );
+  });
+
 it(
   'plays on the apps that run here, and leaves nothing of its own once it passes',
   () =>
@@ -82,7 +93,13 @@ it(
       Effect.gen(function* () {
         written(main, { fills: FILLS });
         expect(yield* (yield* Scenarios).list(MAIN)).toEqual([
-          { id: 'fills', name: 'fills', group: 'shop', section: ALL },
+          {
+            id: 'fills',
+            name: 'fills',
+            about: ALL.about,
+            group: 'shop',
+            section: ALL,
+          },
         ]);
         const instances = yield* Instances;
         yield* instances.start({
@@ -98,7 +115,7 @@ it(
             ['Start the api', 'Passed'],
             ['Find nothing from before', 'Passed'],
           ]);
-          expect(yield* upIn('main')).toEqual(['shop-agent-1', 'shop-api']);
+          yield* onlyUp(['shop-agent-1']);
           expect(yield* instances.browsers).toEqual([]);
         }
         const kept = join(main, '.workbench/scenarios/fills/run.json');
@@ -108,7 +125,7 @@ it(
   30_000,
 );
 
-it('leaves what one that fails opened until it plays again, and goes on with the next group', () => {
+it('goes on with the next group when one fails, and leaves nothing of either', () => {
   const player = pretendPlayer();
   return inShop(
     () =>
@@ -123,16 +140,8 @@ it('leaves what one that fails opened until it plays again, and goes on with the
             steps: [{ name: 'Look for it', status: 'Failed' }],
           });
           expect(next).toMatchObject({ status: 'Passed' });
-          const { list, browsers } = yield* Instances;
-          expect(
-            (yield* list).map(({ name, scenario }) => [name, scenario]),
-          ).toEqual([
-            ['shop-agent-1', 'shop/main/fails'],
-            ['shop-web', null],
-          ]);
-          expect(yield* browsers).toMatchObject([
-            { instance: 'shop-web', scenario: 'shop/main/fails' },
-          ]);
+          yield* onlyUp([]);
+          expect(yield* (yield* Instances).browsers).toEqual([]);
         }
       }),
     { player: player.layer },
@@ -164,7 +173,7 @@ it(
         expect(signs?.problem).toBe(
           'auth runs the google way here, and Scenarios need fake. Stop it, and play again.',
         );
-        expect(yield* upIn('main')).toEqual(['auth-google', 'shop-api']);
+        yield* onlyUp(['auth-google']);
       }),
     ),
   30_000,
@@ -204,8 +213,20 @@ it('plays the Scenarios of every folder, and refuses two of one name', () => {
         player.holds('more-scenarios', { second: passes });
         const service = yield* Scenarios;
         expect(yield* service.list(MAIN)).toEqual([
-          { id: 'first', name: 'first', group: 'shop', section: ALL },
-          { id: 'second', name: 'second', group: 'tools', section: ALL },
+          {
+            id: 'first',
+            name: 'first',
+            about: ALL.about,
+            group: 'shop',
+            section: ALL,
+          },
+          {
+            id: 'second',
+            name: 'second',
+            about: ALL.about,
+            group: 'tools',
+            section: ALL,
+          },
         ]);
         const [second] = yield* played(['second']);
         expect(second).toMatchObject({ status: 'Passed' });
@@ -239,7 +260,13 @@ it('plays a group together, and starts an app again only when code changed', () 
           left: meets('left', 'right'),
           right: meets('right', 'left'),
         });
-        const { list } = yield* Instances;
+        const { list, start } = yield* Instances;
+        yield* start({
+          ...MAIN,
+          what: { _tag: 'App', app: 'tools/log', way: 'default' },
+          takeOver: false,
+          rebuild: false,
+        });
         const startedAt = Effect.map(
           list,
           (all) => all.find(({ name }) => name === 'tools-log')?.startedAt,

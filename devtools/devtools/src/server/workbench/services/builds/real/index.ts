@@ -46,7 +46,7 @@ export const buildsLayer = Layer.effect(Builds)(
             const made = hashOf(from);
             if (isAlreadyBuilt(asked, made))
               return Effect.succeed('Unchanged' as const);
-            return inTurn(worktree)(
+            return inTurn(`${worktree} ${app}`)(
               Effect.gen(function* () {
                 if (isAlreadyBuilt(asked, made)) return 'Unchanged' as const;
                 const place = `${worktree} ${app}`;
@@ -74,7 +74,10 @@ export const buildsLayer = Layer.effect(Builds)(
                 if (code !== 0) return code;
                 if (now !== null)
                   yield* Effect.sync(() =>
-                    keepBuilt(worktree, now, { ...others, [app]: made }),
+                    keepBuilt(worktree, now, {
+                      ...builtAt(worktree, now),
+                      [app]: made,
+                    }),
                   );
                 return yield* Effect.as(keepPlayed, code);
               }),

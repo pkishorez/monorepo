@@ -1,38 +1,45 @@
 import type { ReactNode } from 'react';
-import {
-  ListCaption,
-  ListDot,
-  ListText,
-  ListTitle,
-} from '@kestack/web-platform/ui/blocks/list';
+import { ListDot } from '@kestack/web-platform/ui/blocks/list';
 import type { StatusTone } from '@kestack/web-platform/ui/blocks/status-dot';
 import { cn } from '@kestack/web-platform/ui/foundations';
 
 export const ROW_TEXT =
-  'flex min-h-row-2 min-w-0 flex-1 items-center gap-3 rounded-control px-2 py-1.75 text-start pointer-fine:py-1.25';
+  'flex min-h-row min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-start [&_[data-list-lead]]:self-center';
 
 export function RowText({
   tone,
   title,
-  caption,
+  note = null,
+  isAbout = false,
 }: {
   readonly tone: StatusTone;
   readonly title: string;
-  readonly caption: string;
+  readonly note?: string | null;
+  readonly isAbout?: boolean;
 }) {
   return (
     <>
       <ListDot tone={tone} />
-      <ListText>
-        <ListTitle>
+      <span className="flex min-w-0 flex-1 items-baseline gap-3">
+        <span
+          className={cn(
+            'max-w-[60%] shrink-0 truncate text-control font-medium',
+            tone === 'idle' && 'text-muted-foreground',
+          )}
+        >
+          {title}
+        </span>
+        {note !== null && (
           <span
-            className={tone === 'idle' ? 'text-muted-foreground' : undefined}
+            className={cn(
+              'min-w-0 flex-1 truncate text-caption text-muted-foreground tabular-nums',
+              isAbout && 'hidden @md/page:block',
+            )}
           >
-            {title}
+            {note}
           </span>
-        </ListTitle>
-        <ListCaption>{caption}</ListCaption>
-      </ListText>
+        )}
+      </span>
     </>
   );
 }
@@ -43,10 +50,12 @@ export const ROW_LINK =
 export function Row({
   isShown = false,
   text,
+  end = null,
   action,
 }: {
   readonly isShown?: boolean;
   readonly text: ReactNode;
+  readonly end?: ReactNode;
   readonly action: ReactNode;
 }) {
   return (
@@ -57,6 +66,9 @@ export function Row({
       )}
     >
       {text}
+      <span className="flex shrink-0 items-center text-caption text-muted-foreground">
+        {end}
+      </span>
       {action}
     </div>
   );

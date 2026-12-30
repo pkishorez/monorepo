@@ -1,5 +1,5 @@
 export { ScenarioCall } from './contract.ts';
-export { scenario } from './scenario.ts';
+export { scenario, setup } from './scenario.ts';
 export type { Joined, Program, ScenarioAnswers } from './contract.ts';
 export type {
   BrowserHow,
@@ -8,5 +8,6 @@ export type {
   ScenarioHost,
   Section,
   Sections,
+  Setup,
   Started,
 } from './scenario.ts';

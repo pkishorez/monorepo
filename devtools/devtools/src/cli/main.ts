@@ -149,14 +149,28 @@ const scenarios = Command.make(
       ),
       Flag.withDefault(false),
     ),
+    clean: Flag.Boolean('clean').pipe(
+      Flag.withDescription(
+        'Play them one after another, each with its Setups played for it alone',
+      ),
+      Flag.withDefault(false),
+    ),
+    keepOpen: Flag.Boolean('keep-open').pipe(
+      Flag.withDescription(
+        'Leave every app, Instance and browser they opened running, to look at',
+      ),
+      Flag.withDefault(false),
+    ),
     names: Argument.String('scenario').pipe(Argument.atLeast(0)),
   },
-  Effect.fn(function* ({ port, rebuild, names }) {
+  Effect.fn(function* ({ port, rebuild, clean, keepOpen, names }) {
     const passed = yield* playScenarios({
       devtools: devtoolsUrl(port),
       folder: process.cwd(),
       names,
       rebuild,
+      clean,
+      keepOpen,
     });
     if (!passed) process.exitCode = 1;
   }),

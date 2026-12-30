@@ -177,7 +177,7 @@ describe('what a worktree shows', () => {
       _tag: 'Apps',
       unreadable: 'Cannot find module ./ports.ts',
     });
-    expect(placeIn(after).apps).toHaveLength(4);
+    expect(placeIn(after).apps).toEqual(APPS['monorepo']);
   });
 });
 

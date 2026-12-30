@@ -20,6 +20,7 @@ import {
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { SidebarButton } from '../../../actor-app/view/shared/index.js';
 import { routes } from '../../../routes.js';
 import { rowsIn } from '../../replica/index.js';
@@ -91,6 +92,7 @@ function Loading() {
 export function Body({
   root,
   props,
+  model,
   data,
   send,
 }: ViewPropsOf<typeof ProjectShape>) {
@@ -174,6 +176,11 @@ export function Body({
           {shown !== null && <Router.Outlet />}
         </TrailNext>
       </Trail>
+      <ToastNotice
+        type="error"
+        title={model.refused}
+        onGone={() => send({ _tag: 'RefusalSeen' })}
+      />
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Router } from '@kestack/kabuki/react/routing';
 import { Gallery, GalleryItem } from '@kestack/web-platform/ui/blocks/gallery';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
@@ -15,11 +14,15 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { routes } from '../../../../../../../../../routes.js';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { WorkbenchScenarioStep } from '../../../../../../../../replica/index.js';
 import { isLive, runTitle, testsIn } from '../../../../../shared/index.js';
-import { PlayMenu } from '../../../../../view/shared/index.js';
-import { leftRunning, STEP_TONE, stepText } from '../shared/index.js';
+import {
+  FramedPicture,
+  frameShape,
+  PlayMenu,
+} from '../../../../../view/shared/index.js';
+import { STEP_TONE, stepText } from '../shared/index.js';
 import type { ScenarioShape } from '../shape.js';
 
 function Step({
@@ -32,8 +35,14 @@ function Step({
   return (
     <li className="flex flex-col gap-2">
       <div className="flex min-h-8 items-center gap-3">
-        <StatusDot tone={STEP_TONE[status]} />
+        <span
+          aria-hidden
+          className="w-4 text-control text-muted-foreground tabular-nums"
+        >
+          {number}
+        </span>
         <h2 className="min-w-0 flex-1 text-control text-pretty">{name}</h2>
+        <StatusDot tone={STEP_TONE[status]} />
         <span className="text-caption text-muted-foreground tabular-nums">
           {stepText({ status, startedAt, endedAt })}
         </span>
@@ -41,35 +50,36 @@ function Step({
       {problem !== null && (
         <p
           role="alert"
-          className="ps-5 text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
+          className="ps-7 text-label font-normal text-pretty whitespace-pre-wrap text-destructive"
         >
           {problem}
         </p>
       )}
       {pictures.length > 0 && (
-        <div className="flex flex-wrap gap-3 ps-5">
-          {pictures.map(({ file, browser }, at) => (
-            <GalleryItem
-              key={file + at}
-              aria-label={`Open picture ${at + 1} of step ${number}${browser === null ? '' : `, ${browser}`}`}
-              view={<img src={file} alt={name} />}
-              caption={[browser, `${number}. ${name}`]
-                .filter((part) => part !== null)
-                .join(' · ')}
-              className="flex min-w-64 flex-1 flex-col gap-1 rounded-surface text-start"
-            >
-              <img
-                src={file}
-                alt=""
-                loading="lazy"
-                className="aspect-8/5 w-full rounded-surface bg-muted object-contain ring-(length:--hairline) ring-border"
-              />
-              {browser !== null && (
-                <span className="text-caption text-muted-foreground">
-                  {browser}
-                </span>
+        <div className="flex items-start gap-4 ps-7">
+          {pictures.map((picture, at) => (
+            <figure
+              key={picture.file + at}
+              style={{ flexGrow: frameShape(picture.kind) }}
+              className={cn(
+                'flex min-w-0 basis-0 flex-col gap-2',
+                picture.kind === 'Safari' && 'max-w-56',
               )}
-            </GalleryItem>
+            >
+              <GalleryItem
+                aria-label={`Open picture ${at + 1} of step ${number}${picture.browser === null ? '' : `, ${picture.browser}`}`}
+                caption={[picture.browser, `${number}. ${name}`]
+                  .filter((part) => part !== null)
+                  .join(' · ')}
+              >
+                <FramedPicture picture={picture} />
+              </GalleryItem>
+              {picture.browser !== null && (
+                <figcaption className="text-center text-caption text-muted-foreground">
+                  {picture.browser}
+                </figcaption>
+              )}
+            </figure>
           ))}
         </div>
       )}
@@ -106,10 +116,8 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                 {test !== null && !isLive(test) && (
                   <PlayMenu
                     name={test.name}
-                    onRebuild={() => send({ _tag: 'Played', rebuild: true })}
-                  >
-                    Build and play
-                  </PlayMenu>
+                    onPlay={(how) => send({ _tag: 'Played', ...how })}
+                  />
                 )}
               </Header>
             }
@@ -126,7 +134,13 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                       </Button>
                     ) : (
                       <Button
-                        onClick={() => send({ _tag: 'Played', rebuild: false })}
+                        onClick={() =>
+                          send({
+                            _tag: 'Played',
+                            rebuild: false,
+                            keepOpen: false,
+                          })
+                        }
                       >
                         {run === null ? 'Play' : 'Play again'}
                       </Button>
@@ -136,7 +150,12 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
               )
             }
           >
-            <div className="flex flex-col gap-6 px-2 pt-3">
+            <div className="flex flex-col gap-8 px-2 pt-3">
+              {test !== null && (
+                <p className="max-w-[65ch] text-body text-pretty text-muted-foreground">
+                  {test.about}
+                </p>
+              )}
               {[model.refused, said].map(
                 (problem) =>
                   problem !== null && (
@@ -148,20 +167,6 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                       {problem}
                     </p>
                   ),
-              )}
-              {leftRunning(run) && (
-                <p className="text-label font-normal text-pretty text-muted-foreground">
-                  Its browsers are still open, as it left them.{' '}
-                  <Router.Link
-                    to={routes.Workbench.Worktree({
-                      project: props.project,
-                      worktree: props.worktree,
-                    })}
-                    className="rounded-inset text-foreground underline underline-offset-2 outline-none focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    Look at them
-                  </Router.Link>
-                </p>
               )}
               {steps.length === 0 ? (
                 <Empty>
@@ -176,7 +181,7 @@ export function Body(self: ViewPropsOf<typeof ScenarioShape>) {
                 </Empty>
               ) : (
                 <Gallery>
-                  <ol className="flex flex-col gap-6">
+                  <ol className="flex flex-col gap-10">
                     {steps.map((step, at) => (
                       <Step key={at} number={at + 1} step={step} />
                     ))}

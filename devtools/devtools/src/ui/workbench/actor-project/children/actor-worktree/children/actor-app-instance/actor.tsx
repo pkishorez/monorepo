@@ -5,13 +5,21 @@ import { routes } from '../../../../../../routes.js';
 import { KabukiSessions } from '../../../../../../replica/index.js';
 import {
   StopInstances,
+  StopScenarios,
   WorkbenchApps,
   WorkbenchBrowsers,
   WorkbenchInstances,
   WorkbenchLog,
   WorkbenchProjects,
 } from '../../../../../replica/index.js';
-import { placeIn, startAsked, stopAsked } from '../../shared/index.js';
+import {
+  changeRefused,
+  placeIn,
+  refusedWith,
+  startAsked,
+  stopAsked,
+  unlessRefused,
+} from '../../shared/index.js';
 import {
   deleteThenLeave,
   keepSecrets,
@@ -34,6 +42,12 @@ const failed = ({ message }: { readonly message: string }) => ({
   message,
 });
 
+const inUse = (self: Self) =>
+  changeRefused(placeIn(self), {
+    _tag: 'Instance',
+    name: self.props.instance,
+  });
+
 const start = (
   self: Self,
   way: string,
@@ -52,31 +66,33 @@ const startUnlessHeld = (self: Self, way: string) =>
     ? start(self, way)
     : { state: { _tag: 'AskingTakeOver' as const, way } };
 
+const askOrStart = (self: Self, way: string) =>
+  missingSecrets(self, way).length > 0
+    ? { state: { _tag: 'AskingSecrets' as const, way } }
+    : startUnlessHeld(self, way);
+
 export const AppInstance = AppInstanceShape.build({
   init: () => ({ model: { refused: null }, state: { _tag: 'Idle' } }),
   on: {
-    Started: (_, self) => {
-      const way = shownWay(self);
-      return missingSecrets(self, way).length > 0
-        ? { state: { _tag: 'AskingSecrets', way } }
-        : startUnlessHeld(self, way);
-    },
-    Rebuilt: (_, self) => start(self, shownWay(self), { rebuild: true }),
-    WaySwitched: ({ way }, self) =>
-      missingSecrets(self, way).length > 0
-        ? { state: { _tag: 'AskingSecrets', way } }
-        : startUnlessHeld(self, way),
-    SecretsKept: ({ way }, self) => startUnlessHeld(self, way),
-    Stopped: (_, self) => ({
-      model: { refused: null },
-      command: StopInstances.run(
-        stopAsked(placeIn(self), {
-          _tag: 'Instance',
-          name: self.props.instance,
-        }),
-        { failed },
+    Started: (_, self) =>
+      unlessRefused(inUse(self), () => askOrStart(self, shownWay(self))),
+    Rebuilt: (_, self) =>
+      unlessRefused(inUse(self), () =>
+        start(self, shownWay(self), { rebuild: true }),
       ),
-    }),
+    WaySwitched: ({ way }, self) =>
+      unlessRefused(inUse(self), () => askOrStart(self, way)),
+    SecretsKept: ({ way }, self) => startUnlessHeld(self, way),
+    Stopped: (_, self) =>
+      unlessRefused(inUse(self), () => ({
+        command: StopInstances.run(
+          stopAsked(placeIn(self), {
+            _tag: 'Instance',
+            name: self.props.instance,
+          }),
+          { failed },
+        ),
+      })),
     BrowserAsked: ({ kind }, { props }) => ({
       model: { refused: null },
       command: openThenShow({
@@ -86,17 +102,20 @@ export const AppInstance = AppInstanceShape.build({
         kind,
       }),
     }),
-    Deleted: (_, { props }) => ({
-      command: deleteThenLeave({
-        project: props.project,
-        worktree: props.worktree,
-        name: props.instance,
-      }),
-    }),
+    Deleted: (_, self) => {
+      const { project, worktree, instance: name } = self.props;
+      return unlessRefused(inUse(self), () => ({
+        command: deleteThenLeave({ project, worktree, name }),
+      }));
+    },
+    TestsStopped: () => ({ command: StopScenarios.run({}, { failed }) }),
+    RefusalSeen: () => ({ model: { refused: null } }),
     Returned: (_, { props }) => ({
       command: Router.replace(routes.Workbench.Worktree.Instance(props)),
     }),
-    Refused: ({ message }) => ({ model: { refused: message } }),
+    Refused: ({ message }) => ({
+      model: { refused: refusedWith(message) },
+    }),
   },
   data: {
     projects: WorkbenchProjects.read(() => ({})),

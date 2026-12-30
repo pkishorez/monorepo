@@ -69,11 +69,15 @@ export const playScenarios = ({
   folder,
   names,
   rebuild,
+  clean,
+  keepOpen,
 }: {
   readonly devtools: string;
   readonly folder: string;
   readonly names: ReadonlyArray<string>;
   readonly rebuild: boolean;
+  readonly clean: boolean;
+  readonly keepOpen: boolean;
 }) =>
   Effect.gen(function* () {
     const client = yield* RpcClient.make(WorkbenchRpcs);
@@ -89,7 +93,13 @@ export const playScenarios = ({
       names.length > 0
         ? names
         : (yield* client.scenarios(at)).map(({ id }) => id);
-    const asked = yield* client.playScenarios({ ...at, scenarios, rebuild });
+    const asked = yield* client.playScenarios({
+      ...at,
+      scenarios,
+      rebuild,
+      clean,
+      keepOpen,
+    });
     return yield* follow(
       client.scenarioRuns(),
       asked.map(({ id }) => id),

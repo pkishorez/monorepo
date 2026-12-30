@@ -1,9 +1,16 @@
-import { keep, play, playChosen, settle, stop } from './effects/index.js';
+import {
+  cleanUpAfter,
+  keep,
+  play,
+  playChosen,
+  settle,
+  stop,
+} from './effects/index.js';
 import { ScenariosShape } from './shape.js';
 import type { Chosen, Run } from './shape.js';
 
 const runOf = (
-  { id, project, worktree, scenario, name }: Chosen,
+  { id, project, worktree, scenario, name, since }: Chosen,
   how: Pick<Run, 'status' | 'startedAt'> & Partial<Pick<Run, 'endedAt'>>,
 ): Run => ({
   id,
@@ -11,6 +18,7 @@ const runOf = (
   worktree,
   scenario,
   name,
+  askedAt: since,
   problem: null,
   endedAt: null,
   steps: [],
@@ -36,7 +44,9 @@ const fill = (
   limit: number,
   now: number,
 ) => {
-  const free = Math.max(0, Math.max(1, limit) - active.length);
+  const isOneByOne = [...active, ...waiting].some(({ oneByOne }) => oneByOne);
+  const most = isOneByOne ? 1 : Math.max(1, limit);
+  const free = Math.max(0, most - active.length);
   const starting = waiting.slice(0, free);
   const nextActive = [...active, ...starting];
   const nextRuns = [
@@ -219,6 +229,14 @@ export const Scenarios = ScenariosShape.build({
         play: {
           each: ({ state }) => state.runs.map(({ id }) => id),
           run: play,
+        },
+        cleanUpAfter: {
+          each: ({ state, model }) => [
+            ...new Set(
+              [...state.active, ...model.waiting].map(({ play }) => play),
+            ),
+          ],
+          run: cleanUpAfter,
         },
       },
     },

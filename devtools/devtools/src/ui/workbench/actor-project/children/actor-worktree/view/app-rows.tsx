@@ -1,7 +1,12 @@
-import { PlusIcon } from 'lucide-react';
+import {
+  AppWindowIcon,
+  PlayIcon,
+  PlusIcon,
+  RotateCwIcon,
+  SquareIcon,
+} from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Router } from '@kestack/kabuki/react/routing';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../../routes.js';
 import { isUp } from '../../../../replica/index.js';
@@ -14,15 +19,20 @@ import {
   browserStatus,
   browserTitle,
   browsersIn,
+  instanceNote,
   instanceStatus,
   instanceTitle,
   latestInstance,
   neededText,
+  ownerShown,
 } from '../shared/index.js';
 import type { AppCard, Place } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
 import {
+  IconAction,
   InstanceMenu,
+  OwnerMark,
+  ownerText,
   Row,
   ROW_LINK,
   ROW_TEXT,
@@ -39,40 +49,20 @@ interface Shared {
   readonly send: ViewPropsOf<typeof WorktreeShape>['send'];
 }
 
-function RowButton({
-  verb,
-  name,
-  isWanted = false,
-  onPress,
-}: {
-  readonly verb: string;
-  readonly name: string;
-  readonly isWanted?: boolean;
-  readonly onPress: () => void;
-}) {
-  return (
-    <Button
-      variant={isWanted ? 'secondary' : 'ghost'}
-      size="sm"
-      aria-label={`${verb} ${name}`}
-      className={isWanted ? undefined : 'text-muted-foreground'}
-      onClick={onPress}
-    >
-      {verb}
-    </Button>
-  );
-}
-
-const OPENED_BY_A_TEST = 'Opened by a test';
+const joined = (parts: ReadonlyArray<string | null>) =>
+  parts.filter((part) => part !== null).join(' · ');
 
 function BrowserRow({
   shown,
   browser,
+  isOnTheirs,
   send,
-}: Pick<Shared, 'shown' | 'send'> & { readonly browser: WorkbenchBrowser }) {
+}: Pick<Shared, 'shown' | 'send'> & {
+  readonly browser: WorkbenchBrowser;
+  readonly isOnTheirs: boolean;
+}) {
   const { id, project, worktree, instance, number, status, scenario } = browser;
-  const { tone, text: now } = browserStatus(browser);
-  const text = scenario === null ? now : `${now} · ${OPENED_BY_A_TEST}`;
+  const { tone, text } = browserStatus(browser);
   const title = browserTitle(browser);
   const isShown =
     shown?._tag === 'Browser' &&
@@ -90,17 +80,18 @@ function BrowserRow({
             browser: `${number}`,
           })}
           aria-current={isShown ? 'page' : undefined}
-          aria-label={`Watch ${title}, ${text}`}
+          aria-label={`Watch ${title}, ${joined([text, scenario === null ? null : ownerText('Tests')])}`}
           className={cn(ROW_TEXT, ROW_LINK)}
         >
-          <RowText tone={tone} title={title} caption={text} />
+          <RowText tone={tone} title={title} note={text} />
         </Router.Link>
       }
+      end={scenario !== null && !isOnTheirs && <OwnerMark owner="Tests" />}
       action={
         status !== 'Closing' && (
-          <RowButton
-            verb="Stop"
-            name={title}
+          <IconAction
+            label={`Stop ${title}`}
+            Icon={SquareIcon}
             onPress={() => send({ _tag: 'BrowserStopped', id })}
           />
         )
@@ -118,21 +109,20 @@ function InstanceRow({
 }: Shared & { readonly instance: WorkbenchInstance }) {
   const { app } = card;
   const { name, status, way } = instance;
-  const needed = neededText(place, card);
   const { tone, text } = instanceStatus(place, instance);
+  const { text: note, isAbout } = instanceNote(place, card, instance);
   const title = instanceTitle(app, instance);
+  const owner = isUp(instance) ? ownerShown(instance) : null;
   const isShown = shown?._tag === 'Instance' && shown.params.instance === name;
   const { isWebApp = false, hasBuild = false } =
     app.ways.find((one) => one.name === way) ?? {};
   const browsers = browsersIn(place, instance);
-  const caption = [
+  const said = joined([
     text,
     app.ways.length > 1 ? way : null,
-    instance.scenario === null ? null : 'Added by a test',
-    needed,
-  ]
-    .filter((part) => part !== null)
-    .join(' · ');
+    owner === null ? null : ownerText(owner),
+    neededText(place, card),
+  ]);
   const what = { _tag: 'Instance', name } as const;
   const start = () => send({ _tag: 'Started', what });
   const stop = () => send({ _tag: 'Stopped', what });
@@ -148,33 +138,20 @@ function InstanceRow({
               instance: name,
             })}
             aria-current={isShown ? 'page' : undefined}
-            aria-label={`Open ${title}, ${caption}`}
+            aria-label={`Open ${title}, ${said}`}
             className={cn(ROW_TEXT, ROW_LINK)}
           >
-            <RowText tone={tone} title={title} caption={caption} />
+            <RowText tone={tone} title={title} note={note} isAbout={isAbout} />
           </Router.Link>
         }
+        end={owner !== null && <OwnerMark owner={owner} />}
         action={
           <>
             {isWebApp && status === 'Running' && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Open a browser on ${title}`}
-                className="text-muted-foreground"
-                onClick={() => send({ _tag: 'BrowserAdded', instance: name })}
-              >
-                <PlusIcon aria-hidden />
-              </Button>
-            )}
-            {isUp(instance) ? (
-              <RowButton verb="Stop" name={title} onPress={stop} />
-            ) : (
-              <RowButton
-                verb={status === 'Failed' ? 'Try again' : 'Start'}
-                name={title}
-                isWanted={needed !== null}
-                onPress={start}
+              <IconAction
+                label={`Open a browser on ${title}`}
+                Icon={AppWindowIcon}
+                onPress={() => send({ _tag: 'BrowserAdded', instance: name })}
               />
             )}
             <InstanceMenu
@@ -188,6 +165,19 @@ function InstanceRow({
               onStop={stop}
               onDelete={() => send({ _tag: 'Deleted', instance: name })}
             />
+            {isUp(instance) ? (
+              <IconAction
+                label={`Stop ${title}`}
+                Icon={SquareIcon}
+                onPress={stop}
+              />
+            ) : (
+              <IconAction
+                label={`${status === 'Failed' ? 'Try again' : 'Start'} ${title}`}
+                Icon={status === 'Failed' ? RotateCwIcon : PlayIcon}
+                onPress={start}
+              />
+            )}
           </>
         }
       />
@@ -195,7 +185,12 @@ function InstanceRow({
         <ul aria-label={`Browsers of ${title}`} className="ps-5">
           {browsers.map((browser) => (
             <li key={browser.id}>
-              <BrowserRow shown={shown} browser={browser} send={send} />
+              <BrowserRow
+                shown={shown}
+                browser={browser}
+                isOnTheirs={instance.isForTests}
+                send={send}
+              />
             </li>
           ))}
         </ul>
@@ -216,10 +211,10 @@ export function AppRows(shared: Shared) {
         way: app.ways[0]?.name ?? 'default',
       },
     });
-  const needed = neededText(place, card);
   const latest = latestInstance(card);
 
-  if (latest === null)
+  if (latest === null) {
+    const needed = neededText(place, card);
     return (
       <Row
         text={
@@ -227,20 +222,21 @@ export function AppRows(shared: Shared) {
             <RowText
               tone="idle"
               title={app.name}
-              caption={needed ?? 'Never started'}
+              note={needed ?? app.about}
+              isAbout={needed === null}
             />
           </div>
         }
         action={
-          <RowButton
-            verb="Start"
-            name={app.name}
-            isWanted={needed !== null}
+          <IconAction
+            label={`Start ${app.name}`}
+            Icon={PlayIcon}
             onPress={start}
           />
         }
       />
     );
+  }
 
   if (app.instances === 'one-per-worktree')
     return <InstanceRow {...shared} instance={latest} />;
@@ -254,11 +250,17 @@ export function AppRows(shared: Shared) {
             <RowText
               tone={tone}
               title={app.name}
-              caption={`${running} of ${instances.length} running`}
+              note={`${running} of ${instances.length} running`}
             />
           </div>
         }
-        action={<RowButton verb="Add" name={app.name} onPress={start} />}
+        action={
+          <IconAction
+            label={`Add ${app.name}`}
+            Icon={PlusIcon}
+            onPress={start}
+          />
+        }
       />
       <ul aria-label={`Copies of ${app.name}`} className="ps-5">
         {instances.map((instance) => (

@@ -87,15 +87,19 @@ The user has the same in DevTools: **Tests** in the worktree, then the app under
 A Scenario walks through the real apps by itself, on the ones that run in this
 worktree. `workbench_scenarios` lists them by group and Section, and how each last
 went, with its pictures. `workbench_scenario_play` plays some by their names, a
-Section such as `connect/live`, or a whole group.
+Section such as `connect/updates`, or a whole group.
 A group takes a minute or two after a change, and less when nothing changed.
 
 - Play the ones your change touches before you say it works, and all of them
   before a push.
 - It starts again each app they use whose code changed. The user may be using one,
   so say so first.
-- One that fails leaves its browsers and Computers open, marked **by a test**. Look
-  there first. They go when it plays again, so never delete them yourself.
+- What they start goes when they end, also when one fails. Its steps, pictures and
+  log say why; to look closer, play that one with `keepOpen`, then stop and delete
+  what it left yourself.
+- They never stop or delete what the user started.
+- While they use an app or a browser, stopping, restarting or deleting it is refused.
+  Wait for them to end, or `workbench_scenario_stop` when they are yours.
 - Never change a Scenario to make it pass, unless what a person should see has
   changed.
 

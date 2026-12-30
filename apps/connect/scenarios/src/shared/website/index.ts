@@ -1,2 +1,3 @@
-export { publish, publishWithoutScript, versionInScript } from './versions.ts';
-export type { Version } from './versions.ts';
+export { publish, publishWithoutScript } from './publish.ts';
+export { versionInScript } from './websites.ts';
+export type { Version } from './websites.ts';

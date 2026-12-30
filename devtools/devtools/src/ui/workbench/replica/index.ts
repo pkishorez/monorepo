@@ -153,13 +153,14 @@ export const PlayScenarios = Replica.mutation('PlayScenarios', {
 });
 
 export const StopScenarios = Replica.mutation('StopScenarios', {
-  requires: { runs: ScenarioRuns },
+  requires: { runs: ScenarioRuns, instances: Instances },
   args: Schema.Struct({}),
   optimistic: () => undefined,
   run: () => Effect.flatMap(WorkbenchServer, (server) => server.stopScenarios),
-  commit: (stopped, _, { runs }) => {
+  commit: (stopped, _, { runs, instances }) => {
     runs.at({}).upsert(stopped);
     runs.at({}).refresh();
+    instances.at({}).refresh();
   },
 });
 
@@ -293,6 +294,10 @@ export const workbenchLayer = Layer.mergeAll(
 
 export {
   currentInstance,
+  inUseText,
+  isAskedFor,
+  isInUse,
+  isOfTests,
   isUp,
   neededBy,
   outOfDate,

@@ -176,23 +176,35 @@ export const WorkbenchTools = Toolkit.make(
   }).annotate(Tool.Readonly, true),
   Tool.make('workbench_scenario_play', {
     description:
-      'Plays Scenarios on the running apps of this worktree, uncommitted changes included, and answers how each went. An app they use is started when it is not up, and started again only when code changed, with its data kept. Those of one section play at the same time, one section after another, each as people of its own, with browsers and Computers of its own that go once it passes. What one that fails opened stays open to look at, until it plays again.',
+      'Plays Scenarios on the running apps of this worktree, uncommitted changes included, and answers how each went. An app they use is started when it is not up, and started again only when code changed, with its data kept. Several play at the same time, each as people of its own. What they started or opened goes once they end, however they end. While they use an app or a browser, stopping, restarting or deleting it is refused.',
     parameters: Schema.Struct({
       folder,
       scenarios: Schema.optionalKey(
         Schema.Array(Schema.String).annotate({
           description:
-            'Which, as workbench_scenarios names them, such as add-an-app, or a group or section for all of its, such as connect/live. All of them, unless given.',
+            'Which, as workbench_scenarios names them, such as add-an-app, or a group or section for all of its, such as connect/updates. All of them, unless given.',
         }),
       ),
       rebuild,
+      clean: Schema.optionalKey(
+        Schema.Boolean.annotate({
+          description:
+            'Plays them one after another, each with its setups played for it alone, to prove that none needs another. It is much slower.',
+        }),
+      ),
+      keepOpen: Schema.optionalKey(
+        Schema.Boolean.annotate({
+          description:
+            'Leaves every app, Instance and browser they opened running, to look at why one fails. Stop and delete them yourself afterwards. Unless given, all of it stops and goes once they are done.',
+        }),
+      ),
     }),
     success: Text,
     failure,
   }),
   Tool.make('workbench_scenario_stop', {
     description:
-      'Stops the Scenarios that play, and forgets those waiting. The apps go on running.',
+      'Stops the Scenarios that play, and forgets those waiting. What they started stops too; apps a person started go on running.',
     success: Text,
   }),
 );

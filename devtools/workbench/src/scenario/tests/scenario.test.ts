@@ -1,9 +1,17 @@
 import type { Page } from 'playwright-core';
 import { describe, expect, it } from 'vitest';
-import { scenario } from '../index.ts';
+import { scenario, setup } from '../index.ts';
 import type { Run, ScenarioCall, ScenarioHost } from '../index.ts';
 
 const page = { screenshot: async () => Buffer.from('') } as unknown as Page;
+
+const hostAnswering = (
+  answer: (call: ScenarioCall) => unknown,
+): ScenarioHost => ({
+  pictures: '/pictures',
+  ask: (async (call: ScenarioCall) => answer(call)) as ScenarioHost['ask'],
+  join: async () => page,
+});
 
 const played = async (play: (run: Run) => Promise<void>) => {
   const asked: Array<ScenarioCall> = [];
@@ -15,12 +23,8 @@ const played = async (play: (run: Run) => Promise<void>) => {
       return { name: 'browser-1', engine: 'chromium', endpoint: 'ws://one' };
     return call._tag === 'ReadLog' ? `log of ${call.name}` : null;
   };
-  const failed = await scenario('Shop', play)
-    .playOn({
-      pictures: '/pictures',
-      ask: (async (call: ScenarioCall) => answer(call)) as ScenarioHost['ask'],
-      join: async () => page,
-    })
+  const failed = await scenario({ name: 'Shop', about: 'It sells.' }, play)
+    .playOn(hostAnswering(answer), null)
     .then(
       () => null,
       (error: Error) => error.message,
@@ -61,8 +65,8 @@ describe('a Scenario', () => {
       _tag: 'EndStep',
       problem: null,
       pictures: [
-        { file: '1-1.png', browser: 'Laptop' },
-        { file: '1-2.png', browser: null },
+        { file: '1-1.png', browser: 'Laptop', kind: 'Chrome' },
+        { file: '1-2.png', browser: null, kind: 'Safari' },
       ],
     });
   });
@@ -77,5 +81,32 @@ describe('a Scenario', () => {
       { _tag: 'BeginStep', name: 'Pay' },
       { _tag: 'EndStep', problem: 'No button', pictures: [] },
     ]);
+  });
+
+  it('is handed what the Setups before it returned, an app it can use too', async () => {
+    const host = hostAnswering((call) =>
+      call._tag === 'Start'
+        ? [{ name: 'shop', address: 'https://shop' }]
+        : `log of ${'name' in call ? call.name : ''}`,
+    );
+    const open = setup({ id: 'open', name: 'Open the shop' }, async (run) => ({
+      shop: await run.start('shop'),
+    }));
+    const stocked = setup(
+      { id: 'stocked', name: 'Fill it', after: open },
+      async (_, { shop }) => ({ shop, apples: 3 }),
+    );
+    let seen: unknown;
+    const buy = scenario(
+      { name: 'Buy', about: 'It sells.', after: stocked },
+      async (_, { shop, apples }) => {
+        seen = [shop.address, await shop.log(), apples];
+      },
+    );
+    expect(buy.setups.map(({ id }) => id)).toEqual(['open', 'stocked']);
+    let given: string | null = null;
+    for (const one of buy.setups) given = await one.playOn(host, given);
+    await buy.playOn(host, given);
+    expect(seen).toEqual(['https://shop', 'log of shop', 3]);
   });
 });

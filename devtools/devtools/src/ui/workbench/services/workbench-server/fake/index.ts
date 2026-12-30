@@ -1,9 +1,13 @@
-import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import {
   Browser,
   BrowserAct,
   Instance,
+  inUseText,
+  isAskedFor,
+  isInUse,
+  isOfTests,
   Project,
   ScenarioRun,
 } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
@@ -22,6 +26,7 @@ import {
   SCENARIO_RUNS,
   SCENARIOS,
   withAllStopped,
+  withAppsOfTests,
   withEnded,
   withPlayed,
 } from './scenarios.js';
@@ -41,6 +46,7 @@ const State = Schema.Struct({
 });
 
 type State = typeof State.Type;
+type InstanceRow = typeof Instance.Type;
 
 const Placed = Schema.Struct({
   project: Schema.String.annotate({ examples: ['monorepo'] }),
@@ -65,6 +71,23 @@ const appsKnowing = (project: string, secrets: ReadonlyArray<string>) =>
 
 const refuse = (message: string) =>
   Effect.fail(new WorkbenchRefused({ message }));
+
+const played = (now: State, runs: State['runs']) => ({
+  runs,
+  ...withAppsOfTests(now, runs),
+});
+
+const refuseInUse = (instances: ReadonlyArray<InstanceRow>) => {
+  const used = instances.filter(isInUse);
+  return used.length === 0
+    ? Effect.void
+    : refuse(inUseText(used.map(({ name }) => name)));
+};
+
+const isIn =
+  ({ project, worktree }: Pick<InstanceRow, 'project' | 'worktree'>) =>
+  (one: InstanceRow) =>
+    one.project === project && one.worktree === worktree;
 
 export const workbenchServer = Fake.make({
   name: 'workbenchServer',
@@ -203,7 +226,7 @@ export const workbenchServer = Fake.make({
       (_, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          runs: withEnded(now.runs, null),
+          ...played(now, withEnded(now.runs, null)),
         })),
     ),
     FailScenario: Fake.control(
@@ -216,7 +239,7 @@ export const workbenchServer = Fake.make({
       ({ problem }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
-          runs: withEnded(now.runs, problem),
+          ...played(now, withEnded(now.runs, problem)),
         })),
     ),
     HoldAnswers: answers('held', 'Holds back every answer, until let go'),
@@ -261,7 +284,9 @@ export const workbenchServer = Fake.make({
         }),
       removeProject: (id) =>
         Effect.andThen(
-          answered,
+          Effect.flatMap(answered, ({ instances }) =>
+            refuseInUse(instances.filter(({ project }) => project === id)),
+          ),
           SubscriptionRef.update(state, (now) => ({
             ...now,
             projects: now.projects.filter((project) => project.id !== id),
@@ -288,6 +313,11 @@ export const workbenchServer = Fake.make({
       start: (asked) =>
         Effect.gen(function* () {
           const { instances: before, building } = yield* answered;
+          const { what } = asked;
+          if (what._tag === 'Instance')
+            yield* refuseInUse(
+              before.filter(isIn(asked)).filter((one) => isAskedFor(what, one)),
+            );
           const { instances, started } = withStarted(
             before,
             APPS[asked.project] ?? [],
@@ -304,6 +334,11 @@ export const workbenchServer = Fake.make({
       stop: (asked) =>
         Effect.gen(function* () {
           const { instances: before } = yield* answered;
+          yield* refuseInUse(
+            before
+              .filter(isIn(asked))
+              .filter((one) => isAskedFor(asked.what, one)),
+          );
           const { instances, stopped } = withStopped(before, asked);
           yield* SubscriptionRef.update(state, (now) => ({
             ...now,
@@ -317,8 +352,9 @@ export const workbenchServer = Fake.make({
         }),
       deleteInstance: ({ project, worktree, name }) =>
         Effect.gen(function* () {
-          yield* answered;
           const id = `${project}/${worktree}/${name}`;
+          const { instances } = yield* answered;
+          yield* refuseInUse(instances.filter((one) => one.id === id));
           yield* SubscriptionRef.update(state, (now) => ({
             ...now,
             instances: now.instances.filter((one) => one.id !== id),
@@ -362,16 +398,23 @@ export const workbenchServer = Fake.make({
           return opened;
         }),
       closeBrowser: (id) =>
-        Effect.andThen(
-          answered,
-          Effect.as(
-            SubscriptionRef.update(state, (now) => ({
-              ...now,
-              browsers: now.browsers.filter((one) => one.id !== id),
-            })),
-            id,
-          ),
-        ),
+        Effect.gen(function* () {
+          const { browsers, instances } = yield* answered;
+          const closed = browsers.find((one) => one.id === id);
+          const on = instances.find(
+            (one) =>
+              closed !== undefined &&
+              isIn(closed)(one) &&
+              one.name === closed.instance,
+          );
+          if (closed !== undefined && on !== undefined && isOfTests(closed, on))
+            return yield* refuse(inUseText([id]));
+          yield* SubscriptionRef.update(state, (now) => ({
+            ...now,
+            browsers: now.browsers.filter((one) => one.id !== id),
+          }));
+          return id;
+        }),
       actInBrowser: ({ acts }) =>
         Effect.andThen(
           answered,
@@ -396,19 +439,24 @@ export const workbenchServer = Fake.make({
             return yield* refuse(
               `There is no Scenario ${scenarios.join(', ')}.`,
             );
-          const played = withPlayed(runs, { project, worktree }, chosen);
+          const all = withPlayed(
+            runs,
+            { project, worktree },
+            chosen,
+            yield* Clock.currentTimeMillis,
+          );
           yield* SubscriptionRef.update(state, (now) => ({
             ...now,
-            runs: played,
+            ...played(now, all),
           }));
-          return played.slice(-chosen.length);
+          return all.slice(-chosen.length);
         }),
       stopScenarios: Effect.gen(function* () {
         const { runs } = yield* answered;
         const stopped = withAllStopped(runs);
         yield* SubscriptionRef.update(state, (now) => ({
           ...now,
-          runs: stopped,
+          ...played(now, stopped),
         }));
         return stopped.filter((run, at) => run !== runs[at]);
       }),

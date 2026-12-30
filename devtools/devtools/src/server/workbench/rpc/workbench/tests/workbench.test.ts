@@ -100,6 +100,8 @@ describe('the Workbench over RPC', () => {
               instances: 'one-per-worktree',
               uses: [],
               data: '.data',
+              about: null,
+              onlyForTests: false,
             },
             {
               id: 'connect/ui',
@@ -117,6 +119,8 @@ describe('the Workbench over RPC', () => {
               instances: 'one-per-worktree',
               uses: ['auth'],
               data: null,
+              about: null,
+              onlyForTests: false,
             },
             {
               id: 'worker',
@@ -134,6 +138,8 @@ describe('the Workbench over RPC', () => {
               instances: 'one-per-worktree',
               uses: [],
               data: null,
+              about: null,
+              onlyForTests: false,
             },
           ]);
 

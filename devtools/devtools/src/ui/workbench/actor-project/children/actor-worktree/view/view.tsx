@@ -9,19 +9,21 @@ import {
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import type { routes } from '../../../../../routes.js';
-import { summary } from '../../../shared/index.js';
 import {
   appGroups,
+  appsForTests,
   groupState,
   placeIn,
+  runningText,
   testsUnreadable,
   worktreeShown,
 } from '../shared/index.js';
 import type { WorktreeShape } from '../shape.js';
 import { AppRows } from './app-rows.js';
 import { GroupButton, GroupHeader, GroupMenu } from './group-actions.js';
-import { TestsRow } from './tests-row.js';
 import { NoApps, Unreadable } from './no-apps.js';
+import { RefusedToast } from './shared/index.js';
+import { Tests } from './tests.js';
 
 export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
   const { root, model, props, send } = self;
@@ -49,9 +51,7 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                 <TrailBack label={`Back to ${props.project}`} />
                 <HeaderTitle
                   subtitle={
-                    worktree._tag === 'Gone'
-                      ? undefined
-                      : summary(place.instances).text
+                    worktree._tag === 'Gone' ? undefined : runningText(place)
                   }
                 >
                   {place.title}
@@ -86,43 +86,34 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
                     onCheckAgain={() => send({ _tag: 'CheckedAgain' })}
                   />
                 )}
-                {model.refused !== null && (
-                  <p
-                    role="alert"
-                    className="px-2 text-label font-normal text-destructive"
-                  >
-                    {model.refused}
-                  </p>
-                )}
-                {groups.map(({ name, cards }) => (
-                  <section key={name} aria-label={name ?? 'Apps'}>
-                    {name !== null && (
-                      <GroupHeader name={name} cards={cards} send={send} />
-                    )}
-                    <ul className="-me-2 flex flex-col gap-0.5">
-                      {cards.map((card) => (
-                        <li key={card.app.id}>
-                          <AppRows
-                            place={place}
-                            card={card}
-                            shown={shown?._tag === 'Tests' ? null : shown}
-                            send={send}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                    <TestsRow
-                      {...self}
-                      group={name}
-                      isShown={
-                        shown?._tag === 'Tests' && shown.params.group === name
-                      }
-                    />
-                  </section>
-                ))}
-                <p className="px-2 text-caption text-pretty text-muted-foreground">
-                  To add an app, describe it in this worktree’s workbench.ts.
-                </p>
+                <Tests
+                  {...self}
+                  shownGroup={
+                    shown?._tag === 'Tests' ? shown.params.group : null
+                  }
+                />
+                {groups.map(({ name, cards }) => {
+                  const listed = [...cards, ...appsForTests(place, name)];
+                  return (
+                    <section key={name} aria-label={name ?? 'Apps'}>
+                      {name !== null && (
+                        <GroupHeader name={name} cards={cards} send={send} />
+                      )}
+                      <ul className="-mx-2">
+                        {listed.map((card) => (
+                          <li key={card.app.id}>
+                            <AppRows
+                              place={place}
+                              card={card}
+                              shown={shown?._tag === 'Tests' ? null : shown}
+                              send={send}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  );
+                })}
               </div>
             )}
           </Page>
@@ -131,6 +122,11 @@ export function Body(self: ViewPropsOf<typeof WorktreeShape>) {
           {shown !== null && <Router.Outlet />}
         </TrailNext>
       </Trail>
+      <RefusedToast
+        refused={model.refused}
+        onStopTests={() => send({ _tag: 'TestsStopped' })}
+        onSeen={() => send({ _tag: 'RefusalSeen' })}
+      />
     </div>
   );
 }

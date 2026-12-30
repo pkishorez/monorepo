@@ -13,18 +13,33 @@ export class Player extends Context.Service<Player, PlayerCalls>()(
 export interface PlayerCalls {
   readonly list: (
     file: string,
-  ) => Effect.Effect<
-    ReadonlyArray<Omit<Scenario, 'group'>>,
-    WorkbenchUnreadable
-  >;
-  readonly play: <R>(
-    asked: PlayAsked<R>,
-  ) => Effect.Effect<string | null, never, R>;
+  ) => Effect.Effect<ReadonlyArray<Listed>, WorkbenchUnreadable>;
+  readonly play: <R>(asked: PlayAsked<R>) => Effect.Effect<Played, never, R>;
 }
+
+export interface SetupListed {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface Listed extends Omit<Scenario, 'group'> {
+  readonly setups: ReadonlyArray<SetupListed>;
+  readonly isAlone: boolean;
+}
+
+export interface Played {
+  readonly problem: string | null;
+  readonly given: string | null;
+}
+
+export type Part =
+  | { readonly _tag: 'Scenario'; readonly id: string }
+  | { readonly _tag: 'Setup'; readonly id: string };
 
 export interface PlayAsked<R> {
   readonly file: string;
-  readonly scenario: string;
+  readonly part: Part;
+  readonly given: string | null;
   readonly pictures: string;
   readonly log: string;
   readonly certificate: string | null;

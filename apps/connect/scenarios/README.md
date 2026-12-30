@@ -5,26 +5,28 @@ Walkthroughs of the real Connect, played by DevTools' Workbench
 ## Big picture
 
 Each Scenario uses Connect as a person does: the built apps, a real Launcher, a
-real browser, real files and downloads. Each signs in as a person of its own with
-a Computer of its own, on the apps that run in your worktree, so they all play at
-the same time and touch nothing of yours.
+real browser, real files and downloads. They play at the same time on the apps of
+your worktree, as people made up for that play. What they start goes when they end,
+and they touch nothing of yours.
 
 What goes wrong, and moments that are hard to cause, are Scenes and Moves of the one
 app they happen in, and the rules behind them are unit tests. Which test goes where
 is in [AGENTS.md](../AGENTS.md#tests).
 
 They are being written again, one part of Connect after another. These are the ones
-for **Cloud**, the page Connect opens in:
+for the page Connect opens in, told as four stories. Each is a Section, and a folder
+in `src/`:
 
-| Scenario                 | What it proves                                                                                        | Size          |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------- |
-| **First visit**          | From signed out, through Google, to a first Computer; then Connect opens by itself, and reaches it.   | Laptop, phone |
-| **Come back**            | A reload, a new visit and one with no network all open at once: no sign-in, nothing downloaded again. | Laptop, phone |
-| **Follow a link**        | A link opened signed out is where you are once signed in.                                             | Both          |
-| **Two accounts**         | Switching loses nothing. Signing out takes that account's data, and only that, off the device.        | Laptop        |
-| **Signed out elsewhere** | Signed out in another tab, or from another device: this page follows, and nothing stays on it.        | Both          |
-| **A new version**        | A new page waits for the next visit. A broken one is never used.                                      | Laptop        |
-| **Connect won't open**   | Its saved file is gone: it is fetched again. It is damaged: **Reset Connect** brings it back.         | Laptop        |
+| Story                        | Scenario                                | What it proves                                                                                              | Size          |
+| ---------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
+| **Getting in**               | `first-visit`, `first-visit-on-a-phone` | From signed out, through Google, to a first Computer; then Connect opens by itself, and reaches it.         | Laptop, phone |
+|                              | `follow-a-link`                         | A link opened signed out is where you are once signed in.                                                   | Both          |
+| **Coming back**              | `come-back`, `come-back-on-a-phone`     | A reload, a new visit and one with no network all open at once: no sign-in, nothing downloaded again.       | Laptop, phone |
+| **Accounts and signing out** | `two-accounts`                          | Switching loses nothing. Signing out takes that account's data, and only that, off the device.              | Laptop        |
+|                              | `signed-out-elsewhere`                  | Signed out in another tab, or from another device: this page follows, and nothing stays on it.              | Both          |
+| **Updates and repairs**      | `new-version`                           | A new page waits for the next visit. A broken one is never used.                                            | Laptop        |
+|                              | `rescue`                                | A broken version is stuck on both devices. The fix, with a higher `reset`, clears them once and opens.      | Both          |
+|                              | `damaged-file`                          | The device's copy of Connect is lost: it is fetched again. It is damaged: **Reset Connect** brings it back. | Laptop        |
 
 The ones before are in Git, to read for ideas:
 `git show 030e31725:apps/connect/scenarios/src/index.ts`.
@@ -55,8 +57,8 @@ pnpm -F @kestack/connect-scenarios play <name>               # one, by its name
 ```
 
 - An agent plays them with `workbench_scenario_play`.
-- One that fails leaves its browsers and its Computers open to look at, until it
-  plays again.
+- To look at one that fails, play it with `--keep-open`: its apps, browsers and
+  Computers stay, for you to stop and delete.
 - What you have not committed is played too.
 - The pictures and the log are in `.workbench/scenarios/<name>/`.
 
@@ -70,12 +72,15 @@ A file in its section's folder whose default export is a `scenario`, named in
   a person, a device, a Computer, Connect, what is kept, the website's versions.
 - One that must hold on a phone too is a function of its `Device`, listed once for
   each.
+- One that needs a person with a Computer is after `withAComputer`, which is played
+  once for all of them. `signedIn` then opens a device signed in as that person. One
+  that signs that person out everywhere is `isAlone`.
 - A step is one thing a person does and what they then see. Its name is what
   the picture shows.
 - It also checks what the screen cannot show: files on the Computer, what was
   downloaded, how often something started.
-- It signs in as a `newPerson`, since others play at the same time, and as a person
-  would: through the button.
+- Someone it needs besides is a `newPerson`, since others play at the same time, and
+  signs in as a person would: through the button.
 - What a page shows may be its own kept copy. To prove something is on the
   Computer, open a second browser.
 - Name its browsers by what they stand for, such as `Laptop` and `Phone`. The
@@ -84,7 +89,9 @@ A file in its section's folder whose default export is a `scenario`, named in
 - `run.browser` stands in for a real one, with a debugger attached. With that, Chrome
   now and then holds back a waiting Service Worker until the page loads again,
   which it does not do otherwise. So one that waits for a new version reloads until it is there.
-- `connect/ui-to-update` is a second copy of the Cloud UI, for one about a new
-  version. Its build makes [three versions](src/shared/website/build.ts), and
-  `publish` puts one online. The one you use stays as it is.
+- One about versions of the Cloud UI has a website of its own, such as
+  `connect/ui-to-update` and `connect/ui-to-rescue`. Each lists its versions in
+  [websites.ts](src/shared/website/websites.ts), all built from the real Cloud UI,
+  and `publish` puts one online. A broken one is the same build with a script that
+  stops at its first line. The website you use stays as it is.
 - Before it counts, break the code on purpose and see it fail.

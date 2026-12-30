@@ -1,19 +1,33 @@
 import { join } from 'node:path';
-import { createBuilder } from 'vite';
-import { folderFor, publish, scriptNames, VERSIONS } from './versions.ts';
+import { createBuilder, mergeConfig } from 'vite';
+import { cloudUi } from '@kestack/connect-cloud-ui/vite';
+import { publish } from './publish.ts';
+import { folderFor, isWebsite, releasesOf, scriptNames } from './websites.ts';
 
 const CLOUD_UI = join(import.meta.dirname, '../../../../cloud/ui');
 
-for (const version of VERSIONS) {
-  const builder = await createBuilder({
-    root: CLOUD_UI,
-    build: {
-      outDir: folderFor(version),
-      emptyOutDir: true,
-      rolldownOptions: { output: { entryFileNames: scriptNames(version) } },
-    },
-  });
+const website = process.argv[2];
+if (!isWebsite(website)) throw new Error('Name the website to build.');
+
+for (const [version, { reset, startsWith = '' }] of releasesOf(website)) {
+  const builder = await createBuilder(
+    mergeConfig(cloudUi({ reset }), {
+      root: CLOUD_UI,
+      configFile: false,
+      build: {
+        outDir: folderFor(website, version),
+        emptyOutDir: true,
+        rolldownOptions: {
+          output: {
+            entryFileNames: scriptNames(version),
+            banner: ({ isEntry }: { readonly isEntry: boolean }) =>
+              isEntry ? startsWith : '',
+          },
+        },
+      },
+    }),
+  );
   await builder.buildApp();
 }
 
-await publish('first');
+await publish(website, 'first');

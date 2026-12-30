@@ -9,21 +9,32 @@ import {
   WorkbenchUnreadable,
 } from '../../../rpc/workbench/contract/index.js';
 import { Player } from '../contract/index.js';
-import type { PlayAsked } from '../contract/index.js';
+import type { PlayAsked, Played } from '../contract/index.js';
 import { LIST, PROGRAM } from './program.js';
 
 const DEVTOOLS_OWN = /^(NODE_ENV|NODE_OPTIONS|TSX_TSCONFIG_PATH|npm_.*)$/;
 
 const Said = Schema.Union([
   Schema.TaggedStruct('Asked', { id: Schema.Number, call: ScenarioCall }),
-  Schema.TaggedStruct('Ended', { problem: Schema.NullOr(Schema.String) }),
+  Schema.TaggedStruct('Ended', {
+    problem: Schema.NullOr(Schema.String),
+    given: Schema.NullOr(Schema.String),
+  }),
 ]);
 
 const isSaid = Schema.is(Said);
 
 const decodeListed = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
-    Schema.Array(Schema.Struct(Struct.omit(Scenario.fields, ['group']))),
+    Schema.Array(
+      Schema.Struct({
+        ...Struct.omit(Scenario.fields, ['group']),
+        setups: Schema.Array(
+          Schema.Struct({ id: Schema.String, name: Schema.String }),
+        ),
+        isAlone: Schema.Boolean,
+      }),
+    ),
   ),
 );
 
@@ -48,7 +59,8 @@ export const playerLayer = ({
 
   const begin = ({
     file,
-    scenario,
+    part,
+    given,
     pictures,
     log,
     certificate,
@@ -66,7 +78,8 @@ export const playerLayer = ({
           {
             playwright: import.meta.resolve('playwright-core'),
             file,
-            scenario,
+            part,
+            given,
             pictures,
           },
           () => undefined,
@@ -115,12 +128,12 @@ export const playerLayer = ({
           Effect.sync(() => {
             program.on('message', (one) => Queue.offerUnsafe(queue, one));
             const failed = (problem: string) =>
-              Queue.offerUnsafe(queue, { _tag: 'Ended', problem });
+              Queue.offerUnsafe(queue, { _tag: 'Ended', problem, given: null });
             program.once('error', ({ message }) => failed(message));
             program.once('exit', () => failed('It ended its own process.'));
           }),
         );
-        let problem: string | null = null;
+        let played: Played = { problem: null, given: null };
         yield* said.pipe(
           Stream.filter(isSaid),
           Stream.takeUntil((one) => one._tag === 'Ended'),
@@ -128,10 +141,13 @@ export const playerLayer = ({
             (one) =>
               one._tag === 'Ended'
                 ? Effect.sync(() => {
-                    problem =
-                      one.problem === null
-                        ? null
-                        : stripVTControlCharacters(one.problem).trim();
+                    played = {
+                      problem:
+                        one.problem === null
+                          ? null
+                          : stripVTControlCharacters(one.problem).trim(),
+                      given: one.given,
+                    };
                   })
                 : Effect.match(asked.answer(one.call), {
                     onSuccess: (answer) =>
@@ -143,7 +159,7 @@ export const playerLayer = ({
           ),
           Stream.runDrain,
         );
-        return problem;
+        return played;
       }).pipe(Effect.scoped),
   });
 };

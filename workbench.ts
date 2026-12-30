@@ -7,10 +7,11 @@ const fakeWay = (folder: string) => ({
 });
 
 const auth = app({
+  about: 'Signs people in, for Connect. The fake one has test people.',
   ways: {
     fake: {
       folder: 'apps/auth',
-      build: 'pnpm -F "auth-worker^..." build',
+      build: 'pnpm -F @kestack/auth-toolkit build:pages',
       command: 'pnpm start:fake',
       serves: true,
       data: { folder: '.alchemy' },
@@ -30,8 +31,9 @@ const auth = app({
 });
 
 const cloudServer = app({
+  about: 'Keeps the accounts and lists their Computers.',
   folder: 'apps/connect',
-  build: 'pnpm -F "@kestack/connect-sdk..." build && pnpm build',
+  build: 'pnpm build',
   command: 'pnpm start',
   serves: true,
   env: { AUTH_URL: auth.url },
@@ -39,6 +41,7 @@ const cloudServer = app({
 });
 
 const launcher = app({
+  about: 'Makes this Mac a Computer in Connect. Add as many as you like.',
   folder: 'apps/connect/launcher',
   build: 'pnpm build',
   command: 'pnpm start',
@@ -52,6 +55,7 @@ const launcher = app({
 });
 
 const cloudUi = app({
+  about: 'The website you open Connect in: sign in, then it opens Connect.',
   ways: {
     real: {
       folder: 'apps/connect/cloud/ui',
@@ -67,33 +71,47 @@ const cloudUi = app({
   },
 });
 
-const connectUi = app({ ways: { fake: fakeWay('apps/connect/connect/ui') } });
-const todos = app({ ways: { fake: fakeWay('apps/connect/apps/todos') } });
-const library = app({ ways: { fake: fakeWay('apps/connect/apps/library') } });
-
-const uiToUpdate = app({
-  folder: 'apps/connect/scenarios',
-  build: 'pnpm build:ui-to-update',
-  staticSite: {
-    files: 'dist/online',
-    routes: { '/cloud': cloudServer.url },
-  },
-  env: {
-    VITE_AUTH_URL: auth.url,
-    VITE_CLOUD_URL: '/cloud',
-    VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
-  },
+const connectUi = app({
+  about: 'Connect itself, alone and on fakes.',
+  ways: { fake: fakeWay('apps/connect/connect/ui') },
+});
+const todos = app({
+  about: 'The Todos App, alone and on fakes.',
+  ways: { fake: fakeWay('apps/connect/apps/todos') },
+});
+const library = app({
+  about: 'The Library App, alone and on fakes.',
+  ways: { fake: fakeWay('apps/connect/apps/library') },
 });
 
+const websiteForTest = (name: string, about: string) =>
+  app({
+    about,
+    onlyForTests: true,
+    folder: 'apps/connect/scenarios',
+    build: `pnpm build:website ${name}`,
+    staticSite: {
+      files: `dist/${name}/online`,
+      routes: { '/cloud': cloudServer.url },
+    },
+    env: {
+      VITE_AUTH_URL: auth.url,
+      VITE_CLOUD_URL: '/cloud',
+      VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+    },
+  });
+
 const samplesAuth = app({
+  about: 'Signs people in, for the samples.',
   folder: 'devtools/samples',
-  build: 'pnpm -F "@kestack/auth-toolkit..." build',
+  build: 'pnpm -F @kestack/auth-toolkit build:pages',
   command: 'pnpm start:auth',
   serves: true,
   data: { folder: 'auth/.alchemy' },
 });
 
 const samplesTodos = app({
+  about: 'An API that keeps todos.',
   folder: 'devtools/samples',
   command: 'pnpm start:todos',
   serves: true,
@@ -102,6 +120,7 @@ const samplesTodos = app({
 });
 
 const samplesNotes = app({
+  about: 'A second API, that keeps notes.',
   folder: 'devtools/samples',
   command: 'pnpm start:notes',
   serves: true,
@@ -110,6 +129,7 @@ const samplesNotes = app({
 });
 
 const samplesWebsite = app({
+  about: 'Our own website for Todos.',
   folder: 'devtools/samples',
   build: 'pnpm build:website',
   staticSite: { files: 'website/dist' },
@@ -117,6 +137,7 @@ const samplesWebsite = app({
 });
 
 const samplesCli = app({
+  about: 'Our own command for Todos.',
   folder: 'devtools/samples',
   build: 'pnpm build:cli',
   command: 'pnpm start:cli',
@@ -126,6 +147,8 @@ const samplesCli = app({
 });
 
 const samplesPartner = app({
+  about:
+    'A pretend app by another company. It asks you before it may use Todos or Notes.',
   folder: 'devtools/samples',
   command: 'pnpm start:partner',
   serves: 'web-app',
@@ -143,7 +166,14 @@ export default workbench(
       'connect-ui': connectUi,
       todos,
       library,
-      'ui-to-update': uiToUpdate,
+      'ui-to-update': websiteForTest(
+        'ui-to-update',
+        'A copy of cloud-ui, for the test “A new version is published”.',
+      ),
+      'ui-to-rescue': websiteForTest(
+        'ui-to-rescue',
+        'A copy of cloud-ui, for the test “A broken version is published”.',
+      ),
     },
     samples: {
       auth: samplesAuth,

@@ -10,8 +10,11 @@
   },
   "license": "MIT",
   "type": "module",
+  "exports": {
+    "./vite": "./vite.config.ts"
+  },
   "scripts": {
-    "build": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build",
+    "build": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/build.ts",
     "build:fake": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build fake",
     "build:android": "cd android && ./gradlew assembleDebug",
     "build:ios": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",

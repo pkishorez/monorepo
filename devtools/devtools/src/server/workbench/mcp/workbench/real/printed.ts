@@ -2,6 +2,7 @@ import { basename, join } from 'node:path';
 import { SESSION_KINDS, isWithin } from '@kestack/devtools-kabuki/devtools';
 import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
 import {
+  isInUse,
   isUp,
   neededBy,
   outOfDate,
@@ -27,13 +28,17 @@ export const printedInstance = (
   all: ReadonlyArray<Instance>,
   instance: Instance,
 ) => {
-  const { name, status, address, problem } = instance;
+  const { name, status, address, problem, isForTests } = instance;
   const old = outOfDate(all, instance);
   return [
     name,
     status,
     address,
     problem,
+    isForTests ? '[tests started it, and it stops with them]' : null,
+    isInUse(instance)
+      ? '[tests are using it: it can’t be stopped until they finish]'
+      : null,
     old.length === 0
       ? null
       : `[uses ${old.join(' and ')} at an address it no longer has: start it again]`,
@@ -81,7 +86,8 @@ export const printedApps = (
       const own = instances.filter((instance) => instance.app === app.id);
       const needing = neededBy(apps, instances, app.id);
       return [
-        `${app.id}${app.instances === 'many-per-worktree' ? '  [many Instances]' : ''}${app.uses.length === 0 ? '' : `  [uses ${app.uses.join(', ')}]`}`,
+        `${app.id}${app.instances === 'many-per-worktree' ? '  [many Instances]' : ''}${app.uses.length === 0 ? '' : `  [uses ${app.uses.join(', ')}]`}${app.onlyForTests ? '  [only for tests]' : ''}`,
+        ...(app.about === null ? [] : [`  ${app.about}`]),
         ...(app.ways.length > 1
           ? [`  ways: ${app.ways.map(printedWay).join(', ')}`]
           : []),

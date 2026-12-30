@@ -77,9 +77,11 @@ it('starts, reads and stops the apps of the worktree a folder is in', () =>
           '  never started',
           'shop/broken',
           '  never started',
+          'shop/pretend-bank  [only for tests]',
+          '  never started',
           'tools/log',
           '  never started',
-          'shop/agent  [many Instances]',
+          'shop/agent  [many Instances]  [uses auth]',
           '  never started',
         ].join('\n'),
       );

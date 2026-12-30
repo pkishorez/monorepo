@@ -14,10 +14,15 @@ export const Chosen = Schema.Struct({
   port: Schema.Number,
   scenario: Schema.NullOr(
     Schema.String.annotate({
-      description: 'The run of the Scenario it is for: it starts with nothing',
+      description: 'The run of the Scenario it is for',
     }),
   ),
-  profile: Schema.String,
+  profile: Schema.NullOr(
+    Schema.String.annotate({
+      description:
+        'The folder it keeps a sign-in in; without one it starts with nothing',
+    }),
+  ),
   log: Schema.String,
 });
 

@@ -1,17 +1,12 @@
 import type { Page } from 'playwright-core';
 import type { Started } from '@kestack/workbench/scenario';
-import { button, until } from './page.ts';
-
-const LINK = /To sign in, open (\S+)/g;
-
-const signInLink = async (computer: Started) =>
-  [...(await computer.log()).matchAll(LINK)].at(-1)?.[1] ?? '';
+import { button } from './page.ts';
 
 export const approve = async (page: Page, computer: Started) => {
-  await until(() => signInLink(computer)).not.toBe('');
+  const link = await computer.printed(/To sign in, open (\S+)/);
   const tab = await page.context().newPage();
-  await tab.goto(await signInLink(computer));
+  await tab.goto(link);
   await button(tab, 'Approve').click();
-  await until(() => computer.log()).toContain('Connect is Online');
+  await computer.printed(/Connect is Online/);
   await tab.close();
 };

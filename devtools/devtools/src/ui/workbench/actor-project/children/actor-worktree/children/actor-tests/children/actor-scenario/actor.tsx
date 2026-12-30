@@ -16,7 +16,7 @@ const failed = ({ message }: { readonly message: string }) => ({
 export const Scenario = ScenarioShape.build({
   init: () => ({ model: { refused: null } }),
   on: {
-    Played: ({ rebuild }, { props }) => ({
+    Played: ({ rebuild, keepOpen }, { props }) => ({
       model: { refused: null },
       command: PlayScenarios.run(
         {
@@ -24,6 +24,7 @@ export const Scenario = ScenarioShape.build({
           worktree: props.worktree,
           scenarios: [props.scenario],
           rebuild,
+          keepOpen,
         },
         { failed },
       ),

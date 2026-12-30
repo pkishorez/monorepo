@@ -34,6 +34,11 @@ export const App = Schema.Struct({
   instances: Schema.Literals(['one-per-worktree', 'many-per-worktree']),
   uses: Schema.Array(Schema.String),
   data: Schema.NullOr(Schema.String),
+  about: Schema.NullOr(Schema.String),
+  onlyForTests: Schema.Boolean.annotate({
+    description:
+      'Only the Scenarios of its group use it, so starting the group leaves it out',
+  }),
 });
 
 export const Instance = Schema.Struct({
@@ -60,11 +65,14 @@ export const Instance = Schema.Struct({
   ),
   uses: Schema.Array(Schema.Struct({ app: Schema.String, url: Schema.String })),
   startedAt: Schema.Number,
-  scenario: Schema.NullOr(
-    Schema.String.annotate({
-      description: 'The run of the Scenario that added it, and removes it',
-    }),
-  ),
+  isForTests: Schema.Boolean.annotate({
+    description:
+      'Scenarios started it, and it stops by itself once none uses it. False for one a person started',
+  }),
+  usedBy: Schema.Array(Schema.String).annotate({
+    description:
+      'The plays that use it now, whoever started it. Until this is empty nobody can stop, restart or delete it',
+  }),
 });
 
 export { BrowserKind };
@@ -186,6 +194,7 @@ export const ScenarioSection = Schema.Struct({
 export const Scenario = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
+  about: Schema.String,
   group: Schema.String,
   section: ScenarioSection,
 });
@@ -193,6 +202,7 @@ export const Scenario = Schema.Struct({
 export const ScenarioPicture = Schema.Struct({
   file: Schema.String,
   browser: Schema.NullOr(Schema.String),
+  kind: BrowserKind,
 });
 
 export const ScenarioStep = Schema.Struct({
@@ -218,6 +228,10 @@ export const ScenarioRun = Schema.Struct({
     'Stopped',
   ]),
   problem: Schema.NullOr(Schema.String),
+  askedAt: Schema.Number.annotate({
+    description:
+      'When it was asked to play. Scenarios asked for together have the same one',
+  }),
   startedAt: Schema.NullOr(Schema.Number),
   endedAt: Schema.NullOr(Schema.Number),
   steps: Schema.Array(ScenarioStep),
@@ -232,12 +246,24 @@ export const PlayAsked = Schema.Struct({
   ...WorktreeAt.fields,
   scenarios: Schema.Array(Schema.String).annotate({
     description:
-      'By their ids, or a group or section for all of its, such as connect or connect/live',
+      'By their ids, or a group or section for all of its, such as connect or connect/updates',
   }),
   rebuild: Schema.Boolean.annotate({
     description:
       'Builds and starts every app they use again, even when no code changed',
   }),
+  clean: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description:
+        'Plays them one after another, each with its Setups played for it alone, to prove that none needs another',
+    }),
+  ),
+  keepOpen: Schema.optionalKey(
+    Schema.Boolean.annotate({
+      description:
+        'Leaves every app, Instance and browser they opened, to look at. They are then yours to stop and delete',
+    }),
+  ),
 });
 
 export class NotAProject extends Schema.TaggedError<NotAProject>()(
@@ -271,7 +297,10 @@ export const WorkbenchRpcs = RpcGroup.make(
     success: Project,
     error: NotAProject,
   }),
-  Rpc.make('removeProject', { payload: { id: Schema.String } }),
+  Rpc.make('removeProject', {
+    payload: { id: Schema.String },
+    error: InstanceRefused,
+  }),
   Rpc.make('apps', {
     payload: { project: Schema.String, worktree: Schema.String },
     success: Schema.Array(App),
@@ -312,6 +341,7 @@ export const WorkbenchRpcs = RpcGroup.make(
   Rpc.make('closeBrowser', {
     payload: { id: Schema.String },
     success: Schema.String,
+    error: InstanceRefused,
   }),
   Rpc.make('actInBrowser', {
     payload: { id: Schema.String, acts: Schema.Array(BrowserAct) },
@@ -339,7 +369,16 @@ export const WorkbenchRpcs = RpcGroup.make(
   }),
 );
 
-export { currentInstance, isUp, neededBy, outOfDate } from './read.js';
+export {
+  currentInstance,
+  inUseText,
+  isAskedFor,
+  isInUse,
+  isOfTests,
+  isUp,
+  neededBy,
+  outOfDate,
+} from './read.js';
 
 export type Project = typeof Project.Type;
 export type Worktree = typeof Worktree.Type;

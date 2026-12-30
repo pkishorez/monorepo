@@ -3,7 +3,6 @@
   "compilerOptions": {
     "types": ["node"],
     "target": "ESNext",
-    "erasableSyntaxOnly": true,
     "lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"]
   },
   "include": ["**/*.ts"]

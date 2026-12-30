@@ -30,6 +30,13 @@ export const browserScenes = [
       }),
     ],
   }),
+  scene('watches it full screen', {
+    steps: [Step.click(button('Full screen'))],
+    see: [
+      Locator.role('dialog', { name: 'Browser 1 · connect-ui' }),
+      Locator.role('application'),
+    ],
+  }),
   scene('its app connects, and its Kabuki Session is inspected', {
     steps: [
       Step.control('devtoolsServer', 'OpenSession', {

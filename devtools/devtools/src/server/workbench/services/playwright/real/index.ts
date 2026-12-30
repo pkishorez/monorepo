@@ -1,10 +1,8 @@
-import { Layer } from 'effect';
+import { Effect, Layer } from 'effect';
 import { Playwright } from '../contract/index.js';
-import { openPage } from './open.js';
+import { makeOpen } from './open.js';
 import { download, isDownloaded } from './program.js';
 
-export const playwrightLayer = Layer.succeed(Playwright)({
-  isDownloaded,
-  download,
-  open: openPage,
-});
+export const playwrightLayer = Layer.effect(Playwright)(
+  Effect.map(makeOpen, (open) => ({ isDownloaded, download, open })),
+);

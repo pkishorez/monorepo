@@ -11,6 +11,7 @@ import {
   SidebarPanel,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
+import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import type { routes } from '../../routes.js';
 import { appName, isStale, shownSession } from '../shared/index.js';
 import type { AppShape } from '../shape.js';
@@ -109,6 +110,7 @@ export function Body({
           </Sidebar>
         </GestureZone>
       </GestureProvider>
+      <Toaster className="max-md:mb-[calc(4rem+env(safe-area-inset-bottom,0px))]" />
     </div>
   );
 }

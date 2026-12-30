@@ -23,16 +23,13 @@ export const scenarioScenes = [
     steps: [Step.click(button('Play again'))],
     see: [button('Stop'), Locator.text('Playing…')],
     next: [
-      scene('it fails, and leaves its browsers open to look at', {
+      scene('it fails, and says why', {
         steps: [
           Step.control('workbenchServer', 'FailScenario', {
             problem: 'Ada was not signed in.',
           }),
         ],
-        see: [
-          Locator.text('Ada was not signed in.'),
-          Locator.role('link', { name: 'Look at them' }),
-        ],
+        see: [Locator.text('Ada was not signed in.')],
       }),
     ],
   }),

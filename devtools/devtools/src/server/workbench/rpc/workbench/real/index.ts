@@ -6,7 +6,13 @@ import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { Scenarios } from '../../../services/scenarios/contract/index.js';
 import { Secrets } from '../../../services/secrets/contract/index.js';
-import { WORKBENCH_RPC_PATH, WorkbenchRpcs } from '../contract/index.js';
+import {
+  InstanceRefused,
+  inUseText,
+  isInUse,
+  WORKBENCH_RPC_PATH,
+  WorkbenchRpcs,
+} from '../contract/index.js';
 
 const handlers = WorkbenchRpcs.toLayer(
   Effect.gen(function* () {
@@ -24,6 +30,13 @@ const handlers = WorkbenchRpcs.toLayer(
           const found = (yield* projects.list).find(
             (project) => project.id === id,
           );
+          const used = (yield* instances.list).filter(
+            (one) => one.project === id && isInUse(one),
+          );
+          if (used.length > 0)
+            return yield* new InstanceRefused({
+              message: inUseText(used.map(({ name }) => name)),
+            });
           yield* Effect.forEach(
             found?.worktrees ?? [],
             (worktree) =>
@@ -36,7 +49,7 @@ const handlers = WorkbenchRpcs.toLayer(
               ),
             { concurrency: 'unbounded' },
           );
-          yield* projects.remove(id);
+          return yield* projects.remove(id);
         }),
       folders: ({ path }) => folders.list(path),
       apps: instances.apps,
@@ -47,7 +60,7 @@ const handlers = WorkbenchRpcs.toLayer(
       log: instances.log,
       browsers: () => instances.browsers,
       openBrowser: instances.openBrowser,
-      closeBrowser: ({ id }) => Effect.as(browsers.close(id), id),
+      closeBrowser: ({ id }) => Effect.as(instances.closeBrowser(id), id),
       actInBrowser: ({ id, acts }) =>
         Effect.ignore(
           Effect.flatMap(browsers.page(id), ({ act }) => act(acts)),

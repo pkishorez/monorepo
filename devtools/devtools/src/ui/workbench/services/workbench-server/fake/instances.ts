@@ -58,7 +58,8 @@ const chosen = (
       .map((app) => first(app, what.way));
   return apps
     .filter(
-      ({ id, group }) =>
+      ({ id, group, onlyForTests }) =>
+        !onlyForTests &&
         (what._tag === 'All' || group === what.group) &&
         !here.some((one) => one.app === id && isUp(one)),
     )
@@ -93,7 +94,8 @@ export const withStarted = (
     placeName: placeNameIn({ project, worktree, name }),
     uses: [],
     startedAt: at,
-    scenario: null,
+    isForTests: false,
+    usedBy: [],
   }));
   const started = rows.map(({ id }) => id);
   const isReplaced = (one: Instance) =>

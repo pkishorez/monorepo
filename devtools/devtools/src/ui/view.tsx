@@ -11,7 +11,6 @@ import {
   EmptyIcon,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import { Toaster } from '@kestack/web-platform/ui/components/toast';
 import { watchKeyboard } from '@kestack/web-platform/ui/foundations';
 import { routes } from './routes.js';
 import './styles.css';
@@ -35,10 +34,5 @@ export const draw = (app: ReactNode) => {
   const root = document.getElementById('root');
   if (root === null) throw new Error('DevTools root element is missing.');
   watchKeyboard();
-  createRoot(root).render(
-    <StrictMode>
-      {app}
-      <Toaster className="max-md:mb-[calc(4rem+env(safe-area-inset-bottom,0px))]" />
-    </StrictMode>,
-  );
+  createRoot(root).render(<StrictMode>{app}</StrictMode>);
 };

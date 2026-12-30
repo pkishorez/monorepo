@@ -12,6 +12,7 @@ import type {
   WorkbenchInstance,
   WorkbenchProject,
 } from '../../../../replica/index.js';
+import { summary } from '../../../shared/index.js';
 import type { Summary } from '../../../shared/index.js';
 
 interface Seen {
@@ -98,22 +99,36 @@ export interface AppGroup {
   readonly cards: ReadonlyArray<AppCard>;
 }
 
-export const appGroups = ({
-  apps,
-  instances,
-}: Place): ReadonlyArray<AppGroup> =>
-  [...new Set(apps.map(({ group }) => group))].map((name) => ({
-    name,
-    cards: apps
-      .filter(({ group }) => group === name)
-      .map((app) => ({
-        app,
-        instances: instances.filter((instance) => instance.app === app.id),
-      })),
+export const appCards = ({ apps, instances }: Place): ReadonlyArray<AppCard> =>
+  apps.map((app) => ({
+    app,
+    instances: instances.filter((instance) => instance.app === app.id),
   }));
+
+export const appGroups = (place: Place): ReadonlyArray<AppGroup> => {
+  const cards = appCards(place).filter(({ app }) => !app.onlyForTests);
+  return [...new Set(cards.map(({ app }) => app.group))].map((name) => ({
+    name,
+    cards: cards.filter(({ app }) => app.group === name),
+  }));
+};
+
+export const appsForTests = (place: Place, name: string | null) =>
+  appCards(place).filter(
+    ({ app, instances }) =>
+      app.onlyForTests && app.group === name && instances.length > 0,
+  );
 
 export const latestInstance = ({ app, instances }: AppCard) =>
   currentInstance(instances, app.id);
+
+export const runningText = ({ instances }: Place) => {
+  const forTests = instances.filter(
+    (one) => one.isForTests && isUp(one),
+  ).length;
+  const { text } = summary(instances);
+  return forTests === 0 ? text : `${text} · ${forTests} for tests`;
+};
 
 export type GroupState = 'None' | 'Some' | 'All';
 
@@ -174,6 +189,27 @@ export const instanceStatus = (
         ? 'Running'
         : `Running · Restart it to use the new ${appName(place, moved)}`,
   };
+};
+
+export const instanceNote = (
+  place: Place,
+  card: AppCard,
+  instance: WorkbenchInstance,
+): { readonly text: string | null; readonly isAbout: boolean } => {
+  const { text } = instanceStatus(place, instance);
+  const said = [
+    text === 'Running' || text === 'Stopped' ? null : text,
+    isUp(instance) && card.app.ways[0]?.name !== instance.way
+      ? instance.way
+      : null,
+    neededText(place, card),
+  ].filter((part) => part !== null);
+  return said.length > 0
+    ? { text: said.join(' · '), isAbout: false }
+    : {
+        text: card.app.instances === 'one-per-worktree' ? card.app.about : null,
+        isAbout: true,
+      };
 };
 
 export const missingApps = (

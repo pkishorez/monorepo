@@ -1136,6 +1136,9 @@ importers:
 
   apps/connect/scenarios:
     devDependencies:
+      '@kestack/connect-cloud-ui':
+        specifier: workspace:*
+        version: link:../cloud/ui
       '@kestack/monoverse':
         specifier: workspace:*
         version: link:../../../devtools/monoverse

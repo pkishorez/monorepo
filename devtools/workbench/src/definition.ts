@@ -43,6 +43,8 @@ const App = Schema.Struct({
   group: Schema.NullOr(Schema.String),
   ways: Schema.NonEmptyArray(Way),
   instances: Schema.Literals(['one-per-worktree', 'many-per-worktree']),
+  about: Schema.optionalKey(Schema.String),
+  onlyForTests: Schema.optionalKey(Schema.Boolean),
 });
 
 type Apps = Readonly<Record<string, typeof App.Type>>;
@@ -148,6 +150,13 @@ const problemsInApp = (apps: Apps, key: string, app: typeof App.Type) =>
     {
       path: ['group'],
       issue: app.group === null ? null : nameProblem(app.group),
+    },
+    {
+      path: ['onlyForTests'],
+      issue:
+        app.onlyForTests && app.group === null
+          ? 'an app only for tests is in a group: it shows with the tests of that group'
+          : null,
     },
     ...app.ways.flatMap((way, at) =>
       problemsInWay(apps, app, way).map(({ path, issue }) => ({

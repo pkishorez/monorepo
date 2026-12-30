@@ -60,7 +60,7 @@ describe('AppInstance', () => {
   it('says why a start was refused, until the next start', () =>
     story((s) => {
       s.send({ _tag: 'Started' }).resolve('startThenShow', DOWN);
-      expect(s.model.refused).toBe(DOWN.message);
+      expect(s.model.refused?.message).toBe(DOWN.message);
       s.send({ _tag: 'Started' });
       expect(s.model.refused).toBeNull();
       s.expectRunning('startThenShow');
@@ -69,7 +69,7 @@ describe('AppInstance', () => {
   it('deletes it, and says why when it could not', () =>
     story((s) => {
       s.send({ _tag: 'Deleted' }).resolve('deleteThenLeave', DOWN);
-      expect(s.model.refused).toBe(DOWN.message);
+      expect(s.model.refused?.message).toBe(DOWN.message);
     }));
 
   it('starts once the secrets are kept', () =>

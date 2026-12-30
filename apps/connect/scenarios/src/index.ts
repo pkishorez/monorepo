@@ -1,27 +1,47 @@
 import type { Sections } from '@kestack/workbench/scenario';
-import { comeBack } from './cloud/come-back.ts';
-import connectWontOpen from './cloud/connect-wont-open.ts';
-import { firstVisit } from './cloud/first-visit.ts';
-import followALink from './cloud/follow-a-link.ts';
-import newVersion from './cloud/new-version.ts';
-import signedOutElsewhere from './cloud/signed-out-elsewhere.ts';
-import twoAccounts from './cloud/two-accounts.ts';
+import signedOutElsewhere from './accounts/signed-out-elsewhere.ts';
+import twoAccounts from './accounts/two-accounts.ts';
+import { comeBack } from './coming-back/come-back.ts';
+import { firstVisit } from './getting-in/first-visit.ts';
+import followALink from './getting-in/follow-a-link.ts';
 import { LAPTOP, PHONE } from './shared/index.ts';
+import damagedFile from './updates/damaged-file.ts';
+import newVersion from './updates/new-version.ts';
+import rescue from './updates/rescue.ts';
 
 export default {
-  cloud: {
-    name: 'Cloud',
-    about: 'The page Connect opens in: it always lets you in, and only you.',
+  'getting-in': {
+    name: 'Getting in',
+    about: 'From never having used Connect to having it open on your Computer.',
     scenarios: {
       'first-visit': firstVisit(LAPTOP),
       'first-visit-on-a-phone': firstVisit(PHONE),
+      'follow-a-link': followALink,
+    },
+  },
+  'coming-back': {
+    name: 'Coming back',
+    about: 'You are already in, so it opens at once, even with no network.',
+    scenarios: {
       'come-back': comeBack(LAPTOP),
       'come-back-on-a-phone': comeBack(PHONE),
-      'follow-a-link': followALink,
+    },
+  },
+  accounts: {
+    name: 'Accounts and signing out',
+    about: 'Each account keeps to itself, and leaves nothing behind.',
+    scenarios: {
       'two-accounts': twoAccounts,
       'signed-out-elsewhere': signedOutElsewhere,
+    },
+  },
+  updates: {
+    name: 'Updates and repairs',
+    about: 'New versions arrive by themselves, and what breaks can be fixed.',
+    scenarios: {
       'new-version': newVersion,
-      'connect-wont-open': connectWontOpen,
+      rescue,
+      'damaged-file': damagedFile,
     },
   },
 } satisfies Sections;

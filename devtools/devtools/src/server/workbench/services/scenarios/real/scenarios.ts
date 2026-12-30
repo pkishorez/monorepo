@@ -13,12 +13,10 @@ import type {
   Scenario,
   WorktreeAt,
 } from '../../../rpc/workbench/contract/index.js';
-import type { Addresses } from '../../addresses/contract/index.js';
-import type { Browsers } from '../../browsers/contract/index.js';
-import type { Instances } from '../../instances/contract/index.js';
 import { Player } from '../../player/contract/index.js';
 import { Projects } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
+import type { Stage } from '../../stage/contract/index.js';
 import { Worktrees } from '../../worktrees/contract/index.js';
 import { Scenarios } from '../contract/index.js';
 import {
@@ -61,6 +59,7 @@ const waitingRun = ({
   worktree,
   scenario,
   name,
+  since,
 }: Chosen): ScenarioRun => ({
   id,
   project,
@@ -69,6 +68,7 @@ const waitingRun = ({
   name,
   status: 'Waiting',
   problem: null,
+  askedAt: since,
   startedAt: null,
   endedAt: null,
   steps: [],
@@ -78,17 +78,15 @@ const withAddresses = (run: ScenarioRun): ScenarioRun => ({
   ...run,
   steps: run.steps.map((step) => ({
     ...step,
-    pictures: step.pictures.map(({ file, browser }) => ({
+    pictures: step.pictures.map(({ file, ...picture }) => ({
       file: stepPicturePath(run.id, file, run.startedAt ?? 0),
-      browser,
+      ...picture,
     })),
   })),
 });
 
 const make = Effect.gen(function* () {
-  const services = yield* Effect.context<
-    Addresses | Browsers | Instances | Player
-  >();
+  const services = yield* Effect.context<Stage>();
   const projects = yield* Projects;
   const reader = yield* Reader;
   const player = yield* Player;
@@ -209,11 +207,18 @@ const make = Effect.gen(function* () {
         place === undefined
           ? Effect.succeed([])
           : Effect.map(scenariosIn(place), (all) =>
-              all.map(Struct.omit(['file'])),
+              all.map(Struct.omit(['file', 'setups', 'isAlone'])),
             ),
       ),
     runs,
-    play: ({ project, worktree, scenarios: wanted, rebuild }) =>
+    play: ({
+      project,
+      worktree,
+      scenarios: wanted,
+      rebuild,
+      clean,
+      keepOpen,
+    }) =>
       Effect.gen(function* () {
         const place = yield* placeAt({ project, worktree });
         const described = yield* describedIn(place);
@@ -252,7 +257,7 @@ const make = Effect.gen(function* () {
             (a, b) =>
               (lastDuration.get(b.id) ?? 0) - (lastDuration.get(a.id) ?? 0),
           )
-          .map(({ id, name, file }): Chosen => ({
+          .map(({ id, name, file, group, setups, isAlone }): Chosen => ({
             id: runId(place, id),
             project,
             worktree,
@@ -264,6 +269,11 @@ const make = Effect.gen(function* () {
             since,
             tree,
             rebuild,
+            setups,
+            isAlone: isAlone || clean === true,
+            oneByOne: clean === true,
+            play: `${runId(place, group)}.${since.toString(36)}`,
+            keepOpen: keepOpen === true,
           }));
         yield* Effect.catchTag(
           actor.operations.play({ chosen }),

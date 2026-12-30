@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
@@ -116,22 +116,16 @@ it('ends Chrome when closed, and gives its number to the next one', () =>
     }),
   ));
 
-it('opens for a Scenario with nothing stored, and keeps what a person’s stored', () =>
-  withBrowsers(() =>
+it('opens for a Scenario with nothing stored, and never where a person’s is', () =>
+  withBrowsers(({ opened }) =>
     Effect.gen(function* () {
       const browsers = yield* Browsers;
-      const stored = join(profiles, '1', 'cookies');
-      const left = join(profiles, 'scenario-1', 'cookies');
-      for (const each of [stored, left]) mkdirSync(each, { recursive: true });
       const { id } = yield* browsers.open({
         ...asked,
         scenario: 'shop/main/buy',
       });
       yield* browsers.settle(id);
-      expect(existsSync(left)).toBe(false);
-      yield* browsers.close(id);
-      yield* openOne;
-      expect(existsSync(stored)).toBe(true);
+      expect(opened[0]?.asked.profile).toBeNull();
     }),
   ));
 

@@ -25,6 +25,7 @@ interface Seen {
 export interface Test {
   readonly id: string;
   readonly name: string;
+  readonly about: string;
   readonly group: string;
   readonly section: WorkbenchScenarioSection;
   readonly run: WorkbenchScenarioRun | null;
@@ -73,15 +74,14 @@ export const testsUnreadable = ({ data }: Seen) =>
 export const isLive = ({ run }: Test) =>
   run?.status === 'Waiting' || run?.status === 'Playing';
 
-export const took = ({
-  startedAt,
-  endedAt,
-}: Pick<WorkbenchScenarioRun, 'startedAt' | 'endedAt'>) => {
-  if (startedAt === null || endedAt === null) return null;
-  const seconds = Math.max(1, Math.round((endedAt - startedAt) / 1000));
-  return seconds < 60
-    ? `${seconds} s`
-    : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+export const lastPlay = (tests: ReadonlyArray<Test>) => {
+  const live = tests.filter(isLive);
+  const runs = (one: ReadonlyArray<Test>) =>
+    one.flatMap(({ run }) => (run === null ? [] : [run]));
+  const askedAt = Math.max(
+    ...runs(live.length > 0 ? live : tests).map((run) => run.askedAt),
+  );
+  return runs(tests).filter((run) => run.askedAt === askedAt);
 };
 
 export const runStatus = ({ run }: Test): Status => {
@@ -100,26 +100,19 @@ export const runStatus = ({ run }: Test): Status => {
   };
 };
 
-export const runTitle = (test: Test) =>
-  [runStatus(test).text, test.run?.status === 'Passed' ? took(test.run) : null]
-    .filter((part) => part !== null)
-    .join(' · ');
+export const lastPictures = ({ run }: Test) =>
+  run?.steps.findLast(({ pictures }) => pictures.length > 0)?.pictures ?? [];
 
 export const testsSummary = (tests: ReadonlyArray<Test>): Status => {
   const count = (status: WorkbenchScenarioRun['status']) =>
     tests.filter(({ run }) => run?.status === status).length;
-  const [live, ...more] = tests.filter(
-    (test) => isLive(test) && test.run?.status !== 'Waiting',
-  );
-  if (live !== undefined)
-    return {
-      tone: 'busy',
-      text:
-        more.length === 0
-          ? `Playing ${live.name}…`
-          : `Playing ${more.length + 1} together…`,
-    };
-  if (tests.some(isLive)) return { tone: 'busy', text: 'Waiting…' };
+  if (tests.some(isLive)) {
+    const play = lastPlay(tests);
+    const done = play.filter(({ endedAt }) => endedAt !== null).length;
+    if (play.every(({ status }) => status === 'Waiting'))
+      return { tone: 'busy', text: 'Waiting…' };
+    return { tone: 'busy', text: `Playing, ${done} of ${play.length} done` };
+  }
   const [failed, passed] = [count('Failed'), count('Passed')];
   const rest = tests.length - failed - passed;
   if (rest === tests.length) return { tone: 'idle', text: 'Not played' };

@@ -14,6 +14,11 @@ const LONGEST_PICTURE = 10_000;
 export interface Started extends Program {
   /** What it printed in its latest run, its build included. */
   readonly log: () => Promise<string>;
+  /**
+   * Waits until it prints this, and gives back the last of it: its first group,
+   * or all of it.
+   */
+  readonly printed: (what: RegExp) => Promise<string>;
 }
 
 type What = string | Started;
@@ -35,7 +40,7 @@ export interface Run {
    * again; waits until each answers.
    *
    * An app that already runs this code is left as it is. Of one with many
-   * Instances it adds one of its own, which goes once the Scenario passes.
+   * Instances it adds one of its own, which goes when the Scenario ends.
    */
   readonly start: <const W extends ReadonlyArray<What>>(
     ...what: W
@@ -64,13 +69,38 @@ export interface ScenarioHost {
   readonly join: (browser: Joined) => Promise<Page>;
 }
 
+/** What a Setup hands to what is after it, as text: it goes from one program to another. */
+type Given = string | null;
+
+/**
+ * What Scenarios share: played once for all that are after it, such as
+ * signing in and connecting a Computer.
+ *
+ * What it returns goes to each of them. Its browsers close as it ends; the
+ * Instances it added stay until the last Scenario after it has ended.
+ */
+export interface Setup<A> {
+  readonly id: string;
+  readonly name: string;
+  readonly after: Setup<unknown> | null;
+  readonly playOn: (host: ScenarioHost, given: Given) => Promise<Given>;
+  /** Only its type is used: what it returns. */
+  readonly returns?: A;
+}
+
 /** One walkthrough of the real apps. */
 export interface Scenario {
   readonly name: string;
-  readonly playOn: (host: ScenarioHost) => Promise<void>;
+  /** One sentence on what it proves. */
+  readonly about: string;
+  /** Every Setup it comes after, the first played first. */
+  readonly setups: ReadonlyArray<Setup<unknown>>;
+  /** Whether its Setups are played for it alone. */
+  readonly isAlone: boolean;
+  readonly playOn: (host: ScenarioHost, given: Given) => Promise<void>;
 }
 
-/** Scenarios that belong together: they play at the same time. */
+/** Scenarios that belong together, as one part of the story. */
 export interface Section {
   readonly name: string;
   /** One sentence on what they prove. */
@@ -81,9 +111,7 @@ export interface Section {
 
 /**
  * Every Scenario of a group of apps, the default export of the file its
- * workbench.ts names.
- *
- * The Sections play one after another, in this order.
+ * workbench.ts names, in the order they are shown.
  */
 export type Sections = Readonly<Record<string, Section>>;
 
@@ -92,13 +120,21 @@ const nameOf = (what: What) => (typeof what === 'string' ? what : what.name);
 const saying = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
-  const pages: Array<{ readonly page: Page; readonly browser: string | null }> =
-    [];
+const STARTED = '$started';
+
+const runOn = (
+  { pictures, ask, join: joinPage }: ScenarioHost,
+  given: Given,
+) => {
+  const pages: Array<{
+    readonly page: Page;
+    readonly browser: string | null;
+    readonly kind: BrowserKind;
+  }> = [];
   let steps = 0;
   const photograph = async () => {
     const taken = await Promise.all(
-      pages.map(async ({ page, browser }, at) => {
+      pages.map(async ({ page, browser, kind }, at) => {
         const file = `${steps}-${at + 1}.png`;
         const path = join(pictures, file);
         return page
@@ -108,18 +144,24 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
             animations: 'disabled',
           })
           .then(
-            () => [{ file, browser }],
+            () => [{ file, browser, kind }],
             () => [],
           );
       }),
     );
     return taken.flat();
   };
-  const started = (program: Program): Started => ({
-    ...program,
-    log: () => ask({ _tag: 'ReadLog', name: program.name }),
-  });
-  return {
+  const started = (program: Program): Started => {
+    const one: Started & { readonly toJSON: () => unknown } = {
+      ...program,
+      toJSON: () => ({ [STARTED]: program }),
+      log: () => ask({ _tag: 'ReadLog', name: program.name }),
+      printed: ({ source }: RegExp) =>
+        ask({ _tag: 'WaitForPrinted', name: program.name, pattern: source }),
+    };
+    return one;
+  };
+  const run: Run = {
     start: async <const W extends ReadonlyArray<What>>(...what: W) => {
       const all = await ask({ _tag: 'Start', what: what.map(nameOf) });
       const each = all.map(started);
@@ -132,7 +174,7 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
       const page = await joinPage(
         await ask({ _tag: 'OpenBrowser', on: nameOf(on), kind }),
       );
-      pages.push({ page, browser: name ?? null });
+      pages.push({ page, browser: name ?? null, kind });
       return page;
     },
     step: async (name, work) => {
@@ -151,12 +193,67 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
     },
     data: (what) => ask({ _tag: 'FindData', name: nameOf(what) }),
   };
+  const read: unknown =
+    given === null
+      ? undefined
+      : JSON.parse(given, (_, value) =>
+          value?.[STARTED] === undefined ? value : started(value[STARTED]),
+        );
+  return { run, read };
 };
+
+/** Describes what Scenarios share, on its own or after another Setup. */
+export const setup = <A, Before = undefined>(
+  {
+    id,
+    name,
+    after = null,
+  }: {
+    /** Its name in files and in what DevTools is told, such as `with-a-computer`. */
+    readonly id: string;
+    readonly name: string;
+    readonly after?: Setup<Before> | null;
+  },
+  play: (run: Run, before: Before) => Promise<A>,
+): Setup<A> => ({
+  id,
+  name,
+  after,
+  playOn: async (host, given) => {
+    const { run, read } = runOn(host, given);
+    return JSON.stringify(await play(run, read as Before)) ?? null;
+  },
+});
+
+const setupsBefore = (
+  last: Setup<unknown> | null,
+): ReadonlyArray<Setup<unknown>> =>
+  last === null ? [] : [...setupsBefore(last.after), last];
 
 /**
  * Describes one walkthrough of the real apps, for one of the `Sections`.
+ *
+ * `after` names the Setup it starts from. `isAlone` plays its Setups for it
+ * alone, for one that changes what they made, such as by signing out.
  */
-export const scenario = (
-  name: string,
-  play: (run: Run) => Promise<void>,
-): Scenario => ({ name, playOn: (host) => play(runOn(host)) });
+export const scenario = <Before = undefined>(
+  {
+    name,
+    about,
+    after = null,
+    isAlone = false,
+  }: Pick<Scenario, 'name' | 'about'> & {
+    readonly after?: Setup<Before> | null;
+    readonly isAlone?: boolean;
+  },
+  play: (run: Run, before: Before) => Promise<void>,
+): Scenario => ({
+  name,
+  about,
+  setups: setupsBefore(after),
+  isAlone,
+  playOn: (host, given) => {
+    const { run, read } = runOn(host, given);
+    return play(run, read as Before);
+  },
+});

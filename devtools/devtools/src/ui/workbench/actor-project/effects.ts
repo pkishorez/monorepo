@@ -7,12 +7,12 @@ import { RemoveProject } from '../replica/index.js';
 export const removeThenLeave = Command.make('removeThenLeave', {
   args: RemoveProject.args,
   run: (removed) =>
-    RemoveProject.effect
-      .run(removed)
-      .pipe(
-        Effect.andThen(
-          Navigation.use((navigation) => navigation.replace(routes.Home())),
-        ),
-        Effect.ignore,
+    Effect.gen(function* () {
+      yield* RemoveProject.effect.run(removed);
+      yield* Navigation.use((navigation) => navigation.replace(routes.Home()));
+    }).pipe(
+      Effect.catch(({ message }) =>
+        Effect.succeed({ _tag: 'Refused' as const, message }),
       ),
+    ),
 });

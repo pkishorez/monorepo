@@ -115,8 +115,32 @@ export const worktreeScenes = [
   }),
   scene('plays the tests of connect', {
     steps: [Step.click(button('Play the tests of connect'))],
-    see: [link('Open the tests of connect, Playing 2 together…')],
+    see: [
+      link('Open the tests of connect, Playing, 0 of 3 done'),
+      link('Open cloud, Running · in use by tests'),
+      link('Open ui-to-update, Running · started by a test'),
+    ],
     next: [
+      scene('stops an app they use, and is told why it can’t', {
+        steps: [Step.click(button('Stop cloud'))],
+        see: [
+          Locator.text('Tests are using cloud. Stop them first.'),
+          link('Open cloud, Running · in use by tests'),
+        ],
+        next: [
+          scene('stops the tests from there', {
+            steps: [Step.click(button('Stop tests'))],
+            see: [
+              link('Open cloud, Running'),
+              button('Play the tests of connect'),
+            ],
+          }),
+        ],
+      }),
+      scene('stops one of their browsers, and is told why it can’t', {
+        steps: [Step.click(button('Stop Browser 2'))],
+        see: [Locator.text('Tests are using Browser 2. Stop them first.')],
+      }),
       scene('stops them', {
         steps: [Step.click(button('Stop the tests'))],
         see: [button('Play the tests of connect')],

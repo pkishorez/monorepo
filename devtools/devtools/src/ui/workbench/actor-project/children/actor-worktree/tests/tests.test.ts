@@ -3,7 +3,13 @@ import type {
   WorkbenchScenarioRun,
   WorkbenchScenarioStep,
 } from '../../../../replica/index.js';
-import { runTitle, testSections, testsSummary, took } from '../shared/index.js';
+import {
+  playSpan,
+  runTitle,
+  testSections,
+  testsSummary,
+  took,
+} from '../shared/index.js';
 import type { Test } from '../shared/index.js';
 
 const step = (
@@ -37,6 +43,7 @@ const test = (
           name,
           status: 'Waiting',
           problem: null,
+          askedAt: 0,
           startedAt: 0,
           endedAt: 32_000,
           steps: [],
@@ -50,6 +57,7 @@ const FAILED = test('two', {
   steps: [step('Sign in', 'Passed'), step('Add Todos', 'Failed')],
 });
 const NEVER = test('three', null);
+const LIVE = { status: 'Playing', endedAt: null } as const;
 
 it('says what each run did, or is doing', () => {
   expect(runTitle(PASSED)).toBe('Passed · 32 s');
@@ -68,16 +76,19 @@ it.each([
   [[PASSED, NEVER], 'idle', '1 passed, 1 not played'],
   [[PASSED, FAILED, NEVER], 'failed', '1 failed, 1 passed, 1 not played'],
   [[NEVER, NEVER], 'idle', 'Not played'],
-  [[test('four', {}), FAILED], 'busy', 'Waiting…'],
   [
-    [test('four', {}), test('five', { status: 'Playing' }), FAILED],
+    [
+      test('four', { ...LIVE, askedAt: 9 }),
+      test('five', { status: 'Passed', askedAt: 9 }),
+      FAILED,
+    ],
     'busy',
-    'Playing five…',
+    'Playing, 1 of 2 done',
   ],
   [
-    [test('four', { status: 'Playing' }), test('five', { status: 'Playing' })],
+    [test('four', { status: 'Waiting', endedAt: null, askedAt: 9 }), FAILED],
     'busy',
-    'Playing 2 together…',
+    'Waiting…',
   ],
 ] as const)('sums up all of them %#', (tests, tone, text) => {
   expect(testsSummary(tests)).toEqual({ tone, text });
@@ -95,4 +106,39 @@ it('puts the tests in their sections, in the order they come', () => {
     ['Paying', ['one', 'two']],
     ['Leaving', ['three']],
   ]);
+});
+
+it.each([
+  ['nothing played', [NEVER], null],
+  [
+    'tests played together',
+    [
+      test('a', { status: 'Passed', startedAt: 5, endedAt: 20 }),
+      test('b', { status: 'Failed', startedAt: 9, endedAt: 40 }),
+    ],
+    { from: 5, to: 40 },
+  ],
+  [
+    'one played again on its own',
+    [PASSED, test('b', { status: 'Passed', askedAt: 50 })],
+    null,
+  ],
+  ['some never played', [PASSED, NEVER], null],
+  ['one was stopped', [PASSED, test('b', { status: 'Stopped' })], null],
+  [
+    'some played now, beside others from before',
+    [
+      PASSED,
+      test('b', { ...LIVE, askedAt: 50, startedAt: 60 }),
+      test('c', {
+        status: 'Waiting',
+        askedAt: 50,
+        startedAt: null,
+        endedAt: null,
+      }),
+    ],
+    { from: 60, to: null },
+  ],
+] as const)('says how long they took together: %s', (_, tests, span) => {
+  expect(playSpan(tests)).toEqual(span);
 });

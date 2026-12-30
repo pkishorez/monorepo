@@ -119,11 +119,7 @@ export function Picture({
       role="application"
       tabIndex={0}
       aria-label={`The page in ${title}. Click it to use it, Shift+Tab leaves it.`}
-      style={{
-        aspectRatio: `${size.width} / ${size.height}`,
-        maxWidth: size.width,
-      }}
-      className="relative mx-auto w-full cursor-default overflow-hidden rounded-surface bg-muted ring-1 ring-foreground/10 outline-none select-none focus:ring-2 focus:ring-ring"
+      className="absolute inset-0 cursor-default outline-none select-none focus:outline-2 focus:-outline-offset-2 focus:outline-ring"
       onMouseDown={press}
       onMouseMove={(event) => {
         if (document.activeElement === event.currentTarget)

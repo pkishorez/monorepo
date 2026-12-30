@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
 import { defaultClientConditions, defineConfig } from 'vite';
-import type { Plugin } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 import { pwa } from '@kestack/kabuki/pwa/vite';
 import { devtools, writeManifest } from '@kestack/web-platform/app/vite';
 import { themeScript } from '@kestack/web-platform/theme/script';
@@ -59,19 +59,11 @@ const cover: Plugin = {
   }),
 };
 
-const offline = [
-  shell,
-  pwa(
-    {
-      name: NAME,
-      manifest: { description: 'Your Computers and the Apps on them' },
-      neverCache: ['/cloud/', '/rpc/', '/releases/'],
-    },
-    { written: writeManifest },
-  ),
-];
+interface CloudUi {
+  readonly reset: number;
+}
 
-export default defineConfig({
+export const cloudUi = ({ reset }: CloudUi): UserConfig => ({
   publicDir: `icons/${look}`,
   resolve: {
     dedupe: ['effect', 'react', 'react-dom'],
@@ -89,6 +81,17 @@ export default defineConfig({
     tailwindcss(),
     viteReact(),
     devtools('http://127.0.0.1:14400'),
-    offline,
+    shell,
+    pwa(
+      {
+        name: NAME,
+        manifest: { description: 'Your Computers and the Apps on them' },
+        neverCache: ['/cloud/', '/rpc/', '/releases/'],
+        reset,
+      },
+      { written: writeManifest },
+    ),
   ],
 });
+
+export default defineConfig(cloudUi({ reset: 0 }));

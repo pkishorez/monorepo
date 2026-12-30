@@ -9,13 +9,14 @@ import {
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Option, Schema } from 'effect';
+import { ForTests } from './for-tests.js';
 
 const Record = Schema.Struct({
   app: Schema.String,
   way: Schema.String,
   startedAt: Schema.Number,
   tree: Schema.optionalKey(Schema.String),
-  scenario: Schema.optionalKey(Schema.String),
+  tests: Schema.optionalKey(ForTests),
 });
 
 const decode = Schema.decodeUnknownOption(Schema.fromJsonString(Record));

@@ -42,7 +42,7 @@ export const testsScenes = [
   scene('builds everything again, and plays them all', {
     steps: [
       Step.click(button('More for connect tests')),
-      Step.click(Locator.role('menuitem', { name: 'Build and play all' })),
+      Step.click(Locator.role('menuitem', { name: 'Build and play' })),
     ],
     see: [link('Open First time, Sign in as Ada…'), button('Stop')],
   }),

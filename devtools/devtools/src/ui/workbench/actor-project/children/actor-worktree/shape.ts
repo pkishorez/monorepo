@@ -20,6 +20,7 @@ import {
 import { Asked } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { KabukiSessions } from '../../../../replica/index.js';
 import { WorkbenchServer } from '../../../services/workbench-server/contract/index.js';
+import { Refused } from './shared/index.js';
 
 export const WorktreeShape = Actor.define('Worktree', {
   description:
@@ -54,7 +55,7 @@ export const WorktreeShape = Actor.define('Worktree', {
     runs: WorkbenchScenarioRuns.data,
     sessions: KabukiSessions.data,
   },
-  model: { refused: Schema.NullOr(Schema.String) },
+  model: { refused: Schema.NullOr(Refused) },
   message: {
     CheckedAgain: Schema.Struct({}).annotate({
       title: 'Check again',
@@ -65,6 +66,7 @@ export const WorktreeShape = Actor.define('Worktree', {
         examples: ['DevTools isn’t running.'],
       }),
     },
+    RefusalSeen: {},
     Started: Schema.Struct({ what: Asked }).annotate({
       title: 'Start',
       description:
@@ -75,11 +77,13 @@ export const WorktreeShape = Actor.define('Worktree', {
       description: 'Starts the same, and builds even when no code changed',
     }),
     TestsPlayed: Schema.Struct({
-      group: Schema.String.annotate({ examples: ['connect'] }),
+      groups: Schema.Array(Schema.String).annotate({
+        examples: [['connect']],
+      }),
     }).annotate({
-      title: 'Play the tests of a group',
+      title: 'Play the tests of some groups',
       description:
-        'Plays every Scenario of a group of apps, on the running apps of this worktree',
+        'Plays every Scenario of these groups together, on the running apps of this worktree',
     }),
     TestsStopped: Schema.Struct({}).annotate({
       title: 'Stop the tests',

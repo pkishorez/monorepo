@@ -4,6 +4,8 @@
 Amended by [ADR 0027](./0027-scenarios-play-in-the-worktree.md): every group plays
 together, on the worktree's own apps, and by
 [ADR 0029](./0029-a-play-builds-each-app-once.md): a play builds each app once.
+And by [ADR 0031](./0031-scenarios-share-browsers-and-setups.md): apps are built at
+the same time.
 
 The six Scenarios of the samples took more than three minutes. Nearly all of it
 was building the same code again, and starting the same apps from nothing, six

@@ -36,18 +36,32 @@ export interface InstancesCalls {
   readonly start: (
     asked: StartAsked & { readonly playedBy?: PlayedBy },
   ) => Changed<ReadonlyArray<Instance>>;
-  readonly stop: (asked: StopAsked) => Changed<ReadonlyArray<Instance>>;
+  readonly stop: (
+    asked: StopAsked & { readonly holder?: string },
+  ) => Changed<ReadonlyArray<Instance>>;
   readonly remove: (asked: InstanceAt) => Changed<ReadonlyArray<string>>;
+  readonly letGo: (asked: LetGoAsked) => Effect.Effect<void>;
   readonly browsers: Effect.Effect<ReadonlyArray<Browser>>;
   readonly openBrowser: (
     asked: BrowserAsked & { readonly scenario?: string },
   ) => Effect.Effect<Browser, InstanceRefused>;
+  readonly closeBrowser: (id: string) => Effect.Effect<void, InstanceRefused>;
   readonly settle: (asked: InstanceAt) => Effect.Effect<void>;
   readonly answers: (asked: InstanceAt) => Effect.Effect<boolean>;
   readonly data: (asked: InstanceAt) => Changed<string>;
+  readonly printed: (
+    asked: InstanceAt,
+    pattern: string,
+  ) => Effect.Effect<string, InstanceRefused>;
   readonly log: (asked: InstanceAt) => Effect.Effect<Log, InstanceRefused>;
 }
 
 export interface PlayedBy extends Play {
-  readonly scenario: string;
+  readonly play: string;
+  readonly part: string;
+}
+
+export interface LetGoAsked {
+  readonly holder: string;
+  readonly keepOpen: boolean;
 }

@@ -28,12 +28,13 @@ export interface PlaywrightCalls {
 export interface PageAt {
   readonly engine: 'chromium' | 'webkit';
   readonly endpoint: string;
+  readonly window: string;
 }
 
 export interface OpenAsked {
   readonly kind: BrowserKind;
   readonly program: string;
-  readonly profile: string;
+  readonly profile: string | null;
   readonly url: string;
 }
 

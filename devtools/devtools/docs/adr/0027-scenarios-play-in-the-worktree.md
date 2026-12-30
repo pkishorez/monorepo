@@ -3,6 +3,9 @@
 **Status:** accepted. Amends [ADR 0025](./0025-the-workbench-plays-scenarios.md)
 and [ADR 0026](./0026-build-what-changed-and-play-together.md).
 Amended by [ADR 0029](./0029-a-play-builds-each-app-once.md): a play builds each app once.
+Amended by [ADR 0031](./0031-scenarios-share-browsers-and-setups.md), Scenarios share
+what they do first, and [ADR 0032](./0032-scenarios-clean-up-after-themselves.md):
+nothing they start stays, also when one fails.
 
 Scenarios played in a second worktree that DevTools made and kept. It existed so
 that a Scenario could edit code to make an update, and start from nothing. It

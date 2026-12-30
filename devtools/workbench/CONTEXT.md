@@ -74,11 +74,11 @@ _Avoid_: config, manifest.
 **Scenario**:
 One walkthrough of the real Apps, written as code: what a person does, step by
 step, and what must then be true. It belongs to a Section, and is played on the
-running Apps of a worktree, at the same time as the others of its Section.
+running Apps of a worktree, at the same time as others.
 _Avoid_: end-to-end test, script, Scene (that plays one app on its Fakes).
 
 **Section**:
-A few Scenarios of one Group about one thing, such as what happens offline, with
+One part of the story a Group's Scenarios tell, such as coming back, with
 a name and a line that says what it is about. A Group's Sections are in the order
 a person reads them.
 _Avoid_: suite, category, folder.

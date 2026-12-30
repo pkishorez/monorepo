@@ -1,4 +1,5 @@
 import type { Page } from 'playwright-core';
+import { expect } from 'playwright/test';
 import { button, see } from './page.ts';
 import type { Person } from './person.ts';
 
@@ -14,6 +15,9 @@ export const seeConnect = async (page: Page) => {
   await see(computers(page));
   await computers(page).click({ trial: true });
 };
+
+export const seeNoConnect = (page: Page) =>
+  expect(computers(page)).toBeHidden();
 
 export const seeSignedInAs = (page: Page, person: Person) =>
   see(accounts(page, person));
@@ -35,3 +39,6 @@ export const chooseInAccounts = async (
   await accounts(page, active).click();
   await page.getByRole('menuitem', { name: choice, exact: true }).click();
 };
+
+export const signOut = (page: Page, person: Person) =>
+  chooseInAccounts(page, person, `Sign out of ${person.email}`);

@@ -1,8 +1,5 @@
 import { took } from '../../../../../shared/index.js';
-import type {
-  WorkbenchScenarioRun,
-  WorkbenchScenarioStep,
-} from '../../../../../../../../replica/index.js';
+import type { WorkbenchScenarioStep } from '../../../../../../../../replica/index.js';
 
 export const STEP_TONE = {
   Playing: 'busy',
@@ -20,6 +17,3 @@ export const stepText = ({
     : status === 'Playing'
       ? 'Playing…'
       : status;
-
-export const leftRunning = (run: WorkbenchScenarioRun | null) =>
-  run?.status === 'Failed';
