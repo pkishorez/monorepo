@@ -229,19 +229,21 @@ function Town({
       <ul ref={labels} inert={!isShown}>
         {HOMES.map(({ name, folder }) => (
           <li key={name} className="fixed top-0 left-0">
-            <Button
-              variant="surface"
-              size="xs"
-              render={
-                <a
-                  href={`${SOURCE}/tree/main/${folder}`}
-                  target="_blank"
-                  rel="noreferrer"
-                />
-              }
-            >
-              {name}
-            </Button>
+            <div>
+              <Button
+                variant="surface"
+                size="xs"
+                render={
+                  <a
+                    href={`${SOURCE}/tree/main/${folder}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
+              >
+                {name}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

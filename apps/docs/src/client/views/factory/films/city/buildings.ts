@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import {
   COLOURS,
-  crowd,
   flat,
   MINE,
   mix,
   type Now,
   type Put,
 } from '../../shared/index.ts';
-import { type Building, type City, farOf, grown, LAND, PLATE } from './plan.ts';
+import { type Building, type City, farOf, LAND, PLATE } from './plan.ts';
+import { spread } from './spread.ts';
 
 const STOREY = 1.5;
 const SEES = 100;
@@ -31,8 +31,8 @@ const plate = () => {
       depth: LAND - 0.1,
       bevelThickness: 0.1,
       bevelSize: 0.1,
-      bevelSegments: 2,
-      curveSegments: 6,
+      bevelSegments: 1,
+      curveSegments: 5,
     }).rotateX(-Math.PI / 2),
   ]);
 };
@@ -67,23 +67,13 @@ export const raiseBuildings = (
   { blocks, buildings }: City,
   now: Now,
 ) => {
-  put(
-    'plates',
-    crowd({
-      shape: plate(),
-      colour: COLOURS.snow,
-      rough: 0.95,
-      grown,
-      things: blocks.map((block) => ({ ...block, size: 1 })),
-    }),
-    () => ({}),
-  );
-  const stand = (
-    name: string,
-    more: Omit<Parameters<typeof crowd>[0], 'grown'>,
-  ) => {
-    put(name, crowd({ grown, ...more }), () => ({ y: LAND }));
-  };
+  spread(put, 0)('plates', {
+    shape: plate(),
+    colour: COLOURS.snow,
+    rough: 0.95,
+    things: blocks.map((block) => ({ ...block, size: 1 })),
+  });
+  const stand = spread(put);
   stand('walls', {
     shape: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
     things: buildings.map((one) => ({

@@ -19,6 +19,7 @@ export const crowd = ({
   glow,
   rough = 0.85,
   small = false,
+  shades = true,
 }: {
   readonly shape: THREE.BufferGeometry;
   readonly colour?: Colour | Hex;
@@ -28,6 +29,7 @@ export const crowd = ({
   readonly glow?: (t: number) => number;
   readonly rough?: number;
   readonly small?: boolean;
+  readonly shades?: boolean;
 }) =>
   custom({
     size: [1, 1, 1],
@@ -36,6 +38,7 @@ export const crowd = ({
         colour: colour ?? '#ffffff',
         rough,
         small,
+        shades,
         ...(glow ? { glow } : {}),
       });
       if (!colour)
@@ -44,14 +47,19 @@ export const crowd = ({
         });
       const spot = new THREE.Object3D();
       const last = things.map(() => -1);
+      let drawn = Number.NaN;
       const object = new THREE.Group();
       object.add(mesh);
       return {
         object,
         frame: (t) => {
+          if (t === drawn && !sway) return;
+          drawn = t;
           let moved = false;
+          let count = 0;
           things.forEach((thing, i) => {
             const u = grown(t, thing);
+            if (u > 0) count = i + 1;
             if (u === last[i] && (!sway || u === 0)) return;
             last[i] = u;
             moved = true;
@@ -65,6 +73,8 @@ export const crowd = ({
             spot.updateMatrix();
             mesh.setMatrixAt(i, spot.matrix);
           });
+          mesh.count = count;
+          mesh.visible = count > 0;
           if (moved) mesh.instanceMatrix.needsUpdate = true;
         },
       };

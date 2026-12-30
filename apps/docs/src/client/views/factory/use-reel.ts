@@ -8,7 +8,7 @@ import { EMPTY, LAST, TURNS, WORLD } from './scenes.ts';
 const CLOSE = 0.0004;
 const SOFT = 0.085;
 const TOUCH = 0.09;
-const CALM = 30;
+const CALM = 12;
 const GAP = 6;
 const EDGE = 30;
 const DOT = 0.5234;

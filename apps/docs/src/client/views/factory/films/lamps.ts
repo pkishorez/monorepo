@@ -34,17 +34,32 @@ const CORNERS = BLOCKS.flatMap((i) =>
       size: 0.72,
     })),
   ),
-);
+).toSorted((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
 const TALL = 5.4;
 const ARM = 1.05;
 
-const post = () => {
-  const arc = new THREE.TorusGeometry(ARM / 2, 0.08, 10, 20, Math.PI);
+const post = (fine = 1) => {
+  const round = (sides: number) => Math.ceil(sides * fine);
+  const arc = new THREE.TorusGeometry(
+    ARM / 2,
+    0.08,
+    round(10),
+    round(20),
+    Math.PI,
+  );
   return flat([
-    new THREE.CylinderGeometry(0.34, 0.42, 0.3, 24).translate(0, 0.15, 0),
-    new THREE.CylinderGeometry(0.08, 0.13, TALL, 16).translate(0, TALL / 2, 0),
+    new THREE.CylinderGeometry(0.34, 0.42, 0.3, round(24)).translate(
+      0,
+      0.15,
+      0,
+    ),
+    new THREE.CylinderGeometry(0.08, 0.13, TALL, round(16)).translate(
+      0,
+      TALL / 2,
+      0,
+    ),
     arc.translate(ARM / 2, TALL, 0),
-    new THREE.CylinderGeometry(0.1, 0.46, 0.34, 24, 1).translate(
+    new THREE.CylinderGeometry(0.1, 0.46, 0.34, round(24), 1).translate(
       ARM,
       TALL - 0.1,
       0,
@@ -100,14 +115,14 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
   });
   put(
     'street lamps',
-    crowd({ shape: post(), colour: COLOURS.steel, grown, things: CORNERS }),
+    crowd({ shape: post(0.4), colour: COLOURS.steel, grown, things: CORNERS }),
     () => ({ y: LAND }),
   );
   put(
     'street lights',
     crowd({
       small: true,
-      shape: new THREE.SphereGeometry(0.34, 12, 8).translate(
+      shape: new THREE.SphereGeometry(0.34, 8, 6).translate(
         ARM,
         TALL - 0.34,
         0,

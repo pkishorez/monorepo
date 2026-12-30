@@ -7,7 +7,7 @@ export const LAND = 0.3;
 export const PITCH = 30;
 export const PLATE = 24;
 export const REACH = 140;
-export const CLOSE = 48;
+export const CLOSE = 62;
 
 const LOT = 8;
 const PARK = 0.16;

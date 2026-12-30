@@ -54,6 +54,14 @@ and rise out of sight when the camera looks down on the city.
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.
 
+Two things keep the city quick:
+
+- `films/city/spread.ts` splits each crowd in two. Only what is near throws a
+  soft shade; what is far, in the haze, does not.
+- Each name tag has a plain `<div>` between the `<li>` that moves and its link.
+  A link takes `text-decoration` from its parent, so without the `<div>` the
+  browser restyles it on every frame, and each frame takes longer than the last.
+
 `shared/frame.ts` sets how far away the camera stands for the size of the window:
 the whole building always fits, and past a certain size a bigger window shows more
 of the snow around it, not a bigger building.

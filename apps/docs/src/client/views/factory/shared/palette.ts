@@ -15,7 +15,7 @@ export const COLOURS = {
   flake: '#a3b9d1',
 } as const;
 
-export const WORD = { day: '#1d55bd', night: '#cfe3ff' } as const;
+export const WORD = { day: '#2b426b', night: '#cfe3ff' } as const;
 
 export const INK = '#172550' as const;
 

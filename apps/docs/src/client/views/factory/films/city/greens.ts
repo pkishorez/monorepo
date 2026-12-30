@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import {
   COLOURS,
-  crowd,
   flat,
   lump,
   type Now,
   type Put,
   type Thing,
 } from '../../shared/index.ts';
-import { type City, CLOSE, farOf, grown, LAND } from './plan.ts';
+import { type City, CLOSE, farOf } from './plan.ts';
+import { spread } from './spread.ts';
 
 const GREENS = [
   COLOURS.frost,
@@ -80,12 +80,7 @@ export const plantGreens = (
       });
 
   const sway = ({ x, z }: Thing) => Math.sin(now.clock * 1.1 + x + z) * 0.025;
-  const plant = (
-    name: string,
-    more: Omit<Parameters<typeof crowd>[0], 'grown'>,
-  ) => {
-    put(name, crowd({ grown, ...more }), () => ({ y: LAND }));
-  };
+  const plant = spread(put);
   plant('trees', {
     shape: crown(2),
     things: trees.filter((tree) => farOf(tree) < CLOSE),

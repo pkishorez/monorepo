@@ -39,7 +39,7 @@ const ROADS = Array.from(
 const wheels = () =>
   [-0.75, 0.75].flatMap((x) =>
     [-0.52, 0.52].map((z) =>
-      new THREE.CylinderGeometry(0.27, 0.27, 0.22, 10)
+      new THREE.CylinderGeometry(0.27, 0.27, 0.22, 8)
         .rotateX(Math.PI / 2)
         .translate(x, 0.27, z),
     ),
@@ -158,7 +158,7 @@ export const openStreets = (put: Put, now: Now) => {
       colour: '#ffffff',
       glow: () => 0.1,
       grown,
-      things: marks(),
+      things: marks().toSorted((a, b) => farOf(a) - farOf(b)),
     }),
     () => ({}),
   );

@@ -170,9 +170,15 @@ export const titles = (
           const isArriving = now.arrival < 1 && i + part === 0;
           const { rests } = from;
           const bounce = bounceOf(rests ? now.bounced : 0, t);
+          const floor = rests && !isArriving ? rests(t) + bounce.high : 0;
+          mesh.position.y = part === 0 ? floor : 0;
+          const flat = isArriving
+            ? SQUASH * span(now.arrival, 0.93, 1)
+            : bounce.flat;
+          mesh.scale.set(1 + flat / 2, 1 - flat, 1 + flat / 2);
           const step = isArriving
             ? now.arrival - 1
-            : rests
+            : rests && part > 0
               ? t + (bounce.left && now.bounced)
               : i + part;
           if (step === shown) return;
@@ -183,14 +189,10 @@ export const titles = (
             second?.deep ?? 0.7,
             ease(part, 0, 1),
           );
-          const flat = isArriving
-            ? SQUASH * span(now.arrival, 0.93, 1)
-            : bounce.flat;
-          mesh.scale.set(1 + flat / 2, 1 - flat, 1 + flat / 2);
           const starts = rests
             ? (letters[i] ?? []).map((one) => ({
                 ...one,
-                y: rests(t) + bounce.high,
+                y: part === 0 ? 0 : floor,
               }))
             : (letters[i] ?? []);
           const [ball] = starts;

@@ -54,13 +54,13 @@ export const makeStage = (
     solid: (shape, paint) => {
       const mesh = surface(shape, paint);
       if (paint?.small) mesh.layers.set(SMALL);
-      else mesh.layers.enable(SOLID);
+      else if (paint?.shades !== false) mesh.layers.enable(SOLID);
       return mesh;
     },
     many: (shape, count, paint) => {
       const mesh = new THREE.InstancedMesh(shape, light.paint(paint), count);
       if (paint?.small) mesh.layers.set(SMALL);
-      else mesh.layers.enable(SOLID);
+      else if (paint?.shades !== false) mesh.layers.enable(SOLID);
       mesh.frustumCulled = false;
       return mesh;
     },
@@ -80,10 +80,9 @@ export const makeStage = (
     const prints: PaintMaterial[] = [];
     built.object.traverse((part) => {
       if (part instanceof THREE.Mesh)
-        (part.layers.isEnabled(SOLID) || part.layers.isEnabled(SMALL)
-          ? paints
-          : prints
-        ).push(part.material as PaintMaterial);
+        (part.material.uniforms.uPrint.value === 0 ? paints : prints).push(
+          part.material as PaintMaterial,
+        );
     });
     const lamps = paints.filter(({ userData }) => userData.lamp);
     return { placed, built, group, lamps, paints, prints };

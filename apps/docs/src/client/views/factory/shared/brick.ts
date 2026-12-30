@@ -5,12 +5,13 @@ import { lettering } from './liquid.ts';
 export type Size = readonly [number, number, number];
 
 const SUNK = 0.1;
+const FINE = 0.5;
 
 export const stretchy = (
   size: Size,
   edges: { readonly corner?: number; readonly edge?: number } = {},
 ) => {
-  const shape = slab(size, edges);
+  const shape = slab(size, { ...edges, fine: FINE });
   const at = shape.getAttribute('position');
   const from = Float32Array.from(at.array);
   let [w, h, d] = size;

@@ -18,7 +18,12 @@ const QUARTER = Math.PI / 2;
 const ROUND = 24;
 const BEVEL = 8;
 
-const outline = (w: number, d: number, corner: number): readonly EdgePoint[] =>
+const outline = (
+  w: number,
+  d: number,
+  corner: number,
+  round: number,
+): readonly EdgePoint[] =>
   (
     [
       [1, 1],
@@ -27,8 +32,8 @@ const outline = (w: number, d: number, corner: number): readonly EdgePoint[] =>
       [1, -1],
     ] as const
   ).flatMap(([sx, sz], turn) =>
-    Array.from({ length: ROUND + 1 }, (_, i) => {
-      const angle = (turn + i / ROUND) * QUARTER;
+    Array.from({ length: round + 1 }, (_, i) => {
+      const angle = (turn + i / round) * QUARTER;
       const [nx, nz] = [Math.cos(angle), Math.sin(angle)];
       return {
         x: sx * (w / 2 - corner) + nx * corner,
@@ -39,9 +44,14 @@ const outline = (w: number, d: number, corner: number): readonly EdgePoint[] =>
     }),
   );
 
-const bevel = (size: number, y: number, up: 1 | -1): readonly CutPoint[] =>
-  Array.from({ length: BEVEL + 1 }, (_, i) => {
-    const angle = ((up > 0 ? i : BEVEL - i) / BEVEL) * QUARTER;
+const bevel = (
+  size: number,
+  y: number,
+  up: 1 | -1,
+  steps: number,
+): readonly CutPoint[] =>
+  Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = ((up > 0 ? i : steps - i) / steps) * QUARTER;
     const [no, ny] = [Math.cos(angle), up * Math.sin(angle)];
     return { out: size * (no - 1), y: y + size * (ny - up), no, ny };
   });
@@ -51,12 +61,18 @@ export const slab = (
   {
     corner = Math.min(w, d) * 0.16,
     edge = Math.min(Math.min(w, h, d) * 0.12, 0.1),
-  }: { readonly corner?: number; readonly edge?: number } = {},
+    fine = 1,
+  }: {
+    readonly corner?: number;
+    readonly edge?: number;
+    readonly fine?: number;
+  } = {},
 ): THREE.BufferGeometry => {
   const round = Math.max(edge, Math.min(corner, w / 2, d / 2));
   const foot = edge * 0.4;
-  const around = outline(w, d, round);
-  const cut = [...bevel(foot, 0, -1), ...bevel(edge, h, 1)];
+  const around = outline(w, d, round, Math.ceil(ROUND * fine));
+  const steps = Math.ceil(BEVEL * fine);
+  const cut = [...bevel(foot, 0, -1, steps), ...bevel(edge, h, 1, steps)];
   const at: number[] = [];
   const look: number[] = [];
   const faces: number[] = [];
