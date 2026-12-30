@@ -79,3 +79,12 @@
   font-weight: 700;
   letter-spacing: -0.03em;
 }
+
+.mist {
+  background: linear-gradient(
+    to top,
+    currentColor 18%,
+    color-mix(in oklab, currentColor 72%, transparent) 46%,
+    transparent
+  );
+}

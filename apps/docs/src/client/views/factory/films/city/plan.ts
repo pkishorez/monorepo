@@ -1,0 +1,115 @@
+import type { Hex } from '@kestack/film-toolkit';
+import { dice, MINE, COLOURS, pop, type Thing } from '../../shared/index.ts';
+import { HOMES } from '../../town.ts';
+
+export const BEGINS = 7.12;
+export const LAND = 0.3;
+export const PITCH = 30;
+export const PLATE = 24;
+export const REACH = 140;
+export const CLOSE = 48;
+
+const LOT = 8;
+const PARK = 0.16;
+const GREEN = 0.14;
+const TALLEST = 13;
+
+export interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+export interface Building extends Spot {
+  readonly name?: string;
+  readonly kind: 'house' | 'block';
+  readonly wide: number;
+  readonly deep: number;
+  readonly tall: number;
+  readonly turn: number;
+  readonly wall: Hex;
+  readonly roof: Hex;
+  readonly lit: Hex;
+}
+
+const WALLS = [COLOURS.clay, '#eaeff4', '#f3f1ee', '#e2e9f1'] as const;
+const ROOFS = [
+  COLOURS.ice,
+  COLOURS.steel,
+  COLOURS.softIce,
+  COLOURS.grey,
+] as const;
+const LIT = ['#ffffff', '#ffffff', '#b9c4d2', '#8f9cad'] as const;
+
+export const farOf = ({ x, z }: Spot) => Math.hypot(x, z);
+
+export const grownAt = (t: number, away: number) => {
+  const from = BEGINS + 0.05 + (away / REACH) ** 0.8 * 0.72;
+  return t <= from ? 0 : pop(t, from, from + 0.24, 1.3);
+};
+export const grown = (t: number, thing: Thing) => grownAt(t, farOf(thing));
+
+const isHome = ({ x, z }: Spot) =>
+  HOMES.some((home) => home.x === x && home.z === z);
+
+export const planCity = () => {
+  const roll = dice(11);
+  const pick = <Value>(from: readonly Value[]) =>
+    from[Math.floor(roll() * from.length)] as Value;
+  const many = Math.ceil(REACH / PITCH);
+  const lines = Array.from({ length: many * 2 + 1 }, (_, i) => i - many);
+  const blocks = lines
+    .flatMap((i) => lines.map((j) => ({ x: i * PITCH, z: j * PITCH })))
+    .filter((block) => farOf(block) < REACH);
+
+  const lots = blocks
+    .filter((block) => farOf(block) > 0)
+    .flatMap((block) => {
+      const isPark = roll() < PARK;
+      return [-1, 0, 1].flatMap((i) =>
+        [-1, 0, 1].map((j) => ({
+          x: block.x + i * LOT,
+          z: block.z + j * LOT,
+          turn: j === 0 ? (i * Math.PI) / 2 : j < 0 ? Math.PI : 0,
+          isGreen: isPark || (i === 0 && j === 0) || roll() < GREEN,
+        })),
+      );
+    });
+
+  const greens = lots.filter((lot) => lot.isGreen && !isHome(lot));
+  const buildings = lots
+    .filter((lot) => !lot.isGreen && !isHome(lot))
+    .map(({ x, z, turn }): Building => {
+      const most = Math.min(TALLEST, 3.2 + (farOf({ x, z }) - 18) * 0.16);
+      const tall = 3 + roll() ** 1.6 * Math.max(0.8, most - 3);
+      const kind = tall < 5.4 && roll() < 0.75 ? 'house' : 'block';
+      const [wide, deep] =
+        kind === 'house' ? [4.6, 4] : [4.4 + roll() * 1.8, 4.4 + roll() * 1.8];
+      return {
+        x,
+        z,
+        turn,
+        kind,
+        wide,
+        deep,
+        tall,
+        wall: pick(WALLS),
+        roof: pick(ROOFS),
+        lit: pick(LIT),
+      };
+    });
+  const homes = HOMES.map(({ name, x, z, tall }): Building => ({
+    name,
+    x,
+    z,
+    tall,
+    turn: 0,
+    kind: 'house',
+    wide: 4.8,
+    deep: 4.2,
+    wall: MINE.pale,
+    roof: MINE.soft,
+    lit: '#ffffff',
+  }));
+  return { roll, pick, blocks, greens, buildings: [...homes, ...buildings] };
+};
+
+export type City = ReturnType<typeof planCity>;

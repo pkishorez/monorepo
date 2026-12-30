@@ -143,6 +143,21 @@ function Caption({
   );
 }
 
+function Mist({ time }: { readonly time: MotionValue<number> }) {
+  const opacity = useTransform(
+    time,
+    [WORLD - 0.7, WORLD - 0.25, WORLD + 0.2, WORLD + 0.5],
+    [0, 1, 1, 0],
+  );
+  return (
+    <motion.div
+      aria-hidden
+      style={{ opacity, color: `light-dark(${AIR.day}, ${AIR.night})` }}
+      className="mist pointer-events-none fixed inset-x-0 bottom-0 h-[46svh]"
+    />
+  );
+}
+
 function DocsButton() {
   return (
     <Button render={<a href={DOCS} target="_blank" rel="noreferrer" />}>
@@ -326,7 +341,7 @@ function FactoryPage() {
       <div
         ref={host}
         role="img"
-        aria-label="As you scroll, the parts of kestack come together into a factory, and a snowy town grows around it."
+        aria-label="As you scroll, the parts of kestack come together into a factory, and a snowy city spreads out around it."
         className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-300 ease-out data-shown:opacity-100"
       />
       <SafariBars key={theme} />
@@ -342,6 +357,7 @@ function FactoryPage() {
           <Spinner className="block size-20" label="Loading the factory" />
         </div>
       </div>
+      <Mist time={time} />
       <main className="pointer-events-none fixed inset-x-0 top-0 mx-auto flex h-svh max-w-5xl flex-col justify-end px-8 pb-10 md:px-12 md:pb-12 short:pb-4">
         {SCENES.slice(0, LAST).map(({ name, line }, i) =>
           i === 0 ? (

@@ -6,11 +6,18 @@ The kestack website, being rebuilt from nothing: pictures first, as few words as
 
 A Kabuki Start app on `@kestack/web-platform`, drawn at the build as static
 pages. For now it is one page, `/`, that tells one story as you scroll: the
-parts of kestack stack up into a factory, and a town grows around it.
-The story is in `src/client/views/factory/films/rise.ts`, the world in
-`world.ts` beside it, and the words under it in `scenes.ts`. Each house is one
-of the apps in this repo: `town.ts` lists them. At the end of the page the
-camera flies around the island by itself, in `films/tour.ts`.
+parts of kestack stack up into a factory, and a city spreads
+out from it to the horizon.
+The story is in `src/client/views/factory/films/rise.ts`, the city in
+`films/city/`, and the words under it in `scenes.ts`. The houses with an apricot
+roof and a name are the apps in this repo: `town.ts` lists them. Once the city
+stands, the camera turns around the factory by itself, in `films/tour.ts`.
+
+The city looks endless but is not: `films/city/plan.ts` lays the same block of
+street out again and again up to `REACH`, and the haze in `shared/light.ts`
+hides where it stops. Each kind of thing is one `crowd`, drawn at once. Cars all
+drive at one speed, and those going one way cross each junction halfway between
+those going the other, so they never meet.
 
 Each part grows out of the one below it, from Effect at the bottom to the roof.
 The big words flow into each other: the word glides as one while a wave runs
@@ -41,7 +48,8 @@ Effect grows under it, and it stretches into the letters.
 
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
-moon and the clouds are hung with `facing`, so they stay in view as it turns.
+moon and the clouds are hung with `facing`, so they stay in view as it turns,
+and rise out of sight when the camera looks down on the city.
 
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.

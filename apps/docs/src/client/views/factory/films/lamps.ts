@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   bulb,
   COLOURS,
+  crowd,
   ease,
   flat,
   type Now,
@@ -10,8 +11,30 @@ import {
   type Put,
   type Shape,
 } from '../shared/index.ts';
-import { BEGINS, LAND, LAMP_SPOTS } from './world.ts';
+import { BEGINS, grown, LAND, PITCH, PLATE } from './city/plan.ts';
 
+const FIRST = {
+  wide: [
+    { x: -11.4, z: -0.6, turn: 15 },
+    { x: 11.4, z: -1.4, turn: 170 },
+  ],
+  tall: [
+    { x: -9.4, z: -4.8, turn: 15 },
+    { x: 9, z: -4.8, turn: 170 },
+  ],
+} as const;
+const BLOCKS = [-2, -1, 0, 1, 2];
+const CORNER = PLATE / 2 - 0.7;
+const CORNERS = BLOCKS.flatMap((i) =>
+  BLOCKS.flatMap((j) =>
+    [1, -1].map((side) => ({
+      x: i * PITCH + side * CORNER,
+      z: j * PITCH - side * CORNER * 0.7,
+      turn: side > 0 ? 0 : Math.PI,
+      size: 0.72,
+    })),
+  ),
+);
 const TALL = 5.4;
 const ARM = 1.05;
 
@@ -30,14 +53,13 @@ const post = () => {
 };
 
 export const lightStreets = (put: Put, now: Now, shape: Shape) => {
-  LAMP_SPOTS[shape].forEach(({ x, z, turn, size }, i) => {
-    const isFirst = size === 1;
-    const from = isFirst ? 0.46 + i * 0.08 : BEGINS + 0.36 + i * 0.03;
+  FIRST[shape].forEach(({ x, z, turn }, i) => {
+    const from = 0.46 + i * 0.08;
     const at = (t: number) => ({
       x,
       z,
       y: LAND * ease(t, BEGINS, BEGINS + 0.45),
-      scale: size * pop(t, from, from + 0.2, 1.2),
+      scale: pop(t, from, from + 0.2, 1.2),
     });
     const on = () => ease(now.night, 0.76 + i * 0.025, 0.8 + i * 0.025);
     const side = (turn * Math.PI) / 180;
@@ -76,4 +98,25 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
       },
     );
   });
+  put(
+    'street lamps',
+    crowd({ shape: post(), colour: COLOURS.steel, grown, things: CORNERS }),
+    () => ({ y: LAND }),
+  );
+  put(
+    'street lights',
+    crowd({
+      small: true,
+      shape: new THREE.SphereGeometry(0.34, 12, 8).translate(
+        ARM,
+        TALL - 0.34,
+        0,
+      ),
+      colour: COLOURS.moonlight,
+      glow: () => 1.5 * ease(now.night, 0.76, 0.86),
+      grown,
+      things: CORNERS,
+    }),
+    () => ({ y: LAND }),
+  );
 };

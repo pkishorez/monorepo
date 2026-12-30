@@ -14,7 +14,7 @@ import {
   type Shape,
   star,
 } from '../shared/index.ts';
-import { BEGINS } from './world.ts';
+import { BEGINS } from './city/plan.ts';
 
 interface Path {
   readonly middle: number;
@@ -28,82 +28,51 @@ interface Path {
 
 const SKY = {
   wide: {
-    near: {
-      middle: -7.8,
-      half: 18.5,
-      top: 6.2,
-      drop: 2.6,
-      z: -17,
-      sun: -0.6,
-      moon: 0.62,
-    },
-    far: {
-      middle: -22,
-      half: 41,
-      top: 18,
-      drop: 6,
-      z: -32,
-      sun: -0.6,
-      moon: 0.41,
-    },
+    middle: -7.8,
+    half: 18.5,
+    top: 6.2,
+    drop: 2.6,
+    z: -17,
+    sun: -0.6,
+    moon: 0.62,
     big: 1,
   },
   tall: {
-    near: {
-      middle: -5.4,
-      half: 11,
-      top: 15,
-      drop: 3,
-      z: -14,
-      sun: -0.3,
-      moon: 0.5,
-    },
-    far: {
-      middle: -8.7,
-      half: 27,
-      top: 37,
-      drop: 8,
-      z: -22,
-      sun: -0.3,
-      moon: 0.5,
-    },
+    middle: -5.4,
+    half: 11,
+    top: 15,
+    drop: 3,
+    z: -14,
+    sun: -0.3,
+    moon: 0.5,
     big: 0.8,
   },
-} as const satisfies Record<
-  Shape,
-  {
-    readonly near: Path;
-    readonly far: Path;
-    readonly big: number;
-  }
->;
+} as const satisfies Record<Shape, Path & { readonly big: number }>;
 
 type Cloud = readonly [side: number, y: number, back: number, size: number];
 
 const CLOUDS = {
   wide: [
-    { near: [-11.6, 9.8, 12, 0.62], far: [-17.2, 14, 13.4, 1.5] },
-    { near: [4.6, 10, 11, 0.6], far: [-2.3, 16.5, 18.2, 1.25] },
-    { near: [-15.5, 6.6, 15, 0.8], far: [-19.6, 19, 31.6, 1.8] },
-    { near: [5.6, 11.8, 16, 0.62], far: [13.6, 16.5, 9.6, 1.4] },
-    { near: [17, 11.4, 17, 0.85], far: [27.3, 11.5, -4.6, 1.3] },
-    { near: [-3.4, 13.2, 19, 0.7], far: [12.2, 19, 27.4, 1.7] },
-    { near: [23, 7.6, 20, 0.9], far: [39.6, 20, 9.9, 2] },
+    [-11.6, 9.8, 12, 0.62],
+    [4.6, 10, 11, 0.6],
+    [-15.5, 6.6, 15, 0.8],
+    [5.6, 11.8, 16, 0.62],
+    [17, 11.4, 17, 0.85],
+    [-3.4, 13.2, 19, 0.7],
+    [23, 7.6, 20, 0.9],
   ],
   tall: [
-    { near: [-6.4, 13.6, 10, 0.75], far: [-8, 19, 9.7, 1.5] },
-    { near: [0.6, 19, 12, 0.7], far: [11.9, 25, 8.1, 1.7] },
-    { near: [-8.6, 22.6, 14, 0.8], far: [2.3, 32, 16.3, 1.9] },
-    { near: [8.4, 11, 11, 0.62], far: [15, 16, 2.6, 1.2] },
-    { near: [10.6, 21, 16, 0.8], far: [18.6, 38, 14, 2] },
-    { near: [3.4, 26.4, 18, 0.8], far: [-4.6, 42, 23.4, 1.6] },
+    [-6.4, 13.6, 10, 0.75],
+    [0.6, 19, 12, 0.7],
+    [-8.6, 22.6, 14, 0.8],
+    [8.4, 11, 11, 0.62],
+    [10.6, 21, 16, 0.8],
+    [3.4, 26.4, 18, 0.8],
   ],
-} as const satisfies Record<
-  Shape,
-  readonly { readonly near: Cloud; readonly far: Cloud }[]
->;
+} as const satisfies Record<Shape, readonly Cloud[]>;
 
 const GONE = 2;
+const RISES = 46;
 const SNOW = 34;
 const LOOK = (22 * Math.PI) / 180;
 
@@ -129,21 +98,16 @@ const craters = () => {
 };
 
 export const openHeavens = (put: Put, now: Now, shape: Shape) => {
-  const { near, far, big } = SKY[shape];
+  const path = SKY[shape];
   const hang = facing(put);
-  const outside = (t: number) => ease(t, BEGINS - 0.1, BEGINS + 0.8);
-  const orbit = (across: (path: Path) => number) => (t: number) => {
-    const u = outside(t);
-    const s = mix(across(near), across(far), u);
-    const heightOn = ({ top, drop }: Path) => top - drop * s * s;
-    return {
-      x: mix(near.middle + near.half * s, far.middle + far.half * s, u),
-      y: mix(heightOn(near), heightOn(far), u),
-      z: mix(near.z, far.z, u),
-      scale: Math.abs(s) >= GONE ? 0 : big * mix(1, 1.9, u),
-      turn: 22,
-    };
-  };
+  const away = (t: number) => ease(t, BEGINS - 0.1, BEGINS + 0.75);
+  const orbit = (across: number) => (t: number) => ({
+    x: path.middle + path.half * across,
+    y: path.top - path.drop * across ** 2 + RISES * away(t),
+    z: path.z,
+    scale: Math.abs(across) >= GONE || away(t) === 1 ? 0 : path.big,
+    turn: 22,
+  });
   hang(
     'sun',
     star({
@@ -154,7 +118,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
       shine: COLOURS.softCream,
       shown: 0.5,
     }),
-    orbit(({ sun }) => mix(sun, GONE, ease(now.night, 0, 0.62))),
+    (t) => orbit(mix(path.sun, GONE, ease(now.night, 0, 0.62)))(t),
   );
   hang(
     'moon',
@@ -167,11 +131,11 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
       shown: 0.42,
       marks: { shape: flat(craters()), colour: '#d3d1cd' },
     }),
-    orbit(({ moon }) => mix(-GONE, moon, ease(now.night, 0.36, 1))),
+    (t) => orbit(mix(-GONE, path.moon, ease(now.night, 0.36, 1)))(t),
   );
 
   const puffy = cloud();
-  CLOUDS[shape].forEach((cloudAt, i) => {
+  CLOUDS[shape].forEach(([side, y, back, size], i) => {
     hang(
       `cloud ${i}`,
       custom({
@@ -185,18 +149,14 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
         }),
       }),
       (t) => {
-        const u = outside(t);
-        const climb = 3 * (ease(t, 0, 7) - 1) * (1 - u);
-        const [side, y, back, size] = cloudAt.near.map((from, k) =>
-          mix(from, cloudAt.far[k] ?? from, u),
-        ) as [number, number, number, number];
+        const climb = 3 * (ease(t, 0, 7) - 1) + RISES * away(t);
         const across = side + Math.sin(now.clock * 0.09 + i) * 1.1;
         return {
           x: across * Math.cos(LOOK) - back * Math.sin(LOOK),
           y: y + climb + Math.sin(now.clock * 0.3 + i * 2) * 0.18,
           z: -across * Math.sin(LOOK) - back * Math.cos(LOOK),
           turn: 22,
-          scale: size,
+          scale: away(t) === 1 ? 0 : size,
         };
       },
     );
@@ -245,7 +205,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
         };
       },
     }),
-    () => ({ scale: now.night > 0.5 ? 1 : 0 }),
+    (t) => ({ scale: now.night > 0.5 ? 1 - away(t) : 0 }),
   );
 
   const sheets = [0.8, 1.15, 1.5].map((pace, i) => ({

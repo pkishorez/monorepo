@@ -13,11 +13,12 @@ export const SCENES: readonly Scene[] = [
   { name: 'Platforms', line: 'Write once. Run anywhere.', by: 'me' },
   { name: 'DevTools', line: 'See inside everything.', by: 'me' },
   { name: 'The factory', line: 'All of it, under one roof.' },
-  { name: 'The world', line: 'This is where my apps live.' },
+  { name: 'The world', line: 'A whole city of apps.' },
   { name: 'Take the factory tour.' },
 ];
 
 export const WORLD = SCENES.length - 2;
 export const LAST = SCENES.length - 1;
-export const STARTS = WORLD + 0.35;
+export const TURNS = WORLD - 0.5;
+export const LEAVES = WORLD + 0.35;
 export const EMPTY = -0.4;

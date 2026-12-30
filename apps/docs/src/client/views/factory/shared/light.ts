@@ -7,6 +7,7 @@ type Air = Pick<
   'back' | 'ground' | 'zenith' | 'key' | 'sky' | 'tint' | 'fall' | 'lamp'
 > & { readonly cloud: string };
 
+const HAZE = 0.016;
 const HOURS = [0, 0.5, 1] as const;
 
 const STUDIO: readonly Air[] = [
@@ -46,9 +47,9 @@ const STUDIO: readonly Air[] = [
 ];
 
 const DAY: readonly Partial<Air>[] = [
-  { ground: '#dbe8f3', fall: 0 },
-  { ground: '#74879f', fall: 0 },
-  { ground: '#182230', fall: 0 },
+  { ground: '#cbd9e7', fall: 0 },
+  { ground: '#6b7d96', fall: 0 },
+  { ground: '#1d2838', fall: 0 },
 ];
 
 const paintsAt = (darkness: number) =>
@@ -62,11 +63,12 @@ const paintsAt = (darkness: number) =>
 const themeOf = (
   { cloud, ...air }: Air,
   darkness: number,
-  more: { readonly sheen: number; readonly water: number },
+  haze: number,
 ): Theme => ({
   ...lightTheme,
   ...air,
-  ...more,
+  sheen: 0.012,
+  haze,
   front: 1.6,
   rim: 0.2 * darkness,
   paints: paintsAt(darkness),
@@ -78,11 +80,9 @@ const themeOf = (
 
 const darknessOf = (i: number) => HOURS[i] ?? 0;
 
-const studios = STUDIO.map((air, i) =>
-  themeOf(air, darknessOf(i), { sheen: 0.012, water: 0 }),
-);
+const studios = STUDIO.map((air, i) => themeOf(air, darknessOf(i), 0));
 const days = STUDIO.map((air, i) =>
-  themeOf({ ...air, ...DAY[i] }, darknessOf(i), { sheen: 0.012, water: 0.45 }),
+  themeOf({ ...air, ...DAY[i] }, darknessOf(i), HAZE),
 );
 
 const hourOf = (themes: readonly Theme[], night: number): Theme => {

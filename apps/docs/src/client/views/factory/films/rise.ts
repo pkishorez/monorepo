@@ -26,7 +26,8 @@ import {
 } from '../shared/index.ts';
 import { openHeavens } from './heavens.ts';
 import { lightStreets } from './lamps.ts';
-import { BEGINS, growWorld, LAND } from './world.ts';
+import { growCity } from './city/city.ts';
+import { BEGINS, LAND } from './city/plan.ts';
 
 export const DOTS = {
   wide: { across: 0.8, y: 3.7 },
@@ -365,7 +366,7 @@ export const rise: Story = {
         openHeavens(put, now, shape);
         words(raised, now, shape);
         factory(raised, now);
-        growWorld(put, now, shape);
+        growCity(put, now);
         lightStreets(put, now, shape);
         const lens = 24;
         look([
@@ -443,20 +444,20 @@ export const rise: Story = {
           },
           {
             at: 8,
-            y: 7.4,
+            y: 5,
             turn: turnAt(8),
-            tilt: 9.5,
-            wide: 55,
-            tall: 43,
+            tilt: 22,
+            wide: 78,
+            tall: 50,
             lens,
           },
           {
             at: 9,
-            y: 17,
+            y: 21,
             turn: turnAt(8) + 6,
-            tilt: 9,
-            wide: 60,
-            tall: 46,
+            tilt: 19,
+            wide: 88,
+            tall: 58,
             lens,
           },
         ]);

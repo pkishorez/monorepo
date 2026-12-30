@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { type MotionValue, useMotionValue } from 'motion/react';
 import type { Reel } from './reel.ts';
-import { EMPTY, LAST, STARTS, WORLD } from './scenes.ts';
+import { EMPTY, LAST, TURNS, WORLD } from './scenes.ts';
 
 const CLOSE = 0.0004;
 const SOFT = 0.085;
@@ -14,6 +14,7 @@ const EDGE = 30;
 const DOT = 0.5234;
 const BEHIND = 0.4;
 const CATCHES = 0.5;
+const FOLLOWS = 0.08;
 
 const longOf = (host: HTMLElement | null) =>
   Math.max(
@@ -51,6 +52,7 @@ export const useReel = (
     let behind = 0;
     let long = longOf(host.current);
     let [across, deep] = [innerWidth, innerHeight];
+    const lifts: number[] = [];
     let sizes: readonly { half: number; high: number }[] = [];
 
     const measure = () => {
@@ -73,9 +75,10 @@ export const useReel = (
           y,
           label: labels.current?.children[i],
           size: sizes[i],
+          i,
         }))
         .toSorted((a, b) => b.y - a.y)
-        .forEach(({ x, y, label, size }) => {
+        .forEach(({ x, y, label, size, i }) => {
           if (!(label instanceof HTMLElement) || !size) return;
           const { half, high } = size;
           const left = Math.min(
@@ -90,7 +93,10 @@ export const useReel = (
             )
               top = one.top - high;
           kept.push({ left, top, half });
-          label.style.transform = `translate(${left}px, ${top}px) translate(-50%, -100%)`;
+          const lift = y * deep - top;
+          const lifted = lifts[i] ?? lift;
+          lifts[i] = lifted + (lift - lifted) * FOLLOWS;
+          label.style.transform = `translate(${left}px, ${y * deep - lifts[i]}px) translate(-50%, -100%)`;
         });
     };
     const target = () => {
@@ -116,7 +122,7 @@ export const useReel = (
       if (!reel) return;
       const shown = Math.max(0, next);
       const isBusy =
-        shown !== drawn || reel.isMoving() || (!still && next > STARTS);
+        shown !== drawn || reel.isMoving() || (!still && next > TURNS);
       setIsNight(reel.isNight());
       if (still && !isBusy) return;
       if (!isBusy && at - drawnAt < CALM) {
