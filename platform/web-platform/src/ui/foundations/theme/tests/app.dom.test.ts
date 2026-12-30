@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { themeScript } from '../script.ts';
 
@@ -54,5 +56,25 @@ describe('a page that is no website, such as a phone app', () => {
     kept.set('kui-theme', 'light');
     window.dispatchEvent(new StorageEvent('storage', { key: 'kui-theme' }));
     expect(shown()).toBe('light');
+  });
+});
+
+describe('a page made by a tool that runs on tsx, such as DevTools', () => {
+  it('starts on its theme', () => {
+    const script = execFileSync(
+      process.execPath,
+      [
+        '--conditions=@kestack/source',
+        '--import=tsx',
+        '--input-type=module',
+        '--eval',
+        `const { themeScript } = await import('./script.ts');
+        process.stdout.write(themeScript({ defaultTheme: 'dark' }));`,
+      ],
+      { cwd: join(import.meta.dirname, '..'), encoding: 'utf8' },
+    );
+    document.documentElement.removeAttribute('data-ui-theme');
+    window.eval(script);
+    expect(shown()).toBe('dark');
   });
 });

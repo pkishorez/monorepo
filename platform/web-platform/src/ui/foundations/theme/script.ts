@@ -5,6 +5,8 @@ import type { Theme } from '../tokens/index.ts';
 import { NAMES, runtime } from './runtime.ts';
 import type { RuntimeConfig } from './runtime.ts';
 
+const TSX_HELPER = 'const __name=(made)=>made;';
+
 export interface ThemeScriptOptions {
   /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
@@ -35,5 +37,5 @@ export const themeScript = ({
       easing: `cubic-bezier(${EASINGS.find((easing) => easing.name === 'out')!.curve.join(', ')})`,
     },
   };
-  return `try{(${runtime.toString()})(${JSON.stringify(config)})}catch(e){}`;
+  return `try{${TSX_HELPER}(${runtime.toString()})(${JSON.stringify(config)})}catch(e){}`;
 };
