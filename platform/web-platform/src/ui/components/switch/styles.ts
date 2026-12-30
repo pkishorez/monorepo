@@ -7,7 +7,7 @@ const COLOR =
   'data-unchecked:bg-muted-foreground/35 data-checked:bg-foreground not-data-disabled:data-checked:hover:bg-foreground/90 not-data-disabled:data-unchecked:hover:bg-muted-foreground/45';
 
 const MOTION =
-  'transition-[background-color,border-color,scale] duration-250 ease-out motion-safe:data-pressed:scale-92 motion-safe:in-[label[data-pressed]]:scale-100';
+  'transition-[background-color,border-color,scale] duration-250 [transition-timing-function:var(--ease-in-out),var(--ease-in-out),var(--ease-out)] motion-safe:data-pressed:scale-92 motion-safe:in-[label[data-pressed]]:scale-100';
 
 const FOCUS =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -35,7 +35,7 @@ export const SWITCH_CLASS = cn(
 
 export const THUMB_CLASS = cn(
   'pointer-events-none block h-6.5 w-6.5 rounded-full bg-background shadow-sm pointer-fine:size-4',
-  'data-checked:translate-x-5.5 pointer-fine:data-checked:translate-x-4',
+  'translate-x-0 data-checked:translate-x-5.5 pointer-fine:data-checked:translate-x-4',
   'rtl:data-checked:-translate-x-5.5 rtl:pointer-fine:data-checked:-translate-x-4',
-  'transition-[translate] duration-250 ease-out motion-reduce:transition-none',
+  'transition-[translate] duration-250 ease-in-out motion-reduce:transition-none',
 );

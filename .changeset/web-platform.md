@@ -73,3 +73,4 @@
 - A long press opens a `ContextMenu` in 350ms, where it took 500ms.
 - In the dark theme, menus, dialogs and toasts stand clear of what is under them: a lighter fill, an edge of light and a deeper shadow.
 - Red, quiet text and the focus ring have more contrast in the light theme, and red in paper. A toast's success and warning icons have their color.
+- A menu, a submenu and a popover open where their button lies at rest, and stay there while it sinks and springs back.

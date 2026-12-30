@@ -23,6 +23,7 @@ export type {
   MenuRadioItemProps,
   MenuSeparatorProps,
   MenuSubContentProps,
+  MenuSubProps,
   MenuSubTriggerProps,
   MenuTriggerProps,
 } from './menu.tsx';

@@ -9,7 +9,14 @@ import type { PopoverProps as PrimitiveProps } from '@ui-sdk/react/popover';
 import { mergeProps } from '@ui-sdk/react/primitive';
 import type { ComponentProps } from 'react';
 import { cn } from '../../foundations/index.ts';
-import { Dimmed, useDimSource, useLayer } from '../shared/index.ts';
+import {
+  Dimmed,
+  OpenerScope,
+  useDimSource,
+  useLayer,
+  useOpener,
+  useOpenerAnchor,
+} from '../shared/index.ts';
 import { CONTENT_CLASS, DESCRIPTION_CLASS, TITLE_CLASS } from './styles.ts';
 
 export type PopoverProps = Omit<PrimitiveProps, 'presentation'>;
@@ -24,14 +31,16 @@ export function Popover(props: PopoverProps) {
   const layer = useLayer(props);
   const modal = props.modal ?? true;
   return (
-    <Dimmed open={layer.open} dims={modal === true}>
-      <Primitive
-        {...props}
-        modal={modal}
-        presentation="popover"
-        onOpenChange={layer.onOpenChange}
-      />
-    </Dimmed>
+    <OpenerScope>
+      <Dimmed open={layer.open} dims={modal === true}>
+        <Primitive
+          {...props}
+          modal={modal}
+          presentation="popover"
+          onOpenChange={layer.onOpenChange}
+        />
+      </Dimmed>
+    </OpenerScope>
   );
 }
 
@@ -49,7 +58,8 @@ export type PopoverTriggerProps = Omit<
  * While the popover dims the page, it stays bright in a gap in the dim.
  */
 export function PopoverTrigger(props: PopoverTriggerProps) {
-  return <TriggerPrimitive {...mergeProps({ ref: useDimSource() }, props)} />;
+  const refs = mergeProps({ ref: useDimSource() }, { ref: useOpener() });
+  return <TriggerPrimitive {...mergeProps(refs, props)} />;
 }
 
 export type PopoverContentProps = Omit<
@@ -68,6 +78,7 @@ export type PopoverContentProps = Omit<
 export function PopoverContent({ className, ...props }: PopoverContentProps) {
   return (
     <ContentPrimitive
+      anchor={useOpenerAnchor()}
       {...props}
       data-zone-gesture="disabled"
       className={cn(CONTENT_CLASS, className)}

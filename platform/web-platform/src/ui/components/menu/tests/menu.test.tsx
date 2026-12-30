@@ -171,4 +171,22 @@ describe('Menu', () => {
     }
     stop();
   });
+
+  it('opens where its button lies at rest, though the button has sunk', () => {
+    const leftWhenButtonIs = (left: number, width: number) => {
+      draw({}, <MenuItem>Rename</MenuItem>);
+      const button = trigger()!;
+      Object.defineProperty(button, 'offsetWidth', { value: 100 });
+      Object.defineProperty(button, 'offsetHeight', { value: 40 });
+      button.getClientRects = () => [new DOMRect()] as never;
+      button.getBoundingClientRect = () => new DOMRect(left, 200, width, 40);
+      act(() => button.click());
+      const at = slot('menu-content')?.style.left;
+      act(() => root.render(null));
+      return at;
+    };
+    const resting = leftWhenButtonIs(200, 100);
+    expect(resting).toBe('200px');
+    expect(leftWhenButtonIs(205, 90)).toBe(resting);
+  });
 });

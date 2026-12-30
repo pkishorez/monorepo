@@ -7,6 +7,7 @@ import {
   Menu as Primitive,
   MenuRadioItem as RadioItemPrimitive,
   MenuSeparator as SeparatorPrimitive,
+  MenuSub as SubPrimitive,
   MenuSubContent as SubContentPrimitive,
   MenuSubTrigger as SubTriggerPrimitive,
   MenuTrigger as TriggerPrimitive,
@@ -16,7 +17,14 @@ import type { MenuProps as PrimitiveProps } from '@ui-sdk/react/menu';
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
-import { Dimmed, useDimSource, useLayer } from '../shared/index.ts';
+import {
+  Dimmed,
+  OpenerScope,
+  useDimSource,
+  useLayer,
+  useOpener,
+  useOpenerAnchor,
+} from '../shared/index.ts';
 import {
   CHECK_ITEM_CLASS,
   CONTENT_CLASS,
@@ -40,22 +48,24 @@ export type MenuProps = Omit<PrimitiveProps, 'presentation'>;
 export function Menu({ modal = true, ...props }: MenuProps) {
   const layer = useLayer(props);
   return (
-    <Dimmed open={layer.open} dims={modal === true}>
-      <Primitive
-        {...props}
-        modal={modal}
-        presentation="popover"
-        onOpenChange={layer.onOpenChange}
-        onCheckedChange={(checked, details) => {
-          feedback('change');
-          props.onCheckedChange?.(checked, details);
-        }}
-        onValueChange={(value, details) => {
-          feedback('change');
-          props.onValueChange?.(value, details);
-        }}
-      />
-    </Dimmed>
+    <OpenerScope>
+      <Dimmed open={layer.open} dims={modal === true}>
+        <Primitive
+          {...props}
+          modal={modal}
+          presentation="popover"
+          onOpenChange={layer.onOpenChange}
+          onCheckedChange={(checked, details) => {
+            feedback('change');
+            props.onCheckedChange?.(checked, details);
+          }}
+          onValueChange={(value, details) => {
+            feedback('change');
+            props.onValueChange?.(value, details);
+          }}
+        />
+      </Dimmed>
+    </OpenerScope>
   );
 }
 
@@ -73,7 +83,8 @@ export type MenuTriggerProps = Omit<
  * While the menu is open, it stays bright in a gap in the dim.
  */
 export function MenuTrigger(props: MenuTriggerProps) {
-  return <TriggerPrimitive {...mergeProps({ ref: useDimSource() }, props)} />;
+  const refs = mergeProps({ ref: useDimSource() }, { ref: useOpener() });
+  return <TriggerPrimitive {...mergeProps(refs, props)} />;
 }
 
 export type MenuContentProps = Omit<
@@ -87,7 +98,11 @@ export type MenuContentProps = Omit<
 /** The menu, beside its trigger. */
 export function MenuContent({ className, ...props }: MenuContentProps) {
   return (
-    <ContentPrimitive {...props} className={cn(CONTENT_CLASS, className)} />
+    <ContentPrimitive
+      anchor={useOpenerAnchor()}
+      {...props}
+      className={cn(CONTENT_CLASS, className)}
+    />
   );
 }
 
@@ -173,6 +188,17 @@ export function MenuRadioItem({
   );
 }
 
+export type MenuSubProps = ComponentProps<typeof SubPrimitive>;
+
+/** Holds an item and the submenu it opens. */
+export function MenuSub(props: MenuSubProps) {
+  return (
+    <OpenerScope>
+      <SubPrimitive {...props} />
+    </OpenerScope>
+  );
+}
+
 export type MenuSubTriggerProps = Omit<
   ComponentProps<typeof SubTriggerPrimitive>,
   'className' | 'children'
@@ -191,7 +217,7 @@ export function MenuSubTrigger({
 }: MenuSubTriggerProps) {
   return (
     <SubTriggerPrimitive
-      {...props}
+      {...mergeProps({ ref: useOpener() }, props)}
       className={cn(SUB_TRIGGER_CLASS, className)}
     >
       {children}
@@ -205,7 +231,11 @@ export type MenuSubContentProps = MenuContentProps;
 /** A submenu, beside the item that opens it. */
 export function MenuSubContent({ className, ...props }: MenuSubContentProps) {
   return (
-    <SubContentPrimitive {...props} className={cn(CONTENT_CLASS, className)} />
+    <SubContentPrimitive
+      anchor={useOpenerAnchor()}
+      {...props}
+      className={cn(CONTENT_CLASS, className)}
+    />
   );
 }
 
@@ -242,4 +272,4 @@ export function MenuSeparator({ className, ...props }: MenuSeparatorProps) {
   );
 }
 
-export { MenuGroup, MenuRadioGroup, MenuSub } from '@ui-sdk/react/menu';
+export { MenuGroup, MenuRadioGroup } from '@ui-sdk/react/menu';

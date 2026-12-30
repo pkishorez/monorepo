@@ -1,6 +1,7 @@
 export { Beside, Besides, useBesides, WithinScreen } from './beside.tsx';
 export { CLOSES, nearly, OPENS } from './arrive.ts';
 export { useLayer } from './layer.ts';
+export { OpenerScope, useOpener, useOpenerAnchor } from './opener.tsx';
 export { Dimmed, NoDimSource, useDimSource } from './overlay.tsx';
 export {
   matches,

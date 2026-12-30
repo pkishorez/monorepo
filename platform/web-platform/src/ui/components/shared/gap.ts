@@ -1,8 +1,7 @@
+import { restingBox } from './opener.tsx';
+
 export const gapAround = (element: HTMLElement, dim: HTMLElement): string => {
-  const { offsetWidth: width, offsetHeight: height } = element;
-  const seen = element.getBoundingClientRect();
-  const left = seen.left + (seen.width - width) / 2;
-  const top = seen.top + (seen.height - height) / 2;
+  const { x: left, y: top, width, height } = restingBox(element);
   const corner = Math.min(
     parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
     width / 2,
