@@ -2,22 +2,22 @@
 @import '@kestack/web-platform/ui/styles.css';
 
 [data-ui-theme] {
-  --primary: #f3f6fa;
-  --primary-foreground: #2c3746;
+  --primary: #fff8f1;
+  --primary-foreground: #3a2b27;
 }
 
 [data-ui-theme='light'] {
-  --foreground: #101b33;
+  --foreground: #2b211f;
 }
 
 [data-ui-theme='dark'] {
-  --foreground: #f5f8ff;
+  --foreground: #fdf7f0;
 }
 
 [data-ui-theme].dusk {
   --written: calc(clamp(0, var(--night) * 2.5 - 0.75, 1) * 100%);
   --background: color-mix(in srgb, #e6edf4, #1b2431 calc(var(--night) * 100%));
-  --foreground: color-mix(in srgb, #101b33, #f5f8ff var(--written));
+  --foreground: color-mix(in srgb, #2b211f, #fdf7f0 var(--written));
   --accent: color-mix(in srgb, var(--foreground) 8%, transparent);
   --accent-foreground: var(--foreground);
   --muted-foreground: color-mix(
@@ -29,7 +29,7 @@
 }
 
 [data-ui-theme].tags {
-  --background: color-mix(in srgb, #fff, #c9d8ec calc(var(--night) * 100%));
+  --background: color-mix(in srgb, #fff, #ebe2d8 calc(var(--night) * 100%));
 }
 
 @custom-variant short (@media (max-height: 30rem));

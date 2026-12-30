@@ -10,7 +10,7 @@ export const COLOURS = {
   softIce: '#d5e1ed',
   frost: '#9db8b4',
   snow: '#f1f5f9',
-  flake: '#a3b9d1',
+  flake: '#a6c3df',
 } as const;
 
 export const SUN = {
@@ -22,13 +22,13 @@ export const SUN = {
 
 export const BALL = '#ffffff' as const;
 
-export const WORD = { day: '#2b426b', night: '#cfe3ff' } as const;
+export const WORD = { day: '#57433b', night: '#f6eadd' } as const;
 
-export const INK = '#172550' as const;
+export const INK = '#3a2b27' as const;
 
 export const OTHERS = {
-  strong: '#7b9bc9',
-  soft: '#c9d7eb',
+  strong: '#d3bda6',
+  soft: '#ebdfd1',
 } as const;
 
 export const MINE = {
@@ -36,7 +36,7 @@ export const MINE = {
   roof: '#e8602c',
   soft: '#ffc587',
   pale: '#fff8f1',
-  glass: '#34507e',
+  glass: '#57433b',
 } as const;
 
 export const AT_NIGHT = {

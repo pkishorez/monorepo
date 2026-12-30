@@ -25,11 +25,11 @@ through it, and each letter softens and becomes the next without ever stopping.
 `flowing` in `shared/title.ts` moves them, and `shared/liquid.ts` shapes them.
 
 The look is a white winter model: matte like foam board, with snow falling. Only
-the factory is bright: blue is what others made; orange, apricot and white are
-what we made. After dark only the light changes, never a colour: the factory
+the factory is warm, and all of it is one family: sand is what others made;
+orange, apricot and white are what we made; brown is its words and windows. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
-everything around it. The ball is white in both, and the big words are one blue,
-dark by day and pale at night.
+everything around it. The ball is white in both, and the big words are brown by
+day and cream at night.
 
 One number says how dark it is, from 0 to 1: `night`, eased by `darken` in
 `reel.ts`. Everything follows it: the light (`shared/light.ts`), the sun and moon
@@ -39,7 +39,8 @@ included (`fades: false`). Halfway, `SafariBars` in `factory.view.tsx` makes iOS
 Safari recolour its bars.
 
 `films/snow.ts` spreads the flakes evenly over the picture, not over the ground,
-so no corner is empty wherever the camera looks.
+so no corner is empty wherever the camera looks. Most are tiny and a few are
+bigger, and each sways and flutters at its own pace.
 
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans for only the letters used. A title with a new letter needs that file
