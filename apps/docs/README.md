@@ -16,10 +16,11 @@ The big words flow from one into the next: `shared/title.ts` says which letter
 becomes which, and `shared/liquid.ts` shapes them.
 
 The look is a white winter model: matte like foam board, with snow falling. Only
-the factory is bright, and its blocks keep their colours after dark: blue is what
-others made; yellow, coral and cream are what we made. The
-colours are in `shared/palette.ts`, and `AT_NIGHT` there holds what each of them
-turns into after dark. Switching the theme lets the sun set and the moon rise,
+the factory is bright: blue is what others made; orange, apricot and white are
+what we made. After dark only the light changes, never a colour: the factory
+keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
+everything around it. The big words are one blue, dark by day and pale at night.
+Switching the theme lets the sun set and the moon rise,
 with web-platform's own fade off (`fades: false`). Halfway, `SafariBars` in
 `factory.view.tsx` makes iOS Safari recolour its bars. `shared/light.ts` holds
 the light of each hour in between, and `films/heavens.ts` and `films/lamps.ts`

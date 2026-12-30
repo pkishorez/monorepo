@@ -1,7 +1,6 @@
 import { custom, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
-  cloud,
   COLOURS,
   crowd,
   dice,
@@ -425,52 +424,6 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
     }),
     (t) => ({ y: LAND, scale: t > BEGINS ? 1 : 0 }),
   );
-
-  const puffy = cloud();
-  const clouds = (
-    shape === 'wide'
-      ? [
-          [-21, 14, -6, 1.5],
-          [-9, 16.5, -16, 1.25],
-          [9, 16.5, -14, 1.4],
-          [27, 11.5, -6, 1.3],
-          [-30, 19, -22, 1.8],
-          [33, 20, -24, 2],
-          [1, 19, -30, 1.7],
-        ]
-      : [
-          [-11, 19, -6, 1.5],
-          [8, 25, -12, 1.7],
-          [-4, 32, -16, 1.9],
-          [13, 16, -8, 1.2],
-          [12, 38, -20, 2],
-          [-13, 42, -20, 1.6],
-        ]
-  ) as readonly (readonly [number, number, number, number])[];
-  clouds.forEach(([x, y, z, size], i) => {
-    put(
-      `cloud ${i}`,
-      custom({
-        size: [1, 1, 1],
-        build: (workshop) => ({
-          object: workshop.solid(puffy, { colour: 'frame', rough: 1 }),
-        }),
-      }),
-      (t) => {
-        const from = BEGINS + 0.16 + i * 0.05;
-        const u = ease(t, from, from + 0.55);
-        return {
-          x:
-            x +
-            Math.sign(x) * 16 * (1 - u) +
-            Math.sin(now.clock * 0.09 + i) * 1.4,
-          y: y + Math.sin(now.clock * 0.3 + i * 2) * 0.25,
-          z,
-          scale: t > from ? size * mix(0.3, 1, u) : 0,
-        };
-      },
-    );
-  });
 
   const balloons = (
     shape === 'wide'

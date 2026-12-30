@@ -4,9 +4,8 @@ export const COLOURS = {
   clay: '#f7f9fb',
   grey: '#dde4eb',
   steel: '#8d9bab',
-  dark: '#3b4757',
   glass: '#b7c6d6',
-  moonlight: '#fff1e0',
+  moonlight: '#f3f6ff',
   ice: '#a9bfd6',
   softIce: '#d5e1ed',
   cream: '#f6e3c8',
@@ -15,23 +14,18 @@ export const COLOURS = {
   snow: '#f1f5f9',
 } as const;
 
-export const OTHERS = {
-  strong: '#5fa8ea',
-  soft: '#b6dafa',
-  ink: '#203451',
-  word: '#184f9a',
-  wordAtNight: '#c1eaff',
-} as const;
+export const WORD = { day: '#1d55bd', night: '#cfe3ff' } as const;
+
+export const INK = '#172550';
+
+export const OTHERS = { strong: '#74b7f7', soft: '#bcdcfa' } as const;
 
 export const MINE = {
-  strong: '#ff8f66',
-  soft: '#ffd684',
-  pale: '#fff1d8',
-  glass: '#8cc4f0',
-  skylight: '#cfe8fb',
-  ink: '#561a34',
-  word: '#a8204c',
-  wordAtNight: '#ffdf8e',
+  strong: '#ff8f5c',
+  roof: '#e8602c',
+  soft: '#ffc587',
+  pale: '#fff8f1',
+  glass: '#86b9f0',
 } as const;
 
 export const AT_NIGHT = {
@@ -39,13 +33,9 @@ export const AT_NIGHT = {
   [COLOURS.clay]: '#66758b',
   [COLOURS.grey]: '#3d495b',
   [COLOURS.steel]: '#4a5668',
-  [COLOURS.dark]: '#f3f6fa',
-  [COLOURS.glass]: '#ffdcb8',
+  [COLOURS.glass]: '#cfdff2',
   [COLOURS.ice]: '#3f5a7a',
   [COLOURS.softIce]: '#4f6580',
   [COLOURS.frost]: '#5b7580',
   [COLOURS.snow]: '#75859b',
-  [MINE.pale]: '#f3e6d2',
-  [MINE.glass]: '#ffb95c',
-  [MINE.skylight]: '#2b3d59',
 } as const;

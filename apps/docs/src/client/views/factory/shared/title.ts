@@ -178,7 +178,11 @@ export const titles = (
             ),
             mix(from.lines[0]?.deep ?? 0.7, to.lines[0]?.deep ?? 0.7, u),
           );
-          mesh.position.z = mix(from.lines[0]?.z ?? 0, to.lines[0]?.z ?? 0, u);
+          mesh.position.z = mix(
+            from.lines[0]?.z ?? 0,
+            to.lines[0]?.z ?? 0,
+            ease(part, 0, 0.35),
+          );
         },
       };
     },

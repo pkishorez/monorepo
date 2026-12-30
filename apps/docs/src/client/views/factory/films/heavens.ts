@@ -77,6 +77,31 @@ const SKY = {
   }
 >;
 
+type Cloud = readonly [side: number, y: number, back: number, size: number];
+
+const CLOUDS = {
+  wide: [
+    { near: [-11.6, 9.8, 12, 0.62], far: [-17.2, 14, 13.4, 1.5] },
+    { near: [4.6, 10, 11, 0.6], far: [-2.3, 16.5, 18.2, 1.25] },
+    { near: [-15.5, 6.6, 15, 0.8], far: [-19.6, 19, 31.6, 1.8] },
+    { near: [5.6, 11.8, 16, 0.62], far: [13.6, 16.5, 9.6, 1.4] },
+    { near: [17, 11.4, 17, 0.85], far: [27.3, 11.5, -4.6, 1.3] },
+    { near: [-3.4, 13.2, 19, 0.7], far: [12.2, 19, 27.4, 1.7] },
+    { near: [23, 7.6, 20, 0.9], far: [39.6, 20, 9.9, 2] },
+  ],
+  tall: [
+    { near: [-6.4, 13.6, 10, 0.75], far: [-8, 19, 9.7, 1.5] },
+    { near: [0.6, 19, 12, 0.7], far: [11.9, 25, 8.1, 1.7] },
+    { near: [-8.6, 22.6, 14, 0.8], far: [2.3, 32, 16.3, 1.9] },
+    { near: [8.4, 11, 11, 0.62], far: [15, 16, 2.6, 1.2] },
+    { near: [10.6, 21, 16, 0.8], far: [18.6, 38, 14, 2] },
+    { near: [3.4, 26.4, 18, 0.8], far: [-4.6, 42, 23.4, 1.6] },
+  ],
+} as const satisfies Record<
+  Shape,
+  readonly { readonly near: Cloud; readonly far: Cloud }[]
+>;
+
 const GONE = 2;
 const SNOW = 34;
 const LOOK = (22 * Math.PI) / 180;
@@ -142,6 +167,38 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
     }),
     orbit(({ moon }) => mix(-GONE, moon, ease(now.night, 0.36, 1))),
   );
+
+  const puffy = cloud();
+  CLOUDS[shape].forEach((cloudAt, i) => {
+    put(
+      `cloud ${i}`,
+      custom({
+        size: [1, 1, 1],
+        build: (workshop) => ({
+          object: workshop.solid(puffy, {
+            colour: 'frame',
+            rough: 1,
+            glow: () => 0.14,
+          }),
+        }),
+      }),
+      (t) => {
+        const u = outside(t);
+        const climb = 3 * (ease(t, 0, 7) - 1) * (1 - u);
+        const [side, y, back, size] = cloudAt.near.map((from, k) =>
+          mix(from, cloudAt.far[k] ?? from, u),
+        ) as [number, number, number, number];
+        const across = side + Math.sin(now.clock * 0.09 + i) * 1.1;
+        return {
+          x: across * Math.cos(LOOK) - back * Math.sin(LOOK),
+          y: y + climb + Math.sin(now.clock * 0.3 + i * 2) * 0.18,
+          z: -across * Math.sin(LOOK) - back * Math.cos(LOOK),
+          turn: 22,
+          scale: size,
+        };
+      },
+    );
+  });
 
   const roll = dice(5);
   const stars = Array.from({ length: 120 }, () => {

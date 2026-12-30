@@ -1,6 +1,5 @@
-import { custom, type Hex } from '@kestack/film-toolkit';
+import { custom, type Hex, slab } from '@kestack/film-toolkit';
 import * as THREE from 'three';
-import { COLOURS } from './palette.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Size } from './brick.ts';
@@ -25,18 +24,16 @@ export const sawtooth = ({
   deep,
   tall,
   teeth,
-  grown,
-  colour = COLOURS.clay,
-  glass: pane = COLOURS.cream,
+  colour,
+  glass: pane,
   glow,
 }: {
   readonly wide: number;
   readonly deep: number;
   readonly tall: number;
   readonly teeth: number;
-  readonly grown?: (t: number) => number;
-  readonly colour?: Hex;
-  readonly glass?: Hex;
+  readonly colour: Hex;
+  readonly glass: Hex;
   readonly glow: (t: number) => number;
 }) =>
   custom({
@@ -71,44 +68,84 @@ export const sawtooth = ({
       const shell = workshop.solid(roof, { colour, rough: 1 });
       const glass = workshop.solid(joined(panes), { colour: pane, glow });
       object.add(shell, glass);
-      return {
-        object,
-        frame: (t) => {
-          object.scale.y = Math.max(0.001, grown?.(t) ?? 1);
-        },
-      };
+      return { object };
     },
   });
 
-export const windows = ({
-  columns,
-  rows = 1,
-  gap,
-  pane,
-  colour = COLOURS.cream,
+type Plate = readonly [wide: number, tall: number, x: number, y: number];
+
+const plates = (all: readonly Plate[], out: number, corner: number) =>
+  joined(
+    all.map(([w, h, x, y]) =>
+      slab([w, 0.08, h], { corner: Math.min(corner, h / 2), edge: 0.03 })
+        .rotateX(Math.PI / 2)
+        .translate(x, y, out),
+    ),
+  );
+
+const SCREENS = {
+  Web: {
+    glass: [[2.5, 1.36, 0, 0.72]],
+    marks: [
+      [0.13, 0.13, -1.03, 1.2],
+      [0.13, 0.13, -0.8, 1.2],
+      [1.5, 0.13, 0.3, 1.2],
+    ],
+  },
+  Mobile: {
+    glass: [[0.86, 1.44, 0, 0.72]],
+    marks: [[0.3, 0.07, 0, 0.16]],
+  },
+  Desktop: {
+    glass: [
+      [2.1, 1.12, 0, 0.88],
+      [0.3, 0.3, 0, 0.2],
+      [0.96, 0.11, 0, 0.055],
+    ],
+    marks: [],
+  },
+  CLI: {
+    glass: [[2.5, 1.36, 0, 0.72]],
+    marks: [[0.5, 0.11, 0.02, 0.5]],
+  },
+} as const satisfies Record<
+  string,
+  { readonly glass: readonly Plate[]; readonly marks: readonly Plate[] }
+>;
+
+const prompt = () =>
+  [-1, 1].map((side) =>
+    slab([0.42, 0.08, 0.11], { corner: 0.05, edge: 0.03 })
+      .rotateX(Math.PI / 2)
+      .rotateZ(side * -0.7)
+      .translate(-0.62, 0.72 + side * 0.13, 0.07),
+  );
+
+export const screen = ({
+  of,
+  colour,
+  mark,
   glow,
 }: {
-  readonly columns: number;
-  readonly rows?: number;
-  readonly gap: readonly [number, number];
-  readonly pane: readonly [number, number];
-  readonly colour?: Hex;
+  readonly of: keyof typeof SCREENS;
+  readonly colour: Hex;
+  readonly mark: Hex;
   readonly glow: (t: number) => number;
 }) =>
   custom({
-    size: [columns * gap[0], rows * gap[1], 0.1],
+    size: [2.5, 1.44, 0.16],
     build: (workshop) => {
-      const panes = Array.from({ length: columns * rows }, (_, i) =>
-        placed(
-          [pane[0], pane[1], 0.06],
-          ((i % columns) - (columns - 1) / 2) * gap[0],
-          Math.floor(i / columns) * gap[1],
-          0,
-          0.012,
-        ),
-      );
-      return {
-        object: workshop.solid(joined(panes), { colour, glow }),
-      };
+      const { glass, marks } = SCREENS[of];
+      const details = [
+        ...(marks.length ? [plates(marks, 0.07, 0.06)] : []),
+        ...(of === 'CLI' ? prompt() : []),
+      ];
+      const object = new THREE.Group();
+      object.add(workshop.solid(plates(glass, 0, 0.18), { colour, glow }));
+      if (details.length)
+        object.add(
+          workshop.solid(joined(details), { colour: mark, small: true }),
+        );
+      return { object };
     },
   });

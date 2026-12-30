@@ -4,6 +4,8 @@ import { lettering } from './liquid.ts';
 
 export type Size = readonly [number, number, number];
 
+const SUNK = 0.1;
+
 export const stretchy = (
   size: Size,
   edges: { readonly corner?: number; readonly edge?: number } = {},
@@ -63,12 +65,14 @@ export const brick = ({
     colour,
     build: (workshop) => {
       const object = new THREE.Group();
-      const body = stretchy(size, { corner, edge });
+      const sunk = ([w, h, d]: Size): Size => [w, h + SUNK, d];
+      const body = stretchy(sunk(size), { corner, edge });
       const mesh = workshop.solid(body.shape, {
         colour,
         rough: 1,
         ...(glow ? { glow } : {}),
       });
+      mesh.position.y = -SUNK;
       mesh.frustumCulled = false;
       const name = workshop.solid(lettering(text, tall, 0.12), {
         colour: ink,
@@ -81,7 +85,7 @@ export const brick = ({
         object,
         frame: (t) => {
           const now = sizeAt(t);
-          body.to(now);
+          body.to(sunk(now));
           const shown = seen(t);
           name.visible = shown > 0.01;
           name.scale.setScalar(Math.max(0.01, shown));

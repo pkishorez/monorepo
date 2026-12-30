@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {
   brick,
   ease,
+  INK,
   lightAt,
   MINE,
   mix,
@@ -11,6 +12,7 @@ import {
   type Now,
   type Put,
   sawtooth,
+  screen,
   setUp,
   type Shape,
   type Size,
@@ -18,7 +20,7 @@ import {
   tallOf,
   type Title,
   titles,
-  windows,
+  WORD,
 } from '../shared/index.ts';
 import { openHeavens } from './heavens.ts';
 import { lightStreets } from './lamps.ts';
@@ -41,6 +43,7 @@ const DEEP = 5.6;
 const KABUKI_AT = FLOOR + GIANT + TOOL;
 const HALL_AT = KABUKI_AT + KABUKI;
 const ROOF_AT = HALL_AT + HALL;
+const ROOF = 2.1;
 
 const PARTS = [
   { x: -1.5 * EACH, tool: 'RPC', giant: undefined, platform: 'Web' },
@@ -73,12 +76,11 @@ const words = (put: Put, now: Now, shape: Shape) => {
   const opening = { text: 'FACTORY', wide: 12.6, y: FLOOR };
   const title = (
     text: string,
-    maker: typeof MINE | typeof OTHERS,
     y: number,
     more: { readonly wide?: number; readonly x?: number } = {},
   ): Title => ({
-    colour: maker.word,
-    atNight: maker.wordAtNight,
+    colour: WORD.day,
+    atNight: WORD.night,
     lines: [{ text, wide: 11.4, most: 2.15, y: y + 0.35, z: -1.4, ...more }],
   });
   const lift = (t: number) => {
@@ -95,8 +97,8 @@ const words = (put: Put, now: Now, shape: Shape) => {
       DOTS[shape],
       [
         {
-          colour: MINE.word,
-          atNight: MINE.wordAtNight,
+          colour: WORD.day,
+          atNight: WORD.night,
           lines: [
             opening,
             {
@@ -106,23 +108,24 @@ const words = (put: Put, now: Now, shape: Shape) => {
             },
           ],
         },
-        title('EFFECT', OTHERS, FLOOR),
-        title('GIANTS', OTHERS, FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
-        title('TOOLKITS', MINE, KABUKI_AT),
-        title('KABUKI', MINE, HALL_AT),
-        title('PLATFORMS', MINE, ROOF_AT),
-        title('DEVTOOLS', MINE, ROOF_AT),
+        title('EFFECT', FLOOR),
+        title('GIANTS', FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
+        title('TOOLKITS', KABUKI_AT),
+        title('KABUKI', HALL_AT),
+        title('PLATFORMS', ROOF_AT),
+        title('DEVTOOLS', ROOF_AT),
         {
-          colour: MINE.word,
-          atNight: MINE.word,
+          colour: '#ffffff',
+          atNight: '#ffffff',
           lines: [
             {
               text: 'kestack',
               wide: 7.6,
               most: 1.4,
               deep: 0.3,
-              y: ROOF_AT + 0.76,
-              z: 2.5,
+              x: 0.55,
+              y: ROOF_AT + 0.38,
+              z: DEEP / 2 + 0.46,
             },
           ],
         },
@@ -140,7 +143,7 @@ const factory = (put: Put, now: Now) => {
       size: [15.4, FLOOR, 2.6],
       sizeAt: base,
       colour: OTHERS.strong,
-      ink: OTHERS.ink,
+      ink: INK,
       glow: scanned(FLOOR / 2),
       label: {
         text: 'Effect',
@@ -163,7 +166,7 @@ const factory = (put: Put, now: Now) => {
         brick({
           size: [WIDE, GIANT, DEEP],
           colour: OTHERS.soft,
-          ink: OTHERS.ink,
+          ink: INK,
           glow: scanned(FLOOR + GIANT / 2),
           label: { text: giant, tall: 0.32 },
         }),
@@ -178,7 +181,7 @@ const factory = (put: Put, now: Now) => {
       brick({
         size: [WIDE, tall, DEEP],
         colour: MINE.soft,
-        ink: MINE.ink,
+        ink: INK,
         glow: scanned(KABUKI_AT - TOOL / 2),
         label: {
           text: tool,
@@ -200,54 +203,43 @@ const factory = (put: Put, now: Now) => {
       brick({
         size: [WIDE, HALL, DEEP],
         colour: MINE.pale,
-        ink: MINE.ink,
+        ink: INK,
         glow: scanned(HALL_AT + HALL / 2),
         label: {
           text: platform,
           tall: 0.42,
-          middle: HALL - 0.76,
+          middle: HALL - 0.62,
         },
       }),
       landing,
     );
-    put(
-      `${platform} windows`,
-      windows({
-        columns: 3,
-        gap: [1, 1],
-        pane: [0.74, 0.98],
-        colour: MINE.glass,
-        glow: (t) => 0.2 + mix(0.05, 0.25, now.night) * ease(t, 6.5, 6.9),
-      }),
-      (t) => {
-        const at = landing(t);
-        return { ...at, y: at.y + 0.5, z: DEEP / 2 + 0.03 };
-      },
-    );
-    put(
-      `${platform} back`,
-      windows({
-        columns: 3,
-        rows: 2,
-        gap: [1, 1.2],
-        pane: [0.72, 0.92],
-        colour: MINE.glass,
-        glow: () => mix(0.05, 0.25, now.night),
-      }),
-      (t) => ({
-        ...landing(t),
-        y: HALL_AT + 0.3,
-        z: -DEEP / 2 - 0.03,
-        scale: t > 7 ? 1 : 0,
-      }),
-    );
+    for (const side of [1, -1])
+      put(
+        `${platform} screen ${side}`,
+        screen({
+          of: platform,
+          colour: MINE.glass,
+          mark: MINE.pale,
+          glow: () => mix(0.05, 0.3, now.night),
+        }),
+        (t) => {
+          const at = landing(t);
+          return {
+            ...at,
+            y: at.y + 0.38,
+            z: side * (DEEP / 2),
+            turn: side > 0 ? 0 : 180,
+            scale: side > 0 || t > 7 ? at.scale : 0,
+          };
+        },
+      );
   });
   put(
     'Kabuki',
     brick({
       size: [LONG + 0.6, KABUKI, DEEP + 0.4],
       colour: MINE.strong,
-      ink: MINE.ink,
+      ink: INK,
       glow: scanned(KABUKI_AT + KABUKI / 2),
       label: {
         text: 'Kabuki',
@@ -300,14 +292,14 @@ const factory = (put: Put, now: Now) => {
     }),
   );
   put(
-    'roof deck',
+    'roof',
     custom({
-      size: [LONG + 0.9, 0.3, 6.6],
+      size: [LONG + 0.9, ROOF, DEEP + 0.7],
       build: (workshop) => ({
-        object: workshop.solid(slab([LONG + 0.9, 0.3, 6.6], { corner: 0.4 }), {
-          colour: MINE.strong,
-          rough: 1,
-        }),
+        object: workshop.solid(
+          slab([LONG + 0.9, ROOF, DEEP + 0.7], { corner: 0.5, edge: 0.24 }),
+          { colour: MINE.roof, rough: 1 },
+        ),
       }),
     }),
     (t) => {
@@ -316,37 +308,19 @@ const factory = (put: Put, now: Now) => {
     },
   );
   put(
-    'roof',
+    'roof teeth',
     sawtooth({
-      wide: LONG + 0.2,
-      deep: 4.2,
-      tall: 2.7,
-      colour: MINE.strong,
+      wide: LONG - 0.6,
+      deep: 4.4,
+      tall: 1.7,
+      colour: MINE.roof,
       teeth: 4,
-      glass: MINE.skylight,
-      glow: () => 0,
+      glass: MINE.glass,
+      glow: () => 0.4,
     }),
     (t) => {
       const come = slide(t, 6.28, -1);
-      return { ...come, z: -0.7, y: ROOF_AT + 0.24 + come.y, turn: 180 };
-    },
-  );
-  put(
-    'sign board',
-    custom({
-      size: [9.8, 2.3, 0.36],
-      build: (workshop) => ({
-        object: workshop.solid(
-          slab([9.8, 0.36, 2.3], { corner: 0.4, edge: 0.1 }).rotateX(
-            Math.PI / 2,
-          ),
-          { colour: MINE.pale, rough: 1 },
-        ),
-      }),
-    }),
-    (t) => {
-      const come = slide(t, 6.28, -1);
-      return { ...come, z: 1.95, y: ROOF_AT + 1.42 + come.y };
+      return { ...come, y: ROOF_AT + ROOF - 0.05 + come.y, turn: 180 };
     },
   );
 };
