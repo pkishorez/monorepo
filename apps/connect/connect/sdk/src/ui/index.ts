@@ -30,4 +30,4 @@ export type {
   RowOnComputer,
   Thing,
 } from './computers/index.ts';
-export type { AppRelease, Pattern } from './device/index.ts';
+export type { AppRelease, Haptic } from './device/index.ts';

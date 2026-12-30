@@ -17,6 +17,7 @@ import {
 import { useEffect } from 'react';
 import type { ComponentProps, JSXElementConstructor, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
+import type { Moment } from '../../foundations/index.ts';
 import { Button } from '../button/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
@@ -141,6 +142,7 @@ export function ToastClose({
       {...props}
       render={
         <Button
+          haptic="light"
           variant={labeled ? 'secondary' : 'ghost'}
           size={labeled ? 'default' : 'icon'}
         />
@@ -174,12 +176,18 @@ const ICONS: Partial<Record<ToastType, ReactNode>> = {
   loading: <Spinner aria-hidden="true" />,
 };
 
-function TypeIcon({ type }: { readonly type: ToastType }) {
+const SAID_AS: Partial<Record<ToastType, Moment>> = {
+  success: 'done',
+  warning: 'ask',
+  error: 'fail',
+};
+
+function TypeIcon({ type }: { readonly type: ToastType | undefined }) {
   useEffect(() => {
-    if (type === 'success') feedback('done');
-    if (type === 'error') feedback('fail');
+    if (type !== 'loading')
+      feedback(type === undefined ? 'notice' : (SAID_AS[type] ?? 'notice'));
   }, [type]);
-  return ICONS[type];
+  return type === undefined ? null : ICONS[type];
 }
 
 export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
@@ -199,7 +207,7 @@ export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
     <ToastRegion {...props}>
       {(item) => (
         <Toast>
-          {item.type ? <TypeIcon type={item.type} /> : null}
+          <TypeIcon type={item.type} />
           <div className={TEXT_CLASS}>
             <ToastTitle />
             <ToastDescription />

@@ -43,7 +43,7 @@ an App       the App itself, on the whole screen
 9. **One of a few is one press.** A drawer of choices closes as one is picked.
    Only one that holds several switches has a **Done**.
 10. **It is felt, never heard.** Presses, changes, swipes, what is sent and what
-    is asked are felt on a phone, in Apps too. **Haptics** in Settings turns it off,
+    is asked are felt on a phone, in Apps too: a light tap for something small, a firm one for a button, one for each touch. **Haptics** in Settings turns it off,
     for this device. Connect has no sounds.
 
 ## An App from a folder

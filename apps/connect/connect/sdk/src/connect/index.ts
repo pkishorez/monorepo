@@ -30,6 +30,6 @@ export type {
   AppComputer,
   AppServer,
   FileName,
-  Pattern,
+  Haptic,
   SafeArea,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';

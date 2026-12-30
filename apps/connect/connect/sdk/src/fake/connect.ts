@@ -51,8 +51,7 @@ const State = Schema.Struct({
   holds: Schema.Array(Schema.Int),
   thing: Schema.NullOr(Thing),
   update: Schema.NullOr(AppUpdate),
-  haptics: Schema.Array(Schema.String),
-  moments: Schema.Array(Schema.String),
+  haptics: Schema.Array(Schema.Unknown),
 });
 
 type State = typeof State.Type;
@@ -88,7 +87,6 @@ const connectFake = <Parts extends AppParts, Name extends string>(
       thing: null,
       update: null,
       haptics: [],
-      moments: [],
     },
     controls: {
       GoAway: Fake.control(
@@ -411,16 +409,10 @@ const connectFake = <Parts extends AppParts, Name extends string>(
                 thing: null,
               })),
             ),
-            ConnectUiForAppUi.toLayerHandler('Haptics.Play', ({ pattern }) =>
+            ConnectUiForAppUi.toLayerHandler('Haptics.Play', ({ haptic }) =>
               SubscriptionRef.update(state, (now) => ({
                 ...now,
-                haptics: [...now.haptics, pattern],
-              })),
-            ),
-            ConnectUiForAppUi.toLayerHandler('Haptics.Feel', ({ moment }) =>
-              SubscriptionRef.update(state, (now) => ({
-                ...now,
-                moments: [...now.moments, moment],
+                haptics: [...now.haptics, haptic],
               })),
             ),
           );

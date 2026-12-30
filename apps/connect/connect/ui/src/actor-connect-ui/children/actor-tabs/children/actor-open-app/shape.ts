@@ -1,10 +1,10 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
+import { Haptics } from '@kestack/plugin-haptics';
 import { Replica } from '@kestack/replica-toolkit';
 import {
   BuildLocalApp,
   FilesWanted,
-  HapticsSwitch,
   KnownComputers,
   KnownApps,
   WantedFiles,
@@ -15,7 +15,6 @@ import { AppCode } from '../../../../../services/app-code/contract/index.ts';
 import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
-import { Haptics } from '../../../../../services/haptics/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { Account, Connections, Downloads } from '../../../../shared/index.ts';
 import { AppRelease, ThingOrNone, YourApp } from '../../shared/index.ts';
@@ -53,7 +52,6 @@ export const OpenAppShape = Actor.define('OpenApp', {
       KnownComputers,
       KnownApps,
       FilesWanted,
-      HapticsSwitch,
       WantedFiles,
       BuildLocalApp,
     ),

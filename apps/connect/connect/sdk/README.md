@@ -320,9 +320,12 @@ StopAsked: () => ({ command: Updates.stop({}) }),
   Interrupt it to let go sooner, as a Worker does when its State or `while`
   ends. Run one for each screen opened over another.
 - The page's theme and safe areas are already set: web-platform's parts read
-  them. What a person feels is set too: each press, change and swipe is played
-  on their device, unless they turned **Haptics** off in Connect. An App
+  them. What a person feels is set too: each press, change, swipe and toast is
+  played on their device, unless they turned **Haptics** off in Connect. An App
   makes no sound.
+  `Haptics` plays one when no part says it, such as at each step of a drag:
+  `haptics.play('light')`, `firm`, `success`, `warning` or `error`, or a list
+  of taps, each with `at` in milliseconds, `strength` and `crispness`.
 
 ### Test an App without Connect
 
@@ -351,7 +354,7 @@ world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 - `disk`, for an App with files, is what each Computer holds; the data folder
   is `/data`.
 - The Fake's state says what the App asked of Connect: `keptFiles`,
-  `fullScreens`, `haptics` and `moments`.
+  `fullScreens` and `haptics`.
 
 ### Build it
 

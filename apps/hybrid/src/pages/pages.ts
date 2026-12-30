@@ -6,7 +6,6 @@ import {
   AccountSwitcherLive,
   CurrentAccount,
 } from '@kestack/web-platform/ui/blocks/account-switcher';
-import { Haptics, moments } from '@kestack/plugin-haptics';
 import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
 import { ColorLive } from './color.ts';
@@ -18,8 +17,9 @@ import {
   Feel,
   Settings,
   keepSettings,
-  playMoment,
+  playSound,
   readSettings,
+  soundMoments,
 } from './shared/feel/index.ts';
 import { UpdatesLive } from './updates.ts';
 
@@ -37,7 +37,7 @@ const placeFor = (path: string) => {
 const keep = Command.make('keep', { args: Settings, run: keepSettings });
 
 const AppLive = Actor.define('App', {
-  requires: [Navigation, Haptics],
+  requires: [Navigation],
   model: { feel: Settings },
   message: {
     DeepLinked: { path: Schema.String },
@@ -74,11 +74,13 @@ const AppLive = Actor.define('App', {
           self.send({ _tag: 'FeelRead', feel }),
         ),
     },
-    feedback: {
+    sounds: {
       run: (self) =>
-        Stream.runForEach(moments, (moment) =>
+        Stream.runForEach(soundMoments, (moment) =>
           Effect.flatMap(self.get, ({ model }) =>
-            playMoment(moment, model.feel),
+            model.feel.sounds
+              ? Effect.ignore(Effect.tryPromise(() => playSound(moment)))
+              : Effect.void,
           ),
         ),
     },

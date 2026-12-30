@@ -1,24 +1,59 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MOMENTS, feedback, onFeedback } from '../index.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MOMENTS, feedback, onFeedback, onHaptic } from '../index.ts';
 
-const vibrate = vi.fn();
+const NEXT_TOUCH_MS = 200;
+
+const stops: Array<() => void> = [];
+
+const listening = () => {
+  const felt = vi.fn();
+  stops.push(onHaptic(felt));
+  return () => felt.mock.calls.flat();
+};
+
+let now = 0;
+
+const nextTouch = () => {
+  now += NEXT_TOUCH_MS;
+};
+
+beforeEach(() => {
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  nextTouch();
+});
 
 afterEach(() => {
-  vi.unstubAllGlobals();
-  vibrate.mockClear();
+  for (const stop of stops.splice(0)) stop();
+  vi.restoreAllMocks();
 });
 
 describe('feedback', () => {
-  it('leaves every moment to the app that listens, and buzzes only when none does', () => {
-    vi.stubGlobal('navigator', { vibrate });
+  it('tells every moment to who listens, until they stop', () => {
     const heard = vi.fn();
     const stop = onFeedback(heard);
     for (const moment of MOMENTS) feedback(moment);
-    expect(heard.mock.calls.flat()).toEqual([...MOMENTS]);
-    expect(vibrate).not.toHaveBeenCalled();
     stop();
-    for (const moment of MOMENTS) feedback(moment);
-    expect(heard).toHaveBeenCalledTimes(MOMENTS.length);
-    expect(vibrate).toHaveBeenCalledTimes(1);
+    feedback('sent');
+    expect(heard.mock.calls.flat()).toEqual([...MOMENTS]);
+  });
+
+  it('is one haptic for all that one touch does, and always says how it went', () => {
+    const felt = listening();
+    feedback('press');
+    feedback('change');
+    feedback('open');
+    feedback('done');
+    nextTouch();
+    feedback('change');
+    expect(felt()).toEqual(['firm', 'success', 'light']);
+  });
+
+  it('feels as the control asks, and a silent one keeps its whole touch silent', () => {
+    const felt = listening();
+    feedback('press', 'light');
+    nextTouch();
+    feedback('press', 'none');
+    feedback('open');
+    expect(felt()).toEqual(['light']);
   });
 });

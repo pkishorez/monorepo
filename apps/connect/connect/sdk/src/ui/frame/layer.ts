@@ -14,7 +14,6 @@ import {
 import type { AnyAppContract } from '../../app-contract/index.ts';
 import type { AppUiServices } from '../define.ts';
 import {
-  feltMomentsLayer,
   filesLayer,
   hapticsLayer,
   safeAreaLayer,
@@ -34,7 +33,6 @@ export const appUiLayer = (
     thingsLayer.pipe(Layer.provideMerge(computersLayer)),
     filesLayer,
     hapticsLayer,
-    feltMomentsLayer,
     screenLayer,
     updatesLayer,
     page === undefined ? Layer.empty : safeAreaLayer(page),

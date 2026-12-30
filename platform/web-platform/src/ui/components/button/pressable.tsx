@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
+import type { TouchHaptic } from '../../foundations/index.ts';
 import { answerPress } from '../shared/index.ts';
 import { PRESSABLE_CLASS } from './styles.ts';
 
@@ -12,13 +13,19 @@ import { PRESSABLE_CLASS } from './styles.ts';
 export function Pressable({
   className,
   onPointerDown,
+  haptic,
   ...props
-}: ComponentProps<'button'>) {
+}: ComponentProps<'button'> & {
+  /** How its tap feels: `firm` by default. */
+  readonly haptic?: TouchHaptic;
+}) {
   return (
     <button
       type="button"
       {...props}
-      onPointerDown={answerPress(onPointerDown, () => feedback('press'))}
+      onPointerDown={answerPress(onPointerDown, () =>
+        feedback('press', haptic),
+      )}
       className={cn(PRESSABLE_CLASS, className)}
     />
   );

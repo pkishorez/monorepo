@@ -11,6 +11,6 @@
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
 - Connect and each App are updated on their own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.
-- Everything pressed sinks and is felt on a phone, in the Apps too. **Haptics** in Settings turns that off, on each device. Connect makes no sound.
+- Everything pressed sinks and is felt on a phone, once for each touch, in the Apps too: firm for a button, light for something small. **Haptics** in Settings turns that off, on each device. Connect makes no sound.
 - Removing a chat, an App or an agent says so in a toast, with Undo, and so does what went wrong.
 - An App opens and updates behind a loader of its own, and shows once all of it is ready. The tab bar stays.

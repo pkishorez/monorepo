@@ -16,13 +16,15 @@ import java.util.List;
 import org.json.JSONException;
 
 /**
- * Plays a run of taps as crisp clicks: the vibrator's CLICK primitive where the
- * phone has it, and short pulses of set strength where it does not.
+ * Plays a run of taps: the vibrator's soft TICK for a light one and its CLICK for
+ * a firmer one where the phone has both, and short pulses where it does not.
  */
 @CapacitorPlugin(name = "KestackHaptics")
 public class HapticsPlugin extends Plugin {
 
     private static final int PULSE_MS = 12;
+    private static final float CLICK_FROM = 0.35f;
+    private static final float TICK_SCALE = 2f;
 
     private static final class Tap {
         final int at;
@@ -31,6 +33,10 @@ public class HapticsPlugin extends Plugin {
         Tap(int at, float intensity) {
             this.at = at;
             this.intensity = intensity;
+        }
+
+        boolean isTick() {
+            return intensity < CLICK_FROM;
         }
     }
 
@@ -52,7 +58,7 @@ public class HapticsPlugin extends Plugin {
             call.resolve();
             return;
         }
-        vibrator.vibrate(clicks(vibrator, taps));
+        vibrator.vibrate(effect(vibrator, taps));
         call.resolve();
     }
 
@@ -65,18 +71,24 @@ public class HapticsPlugin extends Plugin {
         return (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
     }
 
-    private static VibrationEffect clicks(Vibrator vibrator, List<Tap> taps) {
+    private static VibrationEffect effect(Vibrator vibrator, List<Tap> taps) {
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            vibrator.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK)
+            vibrator.areAllPrimitivesSupported(
+                VibrationEffect.Composition.PRIMITIVE_TICK,
+                VibrationEffect.Composition.PRIMITIVE_CLICK
+            )
         ) {
-            int length = clickLength(vibrator);
             VibrationEffect.Composition composition = VibrationEffect.startComposition();
             int ends = 0;
             for (Tap tap : taps) {
                 int wait = Math.max(0, tap.at - ends);
-                composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, clamp(tap.intensity), wait);
-                ends = Math.max(ends, tap.at) + length;
+                int primitive = tap.isTick()
+                    ? VibrationEffect.Composition.PRIMITIVE_TICK
+                    : VibrationEffect.Composition.PRIMITIVE_CLICK;
+                float scale = tap.isTick() ? tap.intensity * TICK_SCALE : tap.intensity;
+                composition.addPrimitive(primitive, clamp(scale), wait);
+                ends = Math.max(ends, tap.at) + primitiveMs(vibrator, primitive);
             }
             return composition.compose();
         }
@@ -95,9 +107,9 @@ public class HapticsPlugin extends Plugin {
             : VibrationEffect.createWaveform(timings, -1);
     }
 
-    private static int clickLength(Vibrator vibrator) {
+    private static int primitiveMs(Vibrator vibrator, int primitive) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            int[] lengths = vibrator.getPrimitiveDurations(VibrationEffect.Composition.PRIMITIVE_CLICK);
+            int[] lengths = vibrator.getPrimitiveDurations(primitive);
             if (lengths.length > 0 && lengths[0] > 0) return lengths[0];
         }
         return PULSE_MS;

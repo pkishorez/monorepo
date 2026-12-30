@@ -1,35 +1,26 @@
 import { Context, Effect, FiberSet, Layer } from 'effect';
-import { onFeedback } from '@kestack/web-platform/ui/foundations';
-import type { Refused } from '../../app-contract/index.ts';
-import type { Pattern } from '../../connect/index.ts';
-import { ConnectUi, refused } from '../connect-ui.ts';
+import { onHaptic } from '@kestack/web-platform/ui/foundations';
+import type { Haptic } from '../../connect/index.ts';
+import { ConnectUi } from '../connect-ui.ts';
 
-export type { Pattern };
+export type { Haptic };
 
 export class Haptics extends Context.Service<
   Haptics,
-  { readonly play: (pattern: Pattern) => Effect.Effect<void, Refused> }
+  { readonly play: (haptic: Haptic) => Effect.Effect<void> }
 >()('ConnectSdk/ui/Haptics') {}
 
 export const hapticsLayer = Layer.effect(
   Haptics,
-  Effect.map(ConnectUi, (connectUi) => ({
-    play: (pattern) =>
-      connectUi['Haptics.Play']({ pattern }).pipe(Effect.mapError(refused)),
-  })),
-);
-
-export const feltMomentsLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const connectUi = yield* ConnectUi;
-    const fork = yield* FiberSet.makeRuntime();
+    const play = (haptic: Haptic) =>
+      Effect.ignore(connectUi['Haptics.Play']({ haptic }));
+    const run = yield* FiberSet.makeRuntime();
     yield* Effect.acquireRelease(
-      Effect.sync(() =>
-        onFeedback((moment) => {
-          fork(Effect.ignore(connectUi['Haptics.Feel']({ moment })));
-        }),
-      ),
+      Effect.sync(() => onHaptic((name) => void run(play(name)))),
       (stop) => Effect.sync(stop),
     );
+    return { play };
   }),
 );

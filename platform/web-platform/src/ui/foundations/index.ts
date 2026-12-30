@@ -8,7 +8,7 @@ export {
   useKeyboard,
   watchKeyboard,
 } from './keyboard/index.ts';
-export { MOMENTS, feedback, onFeedback } from './feedback/index.ts';
+export { MOMENTS, feedback, onFeedback, onHaptic } from './feedback/index.ts';
 export { useLarge } from './screen/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
@@ -49,7 +49,7 @@ export type {
   TokenGroup,
   TokenName,
 } from './tokens/index.ts';
-export type { Moment } from './feedback/index.ts';
+export type { HapticName, Moment, TouchHaptic } from './feedback/index.ts';
 export type { KeyboardShown } from './keyboard/index.ts';
 export type { Layer, LayerName } from './layers/index.ts';
 export type { Elevation } from './depth/index.ts';

@@ -2,28 +2,18 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Refused } from './refused.ts';
 
-const Pattern = Schema.Literals([
-  'light',
-  'medium',
-  'heavy',
-  'success',
-  'error',
-]);
+const Name = Schema.Literals(['light', 'firm', 'success', 'warning', 'error']);
 
-const Moment = Schema.Literals([
-  'press',
-  'change',
-  'open',
-  'pass',
-  'sent',
-  'done',
-  'ask',
-  'fail',
-]);
+const Tap = Schema.Struct({
+  at: Schema.Finite,
+  strength: Schema.Finite,
+  crispness: Schema.Finite,
+});
+
+const Haptic = Schema.Union([Name, Schema.Array(Tap)]);
 
 export const HapticsCalls = RpcGroup.make(
-  Rpc.make('Play', { payload: { pattern: Pattern }, error: Refused }),
-  Rpc.make('Feel', { payload: { moment: Moment }, error: Refused }),
+  Rpc.make('Play', { payload: { haptic: Haptic }, error: Refused }),
 ).prefix('Haptics.');
 
-export type Pattern = typeof Pattern.Type;
+export type Haptic = typeof Haptic.Type;

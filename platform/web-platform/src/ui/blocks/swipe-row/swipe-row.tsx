@@ -119,6 +119,7 @@ function Swiped(
   const grown = useTransform(x, [0, sign * reach], [0.6, 1]);
   const edge = direction === 'left' ? 1 : 0;
   const corner = useTransform(x, [0, sign * 40], [0, 16]);
+  const hasPassed = useRef(false);
   const latest = useRef({ props, sign });
   latest.current = { props, sign };
 
@@ -175,14 +176,23 @@ function Swiped(
     onCancel: home,
   });
 
-  useMotionValueEvent(swipe.offset, 'change', (offset) =>
-    x.set(latest.current.sign * offset),
-  );
+  useMotionValueEvent(swipe.offset, 'change', (offset) => {
+    if (offset === 0) hasPassed.current = false;
+    x.set(latest.current.sign * offset);
+  });
   useMotionValueEvent(swipe.willCommit, 'change', (will) => {
     setArmed(will);
-    if (will) feedback('pass');
-    else if (swipe.furthest.get() >= reach && swipe.offset.get() < reach)
+    if (will && !hasPassed.current) {
+      hasPassed.current = true;
+      feedback('pass');
+    } else if (
+      !will &&
+      swipe.furthest.get() >= reach &&
+      swipe.offset.get() < reach
+    ) {
+      hasPassed.current = false;
       feedback('change');
+    }
   });
 
   return (

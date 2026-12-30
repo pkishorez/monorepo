@@ -1,10 +1,7 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Replica } from '@kestack/replica-toolkit';
-import { HapticsSwitch } from '../replica/index.ts';
 import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
-import { Haptics } from '../services/haptics/contract/index.ts';
 import { Connection, Connections, Downloads, Who } from './shared/index.ts';
 
 const Why = Schema.String.annotate({
@@ -18,7 +15,7 @@ const OpenedAt = Schema.String.annotate({
 export const ConnectUiShape = Actor.define('ConnectUi', {
   description:
     'Connect’s screens for the account signed in: keeps its Computers connected and its files on this device, and shows its tabs',
-  requires: [Address, CloudUi, Haptics, ...Replica.requires(HapticsSwitch)],
+  requires: [Address, CloudUi],
   state: {
     Opening: {},
     Failed: { why: Why },

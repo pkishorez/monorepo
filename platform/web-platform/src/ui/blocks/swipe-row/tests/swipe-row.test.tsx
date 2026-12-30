@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
+import { onFeedback, type Moment } from '../../../foundations/index.ts';
 import { SwipeRow, type SwipeRowProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -83,6 +84,21 @@ describe('SwipeRow', () => {
     swipe(300, { steps: 20 });
     await settle();
     expect(onSwipe).toHaveBeenCalledTimes(1);
+  });
+
+  it('says once that letting go will act, though a flick slows on its way there', async () => {
+    const said: Array<Moment> = [];
+    const stop = onFeedback((moment) => said.push(moment));
+    render({ direction: 'right', onSwipe: () => {} });
+    act(() => mouseEventAsPointer('pointerdown', 100));
+    for (const x of [130, 160, 162, 163, 164, 165, 166, 167, 168, 169, 300]) {
+      act(() => vi.advanceTimersByTime(16));
+      act(() => mouseEventAsPointer('pointermove', x));
+    }
+    act(() => mouseEventAsPointer('pointerup', 300));
+    await settle();
+    stop();
+    expect(said).toEqual(['pass']);
   });
 
   it('springs home when let go short and slow', async () => {

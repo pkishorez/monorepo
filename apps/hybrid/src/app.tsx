@@ -7,6 +7,7 @@ import { Haptics } from '@kestack/plugin-haptics';
 import { WebUpdate } from '@kestack/plugin-web-update';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
+import { hapticsOn } from './pages/index.ts';
 import { Devtools, Loading, Theme } from './client/views/shared/index.ts';
 import './styles.css';
 
@@ -14,7 +15,7 @@ const layer = Layer.mergeAll(
   Api.layer,
   WebUpdate.layer,
   AppUpdate.layer,
-  Haptics.layer,
+  Haptics.layerWith({ isOn: hapticsOn }),
 ).pipe(
   Layer.provideMerge(Accounts.layer({ url: import.meta.env.VITE_AUTH_URL })),
 );

@@ -1,7 +1,6 @@
 import { Effect, Layer, Stream } from 'effect';
 import {
   ConnectUiForAppUiAnswers,
-  Refused,
   PROVIDED,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type {
@@ -11,14 +10,13 @@ import type {
   KeptFile,
   SafeArea,
   Thing,
+  Refused,
 } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type { ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReplicaRpc } from '@kestack/replica-toolkit/rpc';
 import { server } from '@kestack/rpc-toolkit/rpc/message-port';
-import { MOMENT_PATTERNS } from '@kestack/plugin-haptics';
+import { Haptics } from '@kestack/plugin-haptics';
 import { about } from '../../about.ts';
-import { hapticsOn } from '../../replica/index.ts';
-import { Haptics } from '../../services/haptics/contract/index.ts';
 
 const handlersForAppUi = <R>(host: AppHost<R>) =>
   Layer.mergeAll(
@@ -72,18 +70,8 @@ const handlersForAppUi = <R>(host: AppHost<R>) =>
     ConnectUiForAppUiAnswers.toLayerHandler('Files.Open', (file) =>
       Effect.map(host.openKeptFile(file), (file) => ({ file })),
     ),
-    ConnectUiForAppUiAnswers.toLayerHandler('Haptics.Play', ({ pattern }) =>
-      Effect.flatMap(Haptics, ({ play }) =>
-        Effect.when(play(pattern), hapticsOn),
-      ).pipe(
-        Effect.asVoid,
-        Effect.mapError(({ message }) => new Refused({ why: message })),
-      ),
-    ),
-    ConnectUiForAppUiAnswers.toLayerHandler('Haptics.Feel', ({ moment }) =>
-      Effect.flatMap(Haptics, ({ play }) =>
-        Effect.when(play(MOMENT_PATTERNS[moment]), hapticsOn),
-      ).pipe(Effect.ignore),
+    ConnectUiForAppUiAnswers.toLayerHandler('Haptics.Play', ({ haptic }) =>
+      Effect.flatMap(Haptics, ({ play }) => play(haptic)),
     ),
     ReplicaRpc.handlers(host.storage),
   );

@@ -22,6 +22,8 @@ export const readSettings: Effect.Effect<Settings> = Effect.try(() =>
   Effect.map(Option.getOrElse(() => DEFAULTS)),
 );
 
+export const hapticsOn = Effect.map(readSettings, ({ haptics }) => haptics);
+
 export const keepSettings = (settings: Settings): Effect.Effect<void> =>
   Effect.ignore(
     Effect.try(() =>

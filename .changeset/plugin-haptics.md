@@ -4,13 +4,15 @@
 
 **Breaking**
 
-- **Breaking:** `Haptics` is `Available` with one call, `play`, or `Unavailable` with a `reason`. `support`, `selection` and raw `vibrate` are gone. An app must be built again with this plugin to be felt.
+- **Breaking:** `Haptics` has one method, `play`, in place of `selection`, raw `vibrate` and the methods on `support`. `support` now only says whether a haptic can be felt, or why not. An app must be built again with this plugin to be felt.
 
 **Minor**
 
-- `play` takes a pattern by name: `soft`, `tick`, `light`, `medium` and `heavy` taps, or `success`, `attention` and `error` outcomes, the same on every platform.
-- `moments` is every moment `@kestack/web-platform` says, as a Stream, and `MOMENT_PATTERNS` the pattern each one feels like, so an app is felt with one listener.
+- `play` takes one of five names: `light` for something secondary, `firm` for a button, and `success`, `warning` and `error` for how it went. It does nothing where nothing can be felt, so nothing has to be checked first.
+- `play` also takes a haptic of the app's own: a list of taps, each with its time, strength and crispness. An installed app plays a new one without being built again.
+- `Haptics.layer` plays what the components of `@kestack/web-platform` ask for, with nothing more to wire.
+- `Haptics.layerWith` takes `isOn`, which turns the whole app off, and an app's own haptic for any name.
 
 **Patch**
 
-- Each pattern is played natively in one call, from the plugin's own iOS and Android code instead of `@capacitor/haptics`, so its taps land evenly.
+- Each haptic is played natively in one call, from the plugin's own iOS and Android code instead of `@capacitor/haptics`, so its taps land evenly.

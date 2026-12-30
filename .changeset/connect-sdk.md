@@ -7,7 +7,7 @@
 - The first release on npm: the one package an App for Connect uses. `defineAppServer` and `defineAppUi` define its two halves, and `connect-app build` builds it, also outside this repo.
 - An App's contract is made of `collection`, `single` and `mutation`. Each is written once and becomes both what the App's UI asks and, when it has an `mcp` description, a tool for an AI. `appHandlersLayer` answers it, and `appReplica` keeps it on the device, followed as it changes, on every Computer.
 - A `collection` takes a `card`: the title, line and picture of one row, which the Assistant shows in a chat. The Service `Things` says which one the page's address names, and `Things.show` gives a thing the App opened itself an address of its own.
-- An App on web-platform's components is felt on a phone with nothing to set: each press, change and swipe is played as Connect's own.
+- An App on web-platform's components is felt on a phone with nothing to set: each press, change, swipe and toast is played as Connect's own. `Haptics` plays one more, by name or as a list of taps.
 - `AppTitle` is the App's title over the Computers it shows, with About and its updates. `Screen` fills the screen and answers Back, and `Updates` says whether the App is up to date.
 - An App's server can serve files from its data folder, in ranges, to its own UI, and the UI can keep them on the device.
 - An App can be used from its own folder, with nothing published: in Connect, **Add** and then **From a folder**. `connect.local` in its `package.json` says how to build one that is built another way.

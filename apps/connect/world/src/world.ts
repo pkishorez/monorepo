@@ -12,9 +12,9 @@ import {
   keptConnectUiCodeLayer,
   replicaLayer,
 } from '@kestack/connect-cloud-ui';
-import { Haptics } from '@kestack/connect-ui';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { downloads } from '@kestack/plugin-downloads/fake';
+import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { Net, net } from '@kestack/rpc-toolkit/rpc/fake';
 import { Memory } from '@kestack/std-toolkit/db/memory';
@@ -91,7 +91,10 @@ const deviceLayer = Layer.mergeAll(
     official: { todos: drawnInPage(todos.ui), notes: drawNotes },
     local: drawHabits,
   }),
-  Layer.succeed(Haptics)({ play: () => Effect.void }),
+  Layer.succeed(Haptics)({
+    support: { _tag: 'Available' },
+    play: () => Effect.void,
+  }),
   ReplicaMemory.layer(),
 );
 

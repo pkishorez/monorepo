@@ -98,9 +98,23 @@ describe('answerPress', () => {
     const pending = button(false);
     pending.setAttribute('data-pending', '');
     press(pending, undefined, onPress);
-    press(button(true), undefined, onPress);
+    pending.click();
     expect(onPress).not.toHaveBeenCalled();
-    press(button(false), undefined, onPress);
+    const enabled = button(false);
+    press(enabled, undefined, onPress);
+    enabled.click();
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells of no press for a finger that scrolls, and of one for the tap after it', () => {
+    const onPress = vi.fn();
+    const element = button(false);
+    press(element, undefined, onPress);
+    dispatchEvent(new Event('pointercancel'));
+    expect(onPress).not.toHaveBeenCalled();
+    dispatchEvent(new Event('pointerdown'));
+    press(element, undefined, onPress);
+    element.click();
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

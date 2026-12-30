@@ -16,6 +16,7 @@ let package = Package(
         .package(name: "CapacitorKeyboard", path: "../../../../../../../node_modules/.pnpm/@capacitor+keyboard@9.0.0_@capacitor+core@9.2.1/node_modules/@capacitor/keyboard"),
         .package(name: "KestackPluginAccounts", path: "../../../node_modules/@kestack/plugin-accounts"),
         .package(name: "KestackPluginDownloads", path: "../../../node_modules/@kestack/plugin-downloads"),
+        .package(name: "KestackPluginHaptics", path: "../../../node_modules/@kestack/plugin-haptics"),
         .package(name: "KestackPluginWebUpdate", path: "../../../node_modules/@kestack/plugin-web-update"),
         .package(name: "KestackMobilePlatform", path: "../../../node_modules/@kestack/mobile-platform")
     ],
@@ -28,6 +29,7 @@ let package = Package(
                 .product(name: "CapacitorKeyboard", package: "CapacitorKeyboard"),
                 .product(name: "KestackPluginAccounts", package: "KestackPluginAccounts"),
                 .product(name: "KestackPluginDownloads", package: "KestackPluginDownloads"),
+                .product(name: "KestackPluginHaptics", package: "KestackPluginHaptics"),
                 .product(name: "KestackPluginWebUpdate", package: "KestackPluginWebUpdate"),
                 .product(name: "KestackMobilePlatform", package: "KestackMobilePlatform")
             ]

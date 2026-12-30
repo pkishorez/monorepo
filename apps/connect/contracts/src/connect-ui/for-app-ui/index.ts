@@ -13,5 +13,5 @@ export const PROVIDED = { revision: REVISION, minRevision: 1 };
 
 export type { AppComputer, AppServer } from './computers.ts';
 export type { FileName } from './files.ts';
-export type { Pattern } from './haptics.ts';
+export type { Haptic } from './haptics.ts';
 export type { SafeArea } from './screen.ts';

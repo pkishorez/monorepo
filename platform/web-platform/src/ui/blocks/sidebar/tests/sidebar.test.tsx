@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Button } from '../../../components/button/index.ts';
+import { onHaptic } from '../../../foundations/index.ts';
 import {
   Sidebar,
   SidebarClose,
@@ -86,6 +87,26 @@ function Chats(props: Partial<SidebarProps>) {
 }
 
 describe('Sidebar on a phone', () => {
+  it('opens with one light haptic, also from a Button, which alone is firm', () => {
+    const felt = vi.fn();
+    const stop = onHaptic(felt);
+    render(
+      <Sidebar>
+        <SidebarTrigger aria-label="Chats" render={<Button />} />
+        <SidebarPanel aria-label="Chats panel" />
+      </Sidebar>,
+    );
+    const trigger = byLabel('Chats');
+    act(() => {
+      trigger.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0 }),
+      );
+    });
+    click(trigger);
+    stop();
+    expect(felt.mock.calls.flat()).toEqual(['light']);
+  });
+
   it('draws its trigger and close as a Button through `render`, still opening, shutting and giving the keyboard back', () => {
     render(
       <Sidebar>

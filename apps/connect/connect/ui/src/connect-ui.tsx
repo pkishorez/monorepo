@@ -5,22 +5,22 @@ import type {
   HANDSHAKE,
 } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { Downloads } from '@kestack/plugin-downloads';
+import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { drawConnectUi } from './draw.tsx';
+import { hapticsOn, Switches } from './replica/index.ts';
 import { browserAddressLayer } from './services/address/real/index.ts';
 import { sandboxedAppFramesLayer } from './services/app-frames/real/index.ts';
-import { deviceHapticsLayer } from './services/haptics/real/index.ts';
 import { deviceScreenEdgesLayer } from './services/screen-edges/real/index.ts';
 import styles from './styles.css?inline';
 
 const device = Layer.mergeAll(
   browserAddressLayer,
   Downloads.layer,
-  ReplicaIdb.layer({ prefix: DEVICE.storage }),
-  deviceHapticsLayer,
+  Haptics.layerWith({ isOn: hapticsOn }).pipe(Layer.provide(Switches.layer)),
   deviceScreenEdgesLayer,
   sandboxedAppFramesLayer,
-);
+).pipe(Layer.provideMerge(ReplicaIdb.layer({ prefix: DEVICE.storage })));
 
 const mountStyles = () => {
   const sheet = document.createElement('style');

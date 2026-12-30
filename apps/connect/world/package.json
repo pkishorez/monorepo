@@ -31,6 +31,7 @@
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-downloads": "workspace:*",
+    "@kestack/plugin-haptics": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/std-toolkit": "workspace:*",

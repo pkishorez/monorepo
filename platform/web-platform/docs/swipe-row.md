@@ -10,9 +10,10 @@ How a Swipe Row moves, and why. The gestures themselves are in
   changes. A flick of 650px/s commits however short.
 - **One color, from the first pixel.** Behind the row is the solid color of
   what it does. Its words grow and come into view with the finger, and where
-  letting go acts they pop and the row says `pass`, which an app plays as a
+  letting go acts they pop and the row says `pass`, which is felt as a light
   haptic. Pulled back short of that point, it says `change`, so both ways are
-  felt. A second, paler color for what is still to go was tried: two reds side
+  felt. It says `pass` once, though a flick counts by its speed, slows, and
+  counts again by its distance. A second, paler color for what is still to go was tried: two reds side
   by side looked like a fault.
 - Red as a fill is right only here: it lasts as long as the finger holds it.
 - Coming back short, it springs home without a wobble.

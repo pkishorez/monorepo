@@ -1,11 +1,11 @@
 export { Haptics } from './service.ts';
-export { MOMENT_PATTERNS, moments } from './moments.ts';
-export { PATTERNS } from './patterns.ts';
+export { HAPTICS, WEAKEST } from './haptics.ts';
 
+export type { HapticName } from '@kestack/web-platform/ui/foundations';
+export type { Haptic, Tap } from './haptics.ts';
 export type {
-  HapticsAvailable,
+  HapticsOptions,
   HapticsReason,
   HapticsService,
-  HapticsUnavailable,
+  HapticsSupport,
 } from './service.ts';
-export type { Pattern } from './patterns.ts';

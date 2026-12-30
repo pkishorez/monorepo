@@ -41,7 +41,8 @@
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
 - `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
 - `shadow-popup` is the shadow of what floats with a border of its own: a menu, a dialog, a toast.
-- `ui/foundations` gives `feedback`, which says that a moment came, such as `sent` or `done`, and `onFeedback`, which hears every one, so an app plays its haptics and sounds in one place. The components say their own.
+- `ui/foundations` gives `feedback`, which says that a moment came, such as `sent` or `done`, and `onFeedback`, which hears every one, so an app plays its sounds in one place. The components say their own.
+- `onHaptic` hears which haptic to play, one for each touch, for `@kestack/plugin-haptics`. A `Button` and a `Pressable` take `haptic`: `firm`, `light` or `none`.
 - `RadioRow` and `CheckboxRow` are a radio and a checkbox with their name and a caption in one label, as `SwitchRow` is: the whole row sinks, and picks.
 - `ListOption` is a row that is one of a few choices, picked with one press, and `List` takes `card`, which puts its rows on one surface.
 - `Pressable` is a button with no look of its own, for what no `Button` fits. It sinks and is felt as every button is.
@@ -50,6 +51,8 @@
 
 **Patch**
 
+- A `Switch` slides as smoothly off as on. Its thumb started so fast that going off looked instant.
+- A `SwipeRow` and a held `ContextMenu` no longer make a browser buzz by themselves: `@kestack/plugin-haptics` plays them, so one switch turns all of it off.
 - A press on a tab answers at once: its mark slides in 150ms, and with a mouse the panel switches with no slide. Only a finger or a pen scrubs a row of tabs.
 - On iPhone, a swipe between tabs no longer stops halfway.
 - `Header` and `SidebarHeader` keep room above their row, or the notch where that is taller, so their buttons no longer sit against the top of the window.

@@ -1,6 +1,7 @@
 import { Button as Primitive } from '@ui-sdk/react/button';
 import type { ComponentProps, ReactNode } from 'react';
 import { feedback } from '../../foundations/index.ts';
+import type { TouchHaptic } from '../../foundations/index.ts';
 import { answerPress } from '../shared/index.ts';
 import { Spinner } from '../spinner/index.ts';
 import {
@@ -36,6 +37,11 @@ export type ButtonProps = Omit<
    */
   readonly flush?: ButtonFlush;
   /**
+   * How its tap feels: `firm` by default, `light` for a secondary one, such
+   * as dismissing, and `none` when the app plays a haptic of its own.
+   */
+  readonly haptic?: TouchHaptic;
+  /**
    * For placing it only: margin, flex or grid placement, a width in a layout.
    *
    * Never size, padding, type, color or radius: those are a variant or a
@@ -55,6 +61,7 @@ export function Button({
   variant = 'primary',
   size = 'default',
   flush,
+  haptic,
   className,
   children,
   ...props
@@ -62,7 +69,9 @@ export function Button({
   return (
     <Primitive
       {...props}
-      onPointerDown={answerPress(props.onPointerDown, () => feedback('press'))}
+      onPointerDown={answerPress(props.onPointerDown, () =>
+        feedback('press', haptic),
+      )}
       className={buttonClass(variant, size, className, flush)}
     >
       <span className={CONTENT_CLASS}>{children}</span>

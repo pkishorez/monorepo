@@ -141,9 +141,9 @@ When no method works everywhere, the Service is the union itself
 ([ADR 0030](./adr/0030-a-plugin-service-is-its-support-union.md)):
 
 ```ts
-const haptics = yield * Haptics;
-if (haptics._tag === 'Available') yield * haptics.play('success');
-else say(haptics.reason); // 'AppLacksPlugin', 'IphoneBrowser', …
+const app = yield * AppUpdate;
+if (app._tag === 'Available') yield * app.openStore;
+else say(app.reason); // 'Browser' or 'AppLacksPlugin'
 ```
 
 When some methods work everywhere, they stay on the Service, beside a
@@ -165,13 +165,14 @@ type DownloadSupport =
     };
 
 // A method that works only somewhere lives on the variant where it does.
-type HapticsService =
-  | { _tag: 'Available'; play: (pattern: Pattern) => Effect<void> }
-  | {
-      _tag: 'Unavailable';
-      reason: 'AppLacksPlugin' | 'IphoneBrowser' | 'NothingToFeel';
-    };
+type AppUpdateService =
+  | { _tag: 'Available'; info; check; openStore }
+  | { _tag: 'Unavailable'; reason: 'Browser' | 'AppLacksPlugin' };
 ```
+
+Haptics is the one that does nothing where it cannot work, as nobody waits
+for a haptic: `play` is always there, beside a `support` that says why
+([ADR 0032](./adr/0032-haptics-can-be-called-anywhere-and-its-layer-listens.md)).
 
 When writing one:
 

@@ -1,23 +1,24 @@
 ## What it is
 
-Touch feedback, as eight named patterns. Five are taps: soft, tick, light,
-medium and heavy. Three say how something went: success, attention and error. Every
-platform plays the same table, so a success feels like a success on any
-phone.
+Touch feedback, as five haptics by name and any other an app composes. Every
+platform plays the same taps, so a success feels like a success on any phone.
 
 ## Why it matters
 
 - A button that taps back tells the person it worked without them looking.
-- An outcome felt in the hand needs no reading: two pulses for success,
-  three for an error, close enough together to feel as one.
+- An outcome felt in the hand needs no reading: two taps for success, three
+  for an error.
 
 ## What it can do
 
-- **Taps.** Light for a toggle, medium for a step done, heavy for
-  something big.
-- **Outcomes.** Success is a soft tap then a firm one. Error is three
-  strong taps. The taps are 70ms apart on every platform.
-- **Do nothing safely.** Where nothing can be felt, a pattern is simply
+- **Touches.** Light for something secondary, firm for a button. One haptic
+  for each touch, however much that touch does.
+- **Outcomes.** Success, warning and error differ in how many taps there are,
+  and in how they rise.
+- **Your own.** A haptic is a list of taps, each with its time, strength and
+  crispness.
+- **One switch.** The whole app is felt, or none of it.
+- **Do nothing safely.** Where nothing can be felt, a haptic is simply
   not played, so a page never checks first.
 
 ## Limits

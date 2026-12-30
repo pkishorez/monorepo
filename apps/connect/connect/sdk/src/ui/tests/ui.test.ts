@@ -1,6 +1,7 @@
 import { Effect, Fiber, Layer, Option, Queue, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
+import { feedback } from '@kestack/web-platform/ui/foundations';
 import {
   AddNote,
   Count,
@@ -446,14 +447,18 @@ describe('the device', () => {
       }),
     ));
 
-  it('plays a haptic', () =>
+  it('plays a haptic of its own, and what its components ask for', () =>
     run(
       Effect.gen(function* () {
         const { world, open } = yield* device;
         const app = yield* open;
         const { play } = yield* Haptics.pipe(Effect.provideContext(app));
         yield* play('success');
-        yield* connectState(world, ({ haptics }) => `${haptics}` === 'success');
+        feedback('press');
+        yield* connectState(
+          world,
+          ({ haptics }) => `${haptics}` === 'success,firm',
+        );
       }),
     ));
 });

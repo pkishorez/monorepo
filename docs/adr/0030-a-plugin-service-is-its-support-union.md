@@ -2,6 +2,8 @@
 
 Status: accepted. Refines
 [ADR 0020](0020-a-capability-says-what-it-can-do-here-as-its-own-tagged-union.md).
+Replaced for Haptics by
+[ADR 0032](0032-haptics-can-be-called-anywhere-and-its-layer-listens.md).
 
 ADR 0020 gave every Service a `support` union beside its methods. A plugin
 whose every method works only in some places, such as Haptics or

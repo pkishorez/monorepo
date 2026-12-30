@@ -662,6 +662,9 @@ importers:
       '@kestack/plugin-downloads':
         specifier: workspace:*
         version: link:../../../../platform/plugins/downloads
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/haptics
       '@kestack/plugin-web-update':
         specifier: workspace:*
         version: link:../../../../platform/plugins/web-update
@@ -1148,6 +1151,9 @@ importers:
       '@kestack/plugin-downloads':
         specifier: workspace:*
         version: link:../../../platform/plugins/downloads
+      '@kestack/plugin-haptics':
+        specifier: workspace:*
+        version: link:../../../platform/plugins/haptics
       '@kestack/replica-toolkit':
         specifier: workspace:*
         version: link:../../../foundation/toolkits/replica-toolkit

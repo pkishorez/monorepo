@@ -69,7 +69,8 @@ The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and ev
 | `watchKeyboard`                     | Follows the software keyboard and puts how much it covers on `<html>`: `--keyboard-height` and `data-keyboard-open`. The Document starts it.              |
 | `setKeyboard`                       | Says how much the keyboard covers; `watchKeyboard` calls it.                                                                                              |
 | `useKeyboard`                       | Whether the keyboard is up, and how much it covers: `{ open, height }`.                                                                                   |
-| `feedback`, `onFeedback`, `MOMENTS` | Says that a moment came, such as `sent`, and hears every one, to play an app's haptics and sounds in one place.                                           |
+| `feedback`, `onFeedback`, `MOMENTS` | Says that a moment came, such as `sent`, and hears every one, to play an app's sounds in one place.                                                       |
+| `onHaptic`                          | Hears the name of each haptic to play, one for each touch. `@kestack/plugin-haptics` listens to it; an app does not.                                      |
 | `useLarge`                          | Whether the screen is `md` or wider, 48rem, where a Stack shows a panel beside its list: `true` there and `false` on a phone, following it as it changes. |
 | `keyboardHeight`, `onKeyboard`      | How much the keyboard covers now, and a listener for each change, for code outside React.                                                                 |
 | `TEXT_ROLES`                        | Every text role, such as `body` or `title`: its size, line height, weight, letter spacing, and where it is used.                                          |

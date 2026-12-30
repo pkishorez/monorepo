@@ -200,25 +200,25 @@ neither, leave it out.
 
 A press on glass has to be seen, felt and, a few times a day, heard. Each
 moment has one name, from `feedback` in `@kestack/web-platform/ui/foundations`,
-and that name decides all three. The app listens in one place, `onFeedback`,
-and plays its haptics and sounds there; no screen calls either.
+and that name decides all three. `Haptics.layer` of `@kestack/plugin-haptics`,
+in the app's root Layer, plays what is felt; no screen wires it.
 
-| Moment   | When                                                      | Seen                       | Felt      | Heard             |
-| -------- | --------------------------------------------------------- | -------------------------- | --------- | ----------------- |
-| `press`  | A finger is on a button                                   | It sinks, and springs back | Tick      |                   |
-| `change` | A new value: a switch, a checkbox, a tab, a picked option | The mark moves into place  | Light     |                   |
-| `open`   | A dialog, a drawer, a menu, a select or a popover came up | The page dims behind it    | Soft      |                   |
-| `pass`   | A swipe or a hold reaches the point where it acts         | What is behind pops        | Heavy     |                   |
-| `sent`   | What they wrote is on its way                             | It moves into the chat     | Medium    | A light pop       |
-| `done`   | Work they waited for went well                            | A toast                    | Success   | Two notes, up     |
-| `ask`    | The app waits for their answer                            | A dialog                   | Attention | A low, soft knock |
-| `fail`   | It went wrong                                             | A toast that says why      | Error     | A quick double    |
+| Moment   | When                                                      | Seen                       | Felt    | Heard             |
+| -------- | --------------------------------------------------------- | -------------------------- | ------- | ----------------- |
+| `press`  | A button was tapped                                       | It sinks, and springs back | Firm    |                   |
+| `change` | A new value: a switch, a checkbox, a tab, a picked option | The mark moves into place  | Light   |                   |
+| `open`   | A dialog, a drawer, a menu, a select or a popover came up | The page dims behind it    | Firm    |                   |
+| `pass`   | A swipe or a hold reaches the point where it acts         | What is behind pops        | Light   |                   |
+| `sent`   | What they wrote is on its way                             | It moves into the chat     | Firm    | A light pop       |
+| `notice` | A message showed up that asks for nothing                 | A toast                    | Light   |                   |
+| `done`   | Work they waited for went well                            | A toast                    | Success | Two notes, up     |
+| `ask`    | The app needs them                                        | A dialog, a warning toast  | Warning | A low, soft knock |
+| `fail`   | It went wrong                                             | A toast that says why      | Error   | A quick double    |
 
 - **What the state says is a `ToastNotice`,** such as "Removed" with Undo:
   `onGone` clears the state. What no `Button` fits is a `Pressable`, never a bare
   `button`.
-- **The components say `press`, `change`, `open` and `pass`,** and a toast says `done`
-  and `fail`. An app says only `sent` and `ask`.
+- **The components say all of these but `sent` and `ask`,** which an app says.
 - **Under a finger everything sinks, and nothing takes a wash:** a button, a row,
   a tab, an option. The smaller it is, the more it moves. A wash is for a mouse.
 - **Even the quickest tap shows.** A press is held for a moment after the
@@ -228,8 +228,20 @@ and plays its haptics and sounds there; no screen calls either.
   does either itself.
 - **A swipe shows one color behind the row.** Its words grow with the finger, and
   pop where letting go will act.
-- **Haptics and sounds each have one switch, for the whole app.** The listener
-  reads it; a component never asks. Keep it on the device.
+- **Light is secondary, firm is primary.** Light dismisses a toast, opens a
+  sidebar, picks an option, or marks a step in a drag. Firm is a button, also
+  one that opens a menu or a drawer. `<Button haptic="light">` makes one
+  button secondary; `"none"` is for one that plays its own.
+- **How it went is told by the taps:** `success` two rising, `warning` two even,
+  `error` three. A plain notification is only light.
+- **One touch, one haptic.** A press that also picks and opens is felt once, as
+  the finger lets go, and one that turns into a scroll is not felt.
+- **In a drag, play when something changes,** such as the square under the
+  finger, with `haptics.play('light')`, never on every movement.
+- **A haptic of your own is a list of taps,** each with its time, strength and
+  crispness, for what no name fits. Never weaker than 0.25.
+- **Haptics and sounds each have one switch, for the whole app.** For haptics it
+  is `Haptics.layerWith({ isOn })`; a component never asks. Keep it on the device.
 - **Sound is off until the person turns it on.**
 - **Nothing is only felt or only heard.** Many devices can do neither.
 

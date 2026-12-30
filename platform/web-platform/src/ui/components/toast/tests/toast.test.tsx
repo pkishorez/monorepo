@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { onHaptic } from '../../../foundations/index.ts';
 import { Toaster, createToaster } from '../index.ts';
 import type { ToasterProps } from '../index.ts';
 
@@ -39,6 +40,24 @@ const classes = (element: Element | null) =>
   element?.className.split(' ') ?? [];
 
 describe('Toaster', () => {
+  it('is felt as what it says: lightly, unless it tells how something went', () => {
+    const felt = vi.fn();
+    const stop = onHaptic(felt);
+    mount();
+    show(() => toast('Changes saved'));
+    show(() => toast.success('Installed'));
+    show(() => toast.warning('Sign in again'));
+    show(() => toast.error('Could not reach it'));
+    show(() => toast.loading('Uploading'));
+    stop();
+    expect(felt.mock.calls.flat()).toEqual([
+      'light',
+      'success',
+      'warning',
+      'error',
+    ]);
+  });
+
   it('keeps a swipe on a toast from any Gesture Zone around it', () => {
     mount();
     show(() => toast('Changes saved'));

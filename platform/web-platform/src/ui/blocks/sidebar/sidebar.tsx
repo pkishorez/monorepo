@@ -22,7 +22,8 @@ import type {
 import { createPortal } from 'react-dom';
 import { renderElement } from '@ui-sdk/react/primitive';
 import type { RenderProp } from '@ui-sdk/react/primitive';
-import { cn } from '../../foundations/index.ts';
+import { answerPress } from '../../components/shared/index.ts';
+import { cn, feedback } from '../../foundations/index.ts';
 import { isUnder, useDrawerMotion, usePageMotion } from './effects.ts';
 import type { SidebarEffect } from './effects.ts';
 import {
@@ -152,6 +153,11 @@ export function Sidebar({
   useEffect(() => {
     if (wide && open) setOpen(false);
   }, [wide, open, setOpen]);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (open && !wasOpen.current) feedback('open', 'light');
+    wasOpen.current = open;
+  }, [open]);
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   return (
@@ -203,6 +209,7 @@ export type SidebarTriggerProps = Omit<ComponentProps<'button'>, 'type'> & {
 export function SidebarTrigger({
   className,
   onClick,
+  onPointerDown,
   render,
   ...props
 }: SidebarTriggerProps) {
@@ -216,6 +223,9 @@ export function SidebarTrigger({
       'aria-expanded': open,
       'aria-controls': id,
       ...props,
+      onPointerDown: answerPress(onPointerDown, () =>
+        feedback('press', 'light'),
+      ),
       onClick: (event: MouseEvent<HTMLButtonElement>) => {
         onClick?.(event);
         if (!event.defaultPrevented) setOpen(true);

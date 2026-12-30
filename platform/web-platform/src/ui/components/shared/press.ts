@@ -26,6 +26,15 @@ const hold = (control: Element): void => {
   addEventListener('pointercancel', lift);
 };
 
+const onceTapped = (control: Element, onPress: () => void): void => {
+  control.addEventListener('click', onPress, { once: true });
+  addEventListener(
+    'pointerdown',
+    () => control.removeEventListener('click', onPress),
+    { once: true, capture: true },
+  );
+};
+
 export const answerPress =
   <T extends Element>(
     handler?: PointerEventHandler<T>,
@@ -46,5 +55,5 @@ export const answerPress =
     )
       return;
     hold(control);
-    onPress?.();
+    if (onPress !== undefined) onceTapped(control, onPress);
   };

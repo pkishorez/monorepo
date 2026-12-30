@@ -2573,80 +2573,13 @@
           ]
         }
       },
-      "Haptics.Feel": {
-        "kind": "unary",
-        "payload": {
-          "type": "struct",
-          "fields": [
-            {
-              "name": "moment",
-              "type": {
-                "type": "union",
-                "members": [
-                  {
-                    "type": "literal",
-                    "value": "press"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "change"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "open"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "pass"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "sent"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "done"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "ask"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "fail"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "success": null,
-        "error": {
-          "type": "struct",
-          "fields": [
-            {
-              "name": "_tag",
-              "type": {
-                "type": "literal",
-                "value": "Refused"
-              }
-            },
-            {
-              "name": "why",
-              "type": {
-                "type": "string"
-              }
-            }
-          ]
-        }
-      },
       "Haptics.Play": {
         "kind": "unary",
         "payload": {
           "type": "struct",
           "fields": [
             {
-              "name": "pattern",
+              "name": "haptic",
               "type": {
                 "type": "union",
                 "members": [
@@ -2656,11 +2589,7 @@
                   },
                   {
                     "type": "literal",
-                    "value": "medium"
-                  },
-                  {
-                    "type": "literal",
-                    "value": "heavy"
+                    "value": "firm"
                   },
                   {
                     "type": "literal",
@@ -2668,7 +2597,52 @@
                   },
                   {
                     "type": "literal",
+                    "value": "warning"
+                  },
+                  {
+                    "type": "literal",
                     "value": "error"
+                  },
+                  {
+                    "type": "array",
+                    "element": {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "at",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "crispness",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "strength",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
                   }
                 ]
               }

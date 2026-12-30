@@ -5,6 +5,7 @@ import { GestureProvider } from '@kestack/use-gesture';
 import { SwipeRow } from '../../../blocks/swipe-row/index.ts';
 import { Button } from '../../button/index.ts';
 import { MenuItem, MenuTrigger } from '../../menu/index.ts';
+import { onFeedback } from '../../../foundations/index.ts';
 import { ContextMenu } from '../index.ts';
 import type { ContextMenuProps } from '../index.ts';
 
@@ -24,7 +25,10 @@ let host: HTMLDivElement;
 let root: Root;
 const opened = vi.fn();
 const ran = vi.fn();
-const buzz = vi.fn();
+const passed = vi.fn();
+onFeedback((moment) => {
+  if (moment === 'pass') passed();
+});
 
 const draw = (props: Partial<ContextMenuProps> = {}) =>
   act(() =>
@@ -45,7 +49,6 @@ const draw = (props: Partial<ContextMenuProps> = {}) =>
 
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(navigator, { vibrate: buzz });
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -102,7 +105,7 @@ describe('ContextMenu', () => {
     );
     expect(menu()?.textContent).toBe('Rename');
     expect(menu()?.getAttribute('aria-label')).toBe('A note');
-    expect(buzz).not.toHaveBeenCalled();
+    expect(passed).not.toHaveBeenCalled();
   });
 
   it('lines the menu up with the end of its "⋯" when asked', () => {
@@ -111,7 +114,7 @@ describe('ContextMenu', () => {
     expect(menu()?.getAttribute('data-align')).toBe('end');
   });
 
-  it('shows it is being held, then opens and buzzes once', async () => {
+  it('shows it is being held, then opens and is felt once', async () => {
     draw();
     touch('pointerdown');
     expect(area().hasAttribute('data-holding')).toBe(true);
@@ -119,7 +122,7 @@ describe('ContextMenu', () => {
     expect(menu()).toBeNull();
     await wait(100);
     expect(menu()).not.toBeNull();
-    expect(buzz).toHaveBeenCalledTimes(1);
+    expect(passed).toHaveBeenCalledTimes(1);
   });
 
   it('is let go by a finger that moves on, as a scroll or a swipe does', async () => {

@@ -138,7 +138,7 @@ function Changing() {
         </Label>
       </RadioGroup>
       <Hint>
-        A box and its words sink as one. A light tap for every new value.
+        A box and its words sink as one, with one light tap for every new value.
       </Hint>
     </Card>
   );
@@ -187,7 +187,7 @@ function Moving({
         </p>
       </ContextMenu>
       <Hint>
-        Swipe a note left. When Delete pops you feel a firm tap, and letting go
+        Swipe a note left. When Delete pops you feel a light tap, and letting go
         deletes it. Pull it back, and it stays.
       </Hint>
     </div>
@@ -218,8 +218,8 @@ function Opening() {
         </Select>
       </div>
       <Hint>
-        The page dims behind anything that opens, with the faintest tap. Picking
-        an option is a light one.
+        The page dims behind anything that opens. You feel a firm tap as it
+        opens, and a light one for the option you pick.
       </Hint>
     </Card>
   );
@@ -250,7 +250,7 @@ function Outcome({
 function Outcomes() {
   return (
     <Card className="divide-y divide-border p-0 sm:p-0">
-      <Outcome title="Sent" about="A medium tap, a light pop">
+      <Outcome title="Sent" about="One firm tap, a light pop">
         <Button size="sm" onClick={() => feedback('sent')}>
           Send
         </Button>
@@ -264,6 +264,18 @@ function Outcomes() {
           }}
         >
           Finish
+        </Button>
+      </Outcome>
+      <Outcome title="A message" about="One light tap, no sound">
+        <Button
+          size="sm"
+          variant="secondary"
+          haptic="light"
+          onClick={() => {
+            toast('Ada-MacBook is back');
+          }}
+        >
+          Show
         </Button>
       </Outcome>
       <Outcome title="Needs you" about="Two even taps, a low knock">

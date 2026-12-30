@@ -1,3 +1,5 @@
+import { Effect, Queue, Stream } from 'effect';
+import { onFeedback } from '@kestack/web-platform/ui/foundations';
 import type { Moment } from '@kestack/web-platform/ui/foundations';
 
 type Note = {
@@ -63,3 +65,15 @@ export const playSound = async (moment: Moment): Promise<void> => {
   if (opened.state !== 'running') await opened.resume();
   for (const note of notes) ring(opened, note);
 };
+
+export const soundMoments: Stream.Stream<Moment> = Stream.callback<Moment>(
+  (queue) =>
+    Effect.acquireRelease(
+      Effect.sync(() =>
+        onFeedback((moment) => {
+          if (NOTES[moment] !== undefined) Queue.offerUnsafe(queue, moment);
+        }),
+      ),
+      (stop) => Effect.sync(stop),
+    ),
+);
