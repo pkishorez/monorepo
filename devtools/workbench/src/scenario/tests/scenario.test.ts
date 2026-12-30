@@ -12,7 +12,7 @@ const played = async (play: (run: Run) => Promise<void>) => {
     if (call._tag === 'Start')
       return call.what.map((name) => ({ name, address: `https://${name}` }));
     if (call._tag === 'OpenBrowser')
-      return { name: 'browser-1', endpoint: 'http://chrome', target: '1' };
+      return { name: 'browser-1', engine: 'chromium', endpoint: 'ws://one' };
     return call._tag === 'ReadLog' ? `log of ${call.name}` : null;
   };
   const failed = await scenario('Shop', play)
@@ -46,13 +46,17 @@ describe('a Scenario', () => {
     ]);
   });
 
-  it('takes a picture of every browser after each step', async () => {
+  it('opens the browsers it asks for, and takes a picture of each after a step', async () => {
     const { asked } = await played(async (run) => {
       await run.step('Open the shop', async () => {
-        await run.browser('web', 'Laptop');
-        await run.browser('web');
+        await run.browser('web', { name: 'Laptop' });
+        await run.browser('web', { kind: 'Safari' });
       });
     });
+    expect(asked.slice(1, 3)).toEqual([
+      { _tag: 'OpenBrowser', on: 'web', kind: 'Chrome' },
+      { _tag: 'OpenBrowser', on: 'web', kind: 'Safari' },
+    ]);
     expect(asked.at(-1)).toEqual({
       _tag: 'EndStep',
       problem: null,

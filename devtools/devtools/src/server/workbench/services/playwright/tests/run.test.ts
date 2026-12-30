@@ -4,30 +4,24 @@ import { runApart } from '../real/run.js';
 
 const playwright = `data:text/javascript,${encodeURIComponent(`
   const page = {
-    context: () => ({ newCDPSession: async () => ({
-      send: async () => ({ targetInfo: { targetId: 'one' } }),
-      detach: async () => {},
-    }) }),
     title: async () => 'Shop',
     click: async () => { throw new Error('no button'); },
   };
   export const chromium = {
-    connectOverCDP: async () => ({ contexts: () => [{ pages: () => [page] }] }),
+    connect: async (endpoint) => ({
+      contexts: () => [{ pages: () => (endpoint === 'ws://empty' ? [] : [{}, page]) }],
+    }),
   };
 `)}`;
 
-const run = (code: string, target = 'one') =>
-  runApart({
-    playwright,
-    at: { endpoint: 'http://127.0.0.1:1', target },
-    code,
-  });
+const run = (code: string, endpoint = 'ws://shop') =>
+  runApart({ playwright, at: { engine: 'chromium', endpoint }, code });
 
 const answer = (code: string) => Effect.runPromise(run(code));
 
-const problem = (code: string, target?: string) =>
+const problem = (code: string, endpoint?: string) =>
   Effect.runPromise(
-    Effect.map(Effect.flip(run(code, target)), ({ message }) => message),
+    Effect.map(Effect.flip(run(code, endpoint)), ({ message }) => message),
   );
 
 it('answers what the code returns', async () => {
@@ -41,7 +35,7 @@ it('says what went wrong, a step that was not awaited too', async () => {
   expect(await problem('page.click(); return 1')).toBe(
     'A step that was not awaited failed: no button',
   );
-  expect(await problem('return 1', 'other')).toBe('Its page was closed.');
+  expect(await problem('return 1', 'ws://empty')).toBe('It has no page open.');
   expect(await problem('return (')).toContain('Unexpected token');
 });
 

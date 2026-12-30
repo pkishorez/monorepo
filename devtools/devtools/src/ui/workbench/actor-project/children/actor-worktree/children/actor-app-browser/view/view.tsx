@@ -16,6 +16,7 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
+import { BROWSER_SIZE } from '../../../../../../../../server/workbench/rpc/workbench/contract/index.js';
 import { routes } from '../../../../../../../routes.js';
 import type { WorkbenchBrowser } from '../../../../../../replica/index.js';
 import {
@@ -88,6 +89,7 @@ function Watched({
       {isOpen ? (
         <Picture
           title={title}
+          size={BROWSER_SIZE[browser.kind]}
           picture={picture}
           onAct={(act) => send({ _tag: 'Acted', act })}
         />
@@ -112,7 +114,8 @@ export function Body(self: Self) {
   const opened = route?._tag === 'Workbench' ? route.child?.child : null;
   const isInspecting = opened?._tag === 'Browser' && opened.child !== null;
   const browser = watchedBrowser(self);
-  const title = `Browser ${props.browser}`;
+  const title =
+    browser === null ? `Browser ${props.browser}` : browserTitle(browser);
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail>
@@ -135,19 +138,20 @@ export function Body(self: Self) {
                     >
                       Stop browser
                     </Button>
-                    {browser.status === 'Open' && (
-                      <Button
-                        render={
-                          <a
-                            href={browser.inspector}
-                            target="_blank"
-                            rel="noreferrer"
-                          />
-                        }
-                      >
-                        Open in Chrome
-                      </Button>
-                    )}
+                    {browser.status === 'Open' &&
+                      browser.inspector !== null && (
+                        <Button
+                          render={
+                            <a
+                              href={browser.inspector}
+                              target="_blank"
+                              rel="noreferrer"
+                            />
+                          }
+                        >
+                          Open in Chrome
+                        </Button>
+                      )}
                   </div>
                 </Dock>
               )

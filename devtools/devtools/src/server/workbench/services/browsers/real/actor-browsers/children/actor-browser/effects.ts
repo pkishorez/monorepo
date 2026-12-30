@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { Cause, Effect, Option, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Addresses } from '../../../../../addresses/contract/index.js';
-import { Chromium } from '../../../../../chromium/contract/index.js';
+import { Playwright } from '../../../../../playwright/contract/index.js';
 import type { BrowserShape } from './shape.js';
 
 type Self = SelfOf<typeof BrowserShape>;
@@ -14,12 +14,12 @@ const LONGEST_WAIT = '30 seconds';
 const openAndFollow = (self: Self) =>
   Effect.gen(function* () {
     const { chosen } = (yield* self.get).model;
-    const { url, port, profile, scenario, log } = chosen;
-    const chromium = yield* Chromium;
+    const { kind, url, port, profile, scenario, log } = chosen;
+    const playwright = yield* Playwright;
     const addresses = yield* Addresses;
-    const isNeeded = !(yield* chromium.isDownloaded);
+    const isNeeded = !(yield* playwright.isDownloaded(kind));
     if (isNeeded) yield* self.send({ _tag: 'DownloadNeeded' });
-    const program = yield* chromium.download;
+    const program = yield* playwright.download(kind);
     if (isNeeded) yield* self.send({ _tag: 'Downloaded' });
     const answered = yield* Effect.timeoutOption(
       addresses.waitUntilOpen(port),
@@ -30,7 +30,7 @@ const openAndFollow = (self: Self) =>
       yield* Effect.promise(() =>
         rm(profile, { recursive: true, force: true }),
       );
-    const page = yield* chromium.open({ program, profile, url });
+    const page = yield* playwright.open({ kind, program, profile, url });
     yield* Effect.sync(() => {
       mkdirSync(dirname(log), { recursive: true });
       writeFileSync(log, '');
@@ -47,7 +47,7 @@ const openAndFollow = (self: Self) =>
       ),
     );
     yield* page.ended;
-    return 'Chrome closed by itself.';
+    return `${kind} closed by itself.`;
   }).pipe(
     Effect.scoped,
     Effect.catch(({ message }) => Effect.succeed(message)),

@@ -75,8 +75,9 @@ Stopped when someone stopped it or DevTools itself stopped.
 _Avoid_: process, service, container.
 
 **Browser**:
-One Chrome the Workbench opened on a running web app, without a window and
-with a sign-in of its own, until it is stopped or its app is. Its name says
+One Chrome or Safari the Workbench opened on a running web app, without a
+window and with a sign-in of its own, until it is stopped or its app is. Chrome
+is a computer's, Safari an iPhone's. Its name says
 where it runs, such as `browser-1.ui.connect.main.shop`, and is its Kabuki
 Session's name.
 _Avoid_: preview, tab, window.

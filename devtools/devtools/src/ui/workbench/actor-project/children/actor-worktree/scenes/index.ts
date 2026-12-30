@@ -168,6 +168,13 @@ export const worktreeScenes = [
         steps: [Step.click(button('Open a browser'))],
         see: [link('Open in Chrome'), link('Watch Browser 2, At /chats')],
       }),
+      scene('opens Safari from its page', {
+        steps: [Step.click(button('Open Safari'))],
+        see: [
+          Locator.role('heading', { name: 'Safari 2' }),
+          link('Watch Safari 2, At /chats'),
+        ],
+      }),
     ],
   }),
   scene('watches the browser of the web app', {

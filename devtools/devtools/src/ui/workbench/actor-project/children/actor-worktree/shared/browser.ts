@@ -3,8 +3,11 @@ import type { Summary } from '../../../shared/index.js';
 
 const NAMES_KABUKI_ADDS = ['kabuki-session', 'devtools'];
 
-export const browserTitle = ({ number }: Pick<WorkbenchBrowser, 'number'>) =>
-  `Browser ${number}`;
+export const browserTitle = ({
+  number,
+  kind,
+}: Pick<WorkbenchBrowser, 'number' | 'kind'>) =>
+  kind === 'Safari' ? `Safari ${number}` : `Browser ${number}`;
 
 export const pageShown = (url: string) => {
   if (!URL.canParse(url)) return url;
@@ -19,6 +22,7 @@ const pathShown = (url: string) => {
 };
 
 export const browserStatus = ({
+  kind,
   status,
   url,
   problem,
@@ -27,7 +31,7 @@ export const browserStatus = ({
   if (status === 'Failed')
     return { tone: 'failed', text: problem ?? 'It closed by itself.' };
   if (status === 'Downloading')
-    return { tone: 'busy', text: 'Downloading Chrome, once…' };
+    return { tone: 'busy', text: `Downloading ${kind}, once…` };
   return {
     tone: 'busy',
     text: status === 'Opening' ? 'Opening…' : 'Stopping…',

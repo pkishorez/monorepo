@@ -1,6 +1,8 @@
 # The Workbench opens browsers without a window
 
-**Status:** accepted. Replaces the part of
+**Status:** accepted. Amended by
+[ADR 0030](./0030-a-browser-is-chrome-or-safari.md): a browser is Chrome or
+Safari. Replaces the part of
 [ADR 0022](./0022-devtools-only-hosts-kabuki-sessions.md) that says DevTools
 ships no Playwright
 

@@ -2,13 +2,14 @@ import { Context } from 'effect';
 import type { Effect } from 'effect';
 import type {
   Browser,
+  BrowserKind,
   InstanceRefused,
   Log,
 } from '../../../rpc/workbench/contract/index.js';
 import type {
-  ChromiumFailed,
+  PlaywrightFailed,
   OpenPage,
-} from '../../chromium/contract/index.js';
+} from '../../playwright/contract/index.js';
 
 export class Browsers extends Context.Service<Browsers, BrowsersCalls>()(
   'Workbench/server/Browsers',
@@ -25,13 +26,14 @@ export interface BrowsersCalls {
   readonly screenshot: (asked: {
     readonly id: string;
     readonly isPhone: boolean;
-  }) => Effect.Effect<string, InstanceRefused | ChromiumFailed>;
+  }) => Effect.Effect<string, InstanceRefused | PlaywrightFailed>;
   readonly page: (id: string) => Effect.Effect<OpenPage, InstanceRefused>;
 }
 
 export interface BrowserAsked {
   readonly folder: string;
   readonly name: string;
+  readonly kind: BrowserKind;
   readonly address: string;
   readonly port: number;
   readonly scenario: string | null;

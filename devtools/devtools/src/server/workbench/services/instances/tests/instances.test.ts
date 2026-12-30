@@ -337,34 +337,34 @@ describe('browsers', () => {
   const WEB = { ...MAIN, name: 'shop-web' };
 
   it('open on a running web app, named for where it runs, and close when it stops', () =>
-    inShop(({ main, chromium }) =>
+    inShop(({ main, playwright }) =>
       Effect.gen(function* () {
         const instances = yield* Instances;
         const browsers = yield* Browsers;
         yield* start(oneApp('shop/web'));
-        const { id } = yield* instances.openBrowser(WEB);
+        const { id } = yield* instances.openBrowser({ ...WEB, kind: 'Chrome' });
         expect(id).toBe('browser-1.web.shop.main.shop');
         yield* browsers.settle(id);
-        expect(chromium.opened[0]?.asked.profile).toBe(
+        expect(playwright.opened[0]?.asked.profile).toBe(
           join(main, '.workbench', 'shop-web', 'browsers', '1'),
         );
         yield* start(oneApp('shop/web'));
         expect(yield* instances.answers(WEB)).toBe(true);
         expect(yield* browsers.list).toHaveLength(1);
-        expect(chromium.opened[0]?.acts).toEqual([{ _tag: 'Reloaded' }]);
+        expect(playwright.opened[0]?.acts).toEqual([{ _tag: 'Reloaded' }]);
         yield* instances.stop({ ...MAIN, what: { _tag: 'All' } });
         expect(yield* browsers.list).toEqual([]);
-        expect(chromium.opened[0]?.isOpen).toBe(false);
+        expect(playwright.opened[0]?.isOpen).toBe(false);
       }),
     ));
 
   it('stay with their Instance when its worktree goes to another branch', () =>
-    inShop(({ main, chromium }) =>
+    inShop(({ main, playwright }) =>
       Effect.gen(function* () {
         const instances = yield* Instances;
         const { settle } = yield* Browsers;
         yield* start(oneApp('shop/web'));
-        const { id } = yield* instances.openBrowser(WEB);
+        const { id } = yield* instances.openBrowser({ ...WEB, kind: 'Chrome' });
         yield* settle(id);
         git('-C', main, 'checkout', '-qb', 'other');
         expect(yield* instances.browsers).toMatchObject([
@@ -376,7 +376,7 @@ describe('browsers', () => {
           what: { _tag: 'All' },
         });
         expect(yield* instances.browsers).toEqual([]);
-        expect(chromium.opened[0]?.isOpen).toBe(false);
+        expect(playwright.opened[0]?.isOpen).toBe(false);
       }),
     ));
 
@@ -386,14 +386,16 @@ describe('browsers', () => {
         const { openBrowser } = yield* Instances;
         yield* start(oneApp('shop/api'));
         const none = yield* Effect.flip(
-          openBrowser({ ...MAIN, name: 'shop-api' }),
+          openBrowser({ ...MAIN, name: 'shop-api', kind: 'Chrome' }),
         );
         expect(none.message).toContain('is not a web app');
         yield* start(oneApp('shop/web'));
         yield* Effect.flatMap(Instances, ({ stop }) =>
           stop({ ...MAIN, what: { _tag: 'All' } }),
         );
-        const stopped = yield* Effect.flip(openBrowser(WEB));
+        const stopped = yield* Effect.flip(
+          openBrowser({ ...WEB, kind: 'Chrome' }),
+        );
         expect(stopped.message).toContain('is not running');
       }),
     ));

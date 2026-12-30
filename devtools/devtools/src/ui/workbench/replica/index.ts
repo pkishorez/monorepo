@@ -6,6 +6,7 @@ import {
   Browser,
   FolderList,
   Instance,
+  BrowserAsked,
   InstanceAt,
   Log,
   PlayAsked,
@@ -164,7 +165,7 @@ export const StopScenarios = Replica.mutation('StopScenarios', {
 
 export const OpenBrowser = Replica.mutation('OpenBrowser', {
   requires: { browsers: Browsers },
-  args: InstanceAt,
+  args: BrowserAsked,
   optimistic: () => undefined,
   run: (asked) =>
     Effect.flatMap(WorkbenchServer, (server) => server.openBrowser(asked)),

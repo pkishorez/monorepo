@@ -12,7 +12,7 @@ import {
   withoutToken,
 } from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
-import type { Chromium } from '../../chromium/contract/index.js';
+import type { Playwright } from '../../playwright/contract/index.js';
 import { Browsers } from '../contract/index.js';
 import type { BrowserAsked, HeldBrowser } from '../contract/index.js';
 import { Browsers as BrowsersActor } from './actor-browsers/index.js';
@@ -26,17 +26,18 @@ const row = ({
   model,
   state,
 }: Pick<LiveInstance<typeof Browser>, 'model' | 'state'>): HeldBrowser => {
-  const { id, folder, number, scenario } = model.chosen;
+  const { id, folder, number, kind, scenario } = model.chosen;
   return {
     id,
     folder,
     number,
+    kind,
     scenario,
     status: state._tag,
     problem: state._tag === 'Failed' ? state.problem : null,
     url: withoutToken(model.url),
     picture: picturePath(id),
-    inspector: inspectorPath(id),
+    inspector: kind === 'Chrome' ? inspectorPath(id) : null,
   };
 };
 
@@ -49,7 +50,7 @@ const urlOf = (address: string, id: string, token: string | null) => {
 
 const make = (token: string | null) =>
   Effect.gen(function* () {
-    const services = yield* Effect.context<Addresses | Chromium>();
+    const services = yield* Effect.context<Addresses | Playwright>();
     const { root } = yield* Runtime.scoped(BrowsersActor, {
       layer: Layer.succeedContext(services),
     });
@@ -76,7 +77,7 @@ const make = (token: string | null) =>
       });
     const openNext = (asked: BrowserAsked): Effect.Effect<HeldBrowser> =>
       Effect.gen(function* () {
-        const { folder, name, address, port, scenario } = asked;
+        const { folder, name, kind, address, port, scenario } = asked;
         const taken = new Set(rows().map(({ id }) => id));
         let number = 1;
         while (taken.has(`browser-${number}.${name}`)) number++;
@@ -85,13 +86,14 @@ const make = (token: string | null) =>
           id,
           folder,
           number,
+          kind,
           url: urlOf(address, id, token),
           port,
           scenario,
           profile: join(
             folder,
             'browsers',
-            scenario === null ? `${number}` : `scenario-${number}`,
+            `${kind === 'Safari' ? 'safari-' : ''}${scenario === null ? '' : 'scenario-'}${number}`,
           ),
           log: join(folder, 'browsers', `${number}.log`),
         };

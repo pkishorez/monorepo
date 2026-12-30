@@ -247,7 +247,7 @@ export const PICTURE = `data:image/svg+xml,${encodeURIComponent(
 
 export const browserIn = (
   { project: projectId, worktree, name, address }: Instance,
-  number: number,
+  { number, kind }: Pick<Browser, 'number' | 'kind'>,
   status: Browser['status'],
 ): Browser => {
   const id = `browser-${number}.${placeNameIn({ project: projectId, worktree, name })}`;
@@ -257,15 +257,16 @@ export const browserIn = (
     worktree,
     instance: name,
     number,
+    kind,
     scenario: null,
     status,
     problem: null,
     url: `${address ?? `https://${name}.${worktree}.${projectId}.kishore.computer`}/chats`,
     picture: PICTURE,
-    inspector: `/browsers/${id}/inspector`,
+    inspector: kind === 'Chrome' ? `/browsers/${id}/inspector` : null,
   };
 };
 
 export const BROWSERS: ReadonlyArray<Browser> = INSTANCES.filter(
   ({ name }) => name === 'connect-ui',
-).map((one) => browserIn(one, 1, 'Open'));
+).map((one) => browserIn(one, { number: 1, kind: 'Chrome' }, 'Open'));

@@ -3,8 +3,8 @@ import { HttpRouter } from 'effect/http';
 import { expect, it } from 'vitest';
 import { Browsers } from '../../../services/browsers/contract/index.js';
 import { InstanceRefused } from '../../../rpc/workbench/contract/index.js';
-import { Chromium } from '../../../services/chromium/contract/index.js';
-import { pretendChromium } from '../../../services/chromium/tests/pretend.js';
+import { Playwright } from '../../../services/playwright/contract/index.js';
+import { pretendPlaywright } from '../../../services/playwright/tests/pretend.js';
 import { inspectorPath, picturePath } from '../contract/index.js';
 import { browserRoutes } from '../real/index.js';
 
@@ -15,8 +15,8 @@ const withRoutes = async (
     get: (path: string, from?: string) => Promise<Response>,
   ) => Promise<void>,
 ) => {
-  const page = Effect.flatMap(Chromium, ({ open }) =>
-    open({ program: '', profile: '', url: 'https://web' }),
+  const page = Effect.flatMap(Playwright, ({ open }) =>
+    open({ kind: 'Chrome', program: '', profile: '', url: 'https://web' }),
   );
   const browsers = Layer.effect(Browsers)(
     Effect.map(page, (opened) =>
@@ -35,7 +35,7 @@ const withRoutes = async (
             : Effect.fail(new InstanceRefused({ message: `no ${id}` })),
       }),
     ),
-  ).pipe(Layer.provide(pretendChromium().layer));
+  ).pipe(Layer.provide(pretendPlaywright().layer));
   const { handler, dispose } = HttpRouter.toWebHandler(
     browserRoutes.pipe(Layer.provide(browsers)),
     { disableLogger: true },

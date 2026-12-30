@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { NodeHttpServer, NodeRuntime } from '@effect/platform-node';
-import { Config, Effect, Layer } from 'effect';
+import { Config, Effect, Layer, Option } from 'effect';
 import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
@@ -10,6 +10,7 @@ import { databaseAssistantDataLayer } from './services/assistant-data/real/index
 import { nodeCodingAgentsLayer } from './services/coding-agents/real/index.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
+import { portlessTunnelLayer } from './services/tunnel/portless/index.ts';
 import { cloudflareTunnelLayer } from './services/tunnel/real/index.ts';
 
 const takeKey = Effect.gen(function* () {
@@ -21,16 +22,23 @@ const takeKey = Effect.gen(function* () {
 const platform = ({ environment, folder }: Setup) =>
   CliPlatform.layer({ app: 'connect', environment, folder });
 
+const tunnelFor =
+  (portlessName: Option.Option<string>) => (local: string, setup: Setup) => {
+    if (setup.environment !== 'local')
+      return cloudflareTunnelLayer(local).pipe(Layer.provide(platform(setup)));
+    return Option.match(portlessName, {
+      onNone: () => localTunnelLayer(local),
+      onSome: (name) => portlessTunnelLayer(local, name),
+    });
+  };
+
 const program = Effect.gen(function* () {
   return yield* runServer({
     launcher: {
       url: yield* Config.String('LAUNCHER_URL'),
       key: yield* takeKey,
     },
-    tunnel: (local, setup) =>
-      setup.environment === 'local'
-        ? localTunnelLayer(local)
-        : cloudflareTunnelLayer(local).pipe(Layer.provide(platform(setup))),
+    tunnel: tunnelFor(yield* Config.option(Config.String('PORTLESS_NAME'))),
     computer: (setup) =>
       Layer.mergeAll(
         nodeForwardingLayer,

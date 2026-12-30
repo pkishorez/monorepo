@@ -85,6 +85,7 @@ export const Worktree = WorktreeShape.build({
           project: props.project,
           worktree: props.worktree,
           name: instance,
+          kind: 'Chrome',
         },
         { failed },
       ),

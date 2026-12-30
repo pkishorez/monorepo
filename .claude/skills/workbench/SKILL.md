@@ -43,8 +43,9 @@ says.
 2. **Start what is missing**: the app, and each app it needs, as nothing starts
    those for you. Use the fake way where there is one. If one fails, read
    `workbench_log`.
-3. **Open a browser of your own** with `workbench_browser_open`, and sign in as
-   the test person "Try it" names. It may still be signed in from last time.
+3. **Open a browser of your own** with `workbench_browser_open`, or an iPhone's
+   with `kind: "Safari"`, and sign in as the test person "Try it" names. It may
+   still be signed in from last time.
 4. **See it before you change it**, so you know what your change did.
 5. **Change the code, then `workbench_start` that app again.** It builds what
    changed and runs it, so nothing changes until then. `rebuild` builds even when
@@ -104,10 +105,8 @@ A group takes a minute or two after a change, and less when nothing changed.
   button and text by the name to click it by. It also holds what another tab or
   page hides, so only a screenshot proves that something shows.
 - Await every step, and wait for what should appear, never for a time.
-- When the change is one a person sees, take the screenshot twice, once with
-  `phone: true`. To use the app at that size, start the code with
-  `await page.setViewportSize({ width: 390, height: 844 })`: it lasts only for
-  that one run.
+- When the change is one a person sees, look at it in two browsers: Chrome, and
+  Safari for the phone. A Chrome shows only the size of one, with `phone: true`.
 - A click tests what a person does. `kabuki_send` is only for what no button
   does.
 

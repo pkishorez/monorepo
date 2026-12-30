@@ -157,7 +157,7 @@ export const workbenchServer = Fake.make({
         id: Schema.String.annotate({
           examples: ['browser-1.connect-ui.feat-workbench.monorepo'],
         }),
-      }).annotate({ description: 'Chrome closes by itself' }),
+      }).annotate({ description: 'A browser closes by itself' }),
       ({ id }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
@@ -166,7 +166,7 @@ export const workbenchServer = Fake.make({
               ? {
                   ...one,
                   status: 'Failed' as const,
-                  problem: 'Chrome closed by itself.',
+                  problem: `${one.kind} closed by itself.`,
                 }
               : one,
           ),
@@ -175,14 +175,15 @@ export const workbenchServer = Fake.make({
     HoldDownload: Fake.control(
       State,
       Schema.Struct({}).annotate({
-        description: 'Chrome is not on this computer yet, and downloads slowly',
+        description:
+          'No browser is on this computer yet, and one downloads slowly',
       }),
       (_, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, downloading: true })),
     ),
     FinishDownload: Fake.control(
       State,
-      Schema.Struct({}).annotate({ description: 'Chrome is downloaded' }),
+      Schema.Struct({}).annotate({ description: 'The browser is downloaded' }),
       (_, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
@@ -335,7 +336,7 @@ export const workbenchServer = Fake.make({
           return Effect.succeed({ text, end: text.length });
         }),
       browsers: Effect.map(answered, ({ browsers }) => browsers),
-      openBrowser: ({ project, worktree, name }) =>
+      openBrowser: ({ project, worktree, name, kind }) =>
         Effect.gen(function* () {
           const { instances, browsers, downloading } = yield* answered;
           const found = instances.find(
@@ -348,7 +349,10 @@ export const workbenchServer = Fake.make({
             .map(({ number }) => number);
           const opened = browserIn(
             found,
-            [1, 2, 3, 4].find((number) => !taken.includes(number)) ?? 5,
+            {
+              number: [1, 2, 3, 4].find((one) => !taken.includes(one)) ?? 5,
+              kind,
+            },
             downloading ? 'Downloading' : 'Open',
           );
           yield* SubscriptionRef.update(state, (now) => ({

@@ -8,6 +8,7 @@ const chosen = (number: number): Chosen => ({
   id: `browser-${number}.web.main.shop`,
   folder: '/shop/.workbench/web',
   number,
+  kind: 'Chrome',
   url: 'https://web',
   port: 1,
   scenario: null,

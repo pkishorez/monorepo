@@ -3,11 +3,12 @@ import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { stripVTControlCharacters } from 'node:util';
 import { Effect, Queue, Stream } from 'effect';
-import type { BrowserContext, Page } from 'playwright-core';
+import type { BrowserContext, BrowserType, Page } from 'playwright-core';
 import { BROWSER_SIZE } from '../../../rpc/workbench/contract/index.js';
-import { ChromiumFailed } from '../contract/index.js';
-import type { OpenAsked, OpenPage } from '../contract/index.js';
-import { actOn } from './act.js';
+import type { BrowserKind } from '../../../rpc/workbench/contract/index.js';
+import { PlaywrightFailed } from '../contract/index.js';
+import type { OpenAsked, OpenPage, PageAt } from '../contract/index.js';
+import { handOn } from './act.js';
 import { linesOf } from './lines.js';
 import { runApart } from './run.js';
 
@@ -17,7 +18,7 @@ const LEFT_TO_CODE_MS = 1_000;
 const PHONE_SIZE = { width: 390, height: 844 };
 
 const failed = (cause: unknown) =>
-  new ChromiumFailed({
+  new PlaywrightFailed({
     message: stripVTControlCharacters(
       cause instanceof Error ? cause.message : String(cause),
     ).trim(),
@@ -38,23 +39,49 @@ const freePort = attempt(
     }),
 );
 
-const launch = ({ program, profile }: OpenAsked, port: number) =>
+interface Engine {
+  readonly engine: PageAt['engine'];
+  readonly hasWheel: boolean;
+  readonly options: (port: number) => Promise<LaunchOptions>;
+}
+
+type LaunchOptions = NonNullable<
+  Parameters<BrowserType['launchPersistentContext']>[1]
+>;
+
+const ENGINES: Readonly<Record<BrowserKind, Engine>> = {
+  Chrome: {
+    engine: 'chromium',
+    hasWheel: true,
+    options: async (port) => ({
+      args: [
+        `--remote-debugging-port=${port}`,
+        `--remote-allow-origins=http://${LOOPBACK}:${port}`,
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-default-apps',
+        '--disable-sync',
+      ],
+    }),
+  },
+  Safari: {
+    engine: 'webkit',
+    hasWheel: false,
+    options: async () => (await import('playwright-core')).devices['iPhone 15'],
+  },
+};
+
+const launch = ({ kind, program, profile }: OpenAsked, port: number) =>
   Effect.acquireRelease(
     attempt(async () => {
       await mkdir(profile, { recursive: true });
-      const { chromium } = await import('playwright-core');
-      return chromium.launchPersistentContext(profile, {
+      const { engine, options } = ENGINES[kind];
+      const playwright = await import('playwright-core');
+      return playwright[engine].launchPersistentContext(profile, {
+        ...(await options(port)),
         executablePath: program,
         headless: true,
-        viewport: BROWSER_SIZE,
-        args: [
-          `--remote-debugging-port=${port}`,
-          `--remote-allow-origins=http://${LOOPBACK}:${port}`,
-          '--disable-extensions',
-          '--disable-background-networking',
-          '--disable-default-apps',
-          '--disable-sync',
-        ],
+        viewport: BROWSER_SIZE[kind],
         handleSIGHUP: false,
         handleSIGINT: false,
         handleSIGTERM: false,
@@ -62,6 +89,17 @@ const launch = ({ program, profile }: OpenAsked, port: number) =>
     }),
     (context) => Effect.promise(() => context.close().catch(() => undefined)),
   );
+
+const reachable = (context: BrowserContext, kind: BrowserKind) =>
+  attempt(async (): Promise<PageAt> => {
+    const browser = context.browser();
+    if (browser === null) throw new Error(`${kind} closed as it opened.`);
+    const { endpoint } = await browser.bind(`DevTools ${kind}`, {
+      host: LOOPBACK,
+      port: 0,
+    });
+    return { engine: ENGINES[kind].engine, endpoint };
+  });
 
 const dismissUnanswered = (context: BrowserContext) =>
   context.on('dialog', (dialog) => {
@@ -105,27 +143,18 @@ const newestPages = (context: BrowserContext) =>
     ),
   ).pipe(Stream.changesWith((before, after) => before === after));
 
-const picturesOf = (page: Page) =>
+const picturesOf = (kind: BrowserKind) => (page: Page) =>
   Stream.callback<Uint8Array>(
     (queue) =>
       Effect.acquireRelease(
-        Effect.promise(async () => {
-          const session = await page.context().newCDPSession(page);
-          session.on('Page.screencastFrame', ({ data, sessionId }) => {
-            Queue.offerUnsafe(queue, Buffer.from(data, 'base64'));
-            session
-              .send('Page.screencastFrameAck', { sessionId })
-              .catch(() => undefined);
-          });
-          await session.send('Page.startScreencast', {
-            format: 'jpeg',
+        Effect.promise(() =>
+          page.screencast.start({
+            onFrame: ({ data }) => Queue.offerUnsafe(queue, data),
             quality: 85,
-            maxWidth: BROWSER_SIZE.width,
-            maxHeight: BROWSER_SIZE.height,
-          });
-          return session;
-        }),
-        (session) => Effect.promise(() => session.detach().catch(() => {})),
+            size: BROWSER_SIZE[kind],
+          }),
+        ),
+        (cast) => Effect.promise(() => cast.dispose().catch(() => undefined)),
       ),
     { bufferSize: 1, strategy: 'sliding' },
   ).pipe(Stream.catchCause(() => Stream.never));
@@ -148,26 +177,30 @@ const photograph = (page: Page) => page.screenshot({ type: 'png' });
 const REDRAWN = `new Promise((done) =>
   requestAnimationFrame(() => requestAnimationFrame(() => done(null))))`;
 
+const backToSize = (page: Page, kind: BrowserKind) =>
+  page.setViewportSize(BROWSER_SIZE[kind]);
+
 const photographAsPhone = async (page: Page) => {
   await page.setViewportSize(PHONE_SIZE);
   try {
     await page.evaluate(REDRAWN);
     return await photograph(page);
   } finally {
-    await page.setViewportSize(BROWSER_SIZE);
+    await backToSize(page, 'Chrome');
   }
 };
 
-const targetOf = (page: Page) =>
+const inspectorOf = (page: Page, host: string) =>
   attempt(async () => {
     const session = await page.context().newCDPSession(page);
     const { targetInfo } = await session.send('Target.getTargetInfo');
     await session.detach();
-    return targetInfo.targetId;
+    return `http://${host}/devtools/inspector.html?ws=${host}/devtools/page/${targetInfo.targetId}`;
   });
 
 export const openPage = (asked: OpenAsked) =>
   Effect.gen(function* () {
+    const { kind } = asked;
     const port = yield* freePort;
     const context = yield* launch(asked, port);
     const ended = Effect.callback<void>((resume) => {
@@ -180,46 +213,50 @@ export const openPage = (asked: OpenAsked) =>
     const page = yield* pageIn(context);
     yield* attempt(() => page.goto(asked.url, { waitUntil: 'commit' }));
     const current = pageIn(context);
-    const target = Effect.flatMap(current, targetOf);
-    const host = `${LOOPBACK}:${port}`;
-    const at = Effect.map(target, (id) => ({
-      endpoint: `http://${host}`,
-      target: id,
-    }));
+    const at = yield* reachable(context, kind);
+    const act = handOn(ENGINES[kind]);
     return {
       ended,
       lines,
       addresses: Stream.switchMap(newestPages(context), addressesOf).pipe(
         Stream.changes,
       ),
-      pictures: Stream.switchMap(newestPages(context), picturesOf),
+      pictures: Stream.switchMap(newestPages(context), picturesOf(kind)),
       act: (acts) =>
         Effect.flatMap(current, (now) =>
-          Effect.promise(() => actOn(now, acts)),
+          Effect.promise(() => act(now, acts)),
         ).pipe(Effect.ignore),
       screenshot: ({ isPhone }) =>
         Effect.flatMap(current, (now) =>
-          attempt(() => (isPhone ? photographAsPhone : photograph)(now)),
+          attempt(() =>
+            (isPhone && kind === 'Chrome' ? photographAsPhone : photograph)(
+              now,
+            ),
+          ),
         ),
       at,
       run: (code) =>
-        Effect.flatMap(at, (page) =>
-          runApart({
-            playwright: import.meta.resolve('playwright-core'),
-            at: page,
-            code,
-          }),
-        ).pipe(
+        runApart({
+          playwright: import.meta.resolve('playwright-core'),
+          at,
+          code,
+        }).pipe(
           Effect.timeoutOrElse({
             duration: LONGEST_RUN,
             orElse: () =>
               Effect.fail(failed(`It ran for longer than ${LONGEST_RUN}.`)),
           }),
+          Effect.ensuring(
+            Effect.flatMap(current, (now) =>
+              attempt(() => backToSize(now, kind)),
+            ).pipe(Effect.ignore),
+          ),
         ),
-      inspector: Effect.map(
-        target,
-        (id) =>
-          `http://${host}/devtools/inspector.html?ws=${host}/devtools/page/${id}`,
-      ),
+      inspector:
+        kind === 'Chrome'
+          ? Effect.flatMap(current, (now) =>
+              inspectorOf(now, `${LOOPBACK}:${port}`),
+            )
+          : Effect.fail(failed(`${kind} has no view of its own to open.`)),
     } satisfies OpenPage;
   });

@@ -9,7 +9,7 @@ import { Addresses } from '../../addresses/contract/index.js';
 import { browsersLayer } from '../../browsers/real/index.js';
 import type { Browsers } from '../../browsers/contract/index.js';
 import { buildsLayer } from '../../builds/real/index.js';
-import { pretendChromium } from '../../chromium/tests/pretend.js';
+import { pretendPlaywright } from '../../playwright/tests/pretend.js';
 import type { Player } from '../../player/contract/index.js';
 import { playerLayer } from '../../player/real/index.js';
 import { processesLayer } from '../../processes/real/index.js';
@@ -118,7 +118,7 @@ const makeShop = () => {
     main,
     other,
     dataFolder: join(root, 'data'),
-    chromium: pretendChromium(),
+    playwright: pretendPlaywright(),
   };
 };
 
@@ -141,7 +141,7 @@ export const inShop = <A, E>(
   } = {},
 ) => {
   const shop = makeShop();
-  const { dataFolder, chromium } = shop;
+  const { dataFolder, playwright } = shop;
   return Effect.runPromise(
     Effect.gen(function* () {
       yield* Effect.flatMap(Projects, (projects) => projects.add(shop.main));
@@ -163,7 +163,7 @@ export const inShop = <A, E>(
               }),
               buildsLayer.pipe(Layer.provide(worktreesLayer)),
               player,
-              chromium.layer,
+              playwright.layer,
               processesLayer,
               projectsLayer({ dataFolder }),
               Layer.succeed(Reader)({

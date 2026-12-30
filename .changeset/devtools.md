@@ -13,7 +13,7 @@
 **Minor**
 
 - The Workbench runs a project's real apps: add a project by its folder, then start and stop one app, a group or a whole worktree, and see why one failed and what it printed. An app is built only when its code changed. Agents do the same over MCP, with the `workbench_*` tools, and never see a secret.
-- A running web app has browsers: DevTools opens as many as asked, without a window, each with its own sign-in, and shows the page live to click and type in. Agents use them over MCP. On a Mac only, for now.
+- A running web app has browsers: DevTools opens as many as asked, Chrome of a computer or Safari of an iPhone, without a window, each with its own sign-in, and shows the page live to click and type in. Agents use them over MCP. On a Mac only, for now.
 - Scenarios are walkthroughs of the real apps, played from DevTools, from a terminal with `devtools scenarios`, or over MCP, with a picture after each step.
 - The Tests page of the Workbench leads to each app open on its fakes, to play all its Scenes and its Moves, at the speed you pick.
 - The Sidebar lists every Kabuki app that is connected, web pages and programs alike, each with a dot for Connected or Reconnecting. Its page is the Kabuki Inspector, and waits for an app that is gone.

@@ -194,7 +194,7 @@ describe('fake', () => {
           name: 'connect-ui',
         };
         yield* press('HoldDownload');
-        const second = yield* server.openBrowser(ui);
+        const second = yield* server.openBrowser({ ...ui, kind: 'Chrome' });
         expect(second).toMatchObject({ number: 2, status: 'Downloading' });
         yield* press('FinishDownload');
         yield* press('CrashBrowser', { id: second.id });
@@ -209,7 +209,9 @@ describe('fake', () => {
         expect(yield* server.closeBrowser(second.id)).toBe(second.id);
         yield* server.stop({ ...ui, what: { _tag: 'All' } });
         expect(yield* server.browsers).toEqual([]);
-        const refused = yield* Effect.flip(server.openBrowser(ui));
+        const refused = yield* Effect.flip(
+          server.openBrowser({ ...ui, kind: 'Chrome' }),
+        );
         expect(refused.message).toContain('is not running');
       }),
     ));

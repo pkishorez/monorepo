@@ -148,13 +148,16 @@ Every `staticSite` is a web app, and so is a command with
 `serves: 'web-app'`. Press **+** beside a running one in its worktree. Its
 browsers are listed under it: click one to watch it beside the apps.
 
-- The first browser downloads Chrome, once for every project. On a Mac only,
-  for now.
+- **+** opens Chrome. **Open Safari**, on the app's page, opens Safari as an
+  iPhone has it: its engine, its size and touch. It is not a real iPhone, so try
+  gestures and the keyboard on one.
+- The first of each kind is downloaded, once for every project. On a Mac only,
+  for now; Safari needs macOS 15 or later.
 - The browser has no window. Its page shows in DevTools: click it, then type.
   Shift+Tab leaves it. **Open in Chrome** opens the same running page in a
-  tab.
-- Each browser has its own sign-in, kept in `.workbench/` for the next one with
-  its number. Open two to be two people.
+  tab, for a Chrome.
+- Each browser has its own sign-in, kept in `.workbench/` for the next one of
+  its kind and number. Open two to be two people.
 - Going back leaves it open. **Stop browser**, stopping the app, or DevTools
   stopping closes it.
 - It is a Kabuki Session by its name, such as `browser-1.ui.connect.main.shop`,

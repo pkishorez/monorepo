@@ -5,4 +5,4 @@
 **Minor**
 
 - The first release on npm: a project's one `workbench.ts` describes every app with `app()` and `workbench()`, alone or in a group, for DevTools to run. An app is a program (`command`) or files (`staticSite`, with `routes` to other apps), in one or several `ways` of running it, each with its `env`, `secret()`s and `data`.
-- `scenario(name, async (run) => …)`, from `@kestack/workbench/scenario`, is a walkthrough of the real apps. `run` starts apps, opens browsers with Playwright's own `Page`, and reads an Instance's data folder, and `run.step` names each part. `workbench(apps, { scenarios })` names the file that lists them, in `Sections`.
+- `scenario(name, async (run) => …)`, from `@kestack/workbench/scenario`, is a walkthrough of the real apps. `run` starts apps, opens browsers, Chrome or an iPhone's Safari, with Playwright's own `Page`, and reads an Instance's data folder, and `run.step` names each part. `workbench(apps, { scenarios })` names the file that lists them, in `Sections`.

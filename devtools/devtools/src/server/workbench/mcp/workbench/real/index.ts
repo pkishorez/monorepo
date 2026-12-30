@@ -209,10 +209,14 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             yield* instances.remove({ ...place, name });
             return `deleted ${name} and its data`;
           }),
-        workbench_browser_open: ({ folder, instance: name }) =>
+        workbench_browser_open: ({ folder, instance: name, kind = 'Chrome' }) =>
           Effect.gen(function* () {
             const place = yield* placeWith(folder);
-            const { id } = yield* instances.openBrowser({ ...place, name });
+            const { id } = yield* instances.openBrowser({
+              ...place,
+              name,
+              kind,
+            });
             yield* Effect.timeoutOption(browsers.settle(id), LONGEST_OPEN);
             const opened = (yield* instances.browsers).find(
               (one) => one.id === id,
@@ -238,7 +242,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
         workbench_browser_screenshot: ({ browser, phone = false }) =>
           Effect.catchTag(
             browsers.screenshot({ id: browser, isPhone: phone }),
-            'ChromiumFailed',
+            'PlaywrightFailed',
             ({ message }) => refuse(message),
           ),
         workbench_browser_log: ({ browser, after }) =>
@@ -248,7 +252,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             ? Effect.flatMap(browsers.page(browser), ({ run }) =>
                 run(code),
               ).pipe(
-                Effect.catchTag('ChromiumFailed', ({ message }) =>
+                Effect.catchTag('PlaywrightFailed', ({ message }) =>
                   refuse(message),
                 ),
               )

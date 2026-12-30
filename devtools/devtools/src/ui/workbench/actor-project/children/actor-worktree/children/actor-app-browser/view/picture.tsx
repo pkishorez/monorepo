@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
-import { BROWSER_SIZE } from '../../../../../../../../server/workbench/rpc/workbench/contract/index.js';
 import type { BrowserAct } from '../../../../../../replica/index.js';
 
 const BUTTONS = ['left', 'middle', 'right'] as const;
@@ -9,25 +8,33 @@ const PASSED_WITH_COMMAND = new Set(['a', 'z']);
 
 const LINE = 16;
 
+interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
 const placeOn = (
   element: HTMLElement,
+  size: Size,
   { clientX, clientY }: Pick<MouseEvent, 'clientX' | 'clientY'>,
 ) => {
   const { left, top, width, height } = element.getBoundingClientRect();
-  const within = (share: number, size: number) =>
-    Math.round(Math.min(Math.max(share, 0), 1) * (size - 1));
+  const within = (share: number, length: number) =>
+    Math.round(Math.min(Math.max(share, 0), 1) * (length - 1));
   return {
-    x: within((clientX - left) / width, BROWSER_SIZE.width),
-    y: within((clientY - top) / height, BROWSER_SIZE.height),
+    x: within((clientX - left) / width, size.width),
+    y: within((clientY - top) / height, size.height),
   };
 };
 
 export function Picture({
   title,
+  size,
   picture,
   onAct,
 }: {
   readonly title: string;
+  readonly size: Size;
   readonly picture: string;
   readonly onAct: (act: BrowserAct) => void;
 }) {
@@ -71,7 +78,7 @@ export function Picture({
     const clicks = Math.max(detail, 1);
     onAct({
       _tag: 'Pressed',
-      ...placeOn(currentTarget, event),
+      ...placeOn(currentTarget, size, event),
       button,
       clicks,
     });
@@ -80,7 +87,7 @@ export function Picture({
       removeEventListener('mouseup', release, true);
       act.current({
         _tag: 'Released',
-        ...placeOn(currentTarget, up),
+        ...placeOn(currentTarget, size, up),
         button,
         clicks,
       });
@@ -112,11 +119,18 @@ export function Picture({
       role="application"
       tabIndex={0}
       aria-label={`The page in ${title}. Click it to use it, Shift+Tab leaves it.`}
-      className="relative aspect-[8/5] w-full cursor-default overflow-hidden rounded-surface bg-muted ring-1 ring-foreground/10 outline-none select-none focus:ring-2 focus:ring-ring"
+      style={{
+        aspectRatio: `${size.width} / ${size.height}`,
+        maxWidth: size.width,
+      }}
+      className="relative mx-auto w-full cursor-default overflow-hidden rounded-surface bg-muted ring-1 ring-foreground/10 outline-none select-none focus:ring-2 focus:ring-ring"
       onMouseDown={press}
       onMouseMove={(event) => {
         if (document.activeElement === event.currentTarget)
-          onAct({ _tag: 'Moved', ...placeOn(event.currentTarget, event) });
+          onAct({
+            _tag: 'Moved',
+            ...placeOn(event.currentTarget, size, event),
+          });
       }}
       onContextMenu={(event) => event.preventDefault()}
       onKeyDown={type}

@@ -45,6 +45,22 @@ what several parts share sits above them, at the nearest level. Read
 
 A new package folder must match a glob in `pnpm-workspace.yaml`.
 
+## One change, one module
+
+Every responsibility is one module: a folder with a small door, which
+everything else reaches only through that door. Changing or removing it then
+touches that folder and the few lines that plug it in, and nothing else.
+
+- Before you build, ask: can this be a module of its own? What would removing
+  it take? If the answer is edits across the codebase, find a better
+  abstraction first.
+- Prefer a surgical change to one spread across the codebase. When a change
+  has to touch many places, say so and why before you write it.
+- A proposal shows the folder, each line outside it that changes, and what
+  removing it takes.
+- A fix goes in the module that already owns the behaviour, never in a new one
+  around it.
+
 ## Moving a package
 
 A folder may move; a package name never changes, because it is published.

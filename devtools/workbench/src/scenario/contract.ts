@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { BrowserKind } from '../browser-kind.ts';
 
 const Program = Schema.Struct({
   name: Schema.String,
@@ -7,8 +8,8 @@ const Program = Schema.Struct({
 
 const Joined = Schema.Struct({
   name: Schema.String,
+  engine: Schema.Literals(['chromium', 'webkit']),
   endpoint: Schema.String,
-  target: Schema.String,
 });
 
 const Picture = Schema.Struct({
@@ -19,7 +20,10 @@ const Picture = Schema.Struct({
 export const ScenarioCall = Schema.Union([
   Schema.TaggedStruct('Start', { what: Schema.Array(Schema.String) }),
   Schema.TaggedStruct('Stop', { what: Schema.String }),
-  Schema.TaggedStruct('OpenBrowser', { on: Schema.String }),
+  Schema.TaggedStruct('OpenBrowser', {
+    on: Schema.String,
+    kind: BrowserKind,
+  }),
   Schema.TaggedStruct('ReadLog', { name: Schema.String }),
   Schema.TaggedStruct('FindData', { name: Schema.String }),
   Schema.TaggedStruct('BeginStep', { name: Schema.String }),

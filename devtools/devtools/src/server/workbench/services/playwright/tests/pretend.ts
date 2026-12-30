@@ -1,6 +1,6 @@
 import { Deferred, Effect, Layer, Stream } from 'effect';
 import type { BrowserAct } from '../../../rpc/workbench/contract/index.js';
-import { Chromium } from '../contract/index.js';
+import { Playwright } from '../contract/index.js';
 import type { OpenAsked } from '../contract/index.js';
 
 export interface Pretended {
@@ -12,11 +12,11 @@ export interface Pretended {
   isOpen: boolean;
 }
 
-export const pretendChromium = () => {
+export const pretendPlaywright = () => {
   const opened: Array<Pretended> = [];
-  const layer = Layer.succeed(Chromium)({
-    isDownloaded: Effect.succeed(true),
-    download: Effect.succeed('/chrome'),
+  const layer = Layer.succeed(Playwright)({
+    isDownloaded: () => Effect.succeed(true),
+    download: (kind) => Effect.succeed(`/${kind}`),
     open: (asked) =>
       Effect.gen(function* () {
         const over = yield* Deferred.make<void>();
@@ -58,7 +58,7 @@ export const pretendChromium = () => {
               new TextEncoder().encode(isPhone ? 'phone' : 'desktop'),
             ),
           run: (code) => Effect.succeed(`ran ${code}`),
-          at: Effect.succeed({ endpoint: 'http://127.0.0.1:9', target: '1' }),
+          at: { engine: 'chromium', endpoint: 'ws://127.0.0.1:9' },
           inspector: Effect.succeed('http://127.0.0.1:9/inspector'),
           ended: Deferred.await(over),
         };

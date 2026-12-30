@@ -77,12 +77,13 @@ export const AppInstance = AppInstanceShape.build({
         { failed },
       ),
     }),
-    BrowserAsked: (_, { props }) => ({
+    BrowserAsked: ({ kind }, { props }) => ({
       model: { refused: null },
       command: openThenShow({
         project: props.project,
         worktree: props.worktree,
         name: props.instance,
+        kind,
       }),
     }),
     Deleted: (_, { props }) => ({

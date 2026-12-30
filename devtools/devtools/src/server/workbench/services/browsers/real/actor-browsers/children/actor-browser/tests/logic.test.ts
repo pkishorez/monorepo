@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
-import type { OpenPage } from '../../../../../../chromium/contract/index.js';
+import type { OpenPage } from '../../../../../../playwright/contract/index.js';
 import { Browser } from '../index.js';
 
 const page = {} as OpenPage;
@@ -13,6 +13,7 @@ const mounted = {
       id: 'browser-1.web.main.shop',
       folder: '/shop/.workbench/web',
       number: 1,
+      kind: 'Chrome' as const,
       url: 'https://web',
       port: 1,
       scenario: null,

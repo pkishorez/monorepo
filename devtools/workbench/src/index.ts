@@ -1,3 +1,4 @@
+export { BrowserKind } from './browser-kind.ts';
 export { Definition } from './definition.ts';
 export { app, secret, workbench } from './dsl.ts';
 export type {

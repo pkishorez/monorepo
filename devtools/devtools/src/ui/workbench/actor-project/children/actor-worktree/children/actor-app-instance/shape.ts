@@ -80,10 +80,12 @@ export const AppInstanceShape = Actor.define('AppInstance', {
       description:
         'Stops this way, keeping its data, and starts the app the other way',
     }),
-    BrowserAsked: Schema.Struct({}).annotate({
+    BrowserAsked: Schema.Struct({
+      kind: OpenBrowser.args.fields.kind,
+    }).annotate({
       title: 'Open a browser',
       description:
-        'Opens one more browser on this web app, with a sign-in of its own, and shows its page',
+        'Opens one more browser on this web app, Chrome or Safari of an iPhone, with a sign-in of its own, and shows its page',
     }),
     SecretsEntered: Schema.Struct({
       values: Schema.Record(Schema.String, Schema.Redacted(Schema.String)),

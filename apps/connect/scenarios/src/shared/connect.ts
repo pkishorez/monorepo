@@ -21,6 +21,9 @@ export const seeSignedInAs = (page: Page, person: Person) =>
 export const seeSignedOut = (page: Page) =>
   see(button(page, 'Continue with Google'));
 
+export const seeComputerOnline = (page: Page) =>
+  see(page.getByRole('status').filter({ hasText: /^Online$/ }));
+
 export const seeNoComputer = (page: Page) =>
   see(page.getByText('Your first Computer goes here'));
 

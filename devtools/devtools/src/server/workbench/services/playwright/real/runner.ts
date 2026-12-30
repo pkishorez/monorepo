@@ -16,8 +16,7 @@ process.on('disconnect', () => process.exit());
 process.on('unhandledRejection', unwaited).on('uncaughtException', unwaited);
 ${JOIN_PAGE}process.once('message', async ({ playwright, at, code }) => {
   try {
-    const { chromium } = await import(playwright);
-    const page = await joinPage(chromium, at);
+    const page = await joinPage(await import(playwright), at);
     const answer = written(await new AsyncFunction('page', code)(page));
     setImmediate(() => process.send({ answer }));
   } catch (error) {

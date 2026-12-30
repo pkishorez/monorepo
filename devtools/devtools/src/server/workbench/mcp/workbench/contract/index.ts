@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import {
+  BrowserKind,
   InstanceRefused,
   NotAProject,
   WorkbenchUnreadable,
@@ -117,7 +118,16 @@ export const WorkbenchTools = Toolkit.make(
   Tool.make('workbench_browser_open', {
     description:
       'Opens one more browser on a running web app, each signed in on its own: use two to be two people. It has no window; the user watches it in DevTools. Answers its name, which is also its Kabuki Session: the kabuki_* tools read and drive the app inside by that name. The user may use the same browser at the same time.',
-    parameters: Schema.Struct({ folder, instance }),
+    parameters: Schema.Struct({
+      folder,
+      instance,
+      kind: Schema.optionalKey(
+        BrowserKind.annotate({
+          description:
+            'Chrome of a computer, the default, or Safari of an iPhone, 393 by 659 with touch: use it for what an iPhone may do in its own way.',
+        }),
+      ),
+    }),
     success: Text,
     failure,
   }),
@@ -136,7 +146,7 @@ export const WorkbenchTools = Toolkit.make(
       phone: Schema.optionalKey(
         Schema.Boolean.annotate({
           description:
-            'Takes it at the size of a phone, 390 by 844, then goes back to 1280 by 800.',
+            'Takes it at the size of a phone, 390 by 844, then goes back to 1280 by 800. Safari is always a phone’s.',
         }),
       ),
     }),

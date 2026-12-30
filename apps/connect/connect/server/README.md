@@ -34,7 +34,7 @@ src/
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run
 │   ├── forwarding/      an App's HTTP and WebSockets: raw bytes on Node, message by message on the fake net
 │   ├── launcher/        gets the setup, and asks the Launcher to check with Cloud
-│   └── tunnel/          the free Cloudflare tunnel, through cloudflared
+│   └── tunnel/          the free Cloudflare tunnel, through cloudflared; portless in the Workbench
 ├── tests/               the server's handlers and one App, end to end
 └── main.ts              gets its setup from the Launcher, then runs the Actor
 ```
@@ -92,7 +92,10 @@ in DevTools' Workbench, as [Try it](../../AGENTS.md#try-it) says.
 - Only the Launcher can start it, as only the Launcher holds its setup, so
   this runs the real Launcher. It downloads this Connect from Cloud, which
   built it, and runs it.
-- It opens no tunnel: locally its address is its own `http://127.0.0.1:<port>`.
+- It opens no Cloudflare tunnel. The Workbench sets `PORTLESS_NAME`, so portless
+  gives it `https://<port>.<that name>…`, as Safari blocks a plain
+  `http://127.0.0.1` address. Without it, its address is its own
+  `http://127.0.0.1:<port>`. Only `--env local` reads it.
 
 ### Build the file the Launcher downloads
 

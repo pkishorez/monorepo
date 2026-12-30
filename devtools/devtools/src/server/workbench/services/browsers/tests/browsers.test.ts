@@ -5,7 +5,7 @@ import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { expect, it } from 'vitest';
 import { Addresses } from '../../addresses/contract/index.js';
-import { pretendChromium } from '../../chromium/tests/pretend.js';
+import { pretendPlaywright } from '../../playwright/tests/pretend.js';
 import { Browsers } from '../contract/index.js';
 import { browsersLayer } from '../real/index.js';
 
@@ -16,6 +16,7 @@ const profiles = join(folder, 'browsers');
 const asked = {
   folder,
   name: 'web.main.shop',
+  kind: 'Chrome' as const,
   address: 'https://web.main.shop.kishore.computer',
   port: 20_001,
   scenario: null,
@@ -23,10 +24,10 @@ const asked = {
 
 const withBrowsers = <A, E>(
   play: (
-    pretended: ReturnType<typeof pretendChromium>,
+    pretended: ReturnType<typeof pretendPlaywright>,
   ) => Effect.Effect<A, E, Browsers | Scope.Scope>,
 ) => {
-  const pretended = pretendChromium();
+  const pretended = pretendPlaywright();
   return Effect.runPromise(
     play(pretended).pipe(
       Effect.scoped,
@@ -68,15 +69,36 @@ it('names each browser by its number, and gives it a sign-in of its own', () =>
       ]);
       expect(opened.map((one) => one.asked)).toEqual([
         {
-          program: '/chrome',
+          kind: 'Chrome',
+          program: '/Chrome',
           profile: join(profiles, '1'),
           url: 'https://web.main.shop.kishore.computer/?kabuki-session=browser-1.web.main.shop&devtools=workbench',
         },
         {
-          program: '/chrome',
+          kind: 'Chrome',
+          program: '/Chrome',
           profile: join(profiles, '2'),
           url: 'https://web.main.shop.kishore.computer/?kabuki-session=browser-2.web.main.shop&devtools=workbench',
         },
+      ]);
+    }),
+  ));
+
+it('opens Safari with a sign-in that Chrome of the same number never sees', () =>
+  withBrowsers(({ opened }) =>
+    Effect.gen(function* () {
+      const browsers = yield* Browsers;
+      yield* browsers.close(yield* openOne);
+      const safari = yield* browsers.open({ ...asked, kind: 'Safari' });
+      yield* browsers.settle(safari.id);
+      expect(safari).toMatchObject({
+        id: 'browser-1.web.main.shop',
+        kind: 'Safari',
+        inspector: null,
+      });
+      expect(opened.map((one) => one.asked)).toMatchObject([
+        { program: '/Chrome', profile: join(profiles, '1') },
+        { program: '/Safari', profile: join(profiles, 'safari-1') },
       ]);
     }),
   ));

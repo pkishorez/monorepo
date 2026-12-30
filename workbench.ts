@@ -42,7 +42,11 @@ const launcher = app({
   folder: 'apps/connect/launcher',
   build: 'pnpm build',
   command: 'pnpm start',
-  env: { AUTH_URL: auth.url, CLOUD_URL: cloudServer.url },
+  env: {
+    AUTH_URL: auth.url,
+    CLOUD_URL: cloudServer.url,
+    PORTLESS_NAME: 'computers.connect.kishore',
+  },
   data: { env: 'KESTACK_HOME' },
   instances: 'many-per-worktree',
 });

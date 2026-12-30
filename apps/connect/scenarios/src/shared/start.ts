@@ -1,6 +1,6 @@
 import type { Run } from '@kestack/workbench/scenario';
 import { approve } from './computer.ts';
-import { seeConnect } from './connect.ts';
+import { seeComputerOnline, seeConnect } from './connect.ts';
 import { openOn } from './device.ts';
 import type { Device } from './device.ts';
 import { newPerson, signIn } from './person.ts';
@@ -28,6 +28,7 @@ export const connected = async (run: Run, device: Device, website?: string) => {
     await signIn(here.page, here.person);
     await approve(here.page, computer);
     await seeConnect(here.page);
+    await seeComputerOnline(here.page);
   });
   return { ...here, downloaded };
 };

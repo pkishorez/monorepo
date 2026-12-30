@@ -143,9 +143,19 @@ function Actions({
         {instance.status === 'Running' &&
           address !== null &&
           (isWebApp ? (
-            <Button onClick={() => send({ _tag: 'BrowserAsked' })}>
-              Open a browser
-            </Button>
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => send({ _tag: 'BrowserAsked', kind: 'Safari' })}
+              >
+                Open Safari
+              </Button>
+              <Button
+                onClick={() => send({ _tag: 'BrowserAsked', kind: 'Chrome' })}
+              >
+                Open a browser
+              </Button>
+            </>
           ) : (
             <Button
               render={<a href={address} target="_blank" rel="noreferrer" />}

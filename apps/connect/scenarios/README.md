@@ -18,7 +18,7 @@ for **Cloud**, the page Connect opens in:
 
 | Scenario                 | What it proves                                                                                        | Size          |
 | ------------------------ | ----------------------------------------------------------------------------------------------------- | ------------- |
-| **First visit**          | From signed out, through Google, to a first Computer; then Connect opens by itself.                   | Laptop, phone |
+| **First visit**          | From signed out, through Google, to a first Computer; then Connect opens by itself, and reaches it.   | Laptop, phone |
 | **Come back**            | A reload, a new visit and one with no network all open at once: no sign-in, nothing downloaded again. | Laptop, phone |
 | **Follow a link**        | A link opened signed out is where you are once signed in.                                             | Both          |
 | **Two accounts**         | Switching loses nothing. Signing out takes that account's data, and only that, off the device.        | Laptop        |
@@ -31,15 +31,15 @@ The ones before are in Git, to read for ideas:
 
 They do not cover:
 
-- **Safari.** The Workbench's browsers are Chrome, so an iPhone's own quirks are
-  tried by hand.
+- **A real iPhone.** The phone here is Safari's engine at an iPhone's size: its
+  keyboard, its bars and how a gesture feels are tried by hand.
 - **The real Google.** They use the fake one. Sign in once on staging before a
   production release.
 - **An update of Connect or an App**, which needs an older release to start from.
   CI's `upgrade` job plays that.
-- **The phone app.** The phone here is a browser of a phone's size.
-- The tunnel that reaches a Computer from outside, or the real bucket: they run on
-  one Mac.
+- **The phone app.** The phone here is a browser.
+- The Cloudflare tunnel that reaches a Computer from outside, or the real bucket:
+  they run on one Mac, where portless gives each Computer its `https` address.
 
 ## Usage
 
@@ -80,6 +80,7 @@ A file in its section's folder whose default export is a `scenario`, named in
   Computer, open a second browser.
 - Name its browsers by what they stand for, such as `Laptop` and `Phone`. The
   pictures say it.
+- The Laptop is Chrome, and the Phone is Safari.
 - `run.browser` stands in for a real one, with a debugger attached. With that, Chrome
   now and then holds back a waiting Service Worker until the page loads again,
   which it does not do otherwise. So one that waits for a new version reloads until it is there.

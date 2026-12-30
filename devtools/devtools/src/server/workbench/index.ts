@@ -6,7 +6,7 @@ import { workbenchRpcs } from './rpc/workbench/real/index.js';
 import { addressesLayer } from './services/addresses/real/index.js';
 import { browsersLayer } from './services/browsers/real/index.js';
 import { buildsLayer } from './services/builds/real/index.js';
-import { chromiumLayer } from './services/chromium/real/index.js';
+import { playwrightLayer } from './services/playwright/real/index.js';
 import { foldersLayer } from './services/folders/real/index.js';
 import { instancesLayer } from './services/instances/real/index.js';
 import { playerLayer } from './services/player/real/index.js';
@@ -37,7 +37,7 @@ export const workbenchRoutes = ({
       Layer.mergeAll(
         addressesLayer,
         buildsLayer,
-        chromiumLayer,
+        playwrightLayer,
         foldersLayer,
         playerLayer({ conditions }),
         processesLayer,

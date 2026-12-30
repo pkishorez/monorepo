@@ -1,5 +1,8 @@
 {
   "$schema": "../monoverse/schema.json",
+  "folders": {
+    "src/browser-kind.ts": "*"
+  },
   "covers": ["src"],
   "exceptions": [
     {

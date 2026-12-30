@@ -98,8 +98,8 @@ run, and the env it is given. DevTools' Workbench runs it.
 - Sign-in goes through the Auth Worker, started once for the whole machine
   with `pnpm -F auth-worker dev`.
 - The Launcher asks you to sign in once, then downloads the Connect server
-  from Cloud and starts it. Locally the Connect server opens no tunnel: its
-  address is its own `http://127.0.0.1:<port>`.
+  from Cloud and starts it. In the Workbench portless gives the
+  Connect server an `https` address, which Safari needs.
 
 ### The iOS and Android apps
 

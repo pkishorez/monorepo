@@ -92,7 +92,8 @@ Each sits as deep as its users allow, as in
 - The Launcher, the Connect server, the Cloud UI and the Connect UI are Kabuki apps, and so is
   every app's UI, so each of their services has a `contract/` and a `real/`.
   A second implementation that also runs in a page sits beside them, as the
-  Connect server's `tunnel/local/`.
+  Connect server's `tunnel/local/`. One only for the Workbench does too, as
+  `tunnel/portless/`.
   Only `real/`, `rpc/` and a service's `contract/` import a contract.
 - **Each app runs alone.** An app is its own UI and its own servers, which run
   for real in the page. Everything else is a Fake:

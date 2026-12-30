@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { stripVTControlCharacters } from 'node:util';
 import { Effect } from 'effect';
-import { ChromiumFailed } from '../contract/index.js';
+import { PlaywrightFailed } from '../contract/index.js';
 import type { PageAt } from '../contract/index.js';
 import { RUNNER } from './runner.js';
 
@@ -18,17 +18,17 @@ interface Told {
 
 const failed = (message: string) =>
   Effect.fail(
-    new ChromiumFailed({ message: stripVTControlCharacters(message).trim() }),
+    new PlaywrightFailed({ message: stripVTControlCharacters(message).trim() }),
   );
 
 export const runApart = (asked: RunAsked) =>
-  Effect.callback<string, ChromiumFailed>((resume) => {
+  Effect.callback<string, PlaywrightFailed>((resume) => {
     const runner = spawn(
       process.execPath,
       ['--input-type=module', '-e', RUNNER],
       { env: {}, stdio: ['ignore', 'ignore', 'ignore', 'ipc'] },
     );
-    const end = (result: Effect.Effect<string, ChromiumFailed>) => {
+    const end = (result: Effect.Effect<string, PlaywrightFailed>) => {
       runner.kill('SIGKILL');
       resume(result);
     };

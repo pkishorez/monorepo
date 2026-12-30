@@ -1,4 +1,4 @@
-import { JOIN_PAGE } from '../../chromium/contract/index.js';
+import { JOIN_PAGE } from '../../playwright/contract/index.js';
 
 export const PROGRAM = `
 import { pathToFileURL } from 'node:url';
@@ -24,13 +24,13 @@ const answered = ({ id, answer, problem }) => {
 process.once('message', async ({ playwright, file, scenario: id, pictures }) => {
   process.on('message', answered);
   try {
-    const { chromium } = await import(playwright);
+    const engines = await import(playwright);
     const { default: sections } = await import(pathToFileURL(file).href);
     const scenarios = Object.values(sections).map(({ scenarios }) => scenarios);
     await Object.assign({}, ...scenarios)[id].playOn({
       pictures,
       ask,
-      join: (browser) => joinPage(chromium, browser),
+      join: (browser) => joinPage(engines, browser),
     });
     end(null);
   } catch (error) {

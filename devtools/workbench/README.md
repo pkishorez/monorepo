@@ -178,7 +178,9 @@ export default scenario('Write a note', async (run) => {
   `run.data` is the folder one keeps its data in.
 - `run.browser` opens a browser with nothing stored and a sign-in of its own, and
   gives Playwright's `Page`. Open two to be two people, and name each, such as
-  `run.browser(ui, 'Phone')`: its pictures say whose they are.
+  `run.browser(ui, { name: 'Phone', kind: 'Safari' })`: its pictures say whose
+  they are. `kind` is `Chrome`, of a computer, or `Safari`, of an iPhone. Safari
+  blocks a plain `http://127.0.0.1` address from an `https` page.
 - `run.step` names what is done next. A step that throws fails the Scenario.
 
 Those of one Section play at the same time, and the Sections one after another, on the apps a person may be using too. So

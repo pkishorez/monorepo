@@ -1,9 +1,9 @@
 import { Layer } from 'effect';
-import { Chromium } from '../contract/index.js';
+import { Playwright } from '../contract/index.js';
 import { openPage } from './open.js';
 import { download, isDownloaded } from './program.js';
 
-export const chromiumLayer = Layer.succeed(Chromium)({
+export const playwrightLayer = Layer.succeed(Playwright)({
   isDownloaded,
   download,
   open: openPage,

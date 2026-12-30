@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
+import { BrowserKind } from '@kestack/workbench';
 
 export const WORKBENCH_RPC_PATH = '/rpc/workbench';
 
@@ -66,7 +67,12 @@ export const Instance = Schema.Struct({
   ),
 });
 
-export const BROWSER_SIZE = { width: 1280, height: 800 };
+export { BrowserKind };
+
+export const BROWSER_SIZE = {
+  Chrome: { width: 1280, height: 800 },
+  Safari: { width: 393, height: 659 },
+} satisfies Readonly<Record<BrowserKind, unknown>>;
 
 export const withoutToken = (text: string) =>
   text.replaceAll(/[?&]devtools=[^&#\s]*/g, '');
@@ -77,6 +83,7 @@ export const Browser = Schema.Struct({
   worktree: Schema.String,
   instance: Schema.String,
   number: Schema.Number,
+  kind: BrowserKind,
   scenario: Schema.NullOr(
     Schema.String.annotate({
       description: 'The run of the Scenario that opened it, and closes it',
@@ -92,7 +99,7 @@ export const Browser = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
   url: Schema.String,
   picture: Schema.String,
-  inspector: Schema.String,
+  inspector: Schema.NullOr(Schema.String),
 });
 
 const At = { x: Schema.Number, y: Schema.Number };
@@ -143,6 +150,11 @@ export const InstanceAt = Schema.Struct({
   project: Schema.String,
   worktree: Schema.String,
   name: Schema.String,
+});
+
+export const BrowserAsked = Schema.Struct({
+  ...InstanceAt.fields,
+  kind: BrowserKind,
 });
 
 export const Folder = Schema.Struct({
@@ -293,7 +305,7 @@ export const WorkbenchRpcs = RpcGroup.make(
   }),
   Rpc.make('browsers', { success: Schema.Array(Browser) }),
   Rpc.make('openBrowser', {
-    payload: InstanceAt,
+    payload: BrowserAsked,
     success: Browser,
     error: InstanceRefused,
   }),
@@ -340,6 +352,7 @@ export type StartAsked = typeof StartAsked.Type;
 export type StopAsked = typeof StopAsked.Type;
 export type Log = typeof Log.Type;
 export type InstanceAt = typeof InstanceAt.Type;
+export type BrowserAsked = typeof BrowserAsked.Type;
 export type Scenario = typeof Scenario.Type;
 export type ScenarioSection = typeof ScenarioSection.Type;
 export type ScenarioPicture = typeof ScenarioPicture.Type;

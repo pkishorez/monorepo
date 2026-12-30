@@ -110,17 +110,21 @@ const stop = ({ id, at }: Playing, what: string) =>
     return null;
   });
 
-const openBrowser = ({ id: scenario, at }: Playing, on: string) =>
+const openBrowser = (
+  { id: scenario, at }: Playing,
+  { on, kind }: Extract<ScenarioCall, { readonly _tag: 'OpenBrowser' }>,
+) =>
   Effect.gen(function* () {
     const instances = yield* Instances;
     const browsers = yield* Browsers;
     const { id } = yield* instances.openBrowser({
       ...(yield* instances.named(at, on)),
+      kind,
       scenario,
     });
     yield* Effect.timeoutOption(browsers.settle(id), LONGEST_OPEN);
     const page = yield* browsers.page(id);
-    return { name: id, ...(yield* page.at) };
+    return { name: id, ...page.at };
   });
 
 export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
@@ -134,7 +138,7 @@ export const answer = (self: Self, playing: Playing) => (call: ScenarioCall) =>
       case 'Stop':
         return yield* stop(playing, call.what);
       case 'OpenBrowser':
-        return yield* openBrowser(playing, call.on);
+        return yield* openBrowser(playing, call);
       case 'ReadLog':
         return (yield* instances.log(yield* instances.named(at, call.name)))
           .text;

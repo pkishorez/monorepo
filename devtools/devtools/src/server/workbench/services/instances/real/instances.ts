@@ -491,6 +491,7 @@ const make = ({ devtools, token }: InstancesOptions) =>
           const opened = yield* browsers.open({
             folder: webApp.folder,
             name: placeName,
+            kind: asked.kind,
             address: urlFor(address.host),
             port: address.port,
             scenario: asked.scenario ?? null,

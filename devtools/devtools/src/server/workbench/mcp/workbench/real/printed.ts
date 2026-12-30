@@ -43,11 +43,12 @@ export const printedInstance = (
 };
 
 export const printedBrowser = (
-  { id, status, problem, url }: Browser,
+  { id, kind, status, problem, url }: Browser,
   sessions: ReadonlyArray<KabukiSessionSummary>,
 ) =>
   [
     id,
+    kind,
     status,
     problem ?? url,
     sessions.some(

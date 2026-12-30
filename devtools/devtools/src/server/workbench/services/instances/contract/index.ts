@@ -5,6 +5,7 @@ import type {
   App,
   Asked,
   Browser,
+  BrowserAsked,
   Instance,
   InstanceAt,
   InstanceRefused,
@@ -39,7 +40,7 @@ export interface InstancesCalls {
   readonly remove: (asked: InstanceAt) => Changed<ReadonlyArray<string>>;
   readonly browsers: Effect.Effect<ReadonlyArray<Browser>>;
   readonly openBrowser: (
-    asked: InstanceAt & { readonly scenario?: string },
+    asked: BrowserAsked & { readonly scenario?: string },
   ) => Effect.Effect<Browser, InstanceRefused>;
   readonly settle: (asked: InstanceAt) => Effect.Effect<void>;
   readonly answers: (asked: InstanceAt) => Effect.Effect<boolean>;

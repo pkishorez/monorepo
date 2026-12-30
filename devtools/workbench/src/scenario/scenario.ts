@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import type { Page } from 'playwright-core';
+import type { BrowserKind } from '../browser-kind.ts';
 import type {
   Joined,
   Program,
@@ -21,6 +22,12 @@ type StartedEach<W extends ReadonlyArray<What>> = W extends readonly [What]
   ? Started
   : { readonly [K in keyof W]: Started };
 
+/** How a browser of a Scenario is opened. */
+export interface BrowserHow {
+  readonly name?: string;
+  readonly kind?: BrowserKind;
+}
+
 /** What a Scenario does with the Workbench; its pages are Playwright's own. */
 export interface Run {
   /**
@@ -38,9 +45,10 @@ export interface Run {
   /**
    * Opens one more browser on a web app, with a sign-in of its own.
    *
-   * Its name, such as `Phone`, is shown under its pictures.
+   * Its name, such as `Phone`, is shown under its pictures. It is Chrome,
+   * unless its `kind` is `Safari`: Safari's own engine, as an iPhone has it.
    */
-  readonly browser: (on: What, name?: string) => Promise<Page>;
+  readonly browser: (on: What, how?: BrowserHow) => Promise<Page>;
   /** Names what is done next, and takes a picture of every browser after it. */
   readonly step: <A>(name: string, work: () => Promise<A>) => Promise<A>;
   /** The folder an Instance keeps its data in. */
@@ -120,9 +128,9 @@ const runOn = ({ pictures, ask, join: joinPage }: ScenarioHost): Run => {
     stop: async (what) => {
       await ask({ _tag: 'Stop', what: nameOf(what) });
     },
-    browser: async (on, name) => {
+    browser: async (on, { name, kind = 'Chrome' } = {}) => {
       const page = await joinPage(
-        await ask({ _tag: 'OpenBrowser', on: nameOf(on) }),
+        await ask({ _tag: 'OpenBrowser', on: nameOf(on), kind }),
       );
       pages.push({ page, browser: name ?? null });
       return page;

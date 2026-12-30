@@ -1,6 +1,7 @@
 import { scenario } from '@kestack/workbench/scenario';
 import {
   approve,
+  seeComputerOnline,
   seeConnect,
   seeNoComputer,
   seeSignedInAs,
@@ -24,10 +25,11 @@ export const firstVisit = (device: Device) =>
     );
     const computer = await run.start('connect/launcher');
     await run.step(
-      'Connect a Computer, and Connect opens by itself',
+      'Connect a Computer, and Connect opens on it by itself',
       async () => {
         await approve(page, computer);
         await seeConnect(page);
+        await seeComputerOnline(page);
         await seeSignedInAs(page, person);
       },
     );

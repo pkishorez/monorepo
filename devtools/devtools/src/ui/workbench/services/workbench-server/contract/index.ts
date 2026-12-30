@@ -6,6 +6,7 @@ import type {
   BrowserAct,
   FolderList,
   Instance,
+  BrowserAsked,
   InstanceAt,
   Log,
   PlayAsked,
@@ -43,7 +44,7 @@ export interface WorkbenchServerCalls {
   readonly deleteInstance: (asked: InstanceAt) => Answer<ReadonlyArray<string>>;
   readonly log: (asked: InstanceAt) => Answer<Log>;
   readonly browsers: Answer<ReadonlyArray<Browser>>;
-  readonly openBrowser: (asked: InstanceAt) => Answer<Browser>;
+  readonly openBrowser: (asked: BrowserAsked) => Answer<Browser>;
   readonly closeBrowser: (id: string) => Answer<string>;
   readonly actInBrowser: (asked: {
     readonly id: string;
