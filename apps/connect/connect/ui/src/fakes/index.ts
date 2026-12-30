@@ -1,6 +1,7 @@
 import { cloudServer } from '@kestack/connect-cloud-server/fake';
 import { cloudUi as cloudUiFake } from '../services/cloud-ui/fake/index.ts';
 import { ada } from './people.ts';
+import { power } from './power.ts';
 import { apps } from './pretend-app.ts';
 
 export const CLOUD = 'http://cloud.test';
@@ -12,6 +13,15 @@ export const macbook = {
   machine: 'ada-macbook',
   launcher: '10.0.0.2',
   address: '10.0.0.3',
+  power: power({ isOn: true }),
+};
+
+export const studio = {
+  name: 'Ada-Studio',
+  machine: 'ada-studio',
+  launcher: '10.0.0.4',
+  address: '10.0.0.5',
+  power: power({ isOn: false }),
 };
 
 export const cloud = cloudServer({
@@ -21,7 +31,9 @@ export const cloud = cloudServer({
 
 export const cloudUi = cloudUiFake({ cloud: CLOUD, email: ada.email });
 
-export { computer, launcherLayer } from './computer.ts';
+export { codingAgents } from '@kestack/connect-server/fake';
+export { computer, launcherLayer, signIn } from './computer.ts';
+export { ada } from './people.ts';
 export { downloads } from '@kestack/plugin-downloads/fake';
 export { net } from '@kestack/rpc-toolkit/rpc/fake';
 export { address } from '../services/address/fake/index.ts';

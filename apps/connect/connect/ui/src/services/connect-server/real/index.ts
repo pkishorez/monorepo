@@ -91,12 +91,12 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         ),
         Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
       );
-    const asked = (
+    const asked = <A>(
       at: Reach,
       patience: '20 seconds' | '70 seconds',
       call: (
         server: Asked['Service'],
-      ) => Effect.Effect<void, Refused | RpcClientError.RpcClientError>,
+      ) => Effect.Effect<A, Refused | RpcClientError.RpcClientError>,
     ) =>
       ask(at, patience, (server) =>
         call(server).pipe(Effect.catchTag('Refused', askRefused)),
@@ -107,12 +107,26 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         watch: (at) => watch(at, (server) => server['Agents.Watch']()),
         add: (at, agent) =>
           asked(at, TO_READ, (server) => server['Agents.Add'](agent)),
+        addNew: (at, agent) =>
+          asked(at, TO_READ, (server) => server['Agents.AddNew'](agent)),
         change: (at, agentId, change) =>
           asked(at, TO_READ, (server) =>
             server['Agents.Change']({ agentId, change }),
           ),
         check: (at, agentId) =>
           asked(at, TO_FINISH, (server) => server['Agents.Check']({ agentId })),
+        signIn: (at, agentId) =>
+          asked(at, TO_FINISH, (server) =>
+            server['Agents.SignIn']({ agentId }),
+          ),
+        giveCode: (at, agentId, code) =>
+          asked(at, TO_FINISH, (server) =>
+            server['Agents.GiveCode']({ agentId, code }),
+          ),
+        stopSignIn: (at, agentId) =>
+          asked(at, TO_READ, (server) =>
+            server['Agents.StopSignIn']({ agentId }),
+          ),
         remove: (at, agentId) =>
           asked(at, TO_READ, (server) => server['Agents.Remove']({ agentId })),
         restore: (at, agentId) =>

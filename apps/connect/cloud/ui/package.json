@@ -30,6 +30,7 @@
     "@capacitor/keyboard": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/brand": "workspace:*",
+    "@kestack/connect-bring-computer": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",

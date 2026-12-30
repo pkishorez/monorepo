@@ -5,21 +5,23 @@ import {
   AddLocalApp,
   ChangeComputer,
   DeleteData,
-  HapticsSwitch,
   KnownComputers,
   KnownApps,
   KnownNews,
   RemoveApp,
 } from '../../../../../replica/index.ts';
 import { computersSeen, reachable } from '../../../../shared/index.ts';
-import { Computer, ComputerView } from './children/actor-computer/index.ts';
 import {
-  ComputerPage,
-  ComputerPageView,
-} from './children/actor-computer-page/index.ts';
-import { changeAccounts, keepHaptics, reload, tellToCheck } from './effects.ts';
+  CONNECT,
+  hasNoComputer,
+  placeAbove,
+  placeSettled,
+} from '../../shared/index.ts';
+import { Computer, ComputerView } from './children/actor-computer/index.ts';
+import { Settings, SettingsView } from './children/actor-settings/index.ts';
+import { lookAgain, reload, tellToCheck } from './effects.ts';
 import { ComputersShape } from './shape.ts';
-import { computerOpened, removedApp, unreached } from './shared/index.ts';
+import { connectRelease, removedApp, unreached } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const refused = ({ message }: { readonly message: string }) =>
@@ -51,7 +53,7 @@ const UNCHANGED = {
 
 export const Computers = ComputersShape.build({
   init: () => ({
-    model: UNCHANGED,
+    model: { ...UNCHANGED, bringing: null },
     state: { _tag: 'Still' },
   }),
   data: {
@@ -62,12 +64,24 @@ export const Computers = ComputersShape.build({
       account: props.account.id,
     })),
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
-    haptics: HapticsSwitch.read(() => ({})),
+  },
+  workers: {
+    look: {
+      each: (self) =>
+        self.model.bringing !== null || hasNoComputer(self) ? ['cloud'] : [],
+      run: lookAgain,
+    },
   },
   on: {
-    Went: ({ to }) => ({
+    BringAsked: (_, self) => ({
+      model: {
+        bringing: computersSeen(self).map(({ computerId }) => computerId),
+      },
+    }),
+    BringClosed: () => ({ model: { bringing: null } }),
+    Went: ({ to }, self) => ({
       model: UNCHANGED,
-      emit: { _tag: 'Went', to },
+      emit: { _tag: 'Went', to: placeSettled(self, to) },
     }),
     UpdateAsked: ({ which }) => ({ emit: { _tag: 'UpdateAsked', which } }),
     AppAdded: ({ computerId, app }, self) => ({
@@ -84,21 +98,26 @@ export const Computers = ComputersShape.build({
         changing(self, computerId),
       ),
     }),
-    AppRemoved: ({ computerId, app }, self) => ({
-      model: {
-        ...UNCHANGED,
-        removed: {
-          computerId,
-          id: app,
-          ...removedApp(self, app),
+    AppRemoved: ({ computerId, app }, self) => {
+      const { at, account } = self.props;
+      const isOpen =
+        at._tag === 'AppSettings' &&
+        at.computerId === computerId &&
+        at.app === app;
+      const next = isOpen ? placeSettled(self, placeAbove(at)) : at;
+      return {
+        model: {
+          ...UNCHANGED,
+          removed: { computerId, id: app, ...removedApp(self, app) },
+          saidAt: next,
         },
-        saidAt: self.props.at,
-      },
-      command: RemoveApp.run(
-        { account: self.props.account.id, computerId, app },
-        changing(self, computerId),
-      ),
-    }),
+        command: RemoveApp.run(
+          { account: account.id, computerId, app },
+          changing(self, computerId),
+        ),
+        ...(isOpen ? { emit: { _tag: 'Went' as const, to: next } } : {}),
+      };
+    },
     ComputerChanged: ({ computerId, to }, self) => ({
       model: UNCHANGED,
       command: ChangeComputer.run(
@@ -123,7 +142,6 @@ export const Computers = ComputersShape.build({
             }),
       };
     },
-    HapticsSwitched: ({ isOn }) => ({ command: keepHaptics({ isOn }) }),
     DataDeleted: () => ({}),
     ChangeKept: ({ computers }, self) => ({
       model: {
@@ -162,7 +180,6 @@ export const Computers = ComputersShape.build({
           ? { refused: null }
           : { removed: null, changed: [] },
     }),
-    AccountAsked: ({ ask }) => ({ command: changeAccounts({ ask }) }),
   },
   states: {
     Still: {
@@ -189,17 +206,12 @@ export const Computers = ComputersShape.build({
         connections: self.props.connections,
         computer: self.row,
         updates: self.props.updates,
+        at: self.props.at,
+        isAlone: computersSeen(self).length === 1,
       }),
       emits: {
-        PageOpened: (_, computerId) => ({
-          _tag: 'Went',
-          to: { _tag: 'Computer', computerId, agent: null },
-        }),
+        Went: ({ to }) => ({ _tag: 'Went', to }),
         UpdateAsked: ({ app }) => ({ _tag: 'UpdateAsked', which: app }),
-        AppOpened: ({ app }) => ({
-          _tag: 'Went',
-          to: { _tag: 'OpenApp', app, thing: null },
-        }),
         AppAdded: ({ app }, computerId) => ({
           _tag: 'AppAdded',
           computerId,
@@ -229,16 +241,20 @@ export const Computers = ComputersShape.build({
         }),
       },
     }),
-    page: Actor.child(ComputerPage, {
-      each: computerOpened,
-      key: ({ computer }) => computer.computerId,
+    settings: Actor.child(Settings, {
       props: (self) => ({
         account: self.props.account,
-        connections: self.props.connections,
-        computer: self.row.computer,
-        agent: self.row.agent,
+        accounts: self.props.accounts,
+        switchingTo: self.props.switchingTo,
+        accountProblem: self.props.accountProblem,
+        release: connectRelease(self),
+        isOpen: self.props.at._tag === 'Settings',
       }),
-      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
+      emits: {
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        ReloadAsked: () => ({ _tag: 'ReloadAsked' }),
+        UpdateAsked: () => ({ _tag: 'UpdateAsked', which: CONNECT }),
+      },
     }),
   },
 });
@@ -246,11 +262,9 @@ export const Computers = ComputersShape.build({
 export const ComputersView = View.make(Computers, (self) => (
   <Body
     {...self}
+    settings={<SettingsView instance={self.children.settings} />}
     computers={self.children.computer.map((one) => (
       <ComputerView key={one.key} instance={one} />
-    ))}
-    page={self.children.page.map((one) => (
-      <ComputerPageView key={one.key} instance={one} />
     ))}
   />
 ));

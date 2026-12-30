@@ -70,13 +70,16 @@ describe('Tabs', () => {
     expect(s.model.opened).toEqual(['notes']);
   });
 
-  it('goes back from an agent to its Computer, and from there to Computers', () => {
-    const page = { _tag: 'Computer', computerId: 'ada-mini' } as const;
-    expect(placeAbove({ ...page, agent: 'claude' })).toEqual({
-      ...page,
-      agent: null,
-    });
-    expect(placeAbove({ ...page, agent: null })).toEqual({
+  it('goes back from an agent or an App’s settings to its Computer, and from there to Computers', () => {
+    const computerId = 'ada-mini';
+    const page = { _tag: 'Computer', computerId } as const;
+    expect(placeAbove({ _tag: 'Agent', computerId, agent: 'claude' })).toEqual(
+      page,
+    );
+    expect(
+      placeAbove({ _tag: 'AppSettings', computerId, app: 'todos' }),
+    ).toEqual(page);
+    expect(placeAbove(page)).toEqual({
       _tag: 'Computers',
     });
     expect(placeAbove(todos)).toEqual({ _tag: 'Computers' });
@@ -115,13 +118,14 @@ describe('Tabs', () => {
     const all: ReadonlyArray<[Place, string]> = [
       [{ _tag: 'Computers' }, '/'],
       [{ _tag: 'Settings' }, '/settings'],
+      [{ _tag: 'Computer', computerId: 'ada-mini' }, '/computers/ada-mini'],
       [
-        { _tag: 'Computer', computerId: 'ada-mini', agent: null },
-        '/computers/ada-mini',
+        { _tag: 'Agent', computerId: 'ada-mini', agent: 'my claude/2' },
+        '/computers/ada-mini/agents/my%20claude%2F2',
       ],
       [
-        { _tag: 'Computer', computerId: 'ada-mini', agent: 'my claude/2' },
-        '/computers/ada-mini/agents/my%20claude%2F2',
+        { _tag: 'AppSettings', computerId: 'ada-mini', app: 'todos' },
+        '/computers/ada-mini/apps/todos',
       ],
       [
         { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },

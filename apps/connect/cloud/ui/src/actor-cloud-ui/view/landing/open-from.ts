@@ -1,3 +1,5 @@
+import { isMotionReduced } from '@kestack/web-platform/ui/foundations';
+
 const OPENS = { duration: 450, easing: 'cubic-bezier(0.5, 0, 0.1, 1)' };
 
 const FADES = { duration: 120, easing: 'ease-out' };
@@ -7,7 +9,7 @@ const ROUND = 26;
 export const openFrom = async (screen: HTMLElement, phone: HTMLElement) => {
   const from = phone.getBoundingClientRect();
   const to = screen.getBoundingClientRect();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (isMotionReduced()) {
     await screen.animate({ opacity: [0, 1] }, FADES).finished;
     return;
   }

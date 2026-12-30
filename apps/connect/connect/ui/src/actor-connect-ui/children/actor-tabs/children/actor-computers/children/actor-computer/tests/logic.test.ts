@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../../../shared/index.ts';
 import { Computer } from '../index.ts';
-import { appState } from '../shared/index.ts';
+import { agentShown, appShown, appState } from '../shared/index.ts';
 
 const HABITS = 'habits-local-x7k2';
 
@@ -68,6 +68,8 @@ const props = {
   connections: connected(),
   computer,
   updates: [],
+  at: { _tag: 'Computers' as const },
+  isAlone: true,
 };
 
 const start = (connections = props.connections) =>
@@ -99,20 +101,23 @@ describe('Computer', () => {
     expect(s.model.opened).toBe(2);
   });
 
-  it('asks the Computer to build, and says why when it refuses', () => {
-    const s = start();
-    s.send({ _tag: 'ReloadAsked', app: HABITS });
-    s.send({ _tag: 'BuildAnswered', why: null });
-    s.send({ _tag: 'BuildAnswered', why: 'It is not here' });
-    s.emitted({ _tag: 'Refused', why: 'It is not here' });
-  });
-
-  it('asks nothing of a Computer that is away', () => {
-    const before = start().running.length;
-    const s = start(connected({}, 'Unreached'));
-    s.send({ _tag: 'ReloadAsked', app: HABITS });
-    s.send({ _tag: 'StopBuildAsked', app: HABITS });
-    expect(s.running).toHaveLength(before);
+  it('shows the settings of an App or an agent only when they are of this Computer', () => {
+    const at = { _tag: 'AppSettings' as const, app: HABITS };
+    const here = { ...at, computerId: 'ada-mini' };
+    const elsewhere = { ...at, computerId: 'other' };
+    const agent = { _tag: 'Agent' as const, agent: 'claude' };
+    expect(appShown({ props: { computer, at: here } })).toEqual([HABITS]);
+    expect(appShown({ props: { computer, at: elsewhere } })).toEqual([]);
+    expect(
+      agentShown({
+        props: { computer, at: { ...agent, computerId: 'ada-mini' } },
+      }),
+    ).toBe('claude');
+    expect(
+      agentShown({
+        props: { computer, at: { ...agent, computerId: 'other' } },
+      }),
+    ).toBeNull();
   });
 
   it('looks through folders only once asked, in Stories of 3 steps, as what it asks of Cloud grows without end', () => {

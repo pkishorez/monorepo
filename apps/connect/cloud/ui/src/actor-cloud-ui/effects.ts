@@ -2,7 +2,8 @@ import { Effect, Option, Stream } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Downloads } from '@kestack/plugin-downloads';
-import { AccountGroup } from '../replica/index.ts';
+import { setReduceMotion } from '@kestack/web-platform/ui/foundations';
+import { AccountGroup, ReduceMotion } from '../replica/index.ts';
 import type { CloudUiShape } from './shape.ts';
 import type { Account } from './shared/index.ts';
 
@@ -52,6 +53,11 @@ export const watchAccounts = (self: Self) =>
         );
       }),
     ),
+  );
+
+export const followReduceMotion = () =>
+  Stream.runForEach(ReduceMotion.effect.stream, (chosen) =>
+    Effect.sync(() => setReduceMotion(chosen)),
   );
 
 export const check = (self: Self) =>

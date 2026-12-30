@@ -62,6 +62,7 @@ const assistantWhen = (computers: object) => {
       {...(self as never as Parameters<typeof Body>[0])}
       fullScreen={[]}
       hasQuestion={false}
+      hasSignInWaiting={false}
       computers={null}
       assistant={[]}
       openApps={[]}

@@ -7,7 +7,7 @@ import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const AgentRecord = EntityESchema.make('Agent', 'agentId', {
   list: Schema.Literal('all'),
-  kind: AgentKind,
+  kind: Schema.Literals(['Claude', 'Codex']),
   name: Schema.String,
   home: Schema.String,
   model: Schema.NullOr(Schema.String),
@@ -15,6 +15,8 @@ export const AgentRecord = EntityESchema.make('Agent', 'agentId', {
   addedAt: Schema.Finite,
   firstSince: Schema.NullOr(Schema.Finite),
   removedAt: Schema.NullOr(Schema.Finite),
-}).build();
+})
+  .evolve('v2', { kind: AgentKind }, (before) => before)
+  .build();
 
 export type AgentRecord = typeof AgentRecord.Type;

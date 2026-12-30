@@ -19,6 +19,8 @@ import {
 } from '@kestack/connect-server/fake';
 import { netHttpServerLayer, netServices } from '@kestack/rpc-toolkit/rpc/fake';
 import { ada } from './people.ts';
+import { Power } from './power.ts';
+import type { power as switchedPower } from './power.ts';
 import { runPretendApp } from './pretend-app.ts';
 
 export const signIn = signInFake({ startsAs: ada });
@@ -32,7 +34,14 @@ type Machine =
   | Processes
   | Context.Service.Identifier<(typeof netServices)[number]>;
 
-export const computer = (address: string) => [
+export const computer = ({
+  address,
+  power,
+}: {
+  readonly address: string;
+  readonly power: ReturnType<typeof switchedPower>;
+}) => [
+  power,
   ...cliPlatform,
   signIn,
   appFolders,
@@ -74,26 +83,31 @@ export const computer = (address: string) => [
 
 export const launcherLayer = ({
   name,
-  address,
+  launcher,
   cloud,
 }: {
   readonly name: string;
-  readonly address: string;
+  readonly launcher: string;
   readonly cloud: string;
 }) =>
   Layer.effectDiscard(
-    Effect.forkScoped(
-      Effect.scoped(
-        runLauncher({
-          environment: { name: 'local', cloud },
-          name,
-          pace: { check: 3_600_000, again: 500, restart: 500 },
-        }),
-      ).pipe(
-        Effect.provide([
-          cloudLayer(cloud).pipe(Layer.provide(fakeDeviceSigning)),
-          netHttpServerLayer(address),
-        ]),
-      ),
-    ),
+    Effect.gen(function* () {
+      const { whileOn } = yield* Power;
+      yield* Effect.forkScoped(
+        whileOn(
+          Effect.scoped(
+            runLauncher({
+              environment: { name: 'local', cloud },
+              name,
+              pace: { check: 3_600_000, again: 500, restart: 500 },
+            }),
+          ).pipe(
+            Effect.provide([
+              cloudLayer(cloud).pipe(Layer.provide(fakeDeviceSigning)),
+              netHttpServerLayer(launcher),
+            ]),
+          ),
+        ),
+      );
+    }),
   );

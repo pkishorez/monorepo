@@ -1,7 +1,10 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
 import { Replica } from '@kestack/replica-toolkit';
 import { Release } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
-import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
+import {
+  DEVICE,
+  ReduceMotion,
+} from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import {
   Cloud,
   CloudRefused,
@@ -20,6 +23,8 @@ export const KnownRelease = Replica.single(RELEASE, {
   fetch: () => Effect.flatMap(Cloud, ({ release }) => release),
 });
 
-export const replicaLayer = KnownRelease.layer;
+export const replicaLayer = Layer.merge(KnownRelease.layer, ReduceMotion.layer);
+
+export { ReduceMotion };
 
 export type { Release };

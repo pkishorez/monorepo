@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import type { Apps, Computer } from '../../../../replica/index.ts';
+import type { AgentSeen, Apps, Computer } from '../../../../replica/index.ts';
 import {
   appsSeen,
   cloudReads,
@@ -115,6 +115,9 @@ export const isUnknown = (known: Known) =>
     (read) => read._tag === 'Failure' && read.value === null,
   );
 
+export const hasNoComputer = (known: Known) =>
+  !isLoading(known) && !isUnknown(known) && computersSeen(known).length === 0;
+
 export const isReading = (known: Known) =>
   cloudReads(known).some((read) => read._tag === 'Pending' || read.fetching);
 
@@ -123,3 +126,10 @@ export const failureMessage = (known: Known) => {
     if (read._tag === 'Failure') return read.error.message;
   return null;
 };
+
+export const isSignedOut = ({ status }: Pick<AgentSeen, 'status'>) =>
+  status?._tag === 'SignedOut';
+
+export const firstNeedsSignIn = (
+  agents: ReadonlyArray<Pick<AgentSeen, 'status' | 'isFirst'>>,
+) => agents.some((agent) => agent.isFirst && isSignedOut(agent));

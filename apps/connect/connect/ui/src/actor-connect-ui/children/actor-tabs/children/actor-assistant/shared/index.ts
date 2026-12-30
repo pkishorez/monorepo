@@ -9,6 +9,7 @@ export {
   listedNow,
   memoriesSeen,
   needsAnswer,
+  needsSignIn,
   notReady,
   nowThere,
   removedId,

@@ -16,27 +16,35 @@ import {
   macbook,
   net,
   screenEdges,
+  studio,
 } from './fakes/index.ts';
 import { onCloudUiLayer } from './layer.ts';
 
 export const world = FakeWorld.make(
   [net, cloud, cloudUi, address, appFrames, downloads, screenEdges],
   {
-    machines: { [macbook.machine]: computer(macbook.address) },
+    machines: {
+      [macbook.machine]: computer(macbook),
+      [studio.machine]: computer(studio),
+    },
     scenes,
     moves,
   },
 );
 
-const macbookLayer = launcherLayer({
-  name: macbook.name,
-  address: macbook.launcher,
-  cloud: CLOUD_FROM_COMPUTERS,
-}).pipe(Layer.provide(world.machine(macbook.machine)));
+const computerLayer = (one: typeof macbook) =>
+  launcherLayer({ ...one, cloud: CLOUD_FROM_COMPUTERS }).pipe(
+    Layer.provide(world.machine(one.machine)),
+  );
 
 export const layer = onCloudUiLayer.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(macbookLayer, ReplicaMemory.layer(), Haptics.layer),
+    Layer.mergeAll(
+      computerLayer(macbook),
+      computerLayer(studio),
+      ReplicaMemory.layer(),
+      Haptics.layer,
+    ),
   ),
   Layer.provideMerge(world.layer),
 );

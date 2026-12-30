@@ -16,6 +16,7 @@ const HOME = '/Users/ada';
 const USUAL = usualAgents({
   Claude: `${HOME}/.claude`,
   Codex: `${HOME}/.codex`,
+  Antigravity: `${HOME}/.gemini`,
 });
 
 const WORK: Agent = {
@@ -37,6 +38,8 @@ const READY = {
   plan: 'Max',
   models: [],
 };
+
+const USAGE = { windows: [], extra: null };
 
 const story = (play: (s: Steps<typeof Agents>) => void) =>
   Effect.runPromise(Effect.scoped(Effect.map(Story.make(Agents, {}), play)));
@@ -234,6 +237,107 @@ describe('Ready', () => {
     }));
 });
 
+describe('usage', () => {
+  const checked = (s: Steps<typeof Agents>, asked: number) =>
+    s.resolve('check', `claude#${asked}`, {
+      _tag: 'Checked',
+      agentId: 'claude',
+      asked,
+      status: READY,
+    });
+
+  it('is read once an agent is ready, and stays while it is read again', () =>
+    story((s) => {
+      checked(recovered(s), 1);
+      expect(workers(s)).toContain('usage claude#1');
+      s.resolve('usage', 'claude#1', {
+        _tag: 'UsageRead',
+        agentId: 'claude',
+        asked: 1,
+        usage: USAGE,
+      });
+      expect(workers(s)).not.toContain('usage claude#1');
+      s.send({ _tag: 'CheckAsked', agentId: 'claude' });
+      checked(s, 2);
+      expect(workers(s)).toContain('usage claude#2');
+      expect(seenAgents(s.model)[0]?.usage).toEqual(USAGE);
+    }));
+});
+
+describe('signing in', () => {
+  const asked = (s: Steps<typeof Agents>) =>
+    recovered(s).send({ _tag: 'SignInAsked', agentId: 'claude' });
+  const shown = (s: Steps<typeof Agents>, wantsCode = true) =>
+    asked(s).send({
+      _tag: 'SignInShown',
+      agentId: 'claude',
+      turn: 1,
+      link: 'https://claude.ai',
+      code: null,
+      wantsCode,
+    });
+  const step = (s: Steps<typeof Agents>) => seenAgents(s.model)[0]?.signIn;
+
+  it('shows a link, takes a code, and asks the agent how it is once it is done', () =>
+    story((s) => {
+      asked(s);
+      expect(workers(s)).toContain('signIn claude#1');
+      expect(step(s)).toEqual({ _tag: 'Starting' });
+      s.send({
+        _tag: 'SignInShown',
+        agentId: 'claude',
+        turn: 1,
+        link: 'https://claude.ai',
+        code: null,
+        wantsCode: true,
+      }).send({ _tag: 'CodeGiven', agentId: 'claude', code: 'abc' });
+      expect(step(s)).toEqual({ _tag: 'Checking' });
+      s.resolve('signIn', 'claude#1', {
+        _tag: 'SignedIn',
+        agentId: 'claude',
+        turn: 1,
+      });
+      expect(step(s)).toBeNull();
+      expect(workers(s)).toContain('check claude#2');
+    }));
+
+  it('says why it failed, and forgets the code', () =>
+    story((s) => {
+      shown(s).send({ _tag: 'CodeGiven', agentId: 'claude', code: 'abc' });
+      s.resolve('signIn', 'claude#1', {
+        _tag: 'NotSignedIn',
+        agentId: 'claude',
+        turn: 1,
+        why: 'wrong',
+      });
+      expect(step(s)).toEqual({ _tag: 'Failed', why: 'wrong' });
+      expect(JSON.stringify(s.model)).not.toContain('abc');
+      expect(workers(s)).not.toContain('signIn claude#1');
+    }));
+
+  it('takes no code where the program wants none', () =>
+    story((s) => {
+      shown(s, false).send({
+        _tag: 'CodeGiven',
+        agentId: 'claude',
+        code: 'abc',
+      });
+      expect(step(s)).toMatchObject({ _tag: 'Waiting' });
+    }));
+
+  it('ends when it is stopped, and when its agent is removed', () =>
+    story((s) => {
+      shown(s).send({ _tag: 'SignInStopped', agentId: 'claude' });
+      expect(workers(s)).not.toContain('signIn claude#1');
+      s.send({ _tag: 'SignInAsked', agentId: 'claude' }).send({
+        _tag: 'RemoveAsked',
+        agentId: 'claude',
+        at: 1,
+      });
+      expect(s.model.signIns).toEqual({});
+    }));
+});
+
 describe('every order of events', () => {
   const rules = {
     invariant: ({ state, model }) => {
@@ -244,6 +348,10 @@ describe('every order of events', () => {
       expect(seen.filter(({ isFirst }) => isFirst)).toHaveLength(
         live.length === 0 ? 0 : 1,
       );
+      const homeless = Object.keys(model.signIns).filter(
+        (id) => !live.some(({ agentId }) => agentId === id),
+      );
+      expect(homeless).toEqual([]);
       expect(toCheck(model).every(({ removedAt }) => removedAt === null)).toBe(
         true,
       );
@@ -267,6 +375,19 @@ describe('every order of events', () => {
               { _tag: 'Checked', agentId, asked: Number(asked), status: READY },
             ];
           },
+          usage: (key = '') => {
+            const [agentId = '', asked = ''] = key.split('#');
+            return [
+              { _tag: 'UsageRead', agentId, asked: Number(asked), usage: null },
+            ];
+          },
+          signIn: (key = '') => {
+            const [agentId = '', turn = ''] = key.split('#');
+            return [
+              { _tag: 'SignedIn', agentId, turn: Number(turn) },
+              { _tag: 'NotSignedIn', agentId, turn: Number(turn), why: 'no' },
+            ];
+          },
           keep: (key = '') => {
             const [agentId = '', turn = ''] = key.split('#');
             return [
@@ -285,6 +406,7 @@ describe('every order of events', () => {
           },
           { _tag: 'RemoveAsked', agentId: 'work', at: 4 },
           { _tag: 'RestoreAsked', agentId: 'work' },
+          { _tag: 'SignInAsked', agentId: 'work' },
         ],
         depth: 5,
       },

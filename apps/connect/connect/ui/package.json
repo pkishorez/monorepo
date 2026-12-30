@@ -22,6 +22,7 @@
     "@capacitor/core": "catalog:",
     "@kestack/ai-toolkit": "workspace:*",
     "@kestack/auth-toolkit": "workspace:*",
+    "@kestack/connect-bring-computer": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/connect-sdk": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",

@@ -1,53 +1,43 @@
 import type { ReactNode } from 'react';
+import { BringComputer } from '@kestack/connect-bring-computer';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
-import { AccountMenu } from '@kestack/web-platform/ui/blocks/account-switcher';
+import {
+  Header,
+  HeaderActions,
+  HeaderTitle,
+} from '@kestack/web-platform/ui/blocks/header';
+import { List } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
-import {
-  Trail,
-  TrailNext,
-  TrailScreen,
-} from '@kestack/web-platform/ui/blocks/trail';
+import { Settle } from '@kestack/web-platform/ui/blocks/settle';
+import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { AccountAsk } from '../../../../../shared/index.ts';
+import { computersSeen } from '../../../../../shared/index.ts';
 import {
-  CONNECT,
   failureMessage,
+  hasNoComputer,
   isLoading,
   isUnknown,
-  releaseOf,
 } from '../../../shared/index.ts';
 import type { ComputersShape } from '../shape.ts';
-import { isHapticsOn, pageOutcome } from '../shared/index.ts';
-import { ConnectAnother, FirstComputer } from './connect-computer.tsx';
-import { HomeTitle } from './home-title.tsx';
+import { homeStatus, pageOutcome } from '../shared/index.ts';
+import { AnotherComputer } from './another-computer.tsx';
 import { LoadingRows } from './loading-rows.tsx';
-import { SettingsPage } from './settings-page.tsx';
-import { accountNotice, OutcomeToasts } from './shared/index.ts';
-
-const MAX_ACCOUNTS = 5;
+import { accountNotice, OutcomeToasts, StatusLine } from './shared/index.ts';
 
 export function Body(
   self: ViewPropsOf<typeof ComputersShape> & {
+    readonly settings: ReactNode;
     readonly computers: ReadonlyArray<ReactNode>;
-    readonly page: ReadonlyArray<ReactNode>;
   },
 ) {
-  const { root, state, data, send, computers, page } = self;
-  const {
-    account,
-    accounts,
-    switchingTo,
-    accountProblem,
-    at,
-    updates,
-    connections,
-  } = self.props;
+  const { root, state, data, props, send, settings, computers } = self;
+  const { account, accountProblem, connections } = props;
   const known = { data };
   const failure = failureMessage(known);
+  const seen = computersSeen(known);
   const isReloading = state._tag === 'Reloading';
+  const { title, tone, line } = homeStatus(known, connections);
   const reload = () => send({ _tag: 'ReloadAsked' });
-  const ask = (asked: AccountAsk) => send({ _tag: 'AccountAsked', ask: asked });
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail align="center">
@@ -66,92 +56,69 @@ export function Body(
             notices={[accountNotice(accountProblem)]}
             header={
               <Header>
-                <HomeTitle
-                  known={known}
-                  connections={connections}
-                  release={releaseOf(known, connections, updates, CONNECT)}
-                  email={account.email}
-                  isReloading={isReloading}
-                  onReload={reload}
-                  onUpdate={() => send({ _tag: 'UpdateAsked', which: CONNECT })}
-                />
-                <HeaderActions className="my-3 h-[1lh] self-start pr-2 text-screen md:my-1">
-                  {computers.length > 0 && (
-                    <ConnectAnother email={account.email} onReload={reload} />
-                  )}
-                  <AccountMenu
-                    active={account}
-                    accounts={accounts}
-                    maxAccounts={MAX_ACCOUNTS}
-                    busy={null}
-                    switching={
-                      switchingTo === null
-                        ? null
-                        : { id: switchingTo, shown: true }
-                    }
-                    failed={null}
-                    onSwitch={(id) => ask({ _tag: 'SwitchTo', id })}
-                    onAdd={() => ask({ _tag: 'Add' })}
-                    onSignOut={() => ask({ _tag: 'SignOut' })}
-                    onSignOutAll={() => ask({ _tag: 'SignOutAll' })}
-                    onSettings={() =>
-                      send({ _tag: 'Went', to: { _tag: 'Settings' } })
-                    }
-                  />
+                <HeaderTitle
+                  large
+                  subtitle={
+                    line !== null && <StatusLine tone={tone} line={line} />
+                  }
+                >
+                  {title}
+                </HeaderTitle>
+                <HeaderActions className="self-start py-2 pr-2 md:py-0">
+                  {settings}
                 </HeaderActions>
               </Header>
             }
           >
-            {isUnknown(known) && (
-              <>
-                <p
-                  role="alert"
-                  className="pt-3 text-label text-pretty text-muted-foreground"
-                >
-                  {failure}.
-                </p>
-                <Button
-                  variant="secondary"
-                  className="mt-4"
-                  disabled={isReloading}
-                  onClick={reload}
-                >
-                  Try again
-                </Button>
-              </>
-            )}
-            {isLoading(known) && <LoadingRows />}
-            {!isLoading(known) &&
-              !isUnknown(known) &&
-              (computers.length === 0 ? (
-                <FirstComputer
+            <Settle>
+              {isUnknown(known) && (
+                <div key="unknown" className="pt-4">
+                  <Button
+                    variant="secondary"
+                    disabled={isReloading}
+                    onClick={reload}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              )}
+              {isLoading(known) && <LoadingRows key="loading" />}
+              {hasNoComputer(known) && (
+                <BringComputer
+                  key="first"
+                  which="first"
                   email={account.email}
-                  isReading={isReloading}
-                  onReload={reload}
+                  arrived={null}
+                  problem={failure}
                 />
-              ) : (
-                <div className="flex flex-col gap-4 pt-4">{computers}</div>
-              ))}
+              )}
+              {seen.length === 1 && <div key="alone">{computers}</div>}
+              {seen.length > 1 && (
+                <List
+                  key="several"
+                  card
+                  settles
+                  navigable
+                  aria-label="Computers"
+                  className="mt-4"
+                >
+                  {computers}
+                </List>
+              )}
+              {seen.length > 0 && (
+                <AnotherComputer
+                  key="another"
+                  email={account.email}
+                  computers={seen}
+                  problem={failure}
+                  before={self.model.bringing}
+                  onOpen={() => send({ _tag: 'BringAsked' })}
+                  onClose={() => send({ _tag: 'BringClosed' })}
+                />
+              )}
+            </Settle>
           </Page>
         </TrailScreen>
-        <TrailNext
-          onOpenChange={() => send({ _tag: 'Went', to: { _tag: 'Computers' } })}
-        >
-          {at._tag === 'Settings' && (
-            <Trail>
-              <TrailScreen name="Settings">
-                <SettingsPage
-                  account={account}
-                  problem={accountProblem}
-                  hasHaptics={isHapticsOn(data.haptics.value)}
-                  onHaptics={(isOn) => send({ _tag: 'HapticsSwitched', isOn })}
-                  onSignOut={() => ask({ _tag: 'SignOut' })}
-                />
-              </TrailScreen>
-            </Trail>
-          )}
-          {page}
-        </TrailNext>
       </Trail>
       <OutcomeToasts
         outcome={pageOutcome(self)}

@@ -8,6 +8,7 @@ import { LAPTOP, PHONE } from './shared/index.ts';
 import damagedFile from './updates/damaged-file.ts';
 import newVersion from './updates/new-version.ts';
 import rescue from './updates/rescue.ts';
+import addAnApp from './your-computer/add-an-app.ts';
 
 export default {
   'getting-in': {
@@ -26,6 +27,11 @@ export default {
       'come-back': comeBack(LAPTOP),
       'come-back-on-a-phone': comeBack(PHONE),
     },
+  },
+  'your-computer': {
+    name: 'Your Computer',
+    about: 'What runs on it, and what it is asked to run.',
+    scenarios: { 'add-an-app': addAnApp },
   },
   accounts: {
     name: 'Accounts and signing out',

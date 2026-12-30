@@ -6,8 +6,10 @@ import type { AgentStatus } from '@kestack/connect-contracts/connect-server/for-
 import { loginPath } from '../../shared/index.ts';
 import { CodingAgents } from '../contract/index.ts';
 import type { AgentHome } from '../contract/index.ts';
-import { agentHomeAt, realFolder } from './agent-home.ts';
+import { agentHomeAt, makeHomeFor, realFolder } from './agent-home.ts';
 import { openAgent } from './open-agent.ts';
+import { signInAt } from './sign-in.ts';
+import { usageAt } from './usage.ts';
 
 const PATIENCE = '40 seconds';
 
@@ -37,10 +39,13 @@ export const nodeCodingAgentsLayer = Layer.effect(CodingAgents)(
     const homes = {
       Claude: realFolder(join(homedir(), '.claude')),
       Codex: realFolder(join(homedir(), '.codex')),
+      Antigravity: realFolder(join(homedir(), '.gemini')),
     };
+    const placeFor = ({ kind }: AgentHome) =>
+      Effect.map(knownPath, (path) => ({ path, usualHome: homes[kind] }));
     const open = (agentHome: AgentHome) =>
-      Effect.flatMap(knownPath, (path) =>
-        openAgent(agentHome, { path, usualHome: homes[agentHome.kind] }),
+      Effect.flatMap(placeFor(agentHome), (place) =>
+        openAgent(agentHome, place),
       );
     return {
       userHome: realFolder(homedir()),
@@ -58,6 +63,26 @@ export const nodeCodingAgentsLayer = Layer.effect(CodingAgents)(
           Effect.catchTag('Failed', ({ message }) =>
             Effect.succeed(failed(message)),
           ),
+        ),
+      makeHome: (kind) => makeHomeFor(kind, homes),
+      usage: (agentHome) =>
+        placeFor(agentHome).pipe(
+          Effect.flatMap((place) => usageAt(agentHome, place)),
+          Effect.scoped,
+          Effect.timeout(PATIENCE),
+          Effect.catchCause((cause) =>
+            Effect.as(
+              Effect.logWarning(
+                `${agentHome.kind} did not say its usage`,
+                cause,
+              ),
+              null,
+            ),
+          ),
+        ),
+      signIn: (agentHome) =>
+        Effect.flatMap(placeFor(agentHome), (place) =>
+          signInAt(agentHome, place),
         ),
       open,
     };

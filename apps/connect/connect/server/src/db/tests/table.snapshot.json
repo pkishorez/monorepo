@@ -301,6 +301,153 @@
               }
             ]
           }
+        },
+        {
+          "version": "v2",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "addedAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "agentId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "effort",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "low"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "medium"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "high"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "xhigh"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "max"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "firstSince",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "home",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "kind",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "Claude"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "Codex"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "Antigravity"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "list",
+                "type": {
+                  "type": "literal",
+                  "value": "all"
+                }
+              },
+              {
+                "name": "model",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ]
     },

@@ -2,25 +2,28 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AddAgent,
   BuildLocalApp,
+  ChangeAgent,
   Computer,
   DeleteData,
   FoldersThere,
-  KnownComputers,
+  KnownAgents,
   KnownApps,
+  KnownComputers,
   NewLocalApp,
+  RemoveAgent,
+  RestoreAgent,
 } from '../../../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
-import { WaitingUpdate } from '../../../../shared/index.ts';
+import { Place, WaitingUpdate, Went } from '../../../../shared/index.ts';
 
-const LocalAppId = Schema.String.annotate({
-  examples: ['habits-local-x7k2'],
-});
+const AppId = Schema.String.annotate({ examples: ['todos', 'notes'] });
 
 export const ComputerShape = Actor.define('Computer', {
   description:
-    'One Computer: how it is, which Apps it runs, and stopping, starting and removing it',
+    'One Computer: how it is, its Apps and its agents, each with its settings, and stopping, starting and removing it',
   requires: [
     ConnectServer,
     ...Replica.requires(
@@ -29,6 +32,11 @@ export const ComputerShape = Actor.define('Computer', {
       DeleteData,
       BuildLocalApp,
       FoldersThere,
+      KnownAgents,
+      AddAgent,
+      ChangeAgent,
+      RemoveAgent,
+      RestoreAgent,
     ),
   ],
   props: {
@@ -36,14 +44,13 @@ export const ComputerShape = Actor.define('Computer', {
     connections: Connections,
     computer: Computer,
     updates: Schema.Array(WaitingUpdate),
+    at: Place,
+    isAlone: Schema.Boolean,
   },
   model: { opened: Schema.Int },
   state: { Still: {}, FindingFolder: {} },
   message: {
-    PageAsked: Schema.Struct({}).annotate({
-      title: 'Open this Computer’s page',
-      description: 'Shows the coding agents on it, and how each works.',
-    }),
+    Went,
     FolderAsked: Schema.Struct({}).annotate({
       title: 'Add from a folder',
       description:
@@ -51,50 +58,20 @@ export const ComputerShape = Actor.define('Computer', {
     }),
     FolderDismissed: {},
     FolderChosen: NewLocalApp,
-    ReloadAsked: Schema.Struct({ app: LocalAppId }).annotate({
-      title: 'Reload a Local App',
-      description: 'Builds the App again from its folder, and restarts it.',
-    }),
-    StopBuildAsked: Schema.Struct({ app: LocalAppId }).annotate({
-      title: 'Stop a build',
-      description: 'Ends the build of a Local App that is under way.',
-    }),
-    BuildAnswered: {
-      why: Schema.NullOr(
-        Schema.String.annotate({ examples: ['It is not here'] }),
-      ),
-    },
-    OpenAsked: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-    }).annotate({
-      title: 'Open an App',
-      description: 'Goes to the App’s own tab.',
-    }),
-    CheckAsked: Schema.Struct({}).annotate({
-      title: 'Check for updates',
-      description: 'Asks Cloud again whether an update of an App waits.',
-    }),
-    UpdateAsked: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-    }).annotate({
+    UpdateAsked: Schema.Struct({ app: AppId }).annotate({
       title: 'Update an App',
       description: 'Moves the App to its newest, on every Computer.',
     }),
-    AppAdded: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-    }).annotate({
+    AppAdded: Schema.Struct({ app: AppId }).annotate({
       title: 'Add an App here',
       description: 'Adds an App to this Computer, and runs it.',
     }),
-    AppRemoved: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-    }).annotate({
+    AppRemoved: Schema.Struct({ app: AppId }).annotate({
       title: 'Remove an App from here',
       description: 'Takes the App off this Computer. What it kept stays on it.',
     }),
-    DeleteDataAsked: Schema.Struct({
-      app: Schema.String.annotate({ examples: ['todos', 'notes'] }),
-    }).annotate({
+    Refused: { why: Schema.String.annotate({ examples: ['It is not here'] }) },
+    DeleteDataAsked: Schema.Struct({ app: AppId }).annotate({
       title: 'Delete data',
       description:
         'Deletes for good what an App that no longer runs here kept on this Computer.',
@@ -114,9 +91,8 @@ export const ComputerShape = Actor.define('Computer', {
     }),
   },
   emits: {
-    PageOpened: {},
+    Went,
     UpdateAsked: { app: Schema.String },
-    AppOpened: { app: Schema.String },
     AppAdded: { app: Schema.String },
     LocalAppAdded: NewLocalApp,
     AppRemoved: { app: Schema.String },

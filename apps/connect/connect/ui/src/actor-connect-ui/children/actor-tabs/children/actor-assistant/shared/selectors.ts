@@ -5,6 +5,7 @@ import type {
   MemorySeen,
   ScheduleSeen,
 } from '../../../../../../replica/index.ts';
+import { firstNeedsSignIn } from '../../../shared/index.ts';
 import type { YourApp } from '../../../shared/index.ts';
 import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AssistantShape, Removed } from '../shape.ts';
@@ -101,6 +102,9 @@ export const chatSeen = (seen: Seen, which: string) =>
 
 export const needsAnswer = (seen: Seen) =>
   chatsSeen(seen).some(({ status }) => status === 'Waiting');
+
+export const needsSignIn = (seen: Seen) =>
+  firstNeedsSignIn(agentsSeen(seen) ?? []);
 
 export const agentOf = (seen: Seen, agentId: string) =>
   agentsSeen(seen)?.find((agent) => agent.agentId === agentId) ?? null;

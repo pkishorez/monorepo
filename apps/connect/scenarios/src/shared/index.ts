@@ -1,6 +1,8 @@
 export { approve } from './computer.ts';
 export {
   chooseInAccounts,
+  openSettings,
+  reduceMotion,
   seeComputerOnline,
   seeConnect,
   seeNoComputer,

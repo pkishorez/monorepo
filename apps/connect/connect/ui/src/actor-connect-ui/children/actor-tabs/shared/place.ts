@@ -19,9 +19,14 @@ export const AssistantPlace = Schema.TaggedStruct('Assistant', {
 export const Place = Schema.Union([
   Schema.TaggedStruct('Computers', {}),
   Schema.TaggedStruct('Settings', {}),
-  Schema.TaggedStruct('Computer', {
+  Schema.TaggedStruct('Computer', { computerId: Schema.String }),
+  Schema.TaggedStruct('Agent', {
     computerId: Schema.String,
-    agent: Schema.NullOr(Schema.String),
+    agent: Schema.String,
+  }),
+  Schema.TaggedStruct('AppSettings', {
+    computerId: Schema.String,
+    app: Schema.String,
   }),
   AssistantPlace,
   Schema.TaggedStruct('OpenApp', {
@@ -32,8 +37,9 @@ export const Place = Schema.Union([
   examples: [
     { _tag: 'Computers' },
     { _tag: 'Settings' },
-    { _tag: 'Computer', computerId: 'ada-macbook', agent: null },
-    { _tag: 'Computer', computerId: 'ada-macbook', agent: 'claude' },
+    { _tag: 'Computer', computerId: 'ada-macbook' },
+    { _tag: 'Agent', computerId: 'ada-macbook', agent: 'claude' },
+    { _tag: 'AppSettings', computerId: 'ada-macbook', app: 'todos' },
     { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
     {
       _tag: 'Assistant',
@@ -63,12 +69,12 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer or one of its agents, Connect’s own settings, the Assistant on a Computer, one of its tabs or one of its chats, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer, one of its tabs or one of its chats, or an App, perhaps on one thing of it.',
 });
 
 export const placeAbove = (at: Place): Place => {
-  if (at._tag === 'Computer' && at.agent !== null)
-    return { ...at, agent: null };
+  if (at._tag === 'Agent' || at._tag === 'AppSettings')
+    return { _tag: 'Computer', computerId: at.computerId };
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
   if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };

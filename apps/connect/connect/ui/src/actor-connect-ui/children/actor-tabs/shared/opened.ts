@@ -34,15 +34,18 @@ export const placeInstead = (
   tabs: Known & { readonly model: { readonly at: Place } },
 ): Place | null => {
   const { at } = tabs.model;
-  if (at._tag !== 'Computer' && at._tag !== 'Assistant') return null;
-  const { computerId } = at;
-  if (
-    computerId === null ||
-    !hasComputers(tabs) ||
-    computersSeen(tabs).some((one) => one.computerId === computerId)
-  )
+  if (!('computerId' in at) || at.computerId === null || !hasComputers(tabs))
     return null;
-  return at._tag === 'Computer'
+  const { computerId } = at;
+  const computers = computersSeen(tabs);
+  if (!computers.some((one) => one.computerId === computerId))
+    return at._tag === 'Assistant'
+      ? { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null }
+      : { _tag: 'Computers' };
+  return at._tag === 'Computer' && computers.length === 1
     ? { _tag: 'Computers' }
-    : { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null };
+    : null;
 };
+
+export const placeSettled = (known: Known, at: Place) =>
+  placeInstead({ ...known, model: { at } }) ?? at;

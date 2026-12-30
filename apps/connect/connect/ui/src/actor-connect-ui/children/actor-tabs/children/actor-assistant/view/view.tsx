@@ -142,7 +142,10 @@ export function Body({
                     onSetUp={(agent) =>
                       send({
                         _tag: 'Went',
-                        to: { _tag: 'Computer', computerId, agent },
+                        to:
+                          agent === null
+                            ? { _tag: 'Computer', computerId }
+                            : { _tag: 'Agent', computerId, agent },
                       })
                     }
                     onStart={(asked) => send({ _tag: 'StartAsked', ...asked })}

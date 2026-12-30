@@ -2,8 +2,9 @@ import { Clock, Effect, Schedule, Stream } from 'effect';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { CodingAgents } from '../../../services/coding-agents/contract/index.ts';
+import type { SigningIn } from '../../../services/coding-agents/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
-import type { AgentsShape } from './shape.ts';
+import type { Agent, AgentsShape } from './shape.ts';
 import {
   checkKey,
   liveAgents,
@@ -18,7 +19,8 @@ type Self = SelfOf<typeof AgentsShape>;
 const AGAIN_LATER = Schedule.spaced('5 seconds');
 
 const NOT_AN_AGENT =
-  'Claude and Codex never used this folder. Sign in with it first, in a terminal.';
+  'No agent ever used this folder. Add a new one, and sign in to it here.';
+const ONE_ANTIGRAVITY = 'Antigravity keeps one account for each Computer.';
 
 const refused = (why: string) => ({ _tag: 'Refused', why }) as const;
 
@@ -59,6 +61,66 @@ export const check = (self: Self, key: string) =>
       asked: model.checks[agent.agentId]?.asked ?? 0,
       status,
     });
+  });
+
+export const readUsage = (self: Self, key: string) =>
+  Effect.gen(function* () {
+    const { model } = yield* self.get;
+    const agent = model.agents.find((one) => checkKey(model, one) === key);
+    if (agent === undefined) return;
+    yield* self.send({
+      _tag: 'UsageRead',
+      agentId: agent.agentId,
+      asked: model.checks[agent.agentId]?.answered ?? 0,
+      usage: yield* (yield* CodingAgents).usage(agent),
+    });
+  });
+
+export const signIn = (self: Self, key: string) =>
+  Effect.gen(function* () {
+    const { model } = yield* self.get;
+    const agent = model.agents.find(({ agentId }) => {
+      const signing = model.signIns[agentId];
+      return signing !== undefined && keepKey(agentId, signing) === key;
+    });
+    if (agent === undefined) return;
+    const { agentId } = agent;
+    const turn = model.signIns[agentId]?.turn ?? 0;
+    const giveIt = (signing: SigningIn) =>
+      Effect.gen(function* () {
+        const { model } = yield* self.until(
+          ({ model }) => (model.signIns[agentId]?.given ?? null) !== null,
+        );
+        yield* signing.giveCode(model.signIns[agentId]?.given ?? '');
+        return yield* Effect.never;
+      });
+    yield* Effect.gen(function* () {
+      const signing = yield* (yield* CodingAgents).signIn(agent);
+      const { link, code, wantsCode } = signing;
+      yield* self.send({
+        _tag: 'SignInShown',
+        agentId,
+        turn,
+        link,
+        code,
+        wantsCode,
+      });
+      yield* Effect.raceFirst(signing.ended, giveIt(signing));
+      yield* self.send({ _tag: 'SignedIn', agentId, turn });
+    }).pipe(
+      Effect.scoped,
+      Effect.catchTag('NotSignedIn', ({ why }) =>
+        self.send({ _tag: 'NotSignedIn', agentId, turn, why }),
+      ),
+      Effect.catchDefect(() =>
+        self.send({
+          _tag: 'NotSignedIn',
+          agentId,
+          turn,
+          why: 'Signing in broke. Try again.',
+        }),
+      ),
+    );
   });
 
 export const keep = (self: Self, key: string) =>
@@ -122,6 +184,30 @@ const freeHome = (
   return why === null ? Effect.void : Effect.fail(refused(why));
 };
 
+const newAgent = (
+  agentId: string,
+  name: string,
+  { kind, home }: Pick<Agent, 'kind' | 'home'>,
+) =>
+  Effect.map(Clock.currentTimeMillis, (addedAt): Agent => ({
+    agentId,
+    list: 'all',
+    kind,
+    name,
+    home,
+    model: null,
+    effort: null,
+    addedAt,
+    firstSince: null,
+    removedAt: null,
+  }));
+
+const keepNew = (self: Self, agent: Agent) =>
+  Effect.andThen(
+    self.send({ _tag: 'AddAsked', agent }),
+    onceKept(self, agent.agentId),
+  );
+
 export const operations = {
   agents: (self) =>
     Effect.gen(function* () {
@@ -152,22 +238,34 @@ export const operations = {
         yield* self.send({ _tag: 'RestoreAsked', agentId: before.agentId });
         return yield* onceKept(self, before.agentId);
       }
-      yield* self.send({
-        _tag: 'AddAsked',
-        agent: {
-          agentId,
-          list: 'all',
-          kind,
-          name,
-          home,
-          model: null,
-          effort: null,
-          addedAt: yield* Clock.currentTimeMillis,
-          firstSince: null,
-          removedAt: null,
-        },
-      });
-      yield* onceKept(self, agentId);
+      yield* keepNew(self, yield* newAgent(agentId, name, { kind, home }));
+    }),
+  addNew: (self, { agentId, kind }) =>
+    Effect.gen(function* () {
+      const agents = yield* CodingAgents;
+      const { model } = yield* ready(self);
+      const home = agents.homes[kind];
+      const usual = model.agents.find((agent) => agent.home === home);
+      if (usual === undefined) {
+        yield* keepNew(self, yield* newAgent(agentId, kind, { kind, home }));
+        return { agentId };
+      }
+      if (usual.removedAt !== null) {
+        yield* self.send({ _tag: 'RestoreAsked', agentId: usual.agentId });
+        yield* onceKept(self, usual.agentId);
+        return { agentId: usual.agentId };
+      }
+      if (kind === 'Antigravity')
+        return yield* Effect.fail(refused(ONE_ANTIGRAVITY));
+      const made = yield* agents
+        .makeHome(kind)
+        .pipe(Effect.mapError(({ why }) => refused(why)));
+      const count = liveAgents(model).filter((agent) => agent.kind === kind);
+      yield* keepNew(
+        self,
+        yield* newAgent(agentId, `${kind} ${count.length + 1}`, made),
+      );
+      return { agentId };
     }),
   change: (self, { agentId, change }) =>
     Effect.gen(function* () {
@@ -202,6 +300,26 @@ export const operations = {
           !toCheck(model).some((agent) => agent.agentId === agentId),
       );
     }),
+  signIn: (self, { agentId }) =>
+    Effect.gen(function* () {
+      yield* liveAgent(self, agentId);
+      yield* self.send({ _tag: 'SignInAsked', agentId });
+      yield* self.until(
+        ({ model }) => model.signIns[agentId]?.step._tag !== 'Starting',
+      );
+    }),
+  giveCode: (self, { agentId, code }) =>
+    Effect.gen(function* () {
+      yield* liveAgent(self, agentId);
+      if (code.trim() === '')
+        return yield* Effect.fail(refused('Paste the code first.'));
+      yield* self.send({ _tag: 'CodeGiven', agentId, code });
+      yield* self.until(
+        ({ model }) => model.signIns[agentId]?.step._tag !== 'Checking',
+      );
+    }),
+  stopSignIn: (self, { agentId }) =>
+    self.send({ _tag: 'SignInStopped', agentId }),
   remove: (self, { agentId }) =>
     Effect.gen(function* () {
       yield* liveAgent(self, agentId);

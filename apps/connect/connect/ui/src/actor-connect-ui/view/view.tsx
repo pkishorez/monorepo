@@ -5,6 +5,7 @@ import { GestureProvider } from '@kestack/use-gesture';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';
+import { useReduceMotion } from '@kestack/web-platform/ui/foundations';
 import type { ConnectUiShape } from '../shape.ts';
 
 const ABOVE_TAB_BAR =
@@ -19,7 +20,7 @@ export function Body({
   readonly tabs: ReactNode;
 }) {
   return (
-    <GestureProvider>
+    <GestureProvider reducedMotion={useReduceMotion()}>
       <div
         {...root}
         aria-busy={state._tag === 'Opening' || undefined}

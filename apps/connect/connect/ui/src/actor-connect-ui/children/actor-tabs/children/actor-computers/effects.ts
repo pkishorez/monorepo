@@ -1,15 +1,13 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Schedule, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import {
   KnownApps,
   KnownComputers,
   KnownNews,
-  switchHaptics,
 } from '../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
-import { AccountAsked } from '../../../../shared/index.ts';
 import type { ComputersShape } from './shape.ts';
 
 export const tellToCheck = Command.make('tellToCheck', {
@@ -45,25 +43,8 @@ export const reload = (self: SelfOf<typeof ComputersShape>) =>
     Effect.andThen(self.send({ _tag: 'Reloaded' })),
   );
 
-export const keepHaptics = Command.make('keepHaptics', {
-  args: Schema.Struct({ isOn: Schema.Boolean }),
-  run: ({ isOn }) => switchHaptics(isOn).pipe(Effect.ignore({ log: true })),
-});
-
-export const changeAccounts = Command.make('changeAccounts', {
-  args: AccountAsked,
-  run: ({ ask }) =>
-    Effect.gen(function* () {
-      const { accounts } = yield* CloudUi;
-      switch (ask._tag) {
-        case 'Add':
-          return yield* accounts.add;
-        case 'SwitchTo':
-          return yield* accounts.switchTo(ask.id);
-        case 'SignOut':
-          return yield* accounts.signOut;
-        case 'SignOutAll':
-          return yield* accounts.signOutAll;
-      }
-    }).pipe(Effect.ignore({ log: true })),
-});
+export const lookAgain = (self: SelfOf<typeof ComputersShape>) =>
+  Effect.gen(function* () {
+    const { props } = yield* self.get;
+    yield* KnownComputers.effect.latest({ account: props.account.id });
+  }).pipe(Effect.ignore, Effect.repeat(Schedule.spaced('3 seconds')));

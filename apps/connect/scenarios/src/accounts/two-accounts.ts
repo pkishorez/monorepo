@@ -2,12 +2,15 @@ import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   approve,
+  button,
   chooseInAccounts,
   chooseInGoogle,
   keptFor,
   keptForAnyone,
   LAPTOP,
   newPerson,
+  openSettings,
+  reduceMotion,
   seeConnect,
   seeNoComputer,
   seeSignedInAs,
@@ -57,10 +60,23 @@ export default scenario(
       await until(() => keptFor(page, first)).toEqual([]);
       expect(await keptFor(page, second)).not.toEqual([]);
     });
-    await run.step('Sign out of the last, and nothing is left', async () => {
-      await signOut(page, second);
-      await seeSignedOut(page);
-      await until(() => keptForAnyone(page)).toEqual([]);
+    await run.step('Ask for less motion on this device', async () => {
+      await openSettings(page, second);
+      await reduceMotion(page).click();
+      await expect(reduceMotion(page)).toBeChecked();
+      await page.keyboard.press('Escape');
     });
+    await run.step(
+      'Sign out of the last, and only what the device was asked is left',
+      async () => {
+        await signOut(page, second);
+        await seeSignedOut(page);
+        await until(() => keptForAnyone(page)).toEqual([]);
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-reduce-motion',
+          'on',
+        );
+      },
+    );
   },
 );

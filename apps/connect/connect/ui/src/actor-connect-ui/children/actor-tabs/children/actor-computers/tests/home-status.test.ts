@@ -15,7 +15,7 @@ const read = <A>(value: A) => ({
   },
 });
 
-const line = (...links: ReadonlyArray<Connection['link']>) => {
+const status = (...links: ReadonlyArray<Connection['link']>) => {
   const names = links.map((_, index) => `computer-${index}`);
   return homeStatus(
     {
@@ -44,21 +44,21 @@ const line = (...links: ReadonlyArray<Connection['link']>) => {
         links.map((link, index) => [`computer-${index}`, { link, seen: null }]),
       ),
     },
-    null,
   );
 };
 
-it('says under Connect how many Computers are connected', () => {
-  for (const [links, tone, said] of [
-    [['Online'], 'ready', '1 Computer connected'],
-    [['Online', 'Online'], 'ready', '2 Computers connected'],
-    [['Online', 'Unreached'], 'ready', '1 of 2 Computers connected'],
-    [['Connecting', 'Unreached'], 'busy', 'Connecting…'],
-    [['Unreached'], 'idle', 'No Computer connected'],
-    [[], 'idle', 'No Computer yet'],
+it('is named after the one Computer, or all of them, and says how many are online', () => {
+  for (const [links, title, tone, line] of [
+    [[], 'Connect', 'idle', null],
+    [['Online'], 'computer-0', 'ready', 'Online'],
+    [['Unreached'], 'computer-0', 'idle', 'Can’t reach it'],
+    [['Online', 'Online'], 'Computers', 'ready', '2 online'],
+    [['Online', 'Unreached'], 'Computers', 'ready', '1 of 2 online'],
+    [['Unreached', 'Unreached'], 'Computers', 'idle', '0 of 2 online'],
   ] as const)
-    expect(line(...links), `of ${JSON.stringify(links)}`).toEqual({
+    expect(status(...links), `of ${JSON.stringify(links)}`).toEqual({
+      title,
       tone,
-      line: said,
+      line,
     });
 });

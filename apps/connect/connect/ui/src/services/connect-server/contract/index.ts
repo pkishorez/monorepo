@@ -2,6 +2,7 @@ import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
 import type {
   AgentChange,
+  AgentKind,
   AgentsSeen,
   AppsSeen,
   ChatMessage,
@@ -72,12 +73,22 @@ export class ConnectServer extends Context.Service<
           readonly home: string;
         },
       ) => Asked;
+      readonly addNew: (
+        at: Reach,
+        agent: { readonly agentId: string; readonly kind: AgentKind },
+      ) => Effect.Effect<
+        { readonly agentId: string },
+        AskRefused | ConnectServerUnreachable
+      >;
       readonly change: (
         at: Reach,
         agentId: string,
         change: AgentChange,
       ) => Asked;
       readonly check: AskAgent;
+      readonly signIn: AskAgent;
+      readonly giveCode: (at: Reach, agentId: string, code: string) => Asked;
+      readonly stopSignIn: AskAgent;
       readonly remove: AskAgent;
       readonly restore: AskAgent;
     };

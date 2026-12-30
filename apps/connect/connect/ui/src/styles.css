@@ -1,3 +1,4 @@
 @source './**/*.tsx';
+@source '../../../bring-computer/src/**/*.tsx';
 
 @import '@kestack/web-platform/ui/styles.css';

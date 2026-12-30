@@ -4,7 +4,11 @@ import {
   AgentStatus,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 
-const HomeState = Schema.Struct({ kind: AgentKind, status: AgentStatus });
+const HomeState = Schema.Struct({
+  kind: AgentKind,
+  status: AgentStatus,
+  left: Schema.Finite,
+});
 
 export const State = Schema.Struct({
   homes: Schema.Record(Schema.String, HomeState),
@@ -12,6 +16,8 @@ export const State = Schema.Struct({
   startsHeld: Schema.Boolean,
   repliesHeld: Schema.Boolean,
   asksFirst: Schema.Boolean,
+  codesRefused: Schema.Boolean,
+  signInsHeld: Schema.Boolean,
 });
 
 export type State = typeof State.Type;

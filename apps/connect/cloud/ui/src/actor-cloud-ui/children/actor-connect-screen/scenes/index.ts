@@ -87,10 +87,7 @@ export const whileOpening = [
 
 export const firstComputer = [
   scene('Has no Computer yet', {
-    see: [
-      text('Your first Computer goes here'),
-      text('Waiting for it. Connect opens here by itself.'),
-    ],
+    see: [text('Bring your Computer'), text('It shows up here by itself')],
     next: [
       scene('Runs Connect on the first one', {
         steps: [

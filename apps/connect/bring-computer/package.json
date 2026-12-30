@@ -1,0 +1,34 @@
+{
+  "name": "@kestack/connect-bring-computer",
+  "version": "0.0.0",
+  "private": true,
+  "description": "How to bring a Computer to Connect: the picture, the command to run there, and whether it is here yet",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "apps/connect/bring-computer"
+  },
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kestack/web-platform": "workspace:*",
+    "motion": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

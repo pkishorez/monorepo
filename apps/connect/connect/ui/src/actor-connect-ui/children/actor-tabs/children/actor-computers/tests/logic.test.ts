@@ -55,6 +55,20 @@ describe('Computers', () => {
     expect(s.model.removed).toBeNull();
   });
 
+  it('leaves the settings of the App it removed, and says so on the page it leads to', () => {
+    const computerId = 'ada-macbook';
+    const s = Story.start(Computers, {
+      props: {
+        ...props,
+        at: { _tag: 'AppSettings', computerId, app: 'todos' },
+      },
+    });
+    s.send({ _tag: 'AppRemoved', computerId, app: 'todos' });
+    const to = { _tag: 'Computer', computerId } as const;
+    s.emitted({ _tag: 'Went', to });
+    expect(s.model.saidAt).toEqual(to);
+  });
+
   it('offers no Undo of a removal that was refused', () => {
     const s = start();
     s.send({ _tag: 'AppRemoved', computerId: 'ada-macbook', app: 'todos' });
@@ -69,6 +83,16 @@ describe('Computers', () => {
     });
     s.send({ _tag: 'ChangeRefused', why: 'No answer' });
     expect(s.model.saidAt).toEqual({ _tag: 'Computers' });
+  });
+
+  it('asks Cloud again and again only while a Computer is awaited', () => {
+    const s = start();
+    const isLooking = () => s.running.some(({ name }) => name === 'look');
+    expect(isLooking()).toBe(false);
+    s.send({ _tag: 'BringAsked' });
+    expect(isLooking()).toBe(true);
+    s.send({ _tag: 'BringClosed' });
+    expect(isLooking()).toBe(false);
   });
 
   it('reloads only when asked, in random Stories', () =>

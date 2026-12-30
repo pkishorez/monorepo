@@ -46,6 +46,7 @@ const UPDATE = 'Update available';
 export function Body({
   fullScreen,
   hasQuestion,
+  hasSignInWaiting,
   computers,
   assistant,
   openApps,
@@ -53,6 +54,7 @@ export function Body({
 }: ViewPropsOf<typeof TabsShape> & {
   readonly fullScreen: ReadonlyArray<string | null>;
   readonly hasQuestion: boolean;
+  readonly hasSignInWaiting: boolean;
   readonly computers: ReactNode;
   readonly assistant: ReadonlyArray<ReactNode>;
   readonly openApps: ReadonlyArray<{
@@ -75,13 +77,15 @@ export function Body({
   const isDocked = useDocked(bar, isAway);
   const updates = waitingUpdates(self);
   const go = (to: Place) => () => send({ _tag: 'Went', to });
+  const signIn = hasSignInWaiting ? 'An agent needs you to sign in' : null;
+  const computersNews = updateOf(updates, CONNECT) === null ? signIn : UPDATE;
   const tabs = [
     {
       id: 'computers',
       name: 'Computers',
       icon: <MonitorSmartphoneIcon aria-hidden />,
       isCurrent: shown === undefined && !isAssistant && !isComing,
-      news: updateOf(updates, CONNECT) === null ? null : UPDATE,
+      news: computersNews,
       onPress: go({ _tag: 'Computers' }),
     },
     {

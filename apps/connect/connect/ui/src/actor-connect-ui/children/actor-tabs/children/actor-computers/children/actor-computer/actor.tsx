@@ -1,39 +1,20 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChild } from '@kestack/kabuki/react';
 import {
-  BuildLocalApp,
   DeleteData,
-  KnownComputers,
   KnownApps,
+  KnownComputers,
 } from '../../../../../../../replica/index.ts';
-import {
-  AddLocalApp,
-  AddLocalAppView,
-} from './children/actor-add-local-app/index.ts';
-import { ComputerShape } from './shape.ts';
 import { reachOf } from '../../../../../../shared/index.ts';
-import { foldersAdded } from './shared/index.ts';
+import { AddApp, AddAppView } from './children/actor-add-app/index.ts';
+import { Agents, AgentsView, needsYou } from './children/actor-agents/index.ts';
+import {
+  AppSettings,
+  AppSettingsView,
+} from './children/actor-app-settings/index.ts';
+import { ComputerShape } from './shape.ts';
+import { agentShown, appShown, foldersAdded } from './shared/index.ts';
 import { Body } from './view/index.ts';
-
-const asksToBuild = (
-  props: Parameters<typeof reachOf>[0],
-  app: string,
-  verb: 'Reload' | 'Stop',
-) => {
-  const at = reachOf(props);
-  return at === null
-    ? {}
-    : {
-        command: BuildLocalApp.run(
-          { ...at, app, verb },
-          {
-            done: () => ({ _tag: 'BuildAnswered', why: null }) as const,
-            failed: ({ message }) =>
-              ({ _tag: 'BuildAnswered', why: message }) as const,
-          },
-        ),
-      };
-};
 
 export const Computer = ComputerShape.build({
   init: () => ({ model: { opened: 0 }, state: { _tag: 'Still' } }),
@@ -47,19 +28,12 @@ export const Computer = ComputerShape.build({
     deletions: DeleteData.transactions.read(),
   },
   on: {
-    PageAsked: () => ({ emit: { _tag: 'PageOpened' } }),
-    OpenAsked: ({ app }) => ({ emit: { _tag: 'AppOpened', app } }),
-    CheckAsked: (_, { props: { account } }) => ({
-      command: KnownApps.refresh({ account: account.id }),
-    }),
+    Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
     UpdateAsked: ({ app }) => ({ emit: { _tag: 'UpdateAsked', app } }),
     AppAdded: ({ app }) => ({ emit: { _tag: 'AppAdded', app } }),
     AppRemoved: ({ app }) => ({ emit: { _tag: 'AppRemoved', app } }),
+    Refused: ({ why }) => ({ emit: { _tag: 'Refused', why } }),
     DeleteDataAsked: ({ app }) => ({ emit: { _tag: 'DataUnwanted', app } }),
-    ReloadAsked: ({ app }, { props }) => asksToBuild(props, app, 'Reload'),
-    StopBuildAsked: ({ app }, { props }) => asksToBuild(props, app, 'Stop'),
-    BuildAnswered: ({ why }) =>
-      why === null ? {} : { emit: { _tag: 'Refused', why } },
     StopAsked: () => ({ emit: { _tag: 'Changed', to: 'Stopped' } }),
     StartAsked: () => ({ emit: { _tag: 'Changed', to: 'Running' } }),
     RemoveAsked: () => ({ emit: { _tag: 'Changed', to: 'Removed' } }),
@@ -84,7 +58,32 @@ export const Computer = ComputerShape.build({
     },
   },
   children: {
-    addLocalApp: Actor.child(AddLocalApp, {
+    appSettings: Actor.child(AppSettings, {
+      each: appShown,
+      props: ({ props }, app) => ({
+        account: props.account,
+        connections: props.connections,
+        computer: props.computer,
+        updates: props.updates,
+        app,
+      }),
+      emits: {
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        UpdateAsked: (_, app) => ({ _tag: 'UpdateAsked', app }),
+        Removed: (_, app) => ({ _tag: 'AppRemoved', app }),
+        Refused: ({ why }) => ({ _tag: 'Refused', why }),
+      },
+    }),
+    agents: Actor.child(Agents, {
+      props: ({ props }) => ({
+        account: props.account,
+        connections: props.connections,
+        computer: props.computer,
+        agent: agentShown({ props }),
+      }),
+      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
+    }),
+    addApp: Actor.child(AddApp, {
       each: ({ model }) => (model.opened === 0 ? [] : [`${model.opened}`]),
       props: ({ props }) => ({
         computer: props.computer.name,
@@ -98,11 +97,19 @@ export const Computer = ComputerShape.build({
   },
 });
 
-export const ComputerView = View.make(Computer, (self) => (
-  <Body
-    {...self}
-    addLocalApp={self.children.addLocalApp.map((one) => (
-      <AddLocalAppView key={one.key} instance={one} />
-    ))}
-  />
-));
+export const ComputerView = View.make(Computer, (self) => {
+  const hasAgentWaiting = useChild(self.children.agents, needsYou);
+  return (
+    <Body
+      {...self}
+      hasAgentWaiting={hasAgentWaiting === true}
+      agents={<AgentsView instance={self.children.agents} />}
+      appSettings={self.children.appSettings.map((one) => (
+        <AppSettingsView key={one.key} instance={one} />
+      ))}
+      addApp={self.children.addApp.map((one) => (
+        <AddAppView key={one.key} instance={one} />
+      ))}
+    />
+  );
+});

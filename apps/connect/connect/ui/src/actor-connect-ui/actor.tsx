@@ -3,13 +3,19 @@ import { View } from '@kestack/kabuki/react';
 import { Connections } from './children/actor-connections/index.ts';
 import { Files } from './children/actor-files/index.ts';
 import { Tabs, TabsView } from './children/actor-tabs/index.ts';
-import { open, sayReady, watchAccounts } from './effects.ts';
+import {
+  followReduceMotion,
+  open,
+  sayReady,
+  watchAccounts,
+} from './effects.ts';
 import { ConnectUiShape } from './shape.ts';
 import { withConnection } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const ConnectUi = ConnectUiShape.build({
   init: () => ({ state: { _tag: 'Opening' } }),
+  workers: { reduceMotion: { run: followReduceMotion } },
   states: {
     Opening: {
       workers: { open: { run: open } },

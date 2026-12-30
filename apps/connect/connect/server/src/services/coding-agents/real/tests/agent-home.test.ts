@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -9,14 +10,19 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Effect } from 'effect';
 import { afterAll, describe, expect, it } from 'vitest';
-import { agentHomeAt } from '../agent-home.ts';
+import { agentHomeAt, makeHomeFor } from '../agent-home.ts';
 import { programIn } from '../open-agent.ts';
 
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'coding-agents-')));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
-const NO_HOMES = { Claude: '/no/claude', Codex: '/no/codex' };
+const NO_HOMES = {
+  Claude: '/no/claude',
+  Codex: '/no/codex',
+  Antigravity: '/no/gemini',
+};
 
 const homeAt = (folder: string) => agentHomeAt(folder, NO_HOMES);
 
@@ -47,10 +53,20 @@ describe('on this Computer', () => {
     expect(homeAt(folderWith('other', 'auth.json'))).toBeNull();
   });
 
+  it('makes a new home beside the usual one, and never in one that is there', () => {
+    const homes = { ...NO_HOMES, Claude: join(root, 'fresh') };
+    folderWith('fresh-2');
+    expect(Effect.runSync(makeHomeFor('Claude', homes))).toEqual({
+      kind: 'Claude',
+      home: join(root, 'fresh-3'),
+    });
+    expect(existsSync(join(root, 'fresh-3'))).toBe(true);
+  });
+
   it('always knows the usual homes, also with nothing in them', () => {
     const Claude = folderWith('usual-claude');
     const Codex = join(root, 'usual-codex');
-    const homes = { Claude, Codex };
+    const homes = { ...NO_HOMES, Claude, Codex };
     expect(agentHomeAt(Claude, homes)).toEqual({
       kind: 'Claude',
       home: Claude,

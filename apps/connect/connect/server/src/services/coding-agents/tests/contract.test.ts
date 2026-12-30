@@ -18,7 +18,7 @@ const keepsTheContract = (layer: Layer.Layer<CodingAgents>) => {
   it('knows the usual homes, in the home folder of the User', () =>
     using(layer, ({ homes, userHome }) =>
       Effect.sync(() => {
-        expect(Object.keys(homes)).toEqual(['Claude', 'Codex']);
+        expect(Object.keys(homes)).toEqual(['Claude', 'Codex', 'Antigravity']);
         expect(userHome.startsWith('/')).toBe(true);
       }),
     ));
@@ -56,6 +56,41 @@ describe('fake', () => {
         yield* press('LetChecksEnd');
         yield* status(CLAUDE);
       }),
+    ));
+
+  it('signs in with a code, refuses a wrong one, and tells the usage only then', () =>
+    played(
+      Effect.gen(function* () {
+        const { signIn, usage, status } = yield* CodingAgents;
+        yield* press('SignOut', { home: CLAUDE.home });
+        expect(yield* usage(CLAUDE)).toBeNull();
+        yield* press('RefuseCodes');
+        const wrong = yield* signIn(CLAUDE);
+        yield* wrong.giveCode('no');
+        expect(yield* Effect.flip(wrong.ended)).toMatchObject({
+          _tag: 'NotSignedIn',
+        });
+        yield* press('AcceptCodes');
+        const right = yield* signIn(CLAUDE);
+        yield* right.giveCode('yes');
+        yield* right.ended;
+        expect((yield* status(CLAUDE))._tag).toBe('Ready');
+        expect((yield* usage(CLAUDE))?.windows).toHaveLength(2);
+      }).pipe(Effect.scoped),
+    ));
+
+  it('holds a link until it lets it go', () =>
+    played(
+      Effect.gen(function* () {
+        const { signIn } = yield* CodingAgents;
+        yield* press('HoldSignIns');
+        const starting = yield* Effect.forkChild(signIn(CLAUDE));
+        expect(
+          yield* Effect.timeoutOption(Fiber.join(starting), '50 millis'),
+        ).toEqual(Option.none());
+        yield* press('LetSignInsStart');
+        yield* signIn(CLAUDE);
+      }).pipe(Effect.scoped),
     ));
 
   it('says back what it is told, asks first when told to, and says how it ends', () =>

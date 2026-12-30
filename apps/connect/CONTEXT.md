@@ -85,11 +85,11 @@ An App's data folder on a Computer the App was removed from. A stopped App's dat
 _Avoid_: orphaned, stale
 
 **Agent**:
-Claude or Codex on one Computer, with one home folder and so one account. It has a name, a model and how much it thinks.
+Claude, Codex or Antigravity on one Computer, with one home folder and so one account. It has a name, a model and how much it thinks.
 _Avoid_: harness, provider, bot, profile
 
 **Home folder** of an agent:
-Where Claude or Codex keeps its sign-in and its settings, such as `~/.claude`. Each account has its own.
+Where an agent keeps its sign-in and its settings, such as `~/.claude`. Each account has its own.
 _Avoid_: config directory, profile folder
 
 **Used first**:

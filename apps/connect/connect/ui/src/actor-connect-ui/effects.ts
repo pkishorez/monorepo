@@ -1,5 +1,7 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { setReduceMotion } from '@kestack/web-platform/ui/foundations';
+import { ReduceMotion } from '../replica/index.ts';
 import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
 import type { ConnectUiShape } from './shape.ts';
@@ -28,6 +30,11 @@ export const open = (self: Self) =>
     Effect.catchDefect((defect) =>
       self.send({ _tag: 'OpenFailed', why: String(defect) }),
     ),
+  );
+
+export const followReduceMotion = () =>
+  Stream.runForEach(ReduceMotion.effect.stream, (chosen) =>
+    Effect.sync(() => setReduceMotion(chosen)),
   );
 
 export const sayReady = () => Effect.flatMap(CloudUi, ({ ready }) => ready);

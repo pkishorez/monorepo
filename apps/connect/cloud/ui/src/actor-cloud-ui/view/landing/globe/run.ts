@@ -59,7 +59,10 @@ export type RunningGlobe = {
 const parts = (stage: HTMLElement, name: string) =>
   Array.from(stage.querySelectorAll<HTMLElement>(`[data-part="${name}"]`));
 
-export const startGlobe = (stage: HTMLElement): RunningGlobe => {
+export const startGlobe = (
+  stage: HTMLElement,
+  isStill: boolean,
+): RunningGlobe => {
   const canvas = stage.querySelector('canvas')!;
   const brush = canvas.getContext('2d');
   if (brush === null) return { fill: () => {}, stop: () => {} };
@@ -82,7 +85,6 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
   });
 
   const water = stillWater();
-  const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const landed = STOPS.map(() => true);
   const waiting = new Set<number>();
   let time = STARTS_AT;
@@ -176,7 +178,7 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
   const tileAt = (index: number, linked: number) => {
     if (part === undefined) return smooth(0.8, 1, linked);
     if (part !== null) return between(0, part * STOPS.length - index, 1);
-    if (lessMotion.matches) return 0.5;
+    if (isStill) return 0.5;
     const beat = Math.sin(waited * WAVE.speed - index * WAVE.apart);
     return WAVE.least + (1 - WAVE.least) * Math.max(0, beat) ** 2;
   };
@@ -250,7 +252,7 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
 
   const start = () => {
     cancelAnimationFrame(frame);
-    if (lessMotion.matches) {
+    if (isStill) {
       time = STILL_AT;
       gather(AT_ONCE);
       draw();
@@ -289,7 +291,7 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
   };
 
   const press = (event: PointerEvent) => {
-    if (lessMotion.matches) return;
+    if (isStill) return;
     finger = under(event);
     if (!touch(finger, TOUCH)) return;
     feedback('press', 'light');
@@ -319,7 +321,6 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
     draw();
   });
   themes.observe(document.documentElement, { attributes: true });
-  lessMotion.addEventListener('change', start);
   stage.addEventListener('pointerdown', press);
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', lift);
@@ -330,13 +331,12 @@ export const startGlobe = (stage: HTMLElement): RunningGlobe => {
   return {
     fill: (now) => {
       part = now;
-      if (lessMotion.matches) start();
+      if (isStill) start();
     },
     stop: () => {
       cancelAnimationFrame(frame);
       sizes.disconnect();
       themes.disconnect();
-      lessMotion.removeEventListener('change', start);
       stage.removeEventListener('pointerdown', press);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', lift);

@@ -6,7 +6,10 @@ const routes = Router.define({
   Computers: Route.at('/'),
   Settings: Route.at('/settings'),
   Computer: Route.at('/computers/:computerId', {
-    children: { Agent: Route.at('/agents/:agent') },
+    children: {
+      Agent: Route.at('/agents/:agent'),
+      AppSettings: Route.at('/apps/:app'),
+    },
   }),
   Assistant: Route.at('/assistant', {
     children: {
@@ -32,9 +35,17 @@ const routeTo = (at: Place) => {
     case 'Settings':
       return routes.Settings();
     case 'Computer':
-      return at.agent === null
-        ? routes.Computer({ computerId: at.computerId })
-        : routes.Computer.Agent({ computerId: at.computerId, agent: at.agent });
+      return routes.Computer({ computerId: at.computerId });
+    case 'Agent':
+      return routes.Computer.Agent({
+        computerId: at.computerId,
+        agent: at.agent,
+      });
+    case 'AppSettings':
+      return routes.Computer.AppSettings({
+        computerId: at.computerId,
+        app: at.app,
+      });
     case 'Assistant': {
       const { computerId, tab, chatId } = at;
       if (computerId === null) return routes.Assistant();
@@ -67,12 +78,17 @@ export const placeAt = (address: string): Place => {
       return { _tag: 'Computers' };
     case 'Settings':
       return { _tag: 'Settings' };
-    case 'Computer':
-      return {
-        _tag: 'Computer',
-        computerId: route.params.computerId,
-        agent: route.child?.params.agent ?? null,
-      };
+    case 'Computer': {
+      const { computerId } = route.params;
+      switch (route.child?._tag) {
+        case 'Agent':
+          return { _tag: 'Agent', computerId, ...route.child.params };
+        case 'AppSettings':
+          return { _tag: 'AppSettings', computerId, ...route.child.params };
+        default:
+          return { _tag: 'Computer', computerId };
+      }
+    }
     case 'Assistant': {
       const tab = route.child?.child;
       return {

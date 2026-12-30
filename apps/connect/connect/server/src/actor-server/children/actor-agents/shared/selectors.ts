@@ -1,5 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { AgentSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { keepKey } from '../../../shared/index.ts';
 import type { AgentsShape, Agent } from '../shape.ts';
 
 type Model = InstanceOf<typeof AgentsShape>['model'];
@@ -41,6 +42,26 @@ export const isChecking = ({ checks }: Pick<Model, 'checks'>, id: string) => {
 export const toCheck = (model: Model) =>
   liveAgents(model).filter(({ agentId }) => isChecking(model, agentId));
 
+export const toRead = (model: Model) =>
+  liveAgents(model).filter(({ agentId }) => {
+    const check = model.checks[agentId];
+    return (
+      check?.status?._tag === 'Ready' &&
+      !isChecking(model, agentId) &&
+      model.usages[agentId]?.asked !== check.answered
+    );
+  });
+
+export const toSignIn = ({ signIns }: Pick<Model, 'signIns'>) =>
+  Object.entries(signIns)
+    .filter(([, { step }]) => step._tag !== 'Failed')
+    .map(([agentId, signing]) => keepKey(agentId, signing));
+
+export const without = <A>(all: Readonly<Record<string, A>>, id: string) => {
+  const { [id]: _, ...others } = all;
+  return others;
+};
+
 export const checkKey = ({ checks }: Model, { agentId }: Agent) =>
   `${agentId}#${checks[agentId]?.asked ?? 0}`;
 
@@ -70,6 +91,11 @@ export const seenAgents = (model: Model): ReadonlyArray<AgentSeen> => {
     isFirst: agent.agentId === first,
     status: model.checks[agent.agentId]?.status ?? null,
     isChecking: isChecking(model, agent.agentId),
+    usage:
+      model.checks[agent.agentId]?.status?._tag === 'Ready'
+        ? (model.usages[agent.agentId]?.usage ?? null)
+        : null,
+    signIn: model.signIns[agent.agentId]?.step ?? null,
   }));
 };
 

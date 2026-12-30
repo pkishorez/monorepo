@@ -614,6 +614,28 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
 
+  apps/connect/bring-computer:
+    dependencies:
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../../platform/web-platform
+      motion:
+        specifier: 'catalog:'
+        version: 15.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
+    devDependencies:
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../devtools/monoverse
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.3.4
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
   apps/connect/cloud/server:
     dependencies:
       '@kestack/auth-toolkit':
@@ -680,6 +702,9 @@ importers:
       '@kestack/brand':
         specifier: workspace:*
         version: link:../../../../platform/brand
+      '@kestack/connect-bring-computer':
+        specifier: workspace:*
+        version: link:../../bring-computer
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../../contracts
@@ -917,6 +942,9 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/auth-toolkit
+      '@kestack/connect-bring-computer':
+        specifier: workspace:*
+        version: link:../../bring-computer
       '@kestack/connect-contracts':
         specifier: workspace:*
         version: link:../../contracts

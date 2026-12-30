@@ -12,6 +12,7 @@ import {
   addAccount,
   check,
   clear,
+  followReduceMotion,
   signIn,
   signOut,
   switchTo,
@@ -33,6 +34,7 @@ export const CloudUi = CloudUiShape.build({
   }),
   workers: {
     accounts: { run: watchAccounts },
+    reduceMotion: { run: followReduceMotion },
     check: {
       while: ({ state }) =>
         state._tag === 'Checking' ||

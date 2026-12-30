@@ -1,9 +1,24 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
-import { check, keep, operations, recover } from './effects.ts';
+import {
+  check,
+  keep,
+  operations,
+  readUsage,
+  recover,
+  signIn,
+} from './effects.ts';
 import { AgentsShape } from './shape.ts';
 import type { Agent } from './shape.ts';
-import { checkKey, put, toCheck, whyNotUsable } from './shared/index.ts';
+import {
+  checkKey,
+  put,
+  toCheck,
+  toRead,
+  toSignIn,
+  whyNotUsable,
+  without,
+} from './shared/index.ts';
 
 const JUST_REMOVED = 'This folder was just removed. Try again.';
 
@@ -37,7 +52,15 @@ const dropped = (model: Model, agentId: string, why: string) => ({
 
 export const Agents = AgentsShape.build({
   init: () => ({
-    model: { agents: [], checks: {}, keeping: {}, refused: {}, turn: 0 },
+    model: {
+      agents: [],
+      checks: {},
+      usages: {},
+      signIns: {},
+      keeping: {},
+      refused: {},
+      turn: 0,
+    },
     state: { _tag: 'Recovering' },
   }),
   operations,
@@ -92,7 +115,11 @@ export const Agents = AgentsShape.build({
               }),
               ...(home === agent.home
                 ? {}
-                : { checks: askedAgain(model, agentId, null) }),
+                : {
+                    checks: askedAgain(model, agentId, null),
+                    usages: without(model.usages, agentId),
+                    signIns: without(model.signIns, agentId),
+                  }),
             },
           };
         },
@@ -104,7 +131,12 @@ export const Agents = AgentsShape.build({
           const agent = model.agents.find((one) => one.agentId === agentId);
           return agent === undefined
             ? {}
-            : { model: kept(model, { ...agent, removedAt: at }) };
+            : {
+                model: {
+                  ...kept(model, { ...agent, removedAt: at }),
+                  signIns: without(model.signIns, agentId),
+                },
+              };
         },
         RestoreAsked: ({ agentId }, { model }) => {
           const agent = model.agents.find((one) => one.agentId === agentId);
@@ -135,6 +167,93 @@ export const Agents = AgentsShape.build({
                 },
               };
         },
+        UsageRead: ({ agentId, asked, usage }, { model }) =>
+          model.checks[agentId]?.answered === asked
+            ? {
+                model: {
+                  usages: { ...model.usages, [agentId]: { asked, usage } },
+                },
+              }
+            : {},
+        SignInAsked: ({ agentId }, { model }) =>
+          model.agents.some(
+            (one) => one.agentId === agentId && one.removedAt === null,
+          )
+            ? {
+                model: {
+                  turn: model.turn + 1,
+                  signIns: {
+                    ...model.signIns,
+                    [agentId]: {
+                      turn: model.turn + 1,
+                      step: { _tag: 'Starting' },
+                      given: null,
+                    },
+                  },
+                },
+              }
+            : {},
+        SignInShown: ({ agentId, turn, link, code, wantsCode }, { model }) => {
+          const signing = model.signIns[agentId];
+          return signing?.turn !== turn || signing.step._tag !== 'Starting'
+            ? {}
+            : {
+                model: {
+                  signIns: {
+                    ...model.signIns,
+                    [agentId]: {
+                      ...signing,
+                      step: { _tag: 'Waiting', link, code, wantsCode },
+                    },
+                  },
+                },
+              };
+        },
+        CodeGiven: ({ agentId, code }, { model }) => {
+          const signing = model.signIns[agentId];
+          return signing?.step._tag !== 'Waiting' || !signing.step.wantsCode
+            ? {}
+            : {
+                model: {
+                  signIns: {
+                    ...model.signIns,
+                    [agentId]: {
+                      ...signing,
+                      step: { _tag: 'Checking' },
+                      given: code,
+                    },
+                  },
+                },
+              };
+        },
+        SignInStopped: ({ agentId }, { model }) => ({
+          model: { signIns: without(model.signIns, agentId) },
+        }),
+        SignedIn: ({ agentId, turn }, { model }) =>
+          model.signIns[agentId]?.turn === turn
+            ? {
+                model: {
+                  signIns: without(model.signIns, agentId),
+                  usages: without(model.usages, agentId),
+                  checks: askedAgain(model, agentId),
+                },
+              }
+            : {},
+        NotSignedIn: ({ agentId, turn, why }, { model }) =>
+          model.signIns[agentId]?.turn === turn
+            ? {
+                model: {
+                  signIns: {
+                    ...model.signIns,
+                    [agentId]: {
+                      turn,
+                      step: { _tag: 'Failed', why },
+                      given: null,
+                    },
+                  },
+                },
+              }
+            : {},
         Kept: ({ agentId, turn }, { model }) =>
           model.keeping[agentId]?.turn === turn
             ? { model: { keeping: settled(model, agentId) } }
@@ -160,6 +279,12 @@ export const Agents = AgentsShape.build({
             toCheck(model).map((agent) => checkKey(model, agent)),
           run: check,
         },
+        usage: {
+          each: ({ model }) =>
+            toRead(model).map((agent) => checkKey(model, agent)),
+          run: readUsage,
+        },
+        signIn: { each: ({ model }) => toSignIn(model), run: signIn },
         keep: {
           each: ({ model }) => toKeep(model),
           run: keep,

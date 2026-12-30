@@ -10,13 +10,10 @@ import {
   Assistant,
   AssistantView,
   needsAnswer,
+  needsSignIn,
 } from './children/actor-assistant/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
-import {
-  fullScreenApp,
-  OpenApp,
-  OpenAppView,
-} from './children/actor-open-app/index.ts';
+import { App, AppView, fullScreenApp } from './children/actor-app/index.ts';
 import { computersSeen } from '../../shared/index.ts';
 import {
   followAddress,
@@ -240,7 +237,7 @@ export const Tabs = TabsShape.build({
         ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
       },
     }),
-    openApps: Actor.child(OpenApp, {
+    apps: Actor.child(App, {
       each: openedApps,
       key: ({ id }) => id,
       props: (self) => ({
@@ -266,22 +263,24 @@ export const Tabs = TabsShape.build({
 });
 
 export const TabsView = View.make(Tabs, (self) => {
-  const fullScreen = useChildren(self.children.openApps, fullScreenApp);
+  const fullScreen = useChildren(self.children.apps, fullScreenApp);
   const asks = useChildren(self.children.assistant, needsAnswer);
+  const signIns = useChildren(self.children.assistant, needsSignIn);
   return (
     <Body
       {...self}
       fullScreen={fullScreen}
       computers={<ComputersView instance={self.children.computers} />}
       hasQuestion={asks.includes(true)}
+      hasSignInWaiting={signIns.includes(true)}
       assistant={self.children.assistant
         .filter(({ key }) => key === shownComputer(self)?.computerId)
         .map((one) => (
           <AssistantView key={one.key} instance={one} />
         ))}
-      openApps={self.children.openApps.map((one) => ({
+      openApps={self.children.apps.map((one) => ({
         app: one.key,
-        page: <OpenAppView instance={one} />,
+        page: <AppView instance={one} />,
       }))}
     />
   );

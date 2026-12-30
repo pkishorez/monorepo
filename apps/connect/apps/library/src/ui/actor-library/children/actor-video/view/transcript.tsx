@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { isMotionReduced } from '@kestack/web-platform/ui/foundations';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Header,
@@ -63,7 +64,7 @@ export function Transcript(self: ViewPropsOf<typeof VideoShape>) {
       const { top, height } = line.getBoundingClientRect();
       const away = top + height / 2 - (seen.top + seen.height / 2);
       const isFar = Math.abs(away) > 2 * seen.height;
-      const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isStill = isMotionReduced();
       page.current.scrollBy({
         top: away,
         behavior: isFar || isStill ? 'instant' : 'smooth',

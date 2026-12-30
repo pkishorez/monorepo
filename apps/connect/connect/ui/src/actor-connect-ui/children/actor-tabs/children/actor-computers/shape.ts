@@ -6,10 +6,11 @@ import {
   AddApp,
   AddLocalApp,
   ChangeAgent,
+  BuildLocalApp,
   ChangeComputer,
   DeleteData,
   FoldersThere,
-  HapticsSwitch,
+  HapticsOn,
   KnownAgents,
   KnownComputers,
   KnownApps,
@@ -17,12 +18,13 @@ import {
   NewLocalApp,
   RemoveAgent,
   RemoveApp,
+  ReduceMotion,
   RestoreAgent,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
-import { AccountAsked, Connections, Who } from '../../../../shared/index.ts';
+import { Connections, Who } from '../../../../shared/index.ts';
 import { Place, WaitingUpdate, Went, Which } from '../../shared/index.ts';
 import { RemovedApp } from './shared/index.ts';
 
@@ -55,7 +57,7 @@ const Reached = Schema.Array(
 
 export const ComputersShape = Actor.define('Computers', {
   description:
-    'The User’s Computers, as Cloud last said, each with its Apps, and the settings opened from them',
+    'The User’s Computers, as Cloud last said, each with its Apps and agents, and the settings opened from them',
   requires: [
     Cloud,
     ConnectServer,
@@ -71,7 +73,9 @@ export const ComputersShape = Actor.define('Computers', {
       DeleteData,
       KnownAgents,
       FoldersThere,
-      HapticsSwitch,
+      BuildLocalApp,
+      HapticsOn,
+      ReduceMotion,
       AddAgent,
       ChangeAgent,
       RemoveAgent,
@@ -96,9 +100,16 @@ export const ComputersShape = Actor.define('Computers', {
     removed: Schema.NullOr(RemovedApp),
     changed: Schema.Array(Schema.String),
     saidAt: Place,
+    bringing: Schema.NullOr(Schema.Array(Schema.String)),
   },
   message: {
     Went,
+    BringAsked: Schema.Struct({}).annotate({
+      title: 'Connect another Computer',
+      description:
+        'Shows how to connect one more Computer, and waits for it to arrive.',
+    }),
+    BringClosed: {},
     ReloadAsked: Schema.Struct({}).annotate({
       title: 'Reload',
       description: 'Asks Cloud again for the Computers, the Apps and updates.',
@@ -123,21 +134,14 @@ export const ComputersShape = Actor.define('Computers', {
     ChangeKept: {
       computers: Reached,
     },
-    HapticsSwitched: Schema.Struct({ isOn: Schema.Boolean }).annotate({
-      title: 'Switch haptics',
-      description:
-        'Turns the taps felt on this device on or off, in Connect and its Apps.',
-    }),
     DataDeleted: {},
     ChangeRefused: { why: Why },
     NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
-    AccountAsked,
   },
   emits: { Went, UpdateAsked: { which: Which } },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,
     news: KnownNews.data,
-    haptics: HapticsSwitch.data,
   },
 });

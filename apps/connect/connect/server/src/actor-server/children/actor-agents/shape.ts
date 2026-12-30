@@ -2,8 +2,10 @@ import { Schema } from 'effect';
 import {
   AgentChange,
   AgentKind,
+  AgentSignIn,
   AgentsSeen,
   AgentStatus,
+  AgentUsage,
   Effort,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
@@ -36,6 +38,17 @@ const Check = Schema.Struct({
   status: Schema.NullOr(AgentStatus),
 });
 
+const Usage = Schema.Struct({
+  asked: Schema.Finite,
+  usage: Schema.NullOr(AgentUsage),
+});
+
+const SignIn = Schema.Struct({
+  turn: Schema.Finite,
+  step: AgentSignIn,
+  given: Schema.NullOr(Schema.String),
+});
+
 const Keeping = Schema.Struct({
   turn: Schema.Finite,
   before: Schema.NullOr(Agent),
@@ -47,11 +60,13 @@ const OneAgent = { agentId: Schema.String };
 
 export const AgentsShape = Actor.define('Agents', {
   description:
-    'The coding agents on this Computer: each a home folder of Claude or Codex, how it is, how it works, and which one is used first',
+    'The coding agents on this Computer: each a home folder of Claude, Codex or Antigravity, how it is, what is left of its plan, how it works, and which one is used first',
   requires: [AssistantData, CodingAgents],
   model: {
     agents: Schema.Array(Agent),
     checks: Schema.Record(Schema.String, Check),
+    usages: Schema.Record(Schema.String, Usage),
+    signIns: Schema.Record(Schema.String, SignIn),
     keeping: Schema.Record(Schema.String, Keeping),
     refused: Schema.Record(Schema.String, Schema.String),
     turn: Schema.Finite,
@@ -65,6 +80,19 @@ export const AgentsShape = Actor.define('Agents', {
     RemoveAsked: { agentId: Id, at: At },
     RestoreAsked: { agentId: Id },
     Checked: { agentId: Id, asked: Turn, status: AgentStatus },
+    UsageRead: { agentId: Id, asked: Turn, usage: Schema.NullOr(AgentUsage) },
+    SignInAsked: { agentId: Id },
+    SignInShown: {
+      agentId: Id,
+      turn: Turn,
+      link: Schema.String,
+      code: Schema.NullOr(Schema.String),
+      wantsCode: Schema.Boolean,
+    },
+    CodeGiven: { agentId: Id, code: Schema.String },
+    SignInStopped: { agentId: Id },
+    SignedIn: { agentId: Id, turn: Turn },
+    NotSignedIn: { agentId: Id, turn: Turn, why: Schema.String },
     Kept: { agentId: Id, turn: Turn },
     NotKept: { agentId: Id, turn: Turn, why: Schema.String },
   },
@@ -75,12 +103,24 @@ export const AgentsShape = Actor.define('Agents', {
       result: Schema.Void,
       error: Refused,
     },
+    addNew: {
+      args: { ...OneAgent, kind: AgentKind },
+      result: Schema.Struct(OneAgent),
+      error: Refused,
+    },
     change: {
       args: { ...OneAgent, change: AgentChange },
       result: Schema.Void,
       error: Refused,
     },
     check: { args: OneAgent, result: Schema.Void, error: Refused },
+    signIn: { args: OneAgent, result: Schema.Void, error: Refused },
+    giveCode: {
+      args: { ...OneAgent, code: Schema.String },
+      result: Schema.Void,
+      error: Refused,
+    },
+    stopSignIn: { args: OneAgent, result: Schema.Void, error: Refused },
     remove: { args: OneAgent, result: Schema.Void, error: Refused },
     restore: { args: OneAgent, result: Schema.Void, error: Refused },
   },

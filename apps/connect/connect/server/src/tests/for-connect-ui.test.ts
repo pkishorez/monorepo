@@ -363,6 +363,51 @@ describe('the agents', () => {
       ),
     ));
 
+  it('are added with a folder of their own, and signed in to from Connect', () =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [] }, ({ ui, pressAgents }) =>
+        Effect.gen(function* () {
+          const seen = (agentId: string, tag: string) =>
+            ui['Agents.Watch']().pipe(
+              Stream.map(({ agents }) =>
+                agents.find((agent) => agent.agentId === agentId),
+              ),
+              Stream.filter((agent) => agent?.status?._tag === tag),
+              Stream.runHead,
+              Effect.map(Option.getOrThrow),
+              Effect.timeout('5 seconds'),
+            );
+          const { agentId } = yield* ui['Agents.AddNew']({
+            agentId: 'new',
+            kind: 'Claude',
+          });
+          expect(yield* seen(agentId, 'SignedOut')).toMatchObject({
+            name: 'Claude 2',
+          });
+          yield* pressAgents('RefuseCodes');
+          yield* ui['Agents.SignIn']({ agentId });
+          yield* ui['Agents.GiveCode']({ agentId, code: 'no' });
+          expect((yield* seen(agentId, 'SignedOut'))?.signIn).toMatchObject({
+            _tag: 'Failed',
+          });
+          yield* pressAgents('AcceptCodes');
+          yield* ui['Agents.SignIn']({ agentId });
+          yield* ui['Agents.GiveCode']({ agentId, code: 'yes' });
+          expect((yield* seen(agentId, 'Ready'))?.signIn).toBeNull();
+          yield* ui['Agents.AddNew']({ agentId: 'agy', kind: 'Antigravity' });
+          expect(
+            yield* Effect.flip(
+              ui['Agents.AddNew']({ agentId: 'two', kind: 'Antigravity' }),
+            ),
+          ).toMatchObject({ why: expect.stringContaining('one account') });
+          yield* ui['Agents.Remove']({ agentId: 'codex' });
+          expect(
+            yield* ui['Agents.AddNew']({ agentId: 'other', kind: 'Codex' }),
+          ).toEqual({ agentId: 'codex' });
+        }),
+      ),
+    ));
+
   it('end a check once its agent is removed', () =>
     Effect.runPromise(
       connectOnFakeNet({ apps: [] }, ({ ui, pressAgents }) =>
@@ -387,7 +432,7 @@ describe('the agents', () => {
               ui['Agents.Add']({ agentId: 'new', name: 'New', home }),
             );
           expect(yield* why('/Users/ada/Music')).toMatchObject({
-            why: expect.stringContaining('never used this folder'),
+            why: expect.stringContaining('ever used this folder'),
           });
           expect(yield* why('/Users/ada/.claude')).toMatchObject({
             why: 'Claude already uses this folder.',

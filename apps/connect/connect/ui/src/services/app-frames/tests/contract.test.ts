@@ -2,7 +2,10 @@ import { Effect, Exit, Fiber, Scope } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui/foundations';
+import {
+  REDUCE_MOTION_ATTRIBUTE,
+  THEME_ATTRIBUTE,
+} from '@kestack/web-platform/ui/foundations';
 import { AppFrames } from '../contract/index.ts';
 import { appFrames } from '../fake/index.ts';
 import { DRAWN, sandboxedAppFramesLayer } from '../real/index.ts';
@@ -76,18 +79,21 @@ describe('fake', () => {
 describe('real', () => {
   keepsTheContract(sandboxedAppFramesLayer, loadsAndDraws);
 
-  it('gives the frame the page’s own theme', async () => {
+  it.each([
+    [THEME_ATTRIBUTE, 'light', '"fallback":"light"'],
+    [REDUCE_MOTION_ATTRIBUTE, 'on', `<html ${REDUCE_MOTION_ATTRIBUTE}="on"`],
+  ])('gives the frame the page’s own %s', async (attribute, value, given) => {
     const page = document.documentElement;
-    page.setAttribute(THEME_ATTRIBUTE, 'light');
+    page.setAttribute(attribute, value);
     const { open } = await shownWhileOpen(
       sandboxedAppFramesLayer,
       loadsAndDraws,
     );
-    page.removeAttribute(THEME_ATTRIBUTE);
+    page.removeAttribute(attribute);
     const frame = new DOMParser()
       .parseFromString(open, 'text/html')
       .querySelector('iframe');
-    expect(frame?.getAttribute('srcdoc')).toContain('"fallback":"light"');
+    expect(frame?.getAttribute('srcdoc')).toContain(given);
   });
 
   it('is not done until the App has drawn', async () => {

@@ -13,6 +13,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
+import { useReduceMotion } from '@kestack/web-platform/ui/foundations';
 import { startGlobe } from './run.ts';
 import type { RunningGlobe } from './run.ts';
 import { STOPS } from './story.ts';
@@ -40,14 +41,15 @@ export function Globe({
   readonly part: number | null | undefined;
   readonly className?: string;
 }) {
+  const isStill = useReduceMotion();
   const stage = useRef<HTMLDivElement>(null);
   const globe = useRef<RunningGlobe>(null);
   useEffect(() => {
-    const running = startGlobe(stage.current!);
+    const running = startGlobe(stage.current!, isStill);
     globe.current = running;
     return running.stop;
-  }, []);
-  useEffect(() => globe.current?.fill(part), [part]);
+  }, [isStill]);
+  useEffect(() => globe.current?.fill(part), [part, isStill]);
   return (
     <div
       ref={stage}

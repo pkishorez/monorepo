@@ -1,2 +1,2 @@
 export { Assistant, AssistantView } from './actor.tsx';
-export { needsAnswer } from './shared/index.ts';
+export { needsAnswer, needsSignIn } from './shared/index.ts';

@@ -1,7 +1,11 @@
 import { HANDSHAKE } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import type { SafeArea } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { themeScript } from '@kestack/web-platform/theme/script';
-import { THEME_ATTRIBUTE, THEMES } from '@kestack/web-platform/ui/foundations';
+import {
+  REDUCE_MOTION_ATTRIBUTE,
+  THEME_ATTRIBUTE,
+  THEMES,
+} from '@kestack/web-platform/ui/foundations';
 
 export const DRAWN = 'connect/app-drawn';
 
@@ -31,5 +35,10 @@ const insets = ({ top, right, bottom, left }: SafeArea) =>
     .map(([side, covered]) => `;--safe-${side}:${covered}px`)
     .join('');
 
+const reduceMotion = (own: HTMLElement) =>
+  own.hasAttribute(REDUCE_MOTION_ATTRIBUTE)
+    ? ` ${REDUCE_MOTION_ATTRIBUTE}="${own.getAttribute(REDUCE_MOTION_ATTRIBUTE)}"`
+    : '';
+
 export const pageLike = (own: HTMLElement, safeArea: SafeArea) =>
-  `<!doctype html><html style="height:100%${insets(safeArea)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>${themeScript({ defaultTheme: themeShown(own) })}</script></head><body style="margin:0;height:100%"><script>${START}</script></body></html>`;
+  `<!doctype html><html${reduceMotion(own)} style="height:100%${insets(safeArea)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><script>${themeScript({ defaultTheme: themeShown(own) })}</script></head><body style="margin:0;height:100%"><script>${START}</script></body></html>`;

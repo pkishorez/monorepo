@@ -4,16 +4,15 @@ What the User agreed to, and why. The words for UI are in the
 [web platform guidelines](../../../../.claude/skills/web-platform-guidelines/SKILL.md).
 
 ```
-bottom tabs: ( Computers | Todos | …one for each App on any Computer )
-the avatar   tap → Menu · accounts, Settings → Trail
-the title    tap → Drawer · About, with its own Update; in an App, its Computers too
-Computers    one page, a section for each Computer · + connects another
-  Computer     its name and how it is · a tile for each App it runs, and Add · ⋯ Stop, Remove, Delete data
-                   Add  tap → Drawer · the Apps it lacks, and From a folder → Dialog · pick, name, Add and build
-    its name  tap → Trail · the Computer's page, with its agents
-      agent   tap → Trail · its account; name, home folder, model, thinking, used first; Remove
-      Add an agent  tap → Dialog · pick its home folder
-    App  tap → Drawer · Update, or Reload and how its build went; Remove, Open
+bottom tabs: ( Computers | Assistant | …one for each App on any Computer )
+Computers    no Computer: how to bring one · one: its page, right here · more: a list of them
+  Computer     its Apps · its agents · Stop, Start, Remove
+    App          tap → Trail · its settings: Update, Remove · Open at the thumb
+    Add an App   tap → Drawer · the Apps it lacks, and From a folder → Dialog · pick, name, Add and build
+    agent        tap → Trail · its settings: sign-in, usage, model, thinking, name, home folder, used first; Remove
+    Add an agent tap → Drawer · another account of Claude or Codex, Antigravity, or From a folder
+  the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
+the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
 
@@ -26,18 +25,20 @@ an App       the App itself, on the whole screen
    asks for the full screen, and come back when it is done; beside a wide screen
    they stay, so nothing on it moves. Only the App on the screen
    can have it, and Back with it.
-3. **Details open in the Trail.** A setting lies with the thing it changes.
-   Settings holds only what is for all of Connect: the theme, Haptics and the account.
+3. **A setting lives on the thing it changes**, and opens in the Trail from
+   wherever it is needed. An App's is on that App's page, an agent's on that agent's.
+   Settings holds only what is for all of Connect: the accounts, this device
+   (theme, reduce motion, haptics) and Connect's own update.
 4. **An App is opened once, for all its Computers.** Its page stays when they
    are all away, and it is told which one can be reached.
 5. **One color on a screen, on its next step.** Connect a Computer when there is
    none, Add when the only Computer has no Apps, Send when there is something to
    send. Beside that, color only shows a state.
 6. **An empty screen shows the next step.**
-7. **Computers answers at a glance.** Each Computer shows its name, one or two
-   words on how it is, and its Apps. A sentence is there only when the User has
-   something to do, and nothing has to be opened to add, open or update an App.
-   Each Computer is one surface. One that is well has a green dot, and no word.
+7. **Computers answers at a glance.** With one Computer, its page is the first
+   screen, so nothing has to be opened to add or reach an App. With more, each is a
+   row with how it is. A line under a name says one thing, and only what is not well
+   has a word. **An amber dot leads to its fix**: on the tab, then on the row to press.
 8. **What was done is a toast, with Undo.** So is what went wrong. A line on the
    page is only for what is still so, such as a Computer that is away.
 9. **One of a few is one press.** A drawer of choices closes as one is picked.
@@ -83,8 +84,8 @@ The landing does not go away: it turns into the opening.
   its Drawer is **From a folder**.
 - **Folders that are not ready are shown, not hidden**, each with what is missing.
   One that is ready says how it will be built.
-- **A Local App says so**: "Local" under its tile, and "Local · Computer" under its title.
-- **Reload stands where Update does**, in the App's own Drawer and in its tile's.
+- **A Local App says so**: "Local" under its name, and "Local · Computer" under its title.
+- **Reload stands where Update does**, in the App's own Drawer and in its settings.
   It is quiet, since nothing waits for it.
 - **What works stays on the screen** while it builds, and when the build fails.
   Under the title it says "Building…" or "Build failed".
@@ -94,11 +95,15 @@ The landing does not go away: it turns into the opening.
 ## A Computer's agents
 
 - **Each account is an agent**, and an agent is a home folder. The usual folders
-  of Claude and Codex are there by themselves; another is added by picking its folder,
-  and named after it.
-- **The row says who is signed in**, or the one thing to do: "Sign in needed",
-  "Not installed". The agent's page then says what to run, ready to copy, and
-  **Check again**.
+  of Claude and Codex are there by themselves. Another account gets a new folder by
+  itself, and one already signed in is added by picking its folder.
+- **The row says who is signed in and what is left**, or the one thing to do: "Sign in
+  needed", "Not installed".
+- **Signing in happens on the agent's page.** It opens the agent's own page, and
+  brings a code back or shows one to type there. A failed one says why, with **Try again**.
+- **Usage is what is left**, now and this week, and when it is full again. What was
+  known shows at once, and is asked again behind it each time the page opens.
+- **Connect never picks another agent by itself**, however little is left.
 - **Folders that can't be picked are shown**, with why: "Already added", "This is
   Codex, not Claude".
 - **Every setting is there at once**, on one page: a choice opens a Drawer, a name a
@@ -110,10 +115,10 @@ The landing does not go away: it turns into the opening.
 ## What happens without asking
 
 - A new User and a new Computer start with no Apps.
-- An App is added to one Computer at a time, in that Computer's section, and gets
+- An App is added to one Computer at a time, on that Computer's page, and gets
   a tab with the first.
 - Removing an App from a Computer happens at once, with **Undo**, and keeps its
-  data. What is left behind can be deleted in that Computer's "⋯".
+  data. What is left behind can be deleted on that Computer's page.
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
   Once an App is on no Computer and Cloud agreed, the files it kept on this
   device go.
@@ -121,15 +126,15 @@ The landing does not go away: it turns into the opening.
   Connect. It says first what will restart, and nothing moves before it is
   pressed, these screens included. Several may be on their way at once.
 - An update shows where it matters: a dot on the tab of each App that changed,
-  "Update available" under its title, and **Update** in its About and its tile's
-  Drawer. The Computers tab has a dot only for Connect's own, which is in the
-  About of **Connect** and nowhere else.
-- **Every About says how it stands**, Connect's and each App's, and so does a tile's
-  Drawer: "Up to date", when it was released, and **Check for updates**. When an
+  "Update available" under its title, and **Update** in its About and its settings.
+  The Computers tab has a dot for Connect's own, which is in **Settings**, and for the
+  agent used first when it is signed out.
+- **Every About and every App's settings say how it stands**, and so does Settings for
+  Connect: "Up to date", when it was released, and **Check for updates**. When an
   update waits the same row says so, with **Update**, so nothing moves. It never says
   "Up to date" when Cloud could not be asked.
-- Every title has a line under it. Under **Connect** it is how many Computers are
-  connected: "2 Computers connected", "1 of 2 Computers connected".
+- The Computers title is the Computer's own name when there is one, over how it is. With
+  more it is "Computers", over "2 online" or "1 of 2 online".
 - A Computer on another Connect server is **Waiting to update**: it was away when
   the User updated, and catches up by itself.
 - After an update the page reloads into the new screens, on the User's other
@@ -141,7 +146,8 @@ The landing does not go away: it turns into the opening.
   also read while a Computer that should be online can't be reached and the
   page is in sight, 2 seconds after it went and then ever more slowly, down to
   every 30 seconds, and once when a Computer runs other Apps
-  than Cloud said. A read that failed is tried again,
+  than Cloud said. While a Computer is awaited, on **Connect another Computer** or
+  with none yet, it is read every 3 seconds. A read that failed is tried again,
   ever more slowly. Never on any other timer.
 - While the User is signed in, the page holds a connection to every online
   Computer, on every tab. A change goes to Cloud, and then only the Computers
@@ -169,6 +175,15 @@ The landing does not go away: it turns into the opening.
 - What an App stored of a Computer goes when that Computer is removed, and all of
   it when the App is on no Computer.
 
+## What moves
+
+- **Only what you did moves**, and only a little: what you add falls into its place, what
+  you remove fades, and the rest slides up. `Settle` does it. What loads, or changes by
+  itself, is simply there.
+- **You feel what you did or waited for**, never what happens by itself: a Computer you
+  were waiting for is felt as it lands, one that goes away is not.
+- **Reduce motion** follows the device until it is chosen in Settings. Apps follow it too.
+
 ## What signing out deletes
 
 - **Sign out** deletes what this device holds for that account: the lists, with
@@ -181,6 +196,7 @@ The landing does not go away: it turns into the opening.
   all the same and told that something is left.
 - A sign-in that expired, or was ended from elsewhere, deletes the same: signed
   out means nothing is left. Being offline is not signed out, and deletes nothing.
+- What was chosen for the device stays: the theme, reduce motion and haptics.
 - What a clean-up did not get to is deleted the next time Connect opens.
 - A Computer's address and key are stored as they are. Only Connect's own pages
   can read them, an App never can, since its frame has an origin of its own. A
@@ -188,6 +204,8 @@ The landing does not go away: it turns into the opening.
 
 ## What was tried and left
 
+- **A tile for each App on one page of every Computer**, with a drawer behind each: the
+  drawer held settings nobody found, and with one Computer the page was mostly frame.
 - **One Update for Connect and every App**: pressing it in one App restarted the
   others, and each place offered what belonged to another.
 

@@ -2,7 +2,8 @@ import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Actor } from '@kestack/kabuki';
 import { Downloads } from '@kestack/plugin-downloads';
-import { ReplicaStorage } from '@kestack/replica-toolkit';
+import { Replica, ReplicaStorage } from '@kestack/replica-toolkit';
+import { ReduceMotion } from '../replica/index.ts';
 import { Account, AccountAsk, Who } from './shared/index.ts';
 
 const ada = {
@@ -32,7 +33,12 @@ const Why = Schema.String.annotate({
 export const CloudUiShape = Actor.define('CloudUi', {
   description:
     'The page Connect opens in: signs the User in and out, shows the Connect their account is on, and keeps nothing on this device of an account that is not signed in',
-  requires: [Accounts, Downloads, ReplicaStorage],
+  requires: [
+    Accounts,
+    Downloads,
+    ReplicaStorage,
+    ...Replica.requires(ReduceMotion),
+  ],
   input: { startsCovered: Schema.Boolean },
   model: {
     startsCovered: Schema.Boolean,

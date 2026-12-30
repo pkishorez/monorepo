@@ -11,8 +11,12 @@ export const agentsHandlers = (server: RunningServer) => {
         Stream.mapError(notReady),
       ),
     'Agents.Add': (agent) => answered(operations.add(agent)),
+    'Agents.AddNew': (agent) => answered(operations.addNew(agent)),
     'Agents.Change': (change) => answered(operations.change(change)),
     'Agents.Check': (agent) => answered(operations.check(agent)),
+    'Agents.SignIn': (agent) => answered(operations.signIn(agent)),
+    'Agents.GiveCode': (code) => answered(operations.giveCode(code)),
+    'Agents.StopSignIn': (agent) => answered(operations.stopSignIn(agent)),
     'Agents.Remove': (agent) => answered(operations.remove(agent)),
     'Agents.Restore': (agent) => answered(operations.restore(agent)),
   });
