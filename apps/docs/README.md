@@ -43,6 +43,8 @@ Safari recolour its bars.
 `films/snow.ts` spreads the flakes evenly over the picture, not over the ground,
 so no corner is empty wherever the camera looks. Most are tiny and a few are
 bigger, and each sways and flutters at its own pace.
+A click anywhere puffs up a little snow there and pushes the flakes around it
+aside for a moment.
 
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans for only the letters used. A title with a new letter needs that file

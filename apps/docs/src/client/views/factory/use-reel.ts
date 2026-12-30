@@ -164,6 +164,11 @@ export const useReel = (
       }, 150);
     };
     addEventListener('resize', resized);
+    const tapped = ({ clientX, clientY, detail }: MouseEvent) => {
+      if (still || detail === 0) return;
+      reel?.tap((clientX / across) * 2 - 1, 1 - (clientY / deep) * 2);
+    };
+    addEventListener('click', tapped);
 
     const land = async ({ dots: spotOf }: Reel) => {
       const box = dots.current;
@@ -215,6 +220,7 @@ export const useReel = (
       cancelAnimationFrame(frame);
       clearTimeout(wait);
       removeEventListener('resize', resized);
+      removeEventListener('click', tapped);
       lenis?.destroy();
       smooth.current = null;
       reel?.dispose();

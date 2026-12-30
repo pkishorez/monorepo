@@ -15,6 +15,7 @@ const SOFTENS = 5;
 const NEARLY = 0.002;
 const ARRIVES = 1.35;
 const DOTS_AT = 0.35;
+const TAPS = 4;
 const SETTLED = 0.14;
 const FACTORY = { long: 17.5, deep: 7.8 };
 
@@ -30,6 +31,7 @@ export interface Reel {
   readonly isArriving: () => boolean;
   readonly dots: () => { readonly at: Spot; readonly across: number };
   readonly arrive: () => void;
+  readonly tap: (x: number, y: number) => void;
   readonly dispose: () => void;
 }
 
@@ -66,6 +68,7 @@ export const openReel = async (
     night: wanted,
     arrival: still || from > 0 ? 1 : 0,
     bounced: 0,
+    taps: [],
   };
   let isArriving = false;
   const tour = makeTour();
@@ -199,6 +202,9 @@ export const openReel = async (
     },
     arrive: () => {
       isArriving = true;
+    },
+    tap: (x, y) => {
+      now.taps = [...now.taps, { x, y, at: now.clock }].slice(-TAPS);
     },
     pace: (milliseconds) => {
       if (isSettled) return;
