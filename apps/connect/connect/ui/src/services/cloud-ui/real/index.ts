@@ -18,6 +18,7 @@ export const cloudUiLayer = (port: MessagePort) =>
         get: Effect.mapError(asked['Release.Get'](), failed),
         check: Effect.mapError(asked['Release.Check'](), failed),
       },
+      ready: Effect.ignore(asked['Screen.Ready']()),
       cloud: {
         ask: (body) =>
           asked['Cloud.Ask']({ body }).pipe(

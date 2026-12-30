@@ -94,14 +94,26 @@ Each sits as deep as its users allow, as in
   A second implementation that also runs in a page sits beside them, as the
   Connect server's `tunnel/local/`.
   Only `real/`, `rpc/` and a service's `contract/` import a contract.
-- **One fake world, [`world/`](world/README.md), runs every part for real**, over
-  rpc-toolkit's fake `net`, so those need no `fake/`. What is faked is only what a
-  computer or a browser gives: the sign-in, folders, downloads and processes, and
-  the network. Each Computer is a Kabuki Machine, and runs each App's server in
-  the page. No part holds a world or Scenes of its own.
+- **Each app runs alone.** An app is its own UI and its own servers, which run
+  for real in the page. Everything else is a Fake:
+
+  | App                                                              | Runs for real                                | Is pretended                             |
+  | ---------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+  | [Cloud](cloud/ui/README.md)                                      | the Cloud UI, Cloud                          | the sign-in, and Connect after it opens  |
+  | [Connect](connect/ui/README.md)                                  | the Connect UI, a Launcher, a Connect server | Cloud's page, what is released, its Apps |
+  | [Todos](apps/todos/README.md), [Library](apps/library/README.md) | its UI and its server                        | Connect, with two Computers              |
+
+- **Where one app ends, the next is a dummy.** Cloud ends once Connect says
+  `Screen.Ready`: what is under it says **Connect opens here**. Nobody makes one
+  world of two apps; the real ones together are a [Scenario](scenarios/README.md).
+- **Three seams join them**, and at each the pretend one must act as the real one:
+  Connect's screen in Cloud, Cloud's page around Connect, and Connect around an App.
+  The contract is the real one on both sides, so a changed call fails the types.
+  The pretend Connect in Cloud passes over the real port too; Cloud's page around
+  Connect and the pretend Apps do not, and tests cover those ports.
 - So each part keeps its program free of Node: `runLauncher` and `runServer`
-  take what Node gives from `main.ts`, and each package's `src/index.ts`
-  is the door the world imports.
+  take what Node gives from `main.ts`, and each package's `src/index.ts` or
+  `/fake` is the door the page imports.
 - Cloud is not Kabuki. An App's server that runs long work, such as a download,
   a transcription or an agent's session, runs it on Kabuki, as Library does.
   One that only answers calls, such as Todos, does not need it.
@@ -127,8 +139,9 @@ Each sits as deep as its users allow, as in
   text, to be signed: the sign-in never leaves the Cloud UI.
 - An App asks only through the Connect SDK, which carries those last two
   contracts inside it. The SDK is the guest, not the App.
-- Only those two may import a contract. The two exceptions, the Cloud UI for
-  that one address and the Launcher's upgrade test, say why in their guest list.
+- Only those two may import a contract. The exceptions, such as the Cloud UI for
+  that one address, the Launcher's upgrade test and the Fakes that stand for
+  another part, say why in their guest list.
   Monoverse refuses anyone else, from the guest lists in [contracts/monoverse.json](contracts/monoverse.json). A new
   contract gets its guest list with it: one without a list is open to everyone.
 - A contract imports nothing of Connect. Two contracts may repeat a shape:
@@ -496,33 +509,41 @@ How they work is in [docs/apps.md](docs/apps.md#9-an-app-from-a-folder).
 
 Three kinds, and each question is answered by one of them:
 
-| Kind                                | Answers                                           | Where                          |
-| ----------------------------------- | ------------------------------------------------- | ------------------------------ |
-| **[Scenario](scenarios/README.md)** | Do the things people do work, for real?           | `scenarios/`, by the Workbench |
-| **[Scene](world/README.md)**        | What happens when something goes wrong?           | `world/src/scenes/`, in Chrome |
-| **Spec**                            | Does a rule hold, in every combination and order? | `tests/`, beside what it tests |
+| Kind                                                | Answers                                           | Where                             |
+| --------------------------------------------------- | ------------------------------------------------- | --------------------------------- |
+| **[Scenario](scenarios/README.md)**                 | Do the things people do work, for real?           | `scenarios/`, by the Workbench    |
+| **[Scene](../../foundation/kabuki/docs/scenes.md)** | Does each place in one app look right?            | that Actor's `scenes/`, in Chrome |
+| **Spec**                                            | Does a rule hold, in every combination and order? | `tests/`, beside what it tests    |
+
+A **Move** is no test: it is for watching what may happen, and lives in that
+Actor's `moves/`. The same run plays it as the Scenes, at both sizes, so it cannot rot.
 
 Before you write one, take the first that fits:
 
 1. It is already proven: write nothing.
 2. It needs real files, downloads, storage, processes or versions: a Scenario.
-3. It is a failure, or a moment that is hard to cause: a Scene.
+3. It is a place in one app, a failure shown there included: a Scene.
 4. It has too many combinations or orders to walk through: a Spec.
 
 - **A new test counts once you broke the code on purpose and saw it fail.**
+- **The Scenarios are being written again**, one part after another. Cloud has its own.
 - **Play the Scenarios before each push** that changes Connect. CI never plays
   them; it runs the Specs and the Scenes.
-- **An App has no Scenes and no fake world.** Its rules have Specs.
+- **Connect and the Apps have one Scene each** until their screens are redesigned.
+  Each gets its Scenes and Moves with its redesign, as the
+  [kabuki-guidelines](../../.claude/skills/kabuki-guidelines/SKILL.md#a-new-screen)
+  say.
 - **What old and new parts may ask each other** is one table of Specs in
   `contracts/`. What an update does to a real Computer is the next one.
 - **An Actor's logic** is a Spec only for what no Scene shows: `Story.explore`
   for every order of events, and the States a person never sees.
 - **A Service with a `fake/`**: `tests/contract.test.ts`, the same checks run
   on the real Service and on the Fake. A Fake that disagrees with its real
-  Service is fixed, with the check that shows it.
+  Service is fixed, with the check that shows it. One whose real Service can’t run
+  in a test, as reloading the page can't, has none.
 - **An answer that guards something**, such as `Setup.Get`'s key: a test in its
   `src/rpc/for-<part>/tests/`.
-- **A new version of the website** is a Scenario, `updates/new-version`.
+- **A new version of the website** is a Scenario: it needs two real builds.
 - **An update** of Connect is played by the Launcher's `src/tests/upgrade.test.ts`, in CI. It
   becomes a Scenario once there are old releases to update from.
 - **Cloud** is not Kabuki. `src/db/tests/` checks that its table is safe to
@@ -530,10 +551,13 @@ Before you write one, take the first that fits:
 
 ## Try it
 
-Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
+To see one app's screens, start `connect/cloud-ui`, `connect/connect-ui`,
+`connect/todos` or `connect/library` the `fake` way: it needs nothing else, and
+DevTools has its Scenes and Moves. For all of Connect, run it as the
+[workbench skill](../../.claude/skills/workbench/SKILL.md) says:
 
-1. Start `auth` the `fake` way, then `connect/cloud-server`, `connect/cloud-ui` and
-   `connect/launcher`. The Launcher downloads and runs the Connect server, so
+1. Start `auth` the `fake` way, then `connect/cloud-server`, `connect/cloud-ui` the
+   `real` way and `connect/launcher`. The Launcher downloads and runs the Connect server, so
    that has no app of its own. Each start of `connect/launcher` adds a Launcher,
    which is one more Computer.
 2. In your browser, sign in as `agent`, never as Ada or Ben: those are the
@@ -551,8 +575,7 @@ Run it as the [workbench skill](../../.claude/skills/workbench/SKILL.md) says.
 
 To try a Local App, copy `package.json` and `src` of
 [Todos](apps/todos/README.md) to a folder outside the monorepo, with a link to its
-`node_modules`, as [the Scenario](scenarios/src/shared/local-app.ts) does. Then
-**Add**, **From a folder**, and pick it. Change its code and press **Reload**, from
+`node_modules`. Then **Add**, **From a folder**, and pick it. Change its code and press **Reload**, from
 the App's title. It needs the SDK's `dist/`, which `connect/cloud-server` builds.
 
 After a change, start again what builds it. Search for where a text comes from
@@ -593,8 +616,7 @@ updates**. Connect is updated right there, and an App from its own tab or tile.
 
 The table and the rules are in [docs/addresses.md](docs/addresses.md).
 
-- **A new place gets its address** in `address.ts` and its row in that table, and a line in
-  `scenarios/src/routing/places.ts`, which plays Back, Forward, a reload and a link on it.
+- **A new place gets its address** in `address.ts` and its row in that table.
 - **Never touch the history anywhere but in the `Address` Service.**
 
 ## Not now

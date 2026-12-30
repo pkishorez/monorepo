@@ -94,6 +94,7 @@ export const PAIR_CURVE: ReadonlyArray<number> = (() => {
 })();
 
 export const PUNCH = {
+  shownMs: 600,
   markMs: 240,
   fadeMs: 130,
   contentMs: 200,

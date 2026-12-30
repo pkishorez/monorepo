@@ -7,10 +7,11 @@
  * the element marked `data-ui-theme` and all inside it. And
  * `animate-shown-late`, for what says something is loading: it fades in
  * only once the wait is long. `animate-pair-*` moves the two dots of a
- * `Spinner`, and `animate-loader-*` is a `Loader` letting go. `press` is
- * how a control answers a finger: down at once while it is `data-pressed`,
- * then landing with `ease-land`. `--press-depth` is how far it goes, and
- * `--press-weight` how much more a small control does.
+ * `Spinner`, and `animate-loader-*` is a `Loader` coming in, seen for long
+ * enough to be read, and letting go. `press` is how a control answers a
+ * finger: down at once while it is `data-pressed`, then landing with
+ * `ease-land`. `--press-depth` is how far it goes, and `--press-weight`
+ * how much more a small control does.
  */
 
 @theme {
@@ -177,7 +178,30 @@
     loader-seen 200ms ease-out 100ms backwards,
     loader-forward 200ms cubic-bezier(0.32, 0.72, 0, 1) 100ms backwards;
   --animate-loader-seen: loader-seen 200ms ease-out 100ms backwards;
+  --animate-loader-shown: loader-shown 600ms ease-out backwards;
+  --animate-loader-shown-late: loader-shown 600ms ease-out 500ms backwards;
+  --animate-loader-shown-still: loader-shown-still 600ms ease-out backwards;
+  --animate-loader-shown-late-still: loader-shown-still 600ms ease-out 500ms
+    backwards;
 
+  @keyframes loader-shown {
+    from {
+      opacity: 0;
+      transform: scale(0.9);
+    }
+    33% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes loader-shown-still {
+    from {
+      opacity: 0;
+    }
+    33% {
+      opacity: 1;
+    }
+  }
   @keyframes loader-rush {
     to {
       transform: scale(9);

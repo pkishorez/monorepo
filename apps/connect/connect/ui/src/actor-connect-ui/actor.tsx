@@ -1,9 +1,9 @@
 import { Actor } from '@kestack/kabuki';
-import { View, useChild } from '@kestack/kabuki/react';
+import { View } from '@kestack/kabuki/react';
 import { Connections } from './children/actor-connections/index.ts';
 import { Files } from './children/actor-files/index.ts';
-import { isLoading, Tabs, TabsView } from './children/actor-tabs/index.ts';
-import { open, watchAccounts } from './effects.ts';
+import { Tabs, TabsView } from './children/actor-tabs/index.ts';
+import { open, sayReady, watchAccounts } from './effects.ts';
 import { ConnectUiShape } from './shape.ts';
 import { withConnection } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -27,6 +27,7 @@ export const ConnectUi = ConnectUiShape.build({
       },
     },
     Failed: {
+      workers: { sayReady: { run: sayReady } },
       on: { TryAsked: () => ({ state: { _tag: 'Opening' } }) },
     },
     Open: {
@@ -86,18 +87,11 @@ export const ConnectUi = ConnectUiShape.build({
   },
 });
 
-export const ConnectUiView = View.make(ConnectUi, (self) => {
-  const isTabsLoading = useChild(
-    self._tag === 'Open' ? self.children.tabs : undefined,
-    isLoading,
-  );
-  return (
-    <Body
-      {...self}
-      isLoading={self._tag === 'Opening' || isTabsLoading === true}
-      tabs={
-        self._tag === 'Open' ? <TabsView instance={self.children.tabs} /> : null
-      }
-    />
-  );
-});
+export const ConnectUiView = View.make(ConnectUi, (self) => (
+  <Body
+    {...self}
+    tabs={
+      self._tag === 'Open' ? <TabsView instance={self.children.tabs} /> : null
+    }
+  />
+));

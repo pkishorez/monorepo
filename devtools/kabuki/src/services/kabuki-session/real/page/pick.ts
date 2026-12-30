@@ -7,7 +7,7 @@ import { instancesOf } from '../app/time/played.ts';
 
 const BLUE = 'oklch(0.58 0.2 258)';
 const OVERLAY =
-  '[data-slot="devtools-overlay"],[data-slot="devtools-back"],[data-slot="devtools-pick"]';
+  '[data-slot="devtools-overlay"],[data-slot="devtools-button"],[data-slot="devtools-pick"]';
 const HELD = ['pointerdown', 'pointerup', 'mousedown', 'mouseup'];
 
 const HINT: Partial<CSSStyleDeclaration> = {

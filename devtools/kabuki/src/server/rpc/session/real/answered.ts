@@ -17,6 +17,9 @@ export const answered = KabukiSessionRpcs.toLayer(
       send: (asked) =>
         session.send(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
       world: () => Stream.orDie(session.world()),
+      moves: () => Stream.orDie(session.moves()),
+      move: (asked) =>
+        session.move(asked).pipe(Stream.catchTag('RpcClientError', Stream.die)),
       control: (asked) =>
         session
           .control(asked)

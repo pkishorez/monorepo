@@ -1,7 +1,7 @@
 import { Cause, Effect, Exit, Layer, Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '../../../core/index.ts';
-import { FakeWorld, Scene } from '../../index.ts';
+import { FakeWorld, Scene, Step } from '../../index.ts';
 import type { Reopens } from '../../types.ts';
 import { AccountLive, accounts } from '../app.ts';
 import { DeviceLive, RoutedApp, scenes, world } from './app.tsx';
@@ -45,7 +45,7 @@ describe('a routed app', () => {
     const refusing = FakeWorld.make([accounts], {
       scenes: [
         device.opens('opens', {
-          steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+          steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
           next: [
             device.child('account', [
               account('clears its nickname', {

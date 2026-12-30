@@ -1,5 +1,3 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { Effect, Equal, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import {
@@ -32,6 +30,7 @@ import {
 import { Step, type Adapter, type Piece, type Steps } from './adapter.ts';
 import { effortsOf } from './status.ts';
 import { makeTranslation } from './translate.ts';
+import { skillNames } from './skill-names.ts';
 
 interface Rule {
   readonly action: string;
@@ -105,16 +104,6 @@ const notLive =
   (session: string) =>
   (error: OpenCodeNotLive | OpenCodeError): NoSession | Failed =>
     error._tag === 'NotLive' ? new NoSession({ session }) : failed(error);
-
-const skillNames = (root: string): ReadonlyArray<string> => {
-  try {
-    return readdirSync(join(root, 'skills'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-  } catch {
-    return [];
-  }
-};
 
 const namesOf = (listed: unknown, key: string): ReadonlySet<string> => {
   const data =

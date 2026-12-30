@@ -1,48 +1,59 @@
-import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { scenes as inspected } from '../children/actor-inspector/scenes/index.ts';
 import { scenes as linked } from '../children/actor-link/scenes/index.ts';
 import { Overlay } from '../index.ts';
 
 const scene = Scene.for(Overlay);
 
-const CLOSE = Locator.role('button', { name: 'Close DevTools' });
+const button = (name: string) => Locator.role('button', { name });
+
+const CLOSE = button('Close DevTools');
+
+const GO_TO = button('Go to');
+
+const showsAll = Step.click(button('All of DevTools'));
 
 export const scenes = [
   scene.opens('Opens over the notes app', {
     expect: (overlay) => overlay._tag === 'Open',
-    see: [CLOSE, Locator.role('status', { name: 'notes' })],
+    see: [GO_TO, CLOSE.absent()],
     next: [
       scene('closes it', {
-        steps: [scene.click(CLOSE)],
-        expect: (overlay) =>
-          overlay._tag === 'Closed' && overlay.children.inspector === undefined,
+        steps: [Step.click(button('Hide DevTools'))],
+        expect: (overlay) => overlay._tag === 'Closed',
         next: [
-          scene('opens it again with three fingers', {
-            about:
-              'A three-finger swipe up opens DevTools on a phone; no button does, so the Scene sends what the swipe sends.',
-            steps: [scene.send({ _tag: 'Opened' })],
+          scene('opens it again with its button', {
+            steps: [Step.click(button('Show DevTools'))],
             expect: (overlay) => overlay._tag === 'Open',
-            see: [CLOSE],
+            see: [GO_TO],
           }),
         ],
       }),
       scene.child('inspector', inspected),
-      scene.child('link', linked),
+      scene('opens all of it', {
+        steps: [showsAll],
+        see: [CLOSE, Locator.role('status', { name: 'notes' })],
+        next: [scene.child('link', linked)],
+      }),
     ],
   }),
   scene.opens('Opens over the notes app while another tab has its name', {
-    steps: [Scene.control('session', 'Linked', { status: 'Taken' })],
-    see: [Locator.text('notes is open in another tab')],
+    steps: [Step.control('session', 'Linked', { status: 'Taken' })],
+    see: [GO_TO],
     next: [
-      scene('takes the name over', {
-        steps: [scene.click(Locator.role('button', { name: 'Take over' }))],
-        see: [Locator.role('status', { name: 'notes' })],
-      }),
-      scene('uses a new name', {
-        steps: [
-          scene.click(Locator.role('button', { name: 'Use a new name' })),
+      scene('opens all of it, and reads so', {
+        steps: [showsAll],
+        see: [Locator.text('notes is open in another tab')],
+        next: [
+          scene('takes the name over', {
+            steps: [Step.click(button('Take over'))],
+            see: [Locator.role('status', { name: 'notes' })],
+          }),
+          scene('uses a new name', {
+            steps: [Step.click(button('Use a new name'))],
+            see: [Locator.role('status', { name: 'quiet-otter' })],
+          }),
         ],
-        see: [Locator.role('status', { name: 'quiet-otter' })],
       }),
     ],
   }),

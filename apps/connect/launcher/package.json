@@ -36,7 +36,6 @@
     "@effect/platform-node": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/cli-platform": "workspace:*",
-    "@kestack/connect-cloud": "workspace:*",
     "@kestack/connect-cloud-server": "workspace:*",
     "@kestack/connect-contracts": "workspace:*",
     "@kestack/connect-releases": "workspace:*",

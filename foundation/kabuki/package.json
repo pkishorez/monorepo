@@ -90,9 +90,9 @@
       "default": "./dist/shared/pwa/types.js"
     },
     "./pwa/fake": {
-      "@kestack/source": "./src/shared/pwa/fake.ts",
-      "types": "./dist/shared/pwa/fake.d.ts",
-      "default": "./dist/shared/pwa/fake.js"
+      "@kestack/source": "./src/fake/new-build.ts",
+      "types": "./dist/fake/new-build.d.ts",
+      "default": "./dist/fake/new-build.js"
     },
     "./pwa/worker": {
       "@kestack/source": "./src/shared/pwa/worker.ts",

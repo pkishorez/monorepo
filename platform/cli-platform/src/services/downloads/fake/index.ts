@@ -63,20 +63,29 @@ export const downloads = Fake.make({
             folder.path(`downloads/${folderNameOf(wanted)}/${inside}`),
           );
 
+        const needsInternet = ({ name, url }: Wanted) =>
+          Effect.flatMap(online, (isOnline) =>
+            isOnline
+              ? Effect.void
+              : Effect.fail(
+                  new DownloadFailed({
+                    name,
+                    reason: 'not-downloaded',
+                    message: `Could not download ${name} from ${url}: there is no internet`,
+                  }),
+                ),
+          );
+
         const arrived = (wanted: Wanted) =>
           Effect.gen(function* () {
-            if (!(yield* online))
-              return yield* new DownloadFailed({
-                name: wanted.name,
-                reason: 'not-downloaded',
-                message: `Could not download ${wanted.name} from ${wanted.url}: there is no internet`,
-              });
+            yield* needsInternet(wanted);
             const { arriving } = yield* SubscriptionRef.changes(state).pipe(
               Stream.filter((now) => now.arriving !== 'never'),
               Stream.runHead,
               Effect.flatMap(Effect.fromOption),
               Effect.orDie,
             );
+            yield* needsInternet(wanted);
             if (arriving === 'damaged')
               return yield* new DownloadFailed({
                 name: wanted.name,

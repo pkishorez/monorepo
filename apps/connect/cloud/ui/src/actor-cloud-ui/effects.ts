@@ -8,10 +8,11 @@ import type { Account } from './shared/index.ts';
 
 type Self = SelfOf<typeof CloudUiShape>;
 
+const UNREACHED =
+  'The sign-in can’t be reached. Check your connection and try again.';
+
 const spoken = (error: { readonly _tag: string; readonly message: string }) =>
-  error._tag === 'AuthWorkerUnavailable'
-    ? 'The sign-in can’t be reached. Check your connection and try again.'
-    : error.message;
+  error._tag === 'AuthWorkerUnavailable' ? UNREACHED : error.message;
 
 const plain = ({ id, email, name, image }: Account): Account => ({
   id,
@@ -25,7 +26,8 @@ export const watchAccounts = (self: Self) =>
     Stream.runForEach(state, (now) =>
       Effect.gen(function* () {
         if (now._tag === 'Checking') {
-          if (now.last === undefined) return;
+          if (now.last === undefined)
+            return yield* self.send({ _tag: 'NobodyRemembered' });
           const last = plain(now.last);
           return yield* self.send({
             _tag: 'SignedInSeen',
@@ -54,9 +56,12 @@ export const watchAccounts = (self: Self) =>
 
 export const check = (self: Self) =>
   Effect.flatMap(Accounts, ({ check }) => check).pipe(
-    Effect.catch((error) =>
-      self.send({ _tag: 'CheckFailed', why: spoken(error) }),
-    ),
+    Effect.mapError(spoken),
+    Effect.timeoutOrElse({
+      duration: '15 seconds',
+      orElse: () => Effect.fail(UNREACHED),
+    }),
+    Effect.catch((why) => self.send({ _tag: 'CheckFailed', why })),
     Effect.catchDefect((defect) =>
       self.send({ _tag: 'CheckFailed', why: String(defect) }),
     ),

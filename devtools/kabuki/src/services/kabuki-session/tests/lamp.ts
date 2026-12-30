@@ -8,7 +8,14 @@ import {
 } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Fake, FakeWorld, Scene } from '@kestack/kabuki/fake';
+import {
+  Fake,
+  FakeWorld,
+  Locator,
+  Move,
+  Scene,
+  Step,
+} from '@kestack/kabuki/fake';
 
 export class Lights extends Context.Service<
   Lights,
@@ -67,7 +74,7 @@ export const lampScenes = [
     expect: (one) => !one.model.on,
     next: [
       lamp('is switched on', {
-        steps: [Scene.control('lights', 'Switched', { on: true })],
+        steps: [Step.control('lights', 'Switched', { on: true })],
         expect: (one) => one.model.on,
         next: [
           lamp('is dimmed', {
@@ -76,16 +83,32 @@ export const lampScenes = [
           }),
         ],
       }),
-      lamp('is broken', { steps: [Scene.control('lights', 'Broke', {})] }),
+      lamp('is broken', { steps: [Step.control('lights', 'Broke', {})] }),
     ],
   }),
   lamp.opens('The lamp is plugged in while lit', {
-    steps: [Scene.control('lights', 'Switched', { on: true })],
+    steps: [Step.control('lights', 'Switched', { on: true })],
     expect: (one) => one.model.on,
   }),
 ];
 
-export const lampWorld = () => FakeWorld.make([lights], { scenes: lampScenes });
+export const lampMoves = [
+  Move.for(Lamp, ({ model }) => [
+    !model.on &&
+      Move.make(
+        'The lights go on',
+        [Step.gap(1), Step.control('lights', 'Switched', { on: true })],
+        { about: 'The power is back' },
+      ),
+    model.on &&
+      Move.make('Dim it', [
+        Step.click(Locator.role('button', { name: 'Dim' })),
+      ]),
+  ]),
+];
+
+export const lampWorld = () =>
+  FakeWorld.make([lights], { scenes: lampScenes, moves: lampMoves });
 
 export const SWITCHED_ON = 'the-lamp-is-plugged-in/is-switched-on';
 export const DIMMED = `${SWITCHED_ON}/is-dimmed`;

@@ -322,8 +322,10 @@ replaced it and why.
   under way. They move as a ball on a rubber band does: gathering speed,
   fastest past the middle, slowing into rest. CSS has no such curve, so
   `motion.css` draws it in small steps.
-- **A Loader lets go in about 300ms, from the moment its content is ready.** It
-  never waits for the end of a beat. The dots come together, grow and fade over
+- **A Loader comes in, and is seen before it goes.** Its dots fade in over
+  200ms and stay for 600ms in all, so a wait that ends just then never flickers.
+- **A Loader lets go in about 300ms, once it was seen and its content is ready.**
+  It never waits for the end of a beat. The dots come together, grow and fade over
   content that already lies in its place.
 - **A toast enters in 200ms on `ease-out` and leaves in 150ms on
   `ease-in`,** carrying on the way it was swiped. Under reduced motion only

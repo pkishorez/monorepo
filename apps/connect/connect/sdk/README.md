@@ -125,6 +125,7 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | Export          | What it does                                                                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `fakeConnect`   | A Connect UI and two Computers in the page, each running the App's real server: the Fakes for a FakeWorld and the SDK's Layer, for an App's tests. |
+| `fakeComputers` | Those two Computers, each its `computerId`, `name` and `address`, to name one to `GoAway` or `ComeBack`.                                           |
 | `openAppServer` | One App's real server, on its own: `calls` asks it as its UI does, and `askTool` as an AI does.                                                    |
 | `fakeDisk`      | A Computer's files in memory, read and written, for an App server run in the page.                                                                 |
 

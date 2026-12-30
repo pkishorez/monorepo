@@ -127,8 +127,8 @@ Fake.make({
   name: 'wrong',
   state: Count,
   initial: { count: 0 },
+  // @ts-expect-error the control changes another Fake's state
   controls: {
-    // @ts-expect-error the control changes another Fake's state
     Other: newBuild.controls.PutOutNewerBuild!,
   },
   layer: () => Layer.empty,
@@ -148,3 +148,15 @@ expectTypeOf(withMachines.machine('ada')).toEqualTypeOf<
 >();
 // @ts-expect-error the world holds no Machine named grace
 withMachines.machine('grace');
+
+computers.do.SignIn({ name: 'pc' });
+newBuild.do.PutOutNewerBuild();
+expectTypeOf(computers.now({})).toEqualTypeOf<{
+  readonly names: ReadonlyArray<string>;
+}>();
+// @ts-expect-error a name is a string
+computers.do.SignIn({ name: 1 });
+// @ts-expect-error SignIn needs a name
+computers.do.SignIn();
+// @ts-expect-error computers has no control Fly
+computers.do.Fly();

@@ -1,6 +1,6 @@
 import type { Effect, Scope } from 'effect';
 import { expectTypeOf } from 'vitest';
-import { FakeWorld, Scene } from '../index.ts';
+import { FakeWorld, Scene, Step } from '../index.ts';
 import type {
   ControlStep,
   Opening,
@@ -30,7 +30,7 @@ expectTypeOf(
   device.send({ _tag: 'Added', name: 'mac' }),
 ).toEqualTypeOf<SendStep>();
 expectTypeOf(
-  Scene.control('accounts', 'SignInAs', {}),
+  Step.control('accounts', 'SignInAs', {}),
 ).toEqualTypeOf<ControlStep>();
 expectTypeOf(Scene.play).returns.toEqualTypeOf<Effect.Effect<Report>>();
 expectTypeOf(Scene.headless(DeviceLive, worldOf())).toEqualTypeOf<
@@ -96,7 +96,7 @@ Scene.headless(DeviceLive, FakeWorld.make([computers]));
 FakeWorld.make([accounts], {
   scenes: [
     device.opens('opens', {
-      steps: [Scene.control('accounts', 'EndSignIn', {})],
+      steps: [Step.control('accounts', 'EndSignIn', {})],
     }),
   ],
 });
@@ -107,6 +107,6 @@ device.opens('opens', {
 FakeWorld.make([accounts], {
   scenes: [
     // @ts-expect-error an opening is written with scene.opens
-    device('opens', { steps: [Scene.control('accounts', 'EndSignIn', {})] }),
+    device('opens', { steps: [Step.control('accounts', 'EndSignIn', {})] }),
   ],
 });

@@ -27,7 +27,7 @@ const OPENS = { input: { startsCovered: false } };
 const start = () => Story.start(CloudUi, OPENS);
 
 interface Seen {
-  readonly state: { readonly _tag: string };
+  readonly state: { readonly _tag: string; readonly isTrying?: boolean };
   readonly running: ReadonlyArray<{ readonly name: string }>;
 }
 
@@ -35,7 +35,8 @@ const leavesOnlyWhenAsked = ({ state, running }: Seen) => {
   const names = running.map(({ name }) => name);
   return (
     names.includes('accounts') &&
-    names.includes('check') === (state._tag === 'Checking') &&
+    names.includes('check') ===
+      (state._tag === 'Checking' || state.isTrying === true) &&
     names.includes('signIn') === (state._tag === 'SigningIn') &&
     names.includes('signOut') === (state._tag === 'SigningOut') &&
     names.includes('clear') === (state._tag === 'Clearing')
@@ -142,8 +143,12 @@ describe('CloudUi', () => {
   it('says why it could not check, and checks again when asked', () => {
     const s = start();
     s.resolve('check', { _tag: 'CheckFailed', why: 'No answer' });
-    expect(s.state).toEqual({ _tag: 'Unchecked', why: 'No answer' });
+    const unchecked = { _tag: 'Unchecked', why: 'No answer' };
+    expect(s.state).toEqual({ ...unchecked, isTrying: false });
     s.send({ _tag: 'CheckAsked' }).expectRunning('check');
+    expect(s.state).toEqual({ ...unchecked, isTrying: true });
+    s.resolve('check', { _tag: 'CheckFailed', why: 'No answer' });
+    expect(s.state).toEqual({ ...unchecked, isTrying: false });
   });
 
   it('starts afresh when another account signs in', () => {
@@ -156,7 +161,7 @@ describe('CloudUi', () => {
       who: graceAlone,
     });
     expect(() =>
-      s.childEmit('connectUi', ada.email, {
+      s.childEmit('connectScreen', ada.email, {
         _tag: 'AccountAsked',
         ask: { _tag: 'SignOut' },
       }),

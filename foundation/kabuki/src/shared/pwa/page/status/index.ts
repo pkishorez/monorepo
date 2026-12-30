@@ -7,7 +7,6 @@ export {
   UPDATE_ONCE_KEY,
   updateToNewest,
 } from './client.ts';
-export { NewBuildState, newBuildFake } from './fake.ts';
 export {
   followRef,
   isBrowser,

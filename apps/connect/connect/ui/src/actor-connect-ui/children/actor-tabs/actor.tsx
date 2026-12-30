@@ -24,6 +24,7 @@ import {
   goInstead,
   keepCode,
   leaveJustClosed,
+  sayReady,
   showAddress,
   update,
 } from './effects.ts';
@@ -33,6 +34,7 @@ import {
   closedBy,
   appFiles,
   goneApps,
+  isLoading,
   isPrimary,
   openedApps,
   placeAt,
@@ -101,6 +103,7 @@ export const Tabs = TabsShape.build({
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
   },
   workers: {
+    sayReady: { while: (self) => !isLoading(self), run: sayReady },
     showAddress: {
       each: ({ model: { at } }) => [addressOf(at)],
       run: showAddress,

@@ -1,39 +1,17 @@
-import { execFile } from 'node:child_process';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { promisify } from 'node:util';
-import type { Run, Started } from '@kestack/workbench/scenario';
-import { until } from './page.ts';
+import type { Page } from 'playwright-core';
+import type { Started } from '@kestack/workbench/scenario';
+import { button, until } from './page.ts';
 
-const PROGRAMS = {
-  Todos: '/apps/todos/',
-  Connect: '/downloads/connect-server-',
-};
+const LINK = /To sign in, open (\S+)/g;
 
-const TODOS = /apps\/todos\/data\/app\.sqlite(-wal)?$/;
+const signInLink = async (computer: Started) =>
+  [...(await computer.log()).matchAll(LINK)].at(-1)?.[1] ?? '';
 
-export const savedOn = async (run: Run, computer: Started, todo: string) => {
-  const data = await run.data(computer);
-  await until(async () => {
-    const files = await readdir(data, { recursive: true });
-    const kept = await Promise.all(
-      files
-        .filter((file) => TODOS.test(file))
-        .map((file) => readFile(join(data, file))),
-    );
-    return kept.some((bytes) => bytes.includes(todo));
-  }).toBe(true);
-};
-
-export const crash = async (
-  run: Run,
-  computer: Started,
-  what: keyof typeof PROGRAMS,
-) => {
-  const data = await run.data(computer);
-  await promisify(execFile)('pkill', [
-    '-KILL',
-    '-f',
-    `node ${data}.*${PROGRAMS[what]}`,
-  ]);
+export const approve = async (page: Page, computer: Started) => {
+  await until(() => signInLink(computer)).not.toBe('');
+  const tab = await page.context().newPage();
+  await tab.goto(await signInLink(computer));
+  await button(tab, 'Approve').click();
+  await until(() => computer.log()).toContain('Connect is Online');
+  await tab.close();
 };

@@ -18,6 +18,27 @@
     "src/**/actor-*/shared": {
       "for": [".."],
       "why": "What an Actor's View reads of its data."
+    },
+    "src/fakes": {
+      "for": ["src/ui"],
+      "why": "Scenes and Moves change the world only through the Fakes."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "src/ui/actor-*/scenes/index.ts",
+      "to": "src/ui/actor-*/index.ts",
+      "why": "A Scene names the Actor it is played on."
+    },
+    {
+      "from": "src/ui/actor-*/moves/index.ts",
+      "to": "src/ui/actor-*/index.ts",
+      "why": "A Move names the Actor it is offered on."
+    },
+    {
+      "from": "src/fakes/index.ts",
+      "to": "src/server/index.ts",
+      "why": "The App's real server runs in the page."
+    }
+  ]
 }

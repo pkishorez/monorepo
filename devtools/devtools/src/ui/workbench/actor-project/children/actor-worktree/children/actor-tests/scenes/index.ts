@@ -1,4 +1,4 @@
-import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { scenarioScenes } from '../children/actor-scenario/scenes/index.js';
 import { Tests } from '../index.js';
 
@@ -6,11 +6,11 @@ const scene = Scene.for(Tests);
 
 const button = (name: string) => Locator.role('button', { name });
 const link = (name: string) => Locator.role('link', { name });
-const PASSES = Scene.control('workbenchServer', 'PassScenario', {});
+const PASSES = Step.control('workbenchServer', 'PassScenario', {});
 
 export const testsScenes = [
   scene('plays them all', {
-    steps: [scene.click(button('Play all'))],
+    steps: [Step.click(button('Play all'))],
     see: [
       link('Open First time, Sign in as Ada…'),
       link('Open Add an App, Sign in as Ada…'),
@@ -24,7 +24,7 @@ export const testsScenes = [
       }),
       scene('the first one fails, and the rest go on', {
         steps: [
-          Scene.control('workbenchServer', 'FailScenario', {
+          Step.control('workbenchServer', 'FailScenario', {
             problem: 'Ada was not signed in.',
           }),
         ],
@@ -34,20 +34,20 @@ export const testsScenes = [
         ],
       }),
       scene('stops them', {
-        steps: [scene.click(button('Stop'))],
+        steps: [Step.click(button('Stop'))],
         see: [link('Open Sign out, Stopped'), button('Play all')],
       }),
     ],
   }),
   scene('builds everything again, and plays them all', {
     steps: [
-      scene.click(button('More for connect tests')),
-      scene.click(Locator.role('menuitem', { name: 'Build and play all' })),
+      Step.click(button('More for connect tests')),
+      Step.click(Locator.role('menuitem', { name: 'Build and play all' })),
     ],
     see: [link('Open First time, Sign in as Ada…'), button('Stop')],
   }),
   scene('plays one part alone', {
-    steps: [scene.click(button('Play all of Cleaning up'))],
+    steps: [Step.click(button('Play all of Cleaning up'))],
     see: [
       link('Open Sign out, Sign in as Ada…'),
       link('Open First time, Passed · 32 s'),
@@ -55,7 +55,7 @@ export const testsScenes = [
     ],
   }),
   scene('opens one that passed', {
-    steps: [scene.click(link('Open First time, Passed · 32 s'))],
+    steps: [Step.click(link('Open First time, Passed · 32 s'))],
     see: [Locator.role('heading', { name: 'Start Connect on a Computer' })],
     next: [scene.route('Scenario', scenarioScenes)],
   }),

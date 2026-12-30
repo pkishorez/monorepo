@@ -12,13 +12,16 @@ app.tsx               what an app imports: connect, the Overlay, and the Inspect
 program.ts            what a program with no page imports: connectRuntime
 devtools.ts           what DevTools imports: the Inspector, the routes, KabukiSessions,
                       remoteKabukiSessionLayer
-actor-overlay         DevTools over the app: open or closed, its width, the swipe and the shortcut
+actor-overlay         DevTools over the app: open or closed, a card or whole, its button and the shortcut
   actor-link          what the Tab says of the page, and Retry, Change URL, Take over
   actor-inspector     what DevTools shows, in four tabs; DevTools places it too
     actor-actors      the app's Actors as a tree, the box, and Pick
       actor-instance  one Actor in full: its values, its Workers, its actions
-    actor-fakes       the Scenes to play, and the Fakes with their controls
+    actor-fake-mode   what only an app on fakes has: its two Children, one shown
+      actor-play      the Moves possible now, their speed, and the Scenes to go to
+      actor-fakes     every Fake as it is now, with its controls
     actor-console     code run in the page, and what it gave back
+actor-panel           the Inspector alone, where a page puts it
 actor-tab             the page's line to DevTools: where it dials, under which name,
                       and what came of it; its own Runtime, made by makeLink()
 services
@@ -72,9 +75,9 @@ its Tab dials that one, and answers the `inProgram` calls.
 reads it through `KabukiSession.link()` and sends it what a person asks.
 
 The Inspector reads and moves the app only through `KabukiSession`. Its
-three Children are its tabs: Actors, the Fakes, which draw both Scenes and
-World, and the Console. The Overlay places the Inspector while it is open,
-beside the header that says whether DevTools sees the app. What each shows is
+three Children are its tabs: Actors, fake mode, which draws both Play and
+Fakes, and the Console. The Overlay always holds the Inspector, hidden while
+closed, as a card or beside the header that says whether DevTools sees the app. What each shows is
 in [inspector.md](./inspector.md).
 
 ## The doors
@@ -103,7 +106,7 @@ import React.
 | A row shows one more thing            | `actor-inspector/children/actor-actors`                    |
 | An Actor in full shows one more thing | `actor-actors/children/actor-instance`                     |
 | A form takes a new kind of field      | `actor-inspector/shared/form.ts`, `view/shared/fields.tsx` |
-| The World or Scenes show one more     | `actor-inspector/children/actor-fakes`                     |
+| Play or Fakes shows one more thing    | `actor-fake-mode/children/actor-play`, `actor-fakes`       |
 | The Console does more                 | `actor-inspector/children/actor-console`                   |
 | How DevTools opens over the app       | `actor-overlay`                                            |
 | A new MCP tool                        | `server/mcp/sessions`                                      |

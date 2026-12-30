@@ -29,6 +29,16 @@
       "types": "./dist/program.d.ts",
       "default": "./dist/program.js"
     },
+    "./fake-app": {
+      "@kestack/source": "./src/fake-app/index.ts",
+      "types": "./dist/fake-app/index.d.ts",
+      "default": "./dist/fake-app/index.js"
+    },
+    "./fake-tests": {
+      "@kestack/source": "./src/fake-tests/index.ts",
+      "types": "./dist/fake-tests/index.d.ts",
+      "default": "./dist/fake-tests/index.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "files": [
@@ -63,6 +73,7 @@
     "effect": "catalog:",
     "jsdom": "catalog:",
     "motion": "catalog:",
+    "playwright-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
@@ -74,8 +85,18 @@
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
     "effect": "^4.2.2",
+    "playwright-core": "1.66.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "vite": "^8.0.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright-core": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"

@@ -9,6 +9,8 @@ import type {
 } from '../../../../server/rpc/session/contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
 
+const PATIENCE = 8000;
+
 const inAppOf = (world: FakeWorld | undefined) =>
   world ? Scene.list(world).filter(({ kind }) => kind === 'app') : [];
 
@@ -47,5 +49,7 @@ export const playOf = (
         reason: `No Scene has the id ${id}`,
       });
     yield* runtimeOf(app);
-    return yield* Scene.play(Scene.stage(app, world), id);
+    return yield* Scene.play(Scene.stage(app, world), id, {
+      timeout: PATIENCE,
+    });
   });

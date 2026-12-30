@@ -31,8 +31,8 @@ that did not download whole is never used.
 ```
 src/
 ├── actor-cloud-ui/                   signs in and out, and changes accounts
-│   ├── view/landing/                 the page before anyone is signed in, with its globe
-│   └── children/actor-connect-ui/    one account's Connect: the first Computer, then its UI, and a way out when that breaks
+│   ├── view/landing/                 the page before anyone is signed in, and Connect opening after it, with its globe
+│   └── children/actor-connect-screen/    one account's Connect: the first Computer, then its UI, and a way out when that breaks
 ├── rpc/for-connect-ui/               answers what the Connect UI asks
 ├── services/
 │   ├── cloud/                        asks Cloud, and signs what the Connect UI asks it
@@ -42,9 +42,16 @@ src/
 └── replica/                          the release each account is on, kept to open offline
 ```
 
-One loader covers the whole page while it opens, updates or reloads, and lets go
-once the Connect UI says it is ready: when nothing it draws is `aria-busy`. The
-build draws the same cover into `index.html`, so a reload has no blank moment, and
+Right after a sign-in, the globe and its phone show how far along Connect is, and
+open into it. Any other time, one loader covers the whole page while it opens,
+updates or reloads. Both let go once the Connect UI says `Screen.Ready`. One that
+has not said so after 30 seconds counts as not started, and the page says so; that
+is longer than Connect itself waits for Cloud.
+
+A Connect UI from before `Screen.Ready` says it by drawing `aria-busy="false"`. That
+is still taken, and can go once no account is on one.
+
+The build draws the same cover into `index.html`, so a reload has no blank moment, and
 the iOS and Android splash screens look the same.
 
 How the globe is drawn is in [docs/globe.md](docs/globe.md).
@@ -57,11 +64,18 @@ Whoever is signed out leaves nothing on this device, as
 
 ### Run it alone
 
-It runs in Connect's [fake world](../../world/README.md), with every other part:
-
 ```sh
-pnpm -F @kestack/connect-world dev:fake
+pnpm -F @kestack/connect-cloud-ui dev:fake
 ```
+
+The real page and the real Cloud server run in one page. The sign-in, the network
+line to Cloud and the downloads are Fakes, and so is Connect: a pretend page that
+says **Connect opens here** and asks what the real one asks, over the same port.
+
+- `src/world.ts` puts the Fakes of `src/fakes/`, the Scenes and the Moves together.
+- Scenes and Moves are in each Actor's `scenes/` and `moves/`.
+- `pnpm test` plays every one in Chrome, at phone and desktop size, and keeps a
+  picture of each in `fake/dist/pictures/`.
 
 ### Run all of Connect for real
 

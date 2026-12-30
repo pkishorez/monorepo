@@ -7,6 +7,7 @@ export interface Dialed {
   readonly url: string;
   readonly app: string;
   readonly kind: SessionKind;
+  readonly isOnFakes: boolean;
   readonly environment: string;
   readonly takeOver: boolean;
   readonly protocol: number;
@@ -21,6 +22,8 @@ const TAKE_OVER = 'take-over';
 const TOKEN = 'token';
 
 const KIND = 'kind';
+
+const ON_FAKES = 'on-fakes';
 
 const VERSION = 'protocol';
 
@@ -53,6 +56,7 @@ export const dialUrl = (
   url.searchParams.set(KIND, dialed.kind);
   url.searchParams.set('environment', dialed.environment);
   url.searchParams.set(VERSION, String(dialed.protocol));
+  if (dialed.isOnFakes) url.searchParams.set(ON_FAKES, '1');
   if (dialed.takeOver) url.searchParams.set(TAKE_OVER, '1');
   if (token !== undefined) url.searchParams.set(TOKEN, token);
   return url.toString();
@@ -64,6 +68,7 @@ export const dialedOf = (requested: string): Dialed => {
   return {
     app,
     kind: query.get(KIND) === 'Program' ? 'Program' : 'Page',
+    isOnFakes: query.get(ON_FAKES) === '1',
     url: query.get('url') ?? '',
     name: query.get('name') || app || 'kabuki',
     environment: query.get('environment') || DEFAULT_ENVIRONMENT,

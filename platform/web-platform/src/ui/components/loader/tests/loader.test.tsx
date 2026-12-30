@@ -35,7 +35,8 @@ const draw = (isLoading: boolean, startsShown = false) =>
 
 const cover = () => host.querySelector('[role=status]');
 const content = () => host.querySelector('p')!.parentElement!;
-const late = () => host.querySelector('.animate-shown-late');
+const late = () => host.querySelector('.animate-loader-shown-late');
+const coming = () => host.querySelector('.animate-loader-shown');
 
 const animated = (element: Element, kind: 'Start' | 'End') =>
   act(() => {
@@ -75,6 +76,7 @@ describe('Loader', () => {
   it('lets go with its punch once it was seen, then is gone', () => {
     draw(true);
     animated(late()!, 'Start');
+    animated(late()!, 'End');
     draw(false);
     expect(host.querySelector('.animate-loader-mark')).not.toBeNull();
     expect(content().className).toContain('animate-loader-content');
@@ -91,6 +93,28 @@ describe('Loader', () => {
     draw(true);
     expect(cover()).not.toBeNull();
     expect(late()).toBeNull();
+    expect(coming()).not.toBeNull();
+  });
+
+  it('never flickers: dots that came in are seen before they go', () => {
+    draw(false);
+    draw(true);
+    draw(false);
+    expect(host.querySelector('.animate-loader-mark')).toBeNull();
+    animated(coming()!, 'End');
+    expect(host.querySelector('.animate-loader-mark')).not.toBeNull();
+  });
+
+  it('lets go on a busy device, where its dots start and end in one frame', () => {
+    draw(true);
+    act(() => {
+      for (const kind of ['Start', 'End'])
+        late()!.dispatchEvent(
+          new Event(`webkitAnimation${kind}`, { bubbles: true }),
+        );
+    });
+    draw(false);
+    expect(host.querySelector('.animate-loader-mark')).not.toBeNull();
   });
 
   it('covers again when loading starts while it lets go', () => {

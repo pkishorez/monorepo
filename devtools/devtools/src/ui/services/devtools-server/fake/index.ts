@@ -23,10 +23,12 @@ const summary = (
   app: string,
   kind: SessionKind,
   url: string,
+  isOnFakes: boolean,
 ): KabukiSessionSummary => ({
   name,
   app,
   kind,
+  isOnFakes,
   environment: kind === 'Page' ? new URL(url).host : 'default',
   url,
   origin: null,
@@ -55,6 +57,7 @@ export const devtoolsServer = Fake.make({
         app: Schema.String,
         kind: Schema.optionalKey(SessionKind),
         url: Schema.optionalKey(Schema.String),
+        isOnFakes: Schema.optionalKey(Schema.Boolean),
       }).annotate({
         description:
           'A Kabuki app opens in a browser, or a program starts, and dials DevTools',
@@ -65,6 +68,7 @@ export const devtoolsServer = Fake.make({
           app,
           kind = 'Page',
           url = kind === 'Page' ? 'http://localhost:5173/' : '',
+          isOnFakes = false,
         },
         state,
       ) =>
@@ -72,7 +76,7 @@ export const devtoolsServer = Fake.make({
           ...now,
           sessions: [
             ...now.sessions.filter((one) => one.name !== name),
-            summary(name, app, kind, url),
+            summary(name, app, kind, url, isOnFakes),
           ],
         })),
     ),
@@ -135,6 +139,13 @@ export const devtoolsServer = Fake.make({
         ),
         Stream.changes,
       ),
-      session: () => shopSession,
+      session: (name) =>
+        Layer.unwrap(
+          Effect.map(SubscriptionRef.get(state), ({ sessions }) =>
+            shopSession(
+              sessions.some((one) => one.name === name && one.isOnFakes),
+            ),
+          ),
+        ),
     }),
 });

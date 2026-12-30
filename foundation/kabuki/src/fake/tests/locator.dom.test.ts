@@ -18,6 +18,14 @@ describe('a role found by its name', () => {
     ).toBeUndefined();
   });
 
+  it('leaves out what is over the app and not of it, on the whole page', () => {
+    document.body.innerHTML =
+      '<div data-outside-app><button>Send</button></div><button>Send</button>';
+    expect(find(document, Locator.role('button', { name: 'Send' }))).toBe(
+      document.querySelectorAll('button')[1],
+    );
+  });
+
   it('finds what is inert behind something open, as it is still seen', () => {
     document.body.innerHTML = '<div inert><button>Send</button></div>';
     expect(

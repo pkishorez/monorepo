@@ -39,7 +39,7 @@
 - `app()` writes `/__manifest.json` for an app with an `app.config.ts`: its id, version, build time, entry page, every file with its sha256 and size, and the version of each native plugin the website uses. A new door, `manifest`, gives `AppManifest`, `MANIFEST_PATH` and `ManifestFile`.
 - `app/website` gives `copyWebsite`, which copies the built website into a native app. `app/vite` gives `writeManifest`, for a site on plain Vite that ships as a native app.
 - `ui/styles.css` sets `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` to what the device covers of each edge. A page in a frame sets them on `<html>` to what its host says.
-- `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go at once. What is ready within half a second shows no loader.
+- `ui/components/loader` gives `Loader`: it covers a screen until all of it is ready, then lets go. What is ready within half a second shows no loader, and dots that did come in stay long enough to be seen, so nothing flickers.
 - `shadow-popup` is the shadow of what floats with a border of its own: a menu, a dialog, a toast.
 - `ui/foundations` gives `feedback`, which says that a moment came, such as `sent` or `done`, and `onFeedback`, which hears every one, so an app plays its sounds in one place. The components say their own.
 - `onHaptic` hears which haptic to play, one for each touch, for `@kestack/plugin-haptics`. A `Button` and a `Pressable` take `haptic`: `firm`, `light` or `none`.

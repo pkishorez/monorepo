@@ -104,10 +104,7 @@ const isOpen = () =>
   null;
 
 const draw = async (
-  given: {
-    readonly world?: ReturnType<typeof lampWorld>;
-    readonly button?: boolean;
-  } = {},
+  given: { readonly world?: ReturnType<typeof lampWorld> } = {},
 ) => {
   const App = View.app(NoteView, { name: `note-${Math.random()}` });
   const Page = () => (
@@ -139,53 +136,51 @@ it('opens with Ctrl /, runs an action of an Actor, and closes', async () => {
   await press('Close DevTools');
   await until(() => !isOpen());
   expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({
-    open: false,
+    shown: 'Closed',
   });
 });
+
+const tabs = () =>
+  [...document.querySelectorAll('[role=tab]')].map((tab) =>
+    tab.getAttribute('aria-label'),
+  );
 
 it('opens as it was left', async () => {
   localStorage.setItem(
     KEY,
-    JSON.stringify({ open: true, width: 500, tab: 'gone' }),
+    JSON.stringify({
+      shown: 'Open',
+      width: 500,
+      button: { x: 0, y: 1 },
+      speed: 3,
+    }),
   );
   await draw();
   await until(isOpen);
-  await until(() => document.querySelector('[role=tab][aria-selected=true]'));
-  expect(
-    document
-      .querySelector('[role=tab][aria-selected=true]')
-      ?.getAttribute('aria-label'),
-  ).toBe('Actors');
+  await until(() => tabs().length === 2);
 });
 
-it('has a corner button on a desktop only when asked for one', async () => {
+it('takes room beside the page on a desktop, opened with its button', async () => {
   screenAs(true);
   await draw();
-  expect(button('Open DevTools')).toBeUndefined();
-  act(() => root.unmount());
-  root = createRoot(host);
-  await draw({ button: true });
-  await press('Open DevTools');
+  await press('Show DevTools');
   await until(isOpen);
   expect(document.body.style.paddingRight).toBe('400px');
 });
 
-it('has the Scenes and World tabs once the app runs on fakes', async () => {
-  localStorage.setItem(
-    KEY,
-    JSON.stringify({ open: true, width: 400, tab: 'actors' }),
-  );
-  const tabs = () =>
-    [...document.querySelectorAll('[role=tab]')].map((tab) =>
-      tab.getAttribute('aria-label'),
-    );
+it('is a card that takes no room once the app runs on fakes, and whole when asked', async () => {
+  screenAs(true);
   const world = lampWorld();
-  await draw({ world });
-  await until(() => tabs().length === 3);
-  expect(tabs()).toEqual(['Actors', 'Scenes', 'Console']);
   const running = Effect.runFork(Layer.launch(world.layer));
+  await draw({ world });
+  await press('Show DevTools');
+  await press('All of DevTools');
   await until(() => tabs().length === 4);
-  expect(tabs()).toEqual(['Actors', 'Scenes', 'World', 'Console']);
+  expect(tabs()).toEqual(['Play', 'Fakes', 'Actors', 'Console']);
+  expect(document.body.style.paddingRight).toBe('400px');
+  await press('Make it small');
+  await until(() => tabs().length === 0);
+  expect(document.body.style.paddingRight).toBe('');
   await Effect.runPromise(Fiber.interrupt(running));
 });
 

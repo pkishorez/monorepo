@@ -39,8 +39,8 @@ export const CloudUiShape = Actor.define('CloudUi', {
     signedIn: Schema.NullOr(Schema.Array(Schema.String)),
   },
   state: {
-    Checking: {},
-    Unchecked: { why: Why },
+    Checking: { isNew: Schema.Boolean },
+    Unchecked: { why: Why, isTrying: Schema.Boolean },
     SignedOut: { why: Schema.NullOr(Why), notCleared: Schema.NullOr(Why) },
     SigningIn: {},
     SignedIn: {
@@ -60,6 +60,7 @@ export const CloudUiShape = Actor.define('CloudUi', {
         examples: [['ada', 'grace'], ['grace'], []],
       }),
     },
+    NobodyRemembered: {},
     SignedInSeen: { who: SomeWho },
     SignedOutSeen: {},
     CheckFailed: { why: Why },

@@ -1,29 +1,31 @@
 # The Overlay and the Inspector
 
 DevTools for a Kabuki app is two parts. The **Inspector** shows the app:
-its Actors, its Scenes, its fake world and a console. The **Overlay** is how
-the Inspector sits over the app in its own page. Both are Kabuki apps of
-their own that read and move the app only through `KabukiSession`, so the
+what it can play, its fakes, its Actors and a console. The **Overlay**
+is how the Inspector sits over the app in its own page. Both are Kabuki apps
+of their own that read and move the app only through `KabukiSession`, so the
 Inspector is the same over the app, placed in a page with `KabukiPanel`, and
-in DevTools, for an app open on another device. Why it is split this way is in
-[ADR 0006](./adr/0006-an-overlay-with-the-inspector.md).
+in DevTools, for an app open on another device. Why it is so is in
+[ADR 0006](./adr/0006-an-overlay-with-the-inspector.md) and
+[ADR 0013](./adr/0013-a-button-and-a-card-that-asks-one-question.md).
 
 ## The Overlay
 
 `KabukiDevtools` draws it over the app.
 
-- **On a phone** it has no button. A swipe up with three fingers, starting
-  in the bottom quarter of the screen, opens it over the whole screen. The page follows the
-  fingers as they move; past a quarter of the screen it pulls back harder,
-  and "DevTools" fades in. Let go past that quarter, or flick, and it opens;
-  let go before, and it slides away.
-- **On a desktop** `Ctrl /` opens and closes it, or the keys the app gives as
-  `shortcut`: `mod+shift+d`, where `mod` is Ctrl or ⌘. With `button: true` a
-  button in the corner opens it too. It is a column on the right, and the
-  page makes room for it. Its left edge is dragged, or moved with ← and →
-  once focused, to make it wider or narrower.
-- Only its × or Escape closes it. Escape first goes back from an Actor that
-  is open.
+- **A floating button** shows and hides it, at once and with no motion. Drag
+  it anywhere: it stays there. While a Move plays, a ring around it fills
+  step by step. `Ctrl /` does the same, or
+  the keys the app gives as `shortcut`: `mod+shift+d`, where `mod` is Ctrl or
+  ⌘.
+- **Over an app on fakes it is a card** beside the button: a button for
+  each Move, how fast they go, and **Go to**, a menu of the Scenes. The app
+  stays in sight. **All of DevTools**, at its corner, shows the
+  whole Inspector, and **Make it small** brings the card back.
+- **Whole**, it is the full screen on a phone, and a column on the right of a
+  desktop that the page makes room for. The column's left edge is dragged, or
+  moved with ← and → once focused. The button is then out of the way: its ×
+  or Escape closes it. Escape first goes back from an Actor that is open.
 - Its header, the Link, says what the page's Tab says: its name and URL
   once connected, with a link to open it in DevTools and **Change URL**;
   looking for DevTools at its URL; "DevTools isn’t running at <url>." with
@@ -35,23 +37,45 @@ in DevTools, for an app open on another device. Why it is split this way is in
   **Take back**. **Change URL** is a Dialog at the top on a phone, with a URL
   and a token, and **Use default**. The header keeps one height in every
   state.
-- It comes back open or closed, at the width and the tab it was left at,
-  kept under the `storageKey` it is given. A kept tab it no longer has is
-  dropped, and it opens at Actors.
-- While a box is on the page, or Pick waits for a tap, a phone's Overlay
-  steps aside so the page can be seen and tapped, with **Back to DevTools**
-  at the bottom. A desktop's column stays.
-- The Inspector lives only while the Overlay is open: closing it stops every
-  call it makes, and what was open in it is gone. The app's Recorder starts
-  the first time it reads the History, unless `connect` started it when it
-  dialed.
+- It comes back as it was left: the same tab, scrolled to the same place.
+  After a reload it is open or closed, as wide, and with its button where it
+  was, kept under the `storageKey` it is given, and shows Play.
+- On a phone it steps aside, so the page can be seen and tapped, while a box
+  is on the page, while Pick waits for a tap, and once a Move plays or a
+  Scene is gone to. The button brings it back, and it comes back by itself
+  when a step fails, saying why. A desktop's stays.
+- The Inspector lives as long as the page, hidden or not. The app's Recorder
+  starts the first time it reads the History, unless `connect` started it
+  when it dialed.
 
 ## The Inspector
 
-Tabs: **Actors**, **Scenes**, **World** and **Console**. Scenes and World are
+Tabs: **Play**, **Fakes**, **Actors** and **Console**. Play and Fakes are
 there only when the app runs in a FakeWorld. Until it has heard from the app,
 it shows a spinner where the tabs go, so no tab appears late. Placed with
 `KabukiPanel`, it fills the box it is given, with its tabs at the top.
+
+### Play
+
+What the app can play. A Move is what can happen now, watched at the speed a
+person would see it; a Scene is a place to look at, reached at once.
+
+- **Now** has a button for each [Move](../../../foundation/kabuki/docs/scenes.md#moves)
+  that can happen from where the app is, all alike. The list
+  changes with the app and its Fakes. When more than one Actor has Moves,
+  each has its own group.
+- **Instant, Fast, Normal, Slow** is how long the gaps between a Move's steps
+  last. The app's own animations keep their speed.
+- **While a Move plays** its button says the step it is at, with **Stop**, and
+  the other Moves wait. When a step cannot be taken, why is shown there.
+- **Scenes** is a tree: each Scene under the one it follows, with its Actor
+  where that changes. Tap one to start the app over and take it there at once.
+- **Play all** plays every Scene, one after another, and marks each passed or
+  failed. One that failed unfolds and says why. **Stop** plays no more after
+  the one it is at.
+- Isolated Scenes, one Actor mounted alone, are not here: they play only
+  headless, in a test.
+- When nothing can happen now it says so.
 
 ### Actors
 
@@ -80,26 +104,12 @@ line.
 - **Actions**: every Message it takes that has a `description`, under its
   `title` or its tag in words, in two groups. **Now** are the ones its State
   takes; **Not now**, faded, each say which State takes them: "Only while
-  Failed". Each is drawn as a World control is: **Send**, `true` and `false`,
+  Failed". Each is drawn as a Fake's control is: **Send**, `true` and `false`,
   its options, or **Send…** with a Dialog.
 
-### Scenes
+### Fakes
 
-The moments the app can be taken to.
-
-- Each way the app opens is a card. Its head, with ▶, plays it; the Scenes
-  that follow it are rows in the card, each indented under the one before,
-  and a row plays its Scene. A Scene played starts the app over and does each
-  step on the way to it.
-- Isolated Scenes, one Actor mounted alone, are not here: without the app
-  around it, such an Actor can need what only the app gives, so they play
-  only headless, in a test.
-- The row the app is at, or is being played to, is tinted and marked. One that
-  failed shows ✗ and why, on its row.
-
-### World
-
-Every Fake in the world, as a card. Tap its head to open it.
+Every Fake in the app's FakeWorld, as a card. Tap its head to open it.
 
 - **State**: what it holds now, as `key: value` lines.
 - **Controls**: each drawn from what it takes. One that takes nothing is the
@@ -120,7 +130,7 @@ else runs as the body of an async function, so `return` gives the value;
 `await` works in both. Enter runs
 it; Shift+Enter is a new line; ↑ and ↓ bring back what ran before. Each run
 is listed above with what it returned, or what it threw and where. The last
-hundred are kept while the Overlay is open.
+hundred are kept until the page is gone.
 
 ## What it leaves out
 

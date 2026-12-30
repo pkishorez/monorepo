@@ -7,7 +7,7 @@ import {
   Route,
   Router as Move,
 } from '../../../shared/routing/public.ts';
-import { FakeWorld, Scene } from '../../index.ts';
+import { FakeWorld, Scene, Step } from '../../index.ts';
 import { Accounts, AccountLive, accounts } from '../app.ts';
 
 const routes = Router.define({
@@ -117,7 +117,7 @@ const drawer = Scene.for(Drawer);
 
 export const scenes = [
   device.opens('The user opens the app as Ada', {
-    steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+    steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
     expect: (one) => one._tag !== 'Checking',
     next: [
       device('is signed in', {

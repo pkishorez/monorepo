@@ -1,2 +1,2 @@
 export { Inspector, InspectorView } from './actor.tsx';
-export { Tab } from './shared/index.ts';
+export { Mark, Tab, isCard } from './shared/index.ts';

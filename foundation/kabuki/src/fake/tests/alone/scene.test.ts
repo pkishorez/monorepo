@@ -1,7 +1,7 @@
 import { Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { FakeWorld, Locator, Scene } from '../../index.ts';
+import { FakeWorld, Locator, Scene, Step } from '../../index.ts';
 import type { Opening, Report, Scene as SceneType } from '../../types.ts';
 import { accounts } from '../app.ts';
 import {
@@ -41,7 +41,7 @@ const atMac = (scenes: ReadonlyArray<SceneOfMac>) =>
 
 const opens = (next: Opening['next']) => [
   office.opens('opens', {
-    steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+    steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
     next,
   }),
 ];
@@ -403,7 +403,7 @@ describe('View steps and see, with no screen', () => {
     const world = officeWorld(
       opens([
         office('clicks', {
-          steps: [office.click(Locator.role('button', { name: 'Go' }))],
+          steps: [Step.click(Locator.role('button', { name: 'Go' }))],
         }),
         office('sees', { see: [Locator.text('Hello')] }),
       ]),

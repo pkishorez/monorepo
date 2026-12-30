@@ -1,14 +1,16 @@
-import { Context, Data } from 'effect';
+import { Context, Schema } from 'effect';
 import type { Effect } from 'effect';
 import type { Release } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
 
-export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
-  readonly message: string;
-}> {}
+export class CloudUnreachable extends Schema.TaggedError<CloudUnreachable>()(
+  'CloudUnreachable',
+  { message: Schema.String },
+) {}
 
-export class CloudRefused extends Data.TaggedError('CloudRefused')<{
-  readonly message: string;
-}> {}
+export class CloudRefused extends Schema.TaggedError<CloudRefused>()(
+  'CloudRefused',
+  { message: Schema.String },
+) {}
 
 export class Cloud extends Context.Service<
   Cloud,
@@ -17,6 +19,6 @@ export class Cloud extends Context.Service<
     readonly update: Effect.Effect<void, CloudRefused | CloudUnreachable>;
     readonly askForConnectUi: (
       body: string,
-    ) => Effect.Effect<string, CloudUnreachable>;
+    ) => Effect.Effect<string, CloudRefused | CloudUnreachable>;
   }
 >()('CloudUi/service/Cloud') {}

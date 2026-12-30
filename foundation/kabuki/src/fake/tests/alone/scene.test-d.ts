@@ -1,5 +1,5 @@
 import { expectTypeOf } from 'vitest';
-import { FakeWorld, Locator, Scene } from '../../index.ts';
+import { FakeWorld, Locator, Scene, Step } from '../../index.ts';
 import type {
   Check,
   ClickStep,
@@ -22,8 +22,8 @@ expectTypeOf(desk.isolated('With one Mac', {})).toEqualTypeOf<
   Isolated<typeof DeskLive>
 >();
 expectTypeOf(mac.props({ online: false })).toEqualTypeOf<PropsStep>();
-expectTypeOf(mac.click(Locator.text('Remove'))).toEqualTypeOf<ClickStep>();
-expectTypeOf(mac.type(Locator.label('Name'), 'pc')).toEqualTypeOf<TypeStep>();
+expectTypeOf(Step.click(Locator.text('Remove'))).toEqualTypeOf<ClickStep>();
+expectTypeOf(Step.type(Locator.label('Name'), 'pc')).toEqualTypeOf<TypeStep>();
 expectTypeOf(Locator.role('button').disabled()).toEqualTypeOf<Check>();
 expectTypeOf<ListedScene['kind']>().toEqualTypeOf<'app' | 'isolated'>();
 expectTypeOf<Report['kind']>().toEqualTypeOf<'app' | 'isolated'>();
@@ -48,7 +48,7 @@ mac.isolated('Online', {
 mac.props({ online: 'yes' });
 
 mac('is removed', {
-  steps: [mac.click(Locator.role('button', { name: 'Remove' }))],
+  steps: [Step.click(Locator.role('button', { name: 'Remove' }))],
   see: [
     Locator.text('Gone'),
     Locator.role('status').hasText('Ada'),

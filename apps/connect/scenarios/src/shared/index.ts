@@ -1,51 +1,28 @@
-export { addressNow, openLink, seeAddress } from './address.ts';
-export { connectAi } from './ai.ts';
+export { approve } from './computer.ts';
 export {
-  addButtons,
-  addTodo,
-  addTodos,
-  openTab,
-  removeTodos,
-  seeAtOnce,
-  seeNoTab,
-  seeTab,
-  titles,
-  todo,
-  todos,
-  writeTodo,
-} from './apps.ts';
+  chooseInAccounts,
+  seeConnect,
+  seeNoComputer,
+  seeSignedInAs,
+  seeSignedOut,
+} from './connect.ts';
+export { LAPTOP, openOn, PHONE } from './device.ts';
+export { button, see, until } from './page.ts';
+export { chooseInGoogle, newPerson, signIn } from './person.ts';
+export { connected, signedOut } from './start.ts';
 export {
-  answerWith,
-  ask,
-  chats,
-  openAssistant,
-  namesSaid,
-  openChat,
-  seeSaid,
-  setUpClaude,
-  soon,
-  toSchedule,
-  toUse,
-} from './assistant.ts';
-export { crash, savedOn } from './computer.ts';
+  damageSavedConnect,
+  keptFor,
+  keptForAnyone,
+  removeSavedConnect,
+} from './storage.ts';
 export {
-  approve,
-  connected,
-  newPerson,
-  onPhone,
-  signIn,
-  withPretendAgents,
-} from './connected.ts';
-export { deploy, restoreDeploy } from './deploy.ts';
-export { downloadsOf, keptIn } from './device.ts';
-export { addFromFolder, todosInAFolder } from './local-app.ts';
-export { breakableNetwork, cutOff } from './network.ts';
-export { button, see, seeCount, seeNone, until } from './page.ts';
-export {
-  foldersInHome,
-  installClaude,
-  signInToClaude,
-  uninstallClaude,
-} from './pretend-agents.ts';
-export type { Ai } from './ai.ts';
-export type { Network } from './network.ts';
+  seeNewerRefused,
+  seeNewerWaits,
+  seeSavedForOffline,
+  versionShown,
+} from './shown.ts';
+export { publish, publishWithoutScript } from './website/index.ts';
+export type { Device } from './device.ts';
+export type { Person } from './person.ts';
+export type { Version } from './website/index.ts';

@@ -1,2 +1,2 @@
 export { Overlay, OverlayView } from './actor.tsx';
-export { WIDTH } from './shared/index.ts';
+export { PLACE, WIDTH } from './shared/index.ts';

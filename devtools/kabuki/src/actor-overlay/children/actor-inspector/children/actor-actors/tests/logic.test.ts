@@ -23,7 +23,7 @@ const NOTE = branch('Notes/note', { actor: 'Note', slot: 'note' });
 
 const ROOT = branch('Notes', { children: [NOTE] });
 
-const mounted = { props: { wide: 'page' } } as const;
+const mounted = { props: { wide: 'page', awake: true } } as const;
 
 const story = (play: (s: Steps<typeof Actors>) => void) =>
   Effect.runPromise(
@@ -102,6 +102,19 @@ describe('Picking', () => {
       s.resolve('pick', { _tag: 'Picked', address: null });
       s.emitted({ _tag: 'Picked' });
       expect(s.model.at).toBe('Notes');
+    }));
+
+  it('stops picking and clears its box once DevTools closes', () =>
+    story((s) => {
+      heard(s).send({ _tag: 'Located', address: 'Notes' }).emitted({
+        _tag: 'Located',
+      });
+      s.send({ _tag: 'PickStarted' }).emitted({ _tag: 'Picking' });
+      s.props({ wide: 'page', awake: false }).resolve('sleep', {
+        _tag: 'FellAsleep',
+      });
+      expect(s.state).toEqual({ _tag: 'Browsing' });
+      expect(s.model.marked).toBeNull();
     }));
 
   it('stops picking when asked', () =>

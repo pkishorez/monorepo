@@ -176,7 +176,9 @@ export interface SingleOptions<G extends AnyGroup, Args, A, E, R, Gate> {
   readonly args?: Schema.Codec<Args, any, never, never>;
   readonly schema: Codec<A>;
   readonly error?: Codec<E>;
-  readonly fetch?: (args: KeysOf<G> & Args) => Effect.Effect<NoInfer<A>, E, R>;
+  readonly fetch?: (
+    args: KeysOf<G> & Args,
+  ) => Effect.Effect<NoInfer<A>, unknown, R>;
   readonly sync?: (args: KeysOf<G> & Args) => Strategy<NoInfer<A>, R>;
   readonly version?: (value: NoInfer<A>) => Version;
   readonly deleted?: (value: NoInfer<A>) => boolean;

@@ -10,15 +10,12 @@
   },
   "license": "MIT",
   "type": "module",
-  "exports": {
-    ".": {
-      "@kestack/source": "./src/in-page.ts"
-    }
-  },
   "scripts": {
     "build": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build",
+    "build:fake": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build fake",
     "build:android": "cd android && ./gradlew assembleDebug",
     "build:ios": "xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO build",
+    "dev:fake": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp dev fake",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "sync:mobile": "kestack-mobile sync",
@@ -50,6 +47,7 @@
     "@capacitor/android": "catalog:",
     "@capacitor/cli": "catalog:",
     "@capacitor/ios": "catalog:",
+    "@kestack/connect-cloud-server": "workspace:*",
     "@kestack/mobile-platform": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@tailwindcss/vite": "catalog:",
@@ -59,6 +57,7 @@
     "@vitejs/plugin-react": "catalog:",
     "fake-indexeddb": "catalog:",
     "jsdom": "catalog:",
+    "playwright-core": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",

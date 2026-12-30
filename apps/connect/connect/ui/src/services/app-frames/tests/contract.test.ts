@@ -1,8 +1,10 @@
 import { Effect, Exit, Fiber, Scope } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { FakeWorld } from '@kestack/kabuki/fake';
 import { THEME_ATTRIBUTE } from '@kestack/web-platform/ui/foundations';
 import { AppFrames } from '../contract/index.ts';
+import { appFrames } from '../fake/index.ts';
 import { DRAWN, sandboxedAppFramesLayer } from '../real/index.ts';
 
 const todos = {
@@ -13,6 +15,11 @@ const todos = {
 };
 
 Element.prototype.getAnimations ??= () => [];
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 const loadsAndDraws = (into: HTMLElement) => {
   const frame = into.querySelector('iframe');
@@ -52,7 +59,23 @@ const shownWhileOpen = (
     }).pipe(Effect.provide(layer)),
   );
 
+const keepsTheContract = (
+  layer: Layer.Layer<AppFrames>,
+  arrives?: (into: HTMLElement) => void,
+) =>
+  it('shows the App for as long as it is open, then leaves nothing', async () => {
+    const { open, closed } = await shownWhileOpen(layer, arrives);
+    expect(open).toContain(todos.name);
+    expect(closed).toBe('');
+  });
+
+describe('fake', () => {
+  keepsTheContract(FakeWorld.make([appFrames]).layer);
+});
+
 describe('real', () => {
+  keepsTheContract(sandboxedAppFramesLayer, loadsAndDraws);
+
   it('gives the frame the page’s own theme', async () => {
     const page = document.documentElement;
     page.setAttribute(THEME_ATTRIBUTE, 'light');

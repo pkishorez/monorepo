@@ -12,6 +12,7 @@ export const KabukiSessionSummary = Schema.Struct({
   name: Schema.String,
   app: Schema.String,
   kind: SessionKind,
+  isOnFakes: Schema.Boolean,
   environment: Schema.String,
   url: Schema.String,
   origin: Schema.NullOr(Schema.String),

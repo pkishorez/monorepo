@@ -2009,6 +2009,29 @@
             }
           ]
         }
+      },
+      "Screen.Ready": {
+        "kind": "unary",
+        "payload": null,
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
       }
     },
     "deprecated": {}

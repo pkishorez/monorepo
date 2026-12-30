@@ -25,6 +25,7 @@ const line = (id: string, client: TabClient): Line => ({
   name: 'diary',
   app: 'Diary',
   kind: 'Page',
+  isOnFakes: false,
   environment: 'localhost:5173',
   url: 'http://localhost:5173/',
   origin: null,

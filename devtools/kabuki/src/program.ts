@@ -26,6 +26,7 @@ const dial = (app: AppRuntime, { url, instance, token }: ProgramDial) =>
       served: {
         app,
         kind: 'Program',
+        isOnFakes: false,
         answers: answered.pipe(Layer.provide(inProgram(app, linkCalls(link)))),
       },
       asked: {

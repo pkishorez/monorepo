@@ -2,6 +2,7 @@ import { feedback } from '@kestack/web-platform/ui/foundations';
 import {
   HORIZON,
   RIM,
+  between,
   glowAt,
   onSphere,
   paint,
@@ -36,13 +37,32 @@ const TRAIL = { every: 10, push: 0.9 } as const;
 
 const FELT_FROM = 0.3;
 
+const GATHERS_IN = 0.8;
+
+const AT_ONCE = 60;
+
+const PHONE_GROWS = { to: 2.2, room: 0.62 } as const;
+
+const PULLS_BACK = 0.14;
+
+const PULSE = { every: 1.5, push: 3 } as const;
+
+const FILLS = 9;
+
+const WAVE = { speed: 5.2, apart: 0.75, least: 0.12 } as const;
+
+export type RunningGlobe = {
+  readonly fill: (part: number | null | undefined) => void;
+  readonly stop: () => void;
+};
+
 const parts = (stage: HTMLElement, name: string) =>
   Array.from(stage.querySelectorAll<HTMLElement>(`[data-part="${name}"]`));
 
-export const startGlobe = (stage: HTMLElement) => {
+export const startGlobe = (stage: HTMLElement): RunningGlobe => {
   const canvas = stage.querySelector('canvas')!;
   const brush = canvas.getContext('2d');
-  if (brush === null) return;
+  if (brush === null) return { fill: () => {}, stop: () => {} };
 
   const ball = parts(stage, 'ball')[0]!;
   const phone = parts(stage, 'phone')[0]!;
@@ -72,6 +92,13 @@ export const startGlobe = (stage: HTMLElement) => {
   let finger: { x: number; y: number } | null = null;
   let frame = 0;
   let before = 0;
+  let part: number | null | undefined;
+  let gathering = 0;
+  let waited = 0;
+  let phoneY = 0;
+  const tiles = STOPS.map(() => 0);
+
+  const gathered = () => smooth(0, 1, gathering);
 
   const widestRim = () => Math.min(size.width * 0.56, size.height * 0.42);
 
@@ -87,15 +114,23 @@ export const startGlobe = (stage: HTMLElement) => {
       lat,
       centerX: size.width / 2,
       centerY: size.height / 2,
-      radius: (widestRim() / RIM) * near,
+      radius: (widestRim() / RIM) * near * (1 - PULLS_BACK * gathered()),
     };
   };
 
   const place = (index: number, computer: Computer): Line | null => {
     const { element, body, shadow, capsule, ends, wide } = computers[index]!;
     const stop = STOPS[index]!;
-    const at = seenFrom(camera, onSphere(stop.lon, stop.lat));
-    const seen = smooth(HORIZON + 0.12, HORIZON + 0.4, at.depth);
+    const there = seenFrom(camera, onSphere(stop.lon, stop.lat));
+    const inside = gathered();
+    const at = {
+      ...there,
+      x: there.x + (camera.centerX - there.x) * inside,
+      y: there.y + (camera.centerY - there.y) * inside,
+    };
+    const seen =
+      smooth(HORIZON + 0.12, HORIZON + 0.4, there.depth) *
+      (1 - smooth(0.45, 0.95, inside));
     element.style.visibility =
       seen * computer.shown < 0.01 ? 'hidden' : 'visible';
     if (seen === 0) return null;
@@ -109,7 +144,7 @@ export const startGlobe = (stage: HTMLElement) => {
     const right = isOpen ? Math.max(0, wide - reach - 4) : wide - ends[0]!;
     element.style.opacity = String(seen);
     element.style.zIndex = String(Math.round(at.depth * 100));
-    element.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${0.55 + 0.45 * at.scale})`;
+    element.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${(0.55 + 0.45 * at.scale) * (1 - 0.5 * inside)})`;
     body.style.transform = `translate3d(0, ${-height * 26}px, 0) scale(${1 + height * 0.5})`;
     body.style.opacity = String(shown * (0.38 + 0.62 * on));
     capsule.style.clipPath = `inset(0 ${right}px 0 0 round 99px)`;
@@ -122,19 +157,39 @@ export const startGlobe = (stage: HTMLElement) => {
           from: at,
           to: phoneTop(),
           drawn: linked,
-          strength: seen,
+          strength: seen * (1 - inside),
           beat: ((time * 0.55 + index * 0.37) % 1) * 1.4 - 0.2,
         };
   };
 
+  const placePhone = () => {
+    const zoom = between(
+      1,
+      (size.height * PHONE_GROWS.room) / PHONE.height,
+      PHONE_GROWS.to,
+    );
+    const inside = gathered();
+    const rise = (size.height / 2 - phoneY - PHONE.height / 2) * inside;
+    phone.style.transform = `translate3d(0, ${rise}px, 0) scale(${1 + (zoom - 1) * inside})`;
+  };
+
+  const tileAt = (index: number, linked: number) => {
+    if (part === undefined) return smooth(0.8, 1, linked);
+    if (part !== null) return between(0, part * STOPS.length - index, 1);
+    if (lessMotion.matches) return 0.5;
+    const beat = Math.sin(waited * WAVE.speed - index * WAVE.apart);
+    return WAVE.least + (1 - WAVE.least) * Math.max(0, beat) ** 2;
+  };
+
   const draw = () => {
     aim();
+    placePhone();
     const now = STOPS.map((_, index) => computerAt(index, time));
     const lines = now
       .map((computer, index) => place(index, computer))
       .filter((line) => line !== null);
-    now.forEach(({ linked }, index) => {
-      phoneApps[index]!.style.opacity = String(smooth(0.8, 1, linked));
+    tiles.forEach((tile, index) => {
+      phoneApps[index]!.style.opacity = String(tile);
     });
     const rim = camera.radius * RIM;
     ball.style.width = ball.style.height = `${2 * rim}px`;
@@ -146,7 +201,7 @@ export const startGlobe = (stage: HTMLElement) => {
       ink,
       water: water.height,
       glows: now.map(({ on, height, shown }, index) =>
-        glowAt(STOPS[index]!, on * shown * (1 - height)),
+        glowAt(STOPS[index]!, on * shown * (1 - height) * (1 - gathered())),
       ),
       lines,
     });
@@ -155,7 +210,8 @@ export const startGlobe = (stage: HTMLElement) => {
   const land = () => {
     STOPS.forEach((stop, index) => {
       const { hasLanded } = computerAt(index, time);
-      if (hasLanded && !landed[index]) water.drop(stop, LANDS);
+      if (hasLanded && !landed[index] && part === undefined)
+        water.drop(stop, LANDS);
       landed[index] = hasLanded;
       if (waiting.has(index) && Math.abs(water.heightAt(stop)) > FELT_FROM) {
         waiting.delete(index);
@@ -164,11 +220,29 @@ export const startGlobe = (stage: HTMLElement) => {
     });
   };
 
+  const gather = (seconds: number) => {
+    const pulses = Math.floor(waited / PULSE.every);
+    waited = part === undefined ? 0 : waited + seconds;
+    gathering = between(
+      0,
+      gathering + (part === undefined ? -1 : 1) * (seconds / GATHERS_IN),
+      1,
+    );
+    if (Math.floor(waited / PULSE.every) > pulses)
+      touch({ x: camera.centerX, y: camera.centerY }, PULSE.push);
+    const closer = 1 - Math.exp(-FILLS * seconds);
+    STOPS.forEach((_, index) => {
+      const { linked } = computerAt(index, time);
+      tiles[index]! += (tileAt(index, linked) - tiles[index]!) * closer;
+    });
+  };
+
   const run = (at: number) => {
     frame = requestAnimationFrame(run);
     const seconds = Math.min(LONGEST_FRAME, (at - before) / 1000);
     before = at;
     time = within(time + seconds);
+    gather(seconds);
     land();
     water.run(seconds);
     draw();
@@ -178,6 +252,7 @@ export const startGlobe = (stage: HTMLElement) => {
     cancelAnimationFrame(frame);
     if (lessMotion.matches) {
       time = STILL_AT;
+      gather(AT_ONCE);
       draw();
       return;
     }
@@ -196,7 +271,8 @@ export const startGlobe = (stage: HTMLElement) => {
     canvas.height = size.height * sharpness;
     const top = phoneTop();
     phone.style.left = `${size.width / 2 - PHONE.width / 2}px`;
-    phone.style.top = `${Math.min(top.y, size.height - PHONE.height)}px`;
+    phoneY = Math.min(top.y, size.height - PHONE.height);
+    phone.style.top = `${phoneY}px`;
     draw();
   };
 
@@ -251,14 +327,20 @@ export const startGlobe = (stage: HTMLElement) => {
   measure();
   start();
 
-  return () => {
-    cancelAnimationFrame(frame);
-    sizes.disconnect();
-    themes.disconnect();
-    lessMotion.removeEventListener('change', start);
-    stage.removeEventListener('pointerdown', press);
-    window.removeEventListener('pointermove', move);
-    window.removeEventListener('pointerup', lift);
-    window.removeEventListener('pointercancel', lift);
+  return {
+    fill: (now) => {
+      part = now;
+      if (lessMotion.matches) start();
+    },
+    stop: () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      themes.disconnect();
+      lessMotion.removeEventListener('change', start);
+      stage.removeEventListener('pointerdown', press);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', lift);
+      window.removeEventListener('pointercancel', lift);
+    },
   };
 };

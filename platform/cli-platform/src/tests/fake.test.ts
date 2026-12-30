@@ -60,6 +60,21 @@ it('takes the internet away from every fake that needs it', async () => {
   expect(result.on).toBe('started');
 });
 
+it('fails a held download when the internet goes away meanwhile', async () => {
+  const reason = await inWorld((press) =>
+    Effect.gen(function* () {
+      const downloads = yield* Downloads;
+      yield* press('downloads', 'HoldDownloads');
+      const held = yield* Effect.forkChild(Effect.flip(downloads.get(wanted)));
+      yield* Effect.yieldNow;
+      yield* press('network', 'GoOffline');
+      yield* press('downloads', 'LetDownloadsArrive');
+      return (yield* Fiber.join(held)).reason;
+    }),
+  );
+  expect(reason).toBe('not-downloaded');
+});
+
 it('holds a download until it is let go, and can damage the next', async () => {
   const reason = await inWorld((press) =>
     Effect.gen(function* () {

@@ -7,6 +7,7 @@ import {
 } from '../../../../services/workbench-server/fake/ada.js';
 import {
   appGroups,
+  fakeAppsIn,
   groupState,
   instanceStatus,
   missingApps,
@@ -178,4 +179,46 @@ describe('what a worktree shows', () => {
     });
     expect(placeIn(after).apps).toHaveLength(4);
   });
+});
+
+it('lists the apps of a group that are open on fakes, by their browser when they have one', () => {
+  const PLACE = 'connect-ui.feat-workbench.monorepo';
+  const session = (name: string, given = {}) => ({
+    name,
+    app: 'connect',
+    kind: 'Page' as const,
+    isOnFakes: true,
+    environment: 'localhost',
+    url: '',
+    origin: null,
+    connectedAt: 0,
+    status: 'Connected' as const,
+    leftAt: null,
+    ...given,
+  });
+  const sessions = {
+    data: {
+      sessions: {
+        value: one({
+          sessions: [
+            session(`browser-1.${PLACE}`),
+            session(`calm-otter.${PLACE}`),
+            session(`real.${PLACE}`, { isOnFakes: false }),
+            session('elsewhere.main.shop'),
+          ],
+        }),
+      },
+    },
+  };
+  const at = place('feat-workbench');
+  expect(
+    fakeAppsIn(sessions, at, 'connect').map(({ title, browser }) => [
+      title,
+      browser,
+    ]),
+  ).toEqual([
+    ['ui · Browser 1', '1'],
+    ['ui · calm-otter', null],
+  ]);
+  expect(fakeAppsIn(sessions, at, 'auth')).toEqual([]);
 });

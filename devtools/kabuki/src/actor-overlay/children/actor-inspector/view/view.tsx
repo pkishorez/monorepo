@@ -1,5 +1,7 @@
+import { Minimize2Icon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   Tabs,
@@ -8,39 +10,30 @@ import {
   TabsPanels,
   TabsTab,
 } from '@kestack/web-platform/ui/components/tabs';
-import { shownTab, presentTabs } from '../shared/index.ts';
+import { isCard, shownTab, presentTabs } from '../shared/index.ts';
 import type { Tab } from '../shared/index.ts';
 import type { InspectorShape } from '../shape.ts';
 
 type BodyProps = ViewPropsOf<typeof InspectorShape> & {
-  readonly hasScenes: boolean;
-  readonly hasFakes: boolean;
   readonly heard: ReadonlyArray<boolean>;
   readonly actors: ReactNode;
-  readonly fakes: ReactNode;
+  readonly fakeMode: ReactNode;
   readonly console: ReactNode;
 };
 
 const PANEL = 'relative flex min-h-0 flex-col overflow-hidden';
 
 const NAMES: Readonly<Record<Tab, string>> = {
+  play: 'Play',
+  fakes: 'Fakes',
   actors: 'Actors',
-  scenes: 'Scenes',
-  world: 'World',
   console: 'Console',
 };
 
-export function Body({
-  model,
-  hasScenes,
-  hasFakes,
-  heard,
-  actors,
-  fakes,
-  console,
-  send,
-}: BodyProps) {
-  const tabs = presentTabs({ scenes: hasScenes, fakes: hasFakes, heard });
+export function Body(self: BodyProps) {
+  const { model, heard, actors, fakeMode, console, send } = self;
+  if (isCard(self)) return fakeMode;
+  const tabs = presentTabs({ fakes: model.hasFakes, heard });
   const tab = shownTab(model.tab, tabs);
   if (tab === null)
     return (
@@ -58,7 +51,7 @@ export function Body({
       }}
       className="h-full min-h-0 flex-1 gap-0"
     >
-      <div className="flex h-12 shrink-0 items-center px-3">
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 pr-1 pl-3">
         <TabsList className="min-w-0">
           {tabs.map((one) => (
             <TabsTab key={one} value={one} aria-label={NAMES[one]}>
@@ -66,12 +59,22 @@ export function Body({
             </TabsTab>
           ))}
         </TabsList>
+        {model.floats && model.hasFakes && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Make it small"
+            onClick={() => send({ _tag: 'Shrunk' })}
+          >
+            <Minimize2Icon aria-hidden />
+          </Button>
+        )}
       </div>
       <TabsPanels>
+        {fakeMode}
         <TabsPanel value="actors" className={PANEL}>
           {actors}
         </TabsPanel>
-        {fakes}
         <TabsPanel value="console" className={PANEL}>
           {console}
         </TabsPanel>

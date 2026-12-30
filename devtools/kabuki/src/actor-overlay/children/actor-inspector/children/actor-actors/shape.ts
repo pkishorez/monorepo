@@ -10,7 +10,7 @@ export const ActorsShape = Actor.define('Actors', {
   description:
     'The app’s Actors as a tree, each with its State; the one opened, in full; the box around one on the page; and picking one by tapping the page',
   requires: [KabukiSession],
-  props: { wide: Wide },
+  props: { wide: Wide, awake: Schema.Boolean },
   model: {
     root: Schema.NullOr(Branch),
     at: Schema.NullOr(Schema.String),
@@ -50,6 +50,7 @@ export const ActorsShape = Actor.define('Actors', {
       title: 'Stop picking',
       description: 'Stops waiting for a tap on the page',
     }),
+    FellAsleep: {},
     Picked: { address: Schema.NullOr(Address) },
   },
   emits: { Located: {}, Picking: {}, Picked: {} },

@@ -1,36 +1,27 @@
 import type { Page } from 'playwright-core';
+import type { Run, Started } from '@kestack/workbench/scenario';
 
-const DOWNLOAD = /^https?:.*\/[0-9a-f]{64}/;
+export interface Device {
+  readonly name: string;
+  readonly size: { readonly width: number; readonly height: number };
+}
 
-export const downloadsOf = (page: Page) => {
-  const files: Array<string> = [];
-  page.on('request', (request) => {
-    if (DOWNLOAD.test(request.url())) files.push(request.url());
-  });
-  return files;
+export const LAPTOP: Device = {
+  name: 'Laptop',
+  size: { width: 1280, height: 800 },
 };
 
-export const keptIn = (
-  page: Page,
-  folder: string,
-): Promise<ReadonlyArray<string>> =>
-  page.evaluate(async (folder) => {
-    const files: Array<string> = [];
-    const walk = async (
-      inside: FileSystemDirectoryHandle,
-      path: string,
-    ): Promise<void> => {
-      for await (const [name, one] of inside.entries()) {
-        files.push(`${path}${decodeURIComponent(name)}`);
-        if (one instanceof FileSystemDirectoryHandle)
-          await walk(one, `${path}${name}/`);
-      }
-    };
-    await walk(await navigator.storage.getDirectory(), 'files/');
-    const databases = (await indexedDB.databases()).map(
-      ({ name }) => name ?? '',
-    );
-    return [...files, ...databases, ...Object.keys(localStorage)].filter(
-      (name) => name.includes(folder),
-    );
-  }, folder);
+export const PHONE: Device = {
+  name: 'Phone',
+  size: { width: 390, height: 844 },
+};
+
+export const openOn = async (
+  run: Run,
+  device: Device,
+  website: Started,
+): Promise<Page> => {
+  const page = await run.browser(website, device.name);
+  await page.setViewportSize(device.size);
+  return page;
+};

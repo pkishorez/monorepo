@@ -1,0 +1,34 @@
+import type { Page } from 'playwright-core';
+import { button, see } from './page.ts';
+import type { Person } from './person.ts';
+
+const computers = (page: Page) =>
+  page
+    .getByRole('navigation', { name: 'Connect' })
+    .getByRole('button', { name: 'Computers', exact: true });
+
+const accounts = (page: Page, { email }: Person) =>
+  button(page, `Accounts. Signed in as ${email}`);
+
+export const seeConnect = async (page: Page) => {
+  await see(computers(page));
+  await computers(page).click({ trial: true });
+};
+
+export const seeSignedInAs = (page: Page, person: Person) =>
+  see(accounts(page, person));
+
+export const seeSignedOut = (page: Page) =>
+  see(button(page, 'Continue with Google'));
+
+export const seeNoComputer = (page: Page) =>
+  see(page.getByText('Your first Computer goes here'));
+
+export const chooseInAccounts = async (
+  page: Page,
+  active: Person,
+  choice: string,
+) => {
+  await accounts(page, active).click();
+  await page.getByRole('menuitem', { name: choice, exact: true }).click();
+};

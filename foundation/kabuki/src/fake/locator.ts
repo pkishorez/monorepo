@@ -135,12 +135,19 @@ const hidden = (element: Element) =>
   element.closest('[hidden], [aria-hidden="true"]') !== null ||
   isKeptClosed(element);
 
+const isOutside = (screen: ParentNode, element: Element) =>
+  screen.nodeType === screen.DOCUMENT_NODE &&
+  element.closest('[data-outside-app]') !== null;
+
 export const find = (
   screen: ParentNode,
   locator: Locator,
 ): Element | undefined =>
   [...screen.querySelectorAll('*')].find(
-    (element) => matches(element, locator) && !hidden(element),
+    (element) =>
+      matches(element, locator) &&
+      !hidden(element) &&
+      !isOutside(screen, element),
   );
 
 export const written = ({ by, value, name }: Locator): string =>

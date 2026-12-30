@@ -11,7 +11,7 @@ import {
 } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Runtime } from '../../core/index.ts';
-import { FakeWorld, Scene } from '../index.ts';
+import { FakeWorld, Scene, Step } from '../index.ts';
 import type { Opening, Reopens, Report, World } from '../types.ts';
 import {
   Accounts,
@@ -326,7 +326,7 @@ describe('Scene.play', () => {
     const opening = seen.opens('the user opens the app', {
       next: [
         seen('signs in as Grace', {
-          steps: [Scene.control('accounts', 'SignInAs', { name: 'Grace' })],
+          steps: [Step.control('accounts', 'SignInAs', { name: 'Grace' })],
           expect: (_, world) => userIn(world) === 'Grace',
         }),
         seen('never sees Grace', {
@@ -350,7 +350,7 @@ describe('Scene.play', () => {
     const opening = await play(
       [
         device.opens('opens as Ada', {
-          steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+          steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
           expect: (one) => one._tag === 'Checking',
         }),
       ],
@@ -369,7 +369,7 @@ describe('Scene.play', () => {
         device.opens('opens', {
           next: [
             device('signs in', {
-              steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+              steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
               expect: (one) => one._tag === 'Checking',
             }),
           ],
@@ -388,7 +388,7 @@ describe('Scene.play', () => {
   it('fails at an opening that Sends, or whose control is refused', async () => {
     const sends = device.opens('opens', {
       steps: [
-        Scene.control('accounts', 'EndSignIn', {}),
+        Step.control('accounts', 'EndSignIn', {}),
         device.send({ _tag: 'Added', name: 'mac' }) as never,
       ],
     });
@@ -405,7 +405,7 @@ describe('Scene.play', () => {
     const refused = await play(
       [
         device.opens('opens', {
-          steps: [Scene.control('accounts', 'SignOut', {})],
+          steps: [Step.control('accounts', 'SignOut', {})],
         }),
       ],
       'opens',
@@ -420,7 +420,7 @@ describe('Scene.play', () => {
 
   it('fails at a Message its Instance refuses', async () => {
     const root = device.opens('opens', {
-      steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+      steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
       next: [
         device.child('account', [
           account('clears its nickname', {
@@ -455,7 +455,7 @@ describe('Scene.play', () => {
 
   it('fails at a Child not there', async () => {
     const root = device.opens('opens', {
-      steps: [Scene.control('accounts', 'EndSignIn', {})],
+      steps: [Step.control('accounts', 'EndSignIn', {})],
       next: [
         device('names its account', {
           steps: [
@@ -464,7 +464,7 @@ describe('Scene.play', () => {
         }),
         device('locks a pc', {
           steps: [
-            Scene.control('accounts', 'SignInAs', { name: 'Ada' }),
+            Step.control('accounts', 'SignInAs', { name: 'Ada' }),
             device.send('computers', 'pc', { _tag: 'Locked' }),
           ],
         }),
@@ -512,12 +512,12 @@ describe('Scene.play', () => {
       next: [
         device('signs out', {
           steps: [
-            Scene.control('accounts', 'SignOut', {}),
-            Scene.control('accounts', 'EndSignIn', {}),
+            Step.control('accounts', 'SignOut', {}),
+            Step.control('accounts', 'EndSignIn', {}),
           ],
           expect: () => true,
         }),
-        device('reboots', { steps: [Scene.control('accounts', 'Reboot', {})] }),
+        device('reboots', { steps: [Step.control('accounts', 'Reboot', {})] }),
       ],
     });
     const report = await play([root], 'opens/signs-out');
@@ -550,7 +550,7 @@ describe('Scene.play', () => {
     const root = device.opens('opens', {
       next: [
         device('signs in', {
-          steps: [Scene.control('accounts', 'EndSignIn', {})],
+          steps: [Step.control('accounts', 'EndSignIn', {})],
           expect: (one) => one._tag === 'SignedIn',
           next: [device('adds a pc')],
         }),
@@ -592,8 +592,8 @@ describe('Scene.play', () => {
       next: [
         device('signs in and out', {
           steps: [
-            Scene.control('accounts', 'SignInAs', { name: 'Ada' }),
-            Scene.control('accounts', 'SignOut', {}),
+            Step.control('accounts', 'SignInAs', { name: 'Ada' }),
+            Step.control('accounts', 'SignOut', {}),
           ],
           expect: (one) => one._tag === 'SignedOut',
         }),
@@ -683,7 +683,7 @@ describe('Scene.stage', () => {
 
     const refusing = worldOf([
       device.opens('opens', {
-        steps: [Scene.control('accounts', 'SignOut', {})],
+        steps: [Step.control('accounts', 'SignOut', {})],
       }),
     ]);
     const other = browser(refusing);

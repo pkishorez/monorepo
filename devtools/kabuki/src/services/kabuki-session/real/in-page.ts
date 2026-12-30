@@ -5,6 +5,7 @@ import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
 import { controlOf, fakesOf } from './fakes/fakes.ts';
+import { moveOf, movesOf } from './fakes/moves.ts';
 import { markOf } from './page/mark.ts';
 import { pickOn } from './page/pick.ts';
 import { playOf, scenesOf } from './fakes/scenes.ts';
@@ -37,6 +38,10 @@ export const inPage = (
     pick: () => pickOn(app),
 
     world: () => fakesOf(world),
+
+    moves: () => movesOf(app, world),
+
+    move: (asked) => moveOf(app, world, asked),
 
     control: (asked) => controlOf(world, asked),
 

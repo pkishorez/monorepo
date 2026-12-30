@@ -14,7 +14,12 @@ export const BrowserInspector = BrowserInspectorShape.build({
   children: {
     inspector: Actor.child(SessionInspector, {
       while: (self) => watchedBrowser(self) !== null,
-      props: (self) => ({ name: watchedBrowser(self)?.id ?? '' }),
+      props: (self) => ({
+        name: watchedBrowser(self)?.id ?? '',
+        ...(self.props.opensOn === undefined
+          ? {}
+          : { opensOn: self.props.opensOn }),
+      }),
     }),
   },
 });

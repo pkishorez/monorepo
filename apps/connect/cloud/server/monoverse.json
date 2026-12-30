@@ -20,6 +20,11 @@
       "from": "**/tests/**",
       "to": "*",
       "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/fake/**",
+      "to": "src/**/index.ts",
+      "why": "The Fake runs the whole real Cloud in the page."
     }
   ]
 }

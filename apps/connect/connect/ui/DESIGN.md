@@ -61,6 +61,22 @@ It is the Cloud UI's, and the first thing anyone sees of Connect.
   When the sign-in can’t be reached, the one action is **Try again**.
 - **The theme is at the top right**, as no Settings can be reached yet.
 
+## Signed in: Connect opens
+
+The landing does not go away: it turns into the opening.
+
+- **Signed in, the button goes** and the words become "Welcome, Ada". The Computers run
+  along their lines into the phone, which comes to the middle and grows. It is the loader:
+  its Apps light up in turn while nobody knows how long, and one by one as Connect arrives.
+- **One line says what happens**: "Opening Connect…". Only a wait makes it say more:
+  "Finding your Computers…", "Getting Connect… 50%", "Cloud can’t be reached. Trying again…".
+- **Every line can be read.** It stays for 1.2 seconds, and a step that is over before then
+  is never named. So the fastest opening takes 1.2 seconds, and nothing flickers.
+- **Connect opens out of the phone** until it is the screen, and so does what a new person
+  sees first, and why it could not open.
+- **It never gives up on Cloud**, and asks again every 3 seconds. After 7 it offers **Sign out**.
+- **A device that knows the account has no opening**: Connect is there at once.
+
 ## An App from a folder
 
 - **Add is always there**, on every Computer, with every App already on it, as the last row of

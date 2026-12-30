@@ -10,6 +10,7 @@ const session = (
   name,
   app: 'hybrid',
   kind: 'Page' as SessionKind,
+  isOnFakes: false,
   environment: 'localhost:5173',
   url: 'http://localhost:5173/',
   origin: null,

@@ -1,5 +1,6 @@
 import type { AnyActor, Tagged, Types, Instance } from '../core/index.ts';
-import type { Locator, Seen } from './locator.ts';
+import type { Seen } from './locator.ts';
+import type { ControlStep, PropsStep, SendStep, Step } from './step.ts';
 import type { ChildOf, EachSlots, OneSlots } from './story/index.ts';
 
 /** Where a Child's Scenes are played, from the Instance of the Scene that names them. */
@@ -8,45 +9,6 @@ export interface Place {
   /** Its key, for a Child of `each`. */
   readonly key?: string;
 }
-
-/** A Message a Scene Sends, as `scene.send` makes it. */
-export interface SendStep {
-  readonly _tag: 'Send';
-  /** The Child of the Scene's Instance it is Sent to; the Instance itself when absent. */
-  readonly slot?: string;
-  readonly key?: string;
-  readonly message: Tagged;
-}
-
-/** A Fake's control a Scene runs, as `Scene.control` makes it. */
-export interface ControlStep {
-  readonly _tag: 'Control';
-  readonly fake: string;
-  readonly control: string;
-  readonly payload: unknown;
-}
-
-/** New Props for the Actor of an isolated Scene, as `scene.props` makes it. */
-export interface PropsStep {
-  readonly _tag: 'Props';
-  readonly props: unknown;
-}
-
-/** A click on what a Locator finds, as `scene.click` makes it. */
-export interface ClickStep {
-  readonly _tag: 'Click';
-  readonly locator: Locator;
-}
-
-/** Text typed into the field a Locator finds, as `scene.type` makes it. */
-export interface TypeStep {
-  readonly _tag: 'Type';
-  readonly locator: Locator;
-  readonly text: string;
-}
-
-/** One thing a Scene does. */
-export type Step = SendStep | ControlStep | PropsStep | ClickStep | TypeStep;
 
 /** How an isolated Scene mounts its Actor alone: the Input and Props a parent would give it. */
 export interface Mounting {
@@ -196,7 +158,7 @@ export type SceneRoute<A> = (
 
 /**
  * What `Scene.for` gives: `scene(name, { … })`, with `opens`, `isolated`,
- * the steps `send`, `props`, `click` and `type`, and `child` and `route`
+ * the steps `send` and `props`, and `child` and `route`
  * beside it.
  */
 export interface SceneOf<A> {
@@ -217,10 +179,6 @@ export interface SceneOf<A> {
   readonly send: SceneSend<A>;
   /** New Props for the Actor mounted alone, as a parent hands them: in an isolated Scene's path, on its Actor. */
   readonly props: (props: Types<A>['props']) => PropsStep;
-  /** A click on what the Locator finds: it must be there and not disabled. */
-  readonly click: (locator: Locator) => ClickStep;
-  /** `text` typed into the field the Locator finds, in place of what it held. */
-  readonly type: (locator: Locator, text: string) => TypeStep;
   readonly child: SceneChild<A>;
   readonly route: SceneRoute<A>;
 }
@@ -304,29 +262,12 @@ const of = <A extends AnyActor>(
     isolated,
     send: send as SceneSend<A>,
     props: (props: unknown): PropsStep => ({ _tag: 'Props', props }),
-    click: (locator: Locator): ClickStep => ({ _tag: 'Click', locator }),
-    type: (locator: Locator, text: string): TypeStep => ({
-      _tag: 'Type',
-      locator,
-      text,
-    }),
     child: child as SceneChild<A>,
     route,
   }) as SceneOf<A>;
 };
 
-const control = (
-  fake: string,
-  control: string,
-  payload: unknown,
-): ControlStep => ({
-  _tag: 'Control',
-  fake,
-  control,
-  payload,
-});
-
-const slug = (name: string): string => {
+export const slug = (name: string): string => {
   const made = name
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -487,9 +428,8 @@ const list = (world: Scenes): ReadonlyArray<ListedScene> =>
  * Writing and listing Scenes.
  *
  * `for` takes a built Actor, and its View to draw it alone, and gives `scene`,
- * typed by it; `control` is a step
- * that runs a Fake's control by name; `list` gives every Scene a world holds,
+ * typed by it; `list` gives every Scene a world holds,
  * with its id and kind: the app's, from its openings, then each isolated one
  * reached through `scene.child`; `details` gives each with what it does.
  */
-export const Written = { for: of, control, list, details };
+export const Written = { for: of, list, details };

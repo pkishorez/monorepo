@@ -6,10 +6,12 @@ import { cloudLayer } from './services/cloud/real/index.ts';
 import { cloudUiLayer } from './services/cloud-ui/real/index.ts';
 import { connectServerLayer } from './services/connect-server/real/index.ts';
 
+export const onCloudUiLayer = replicaLayer.pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(cloudLayer, keptAppCodeLayer, appStorageLayer),
+  ),
+  Layer.provideMerge(connectServerLayer),
+);
+
 export const overPortLayer = (port: MessagePort) =>
-  replicaLayer.pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(cloudLayer, keptAppCodeLayer, appStorageLayer),
-    ),
-    Layer.provideMerge(Layer.merge(cloudUiLayer(port), connectServerLayer)),
-  );
+  onCloudUiLayer.pipe(Layer.provideMerge(cloudUiLayer(port)));

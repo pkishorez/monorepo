@@ -1,6 +1,6 @@
 # @kestack/devtools-kabuki
 
-DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, its Actors in full, its Scenes, its fake world and a console, and the same Inspector for an app open elsewhere, through the DevTools Server
+DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, what it can play, its fakes, its Actors in full and a console, and the same Inspector for an app open elsewhere, through the DevTools Server
 
 ## Big picture
 
@@ -12,9 +12,9 @@ nothing: the Snapshot
 it started from and each entry after, in one line, folding the oldest into
 its start past a window of 500. Only the tab the app runs in has the
 Actors' code to replay them, so the tab answers for itself. Everything DevTools
-asks of a running app is nineteen calls behind one Service, `KabukiSession`:
+asks of a running app is twenty-one calls behind one Service, `KabukiSession`:
 the app's tree of Actors, what one can do now, a box around it on the page,
-the one under a tap, Sending it a Message; the app's Fakes, running a control on one, its Scenes,
+the one under a tap, Sending it a Message; the app's Fakes, running a control on one, what can happen now and playing it, its Scenes,
 playing one, and starting everything over; whether DevTools sees the app,
 taking its name over, using another, dialing again now or at another URL;
 and, for an agent, the History, one
@@ -45,11 +45,12 @@ Inspector's Actor to place as a Child, the routes and the `KabukiSessions` they 
 `remoteKabukiSessionLayer` for one live Kabuki Session, `startRecorder` for an app's Recorder,
 the live list, and the Schemas and errors of the calls. The Fakes are
 [`@kestack/kabuki/fake`](../../foundation/kabuki/README.md)'s: a FakeWorld
-given to `connect` is shown and driven through `world` and `control`, and
-its [Scenes](../../foundation/kabuki/docs/scenes.md) listed and played
-through `scenes` and `play`. The words used here (Kabuki Session,
-Environment, the calls, Shape, Scene, Attachment, Overlay, Inspector, Actors,
-Pick, Console, World, Link) are defined in [CONTEXT.md](./CONTEXT.md).
+given to `connect` is shown and driven through `world` and `control`, its
+[Moves](../../foundation/kabuki/docs/scenes.md#moves) through `moves` and
+`move`, and its [Scenes](../../foundation/kabuki/docs/scenes.md) through
+`scenes` and `play`. The words used here (Kabuki Session,
+Environment, the calls, Shape, Scene, Move, Speed, Attachment, Overlay,
+Inspector, Play, Fakes, Actors, Pick, Console, Link) are defined in [CONTEXT.md](./CONTEXT.md).
 
 ## Install
 
@@ -74,7 +75,7 @@ The app's side.
 | Export           | What it does                                                                                                                                                                                                                                 |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `connect`        | An Attachment that connects the app to the DevTools Server as a Kabuki Session and answers its calls there, with its FakeWorld when given one, or a function that loads it. Takes `url`, `token`, `name`, `environment`, `world` and `link`. |
-| `KabukiDevtools` | The app, with the DevTools Overlay over it, its code loaded apart from the app's; nothing until it is given a running app. Takes `runtime`, `world`, `storageKey`, `shortcut` (`ctrl+/`), `button` (`false`) and `link`.                     |
+| `KabukiDevtools` | The app, with the DevTools Overlay over it, its code loaded apart from the app's; nothing until it is given a running app. Takes `runtime`, `world`, `storageKey`, `shortcut` (`ctrl+/`) and `link`.                                         |
 | `KabukiPanel`    | The Inspector inline, drawn where it is put, such as under a demo.                                                                                                                                                                           |
 | `makeLink`       | The page's line to DevTools, a Kabuki Runtime of the `Tab` Actor, to give to both `connect` and `KabukiDevtools`, so the Overlay's header says what DevTools sees of the page.                                                               |
 
@@ -92,30 +93,47 @@ The DevTools side: its Server's routes, and the calls of any live Kabuki
 Session through it. It needs only `effect`, so its clients run in a browser
 too.
 
-| Export                         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Inspector`                    | The Inspector's Actor, to place as a Child with a `KabukiSession` Provided, and nothing else, as DevTools does with `remoteKabukiSessionLayer`. Its Input is `{ tab, wide }`: `tab` is `actors`, `scenes`, `world` or `console`, and `wide` says how an Actor in full opens: `page` over the tree, or `trail` as the next screen of the `Trail` it is placed in. It Emits `Switched` with the tab shown, to keep, and `Located`, `Picking` and `Picked` while the page needs to be seen. |
-| `InspectorView`                | Its View, to draw where its Child is placed.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `InspectorTab`                 | The Schema of its tabs, to check a kept one.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `startRecorder`                | An app's Recorder: its entries, and Seeking and Forking through them.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `KabukiSession`                | The Service of one Kabuki Session's calls: `outline`, `actions`, `mark`, `pick`, `send`, `world`, `control`, `startOver`, `scenes`, `play`, `link`, `takeOver`, `rename`, `retry`, `dialAt`, `history`, `step`, `look`, `evaluate`.                                                                                                                                                                                                                                                      |
-| `remoteKabukiSessionLayer`     | The `KabukiSession` Layer of one live Kabuki Session, by name, through a DevTools Server's `/kabuki/session/:name`: `remoteKabukiSessionLayer(origin, name)`. `remote` is its old name, kept until DevTools moves to it.                                                                                                                                                                                                                                                                 |
-| `KabukiSessions`               | The Service of every live Kabuki Session on a DevTools Server: `list`, `watch`, `ask` and `follow` one by name, `waitFor(name, timeout)` until one is Connected, `waitGone`, and what `/kabuki/connect` uses to dial, drop and move one.                                                                                                                                                                                                                                                 |
-| `kabukiSessionsLayer`          | The one `KabukiSessions` a DevTools Server builds, owned by the `Sessions` Actor, for `kabukiRoutes` and its own code alike.                                                                                                                                                                                                                                                                                                                                                             |
-| `dialSessions`                 | A client of the live Kabuki Sessions, `list` and `watch`, through a DevTools Server's `/kabuki/sessions`.                                                                                                                                                                                                                                                                                                                                                                                |
-| `kabukiRoutes`                 | The Layer of routes a DevTools Server mounts on its HttpRouter: `/kabuki/connect`, `/kabuki/sessions`, `/kabuki/session/:name`, and the `kabuki_*` MCP tools. Needs `KabukiSessions`. Takes `origins`, `pageOrigins`, `addressOf`, `token` and `evaluate`.                                                                                                                                                                                                                               |
-| `programEnv`                   | The env a program needs to dial this DevTools: `programEnv({ url, instance, token })`.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `isWithin`                     | Whether a Kabuki Session's name ends with a place: `isWithin('launcher.launcher-1.connect.main.shop', 'connect.main.shop')`.                                                                                                                                                                                                                                                                                                                                                             |
-| `SessionKind`, `SESSION_KINDS` | What a Kabuki Session is, `Page` or `Program`, and the words for each.                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `CONNECT_PATH`                 | The DevTools Server path a Kabuki Session dials, `/kabuki/connect`.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `KabukiSessionSummary`         | The Schema of a live Kabuki Session as listed: name, app, kind, Environment, page, origin, when it connected, `status` (`Connected` or `Reconnecting`), and since when it is Reconnecting, `leftAt`, or `null`.                                                                                                                                                                                                                                                                          |
-| `KabukiSessionNotFound`        | The error for a name no live Kabuki Session has; lists those that are.                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `StepNotFound`                 | The error for a Step no longer kept; says the oldest and newest kept.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `InstanceNotFound`             | The error for a Path no Instance has; lists the Instances there are.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `MessageRefused`               | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                                                                                                                                                                                                                                                                                                                             |
-| `Previewing`                   | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `ControlRefused`               | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                                                                                                                                                                                                                                                                                                        |
-| `SceneRefused`                 | The error for a Scene `play` cannot play: no FakeWorld, no Scenes, or no Scene with the id.                                                                                                                                                                                                                                                                                                                                                                                              |
+| Export                         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Inspector`                    | The Inspector's Actor, to place as a Child with a `KabukiSession` Provided, and nothing else, as DevTools does with `remoteKabukiSessionLayer`. Its Input is `{ tab, wide, floats }`: `tab` is `play`, `fakes`, `actors` or `console`, `floats` lets it be a card and is `false` anywhere but over the app, and `wide` says how an Actor in full opens: `page` over the tree, or `trail` as the next screen of the `Trail` it is placed in. Its Props are `awake`, whether it is seen, and `speed`, how fast Moves play. It Emits `Switched` with the tab shown and `SpeedPicked` with the speed picked, to keep, and `Located`, `Picking` and `Picked` while the page needs to be seen. |
+| `InspectorView`                | Its View, to draw where its Child is placed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `InspectorTab`                 | The Schema of its tabs, to check a kept one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `InspectorSpeed`               | The Schema of the speed Moves play at, 0, 0.5, 1 or 3, to check a kept one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `startRecorder`                | An app's Recorder: its entries, and Seeking and Forking through them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `KabukiSession`                | The Service of one Kabuki Session's calls: `outline`, `actions`, `mark`, `pick`, `send`, `world`, `control`, `moves`, `move`, `startOver`, `scenes`, `play`, `link`, `takeOver`, `rename`, `retry`, `dialAt`, `history`, `step`, `look`, `evaluate`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `remoteKabukiSessionLayer`     | The `KabukiSession` Layer of one live Kabuki Session, by name, through a DevTools Server's `/kabuki/session/:name`: `remoteKabukiSessionLayer(origin, name)`. `remote` is its old name, kept until DevTools moves to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `KabukiSessions`               | The Service of every live Kabuki Session on a DevTools Server: `list`, `watch`, `ask` and `follow` one by name, `waitFor(name, timeout)` until one is Connected, `waitGone`, and what `/kabuki/connect` uses to dial, drop and move one.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `kabukiSessionsLayer`          | The one `KabukiSessions` a DevTools Server builds, owned by the `Sessions` Actor, for `kabukiRoutes` and its own code alike.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `dialSessions`                 | A client of the live Kabuki Sessions, `list` and `watch`, through a DevTools Server's `/kabuki/sessions`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `kabukiRoutes`                 | The Layer of routes a DevTools Server mounts on its HttpRouter: `/kabuki/connect`, `/kabuki/sessions`, `/kabuki/session/:name`, and the `kabuki_*` MCP tools. Needs `KabukiSessions`. Takes `origins`, `pageOrigins`, `addressOf`, `token` and `evaluate`.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `programEnv`                   | The env a program needs to dial this DevTools: `programEnv({ url, instance, token })`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `isWithin`                     | Whether a Kabuki Session's name ends with a place: `isWithin('launcher.launcher-1.connect.main.shop', 'connect.main.shop')`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `SessionKind`, `SESSION_KINDS` | What a Kabuki Session is, `Page` or `Program`, and the words for each.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `CONNECT_PATH`                 | The DevTools Server path a Kabuki Session dials, `/kabuki/connect`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `KabukiSessionSummary`         | The Schema of a live Kabuki Session as listed: name, app, kind, Environment, page, origin, whether it is on fakes, `isOnFakes`, when it connected, `status` (`Connected` or `Reconnecting`), and since when it is Reconnecting, `leftAt`, or `null`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `KabukiSessionNotFound`        | The error for a name no live Kabuki Session has; lists those that are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `StepNotFound`                 | The error for a Step no longer kept; says the oldest and newest kept.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `InstanceNotFound`             | The error for a Path no Instance has; lists the Instances there are.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `MessageRefused`               | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `Previewing`                   | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `ControlRefused`               | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `MoveRefused`                  | The error for a Move that cannot be played: it cannot happen now, or a step could not be taken; says which, `at`, and why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `SceneRefused`                 | The error for a Scene `play` cannot play: no FakeWorld, no Scenes, or no Scene with the id.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+
+### `@kestack/devtools-kabuki/fake-app`
+
+| Export    | What it does                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------------ |
+| `fakeApp` | Takes a FakeWorld and gives `attach`, for `View.app`, and `draw`, which puts the app on the page with the Overlay. |
+
+### `@kestack/devtools-kabuki/fake-tests`
+
+For a test, in Node, with Chrome installed.
+
+| Export           | What it does                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `playEverything` | Builds the app's `fake/` page, plays every Scene and every Move at phone and desktop size, and gives the problems. |
+| `openFakeApp`    | The same page, to play one Scene or Move of your choice.                                                           |
 
 ### `@kestack/devtools-kabuki/styles.css`
 
@@ -162,15 +180,15 @@ How it works:
 - A newer run takes the name over from one that has not ended yet.
 - Whoever reaches that DevTools reads the program's whole tree and runs code in
   it. Never set these variables outside development.
-- A program has no page, Fakes or Scenes: Pick, World and Scenes stay empty.
+- A program has no page, Fakes or Scenes: the Inspector shows its Actors and the Console.
 
 ### Open DevTools over an app, and connect it to DevTools
 
-Wrap the app in `KabukiDevtools`: a three-finger swipe up on a phone, or
-`Ctrl /` on a desktop, opens the Overlay, answered in the page. Attach `connect` to the app as well, and
+Wrap the app in `KabukiDevtools`: its floating button, or `Ctrl /`, shows
+the Overlay, answered in the page. Attach `connect` to the app as well, and
 each time Kabuki starts it in a browser it dials DevTools and answers its
 calls there until the app stops. Given the app's FakeWorld, both show each
-Fake, run its controls and play its Scenes.
+Fake, run its controls, and play its Moves and Scenes.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -213,10 +231,11 @@ How it works:
 
 - The Overlay is its own Kabuki app, one per app, and nothing of it is in the
   app's. `KabukiPanel` draws the Inspector alone, inline, to place anywhere.
-- A phone has no button to open it: only the swipe up, with three fingers
-  starting in the bottom quarter of the screen. On a desktop `shortcut` changes the keys, such as
-  `mod+shift+d`, where `mod` is Ctrl or ⌘, and `button: true` adds a button
-  in the corner.
+- The button is dragged out of the way, and stays there. `shortcut` changes
+  the keys, such as `mod+shift+d`, where `mod` is Ctrl or ⌘.
+- Over an app on fakes it opens as a card with a button for each thing that
+  can happen now. Give the FakeWorld
+  [Moves](../../foundation/kabuki/docs/scenes.md#moves) to fill it.
 - The same `link` given to `connect` and `KabukiDevtools` puts what
   DevTools sees of the page in the Overlay's header. Without one it says
   "Not connected to DevTools."
@@ -253,7 +272,7 @@ How it works:
   nothing until the page is opened with `?devtools=<token>`. `connect` reads
   the token, keeps it in `sessionStorage` for that tab, so it lasts as the
   tab moves around the app, and takes it out of the address bar. Until then
-  there is no Overlay either: no shortcut, no swipe, nothing loaded, so a
+  there is no Overlay either: no button, no shortcut, nothing loaded, so a
   visitor never sees the app's insides. The switch carries a token,
   never a URL: a link someone else sends can only point the page at the
   DevTools its app or its owner chose.
@@ -278,6 +297,45 @@ How it works:
 - The page's line to DevTools is an Actor, `Tab`, run apart from the app
   and the Overlay; `makeLink()` makes one. Why is in
   [ADR 0008](./docs/adr/0008-the-page-connection-is-an-actor.md).
+
+### An app on its fakes
+
+An app's `dev:fake` is one page, its Fakes under it and DevTools over it:
+
+```tsx
+import { fakeApp } from '@kestack/devtools-kabuki/fake-app';
+import { layer, world } from './world.ts';
+
+const { attach, draw } = fakeApp(world);
+
+draw(
+  View.app(TodosView, {
+    layer,
+    input: () => ({}),
+    name: 'Todos (fake)',
+    attach: [attach],
+  }),
+);
+```
+
+Its page needs this package's `styles.css`. A built page has DevTools too, so it
+can be shared and tried on a phone. Its one test plays all it has:
+
+```ts
+it('plays every Scene and every Move', async () => {
+  const { problems } = await playEverything(
+    join(import.meta.dirname, '../../fake'),
+    world,
+  );
+  expect(problems).toEqual([]);
+});
+```
+
+- It fails when a Scene's `see` or `expect` never holds, when a Move can't be
+  played, on any error in the page, and when the page opened with no Scene
+  draws nothing.
+- Each leaves a picture in `fake/dist/pictures/`.
+- One Scene is at `?scene=<id>`, and a Move played after it at `&move=<id>`.
 
 ### Call a live Kabuki Session through DevTools
 
@@ -374,6 +432,14 @@ How it works:
   state, its state now and as it began, encoded, and its controls with a Shape of each payload;
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
+- `moves()` streams the FakeWorld's Moves that can happen now: each with its
+  id, name, what it is about, its Actor, and its steps in words; none without
+  a FakeWorld. An app whose Moves function throws has none, and its own
+  console says why.
+- `move({ id, speed })` plays one, streaming the step it is at, and ends when
+  the last is done. `speed` multiplies its gaps: 0 skips them, 1 is as
+  written. It fails with `MoveRefused`, with the step and why, or with no step
+  when the Move cannot happen now. It stops when its stream is let go.
 - `scenes()` lists the FakeWorld's app Scenes depth first, each with its id,
   name, depth, parent, Actor and kind; none without a FakeWorld or Scenes.
   Isolated Scenes are left out: one Actor mounted alone, without the app

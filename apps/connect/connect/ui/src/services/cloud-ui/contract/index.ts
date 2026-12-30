@@ -16,6 +16,7 @@ export class CloudUi extends Context.Service<
       >;
       readonly check: Effect.Effect<void, CloudUiFailed>;
     };
+    readonly ready: Effect.Effect<void>;
     readonly cloud: {
       readonly ask: (body: string) => Effect.Effect<string, CloudUiFailed>;
     };

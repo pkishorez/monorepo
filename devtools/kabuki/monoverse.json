@@ -4,6 +4,10 @@
   "folders": {
     "src/**/actor-*/shape.ts": "*",
     "src/**/actor-*/shared": "*",
+    "src/actor-overlay/shared": {
+      "for": ["../.."],
+      "why": "What the page keeps of the Overlay, for the Service that keeps it."
+    },
     "src/**/mcp/*/contract": {
       "for": ["../../.."],
       "why": "One MCP toolkit, for the code beside it."
@@ -23,9 +27,26 @@
     "src/**/view/shared": {
       "for": ["../.."],
       "why": "What an Actor's views share with the rest of the Actor."
+    },
+    "src/over.tsx": {
+      "for": ["src/fake-app"],
+      "why": "An app on its fakes draws the Overlay in its built page too."
+    },
+    "src/app.tsx": {
+      "for": ["src/fake-app"],
+      "why": "An app on its fakes draws the Overlay in its built page too."
+    },
+    "src/fake-app/address.ts": {
+      "for": ["src/fake-tests"],
+      "why": "A test opens the page at the address the page reads."
     }
   },
   "exceptions": [
+    {
+      "from": "src/actor-panel/**",
+      "to": "src/actor-overlay/children/actor-inspector/index.ts",
+      "why": "The page's panel is the Inspector alone, without the Overlay around it."
+    },
     {
       "from": "**/scenes/**",
       "to": "src/actor-overlay/**",

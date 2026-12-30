@@ -44,7 +44,11 @@ export {
   ControlRefused,
   FakeNow,
   ListedScene,
+  MoveAsked,
+  MoveProgress,
+  MoveRefused,
   PlayAsked,
+  PossibleMove,
   Report,
   SceneRefused,
 } from './fakes.ts';

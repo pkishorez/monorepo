@@ -16,6 +16,7 @@ import {
   WorkbenchScenarioRuns,
   WorkbenchScenarios,
 } from '../../../replica/index.js';
+import { KabukiSessions } from '../../../../replica/index.js';
 import { WorktreeShape } from './shape.js';
 import { placeIn, startAsked, stopAsked } from './shared/index.js';
 import { Body } from './view/index.js';
@@ -114,6 +115,7 @@ export const Worktree = WorktreeShape.build({
       worktree: props.worktree,
     })),
     runs: WorkbenchScenarioRuns.read(() => ({})),
+    sessions: KabukiSessions.read(() => ({})),
   },
 });
 

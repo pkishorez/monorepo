@@ -116,6 +116,7 @@ it('lists the other Kabuki Sessions in an Instance under it, each with its kind'
         name,
         app: name.split('.')[0]!,
         kind: 'Program',
+        isOnFakes: false,
         url: '',
         environment: 'computer',
         origin: null,

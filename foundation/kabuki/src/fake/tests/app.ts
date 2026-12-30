@@ -7,7 +7,7 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Actor } from '../../core/index.ts';
-import { Fake, FakeWorld, Scene } from '../index.ts';
+import { Fake, FakeWorld, Scene, Step } from '../index.ts';
 import type { Opening } from '../types.ts';
 
 const Signed = Schema.Struct({
@@ -159,11 +159,11 @@ const firstTime = device.opens('The user opens the app', {
   expect: (one) => one._tag === 'Checking',
   next: [
     device('has never signed in', {
-      steps: [Scene.control('accounts', 'EndSignIn', {})],
+      steps: [Step.control('accounts', 'EndSignIn', {})],
       expect: (one) => one._tag === 'SignedOut',
     }),
     device('signs in as Ada', {
-      steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+      steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
       expect: (one) => one._tag === 'SignedIn' && one.state.user === 'Ada',
       next: [
         device.child('account', accountScenes),
@@ -179,7 +179,7 @@ const firstTime = device.opens('The user opens the app', {
 });
 
 const byAda = device.opens('Ada opens the app', {
-  steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+  steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
   expect: (one) => one._tag === 'SignedIn' && one.state.user === 'Ada',
   next: [
     device('sees her account', {

@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-export const Tab = Schema.Literals(['actors', 'scenes', 'world', 'console']);
+export const Tab = Schema.Literals(['play', 'fakes', 'actors', 'console']);
 
 export type Tab = typeof Tab.Type;
 
@@ -9,23 +9,13 @@ export const Wide = Schema.Literals(['page', 'trail']);
 export type Wide = typeof Wide.Type;
 
 export interface Present {
-  readonly scenes: boolean;
   readonly fakes: boolean;
   readonly heard: ReadonlyArray<boolean>;
 }
 
-export const presentTabs = ({
-  scenes,
-  fakes,
-  heard,
-}: Present): ReadonlyArray<Tab> =>
+export const presentTabs = ({ fakes, heard }: Present): ReadonlyArray<Tab> =>
   heard.every(Boolean)
-    ? [
-        'actors',
-        ...(scenes ? (['scenes'] as const) : []),
-        ...(fakes ? (['world'] as const) : []),
-        'console',
-      ]
+    ? [...(fakes ? (['play', 'fakes'] as const) : []), 'actors', 'console']
     : [];
 
 export const shownTab = (tab: Tab, tabs: ReadonlyArray<Tab>): Tab | null =>

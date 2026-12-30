@@ -6,9 +6,10 @@ import {
   Stream,
   SubscriptionRef,
 } from 'effect';
-import type { ErrorOf, Fake, FakeGroup, NeedsOf, OutOf } from './fake.ts';
+import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
 import { placed } from './scene.ts';
 import type { Opening } from './scene.ts';
+import type { MovesFor } from './move.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -83,6 +84,7 @@ export interface FakeWorld<
    * the isolated Scenes are reached from them, through `scene.child`.
    */
   readonly scenes: ReadonlyArray<Opening>;
+  readonly moves: ReadonlyArray<MovesFor>;
 }
 
 type Known<F> =
@@ -170,8 +172,8 @@ const make = <
   options: {
     readonly start?: StartOf<Fakes>;
     readonly machines?: Machines;
-    readonly groups?: ReadonlyArray<FakeGroup>;
     readonly scenes?: ReadonlyArray<Opening>;
+    readonly moves?: ReadonlyArray<MovesFor>;
   } = {},
 ): FakeWorld<
   | OutOf<Fakes[number]>
@@ -207,17 +209,9 @@ const make = <
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
-  const groups = options.groups ?? [];
-  const groupNames = new Set<string>();
-  for (const { name } of groups) {
-    if (groupNames.has(name))
-      throw new Error(
-        `[@kestack/kabuki] FakeWorld: two groups are named ${name}`,
-      );
-    groupNames.add(name);
-  }
   const scenes = options.scenes ?? [];
   placed({ scenes });
+  const moves = options.moves ?? [];
 
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
 
@@ -299,24 +293,11 @@ const make = <
     builds,
   ).pipe(Stream.switchMap((open) => fakesOf(open.at(-1))));
 
-  const grouped = (fakes: ReadonlyArray<FakeNow>): ReadonlyArray<FakeNow> => {
-    if (groups.length === 0 || fakes.length === 0) return fakes;
-    const values = Object.fromEntries(
-      fakes.map(({ name, value }) => [name, value]),
-    );
-    const initials = Object.fromEntries(
-      fakes.map(({ name, initial }) => [name, initial]),
-    );
-    return groups.map(({ name, state, now, controls }) => ({
-      name,
-      state,
-      value: now(values),
-      initial: now(initials),
-      controls: payloadsOf(controls),
-    }));
-  };
-
-  const controlFake = (fake: string, name: string, payload: unknown) =>
+  const control = (
+    fake: string,
+    name: string,
+    payload: unknown,
+  ): Effect.Effect<'done', string> =>
     Effect.gen(function* () {
       const build = (yield* SubscriptionRef.get(builds)).at(-1);
       if (!build)
@@ -333,32 +314,13 @@ const make = <
       return 'done' as const;
     });
 
-  const control = (
-    fake: string,
-    name: string,
-    payload: unknown,
-  ): Effect.Effect<'done', string> => {
-    if (groups.length === 0) return controlFake(fake, name, payload);
-    return Effect.gen(function* () {
-      const group = groups.find((one) => one.name === fake);
-      if (!group) return yield* Effect.fail(`No Fake is named ${fake}`);
-      const one = Object.hasOwn(group.controls, name)
-        ? group.controls[name]
-        : undefined;
-      if (!one) return yield* Effect.fail(`${fake} has no control ${name}`);
-      const decoded = yield* decodedFor(`${fake} ${name}`, one, payload);
-      for (const step of one.steps(decoded))
-        yield* controlFake(step.fake, step.control, step.payload);
-      return 'done' as const;
-    });
-  };
-
   return {
     layer: layer as Layer.Layer<any, any, any>,
     machine: machine as FakeWorld<never, any, any, Machines>['machine'],
-    fakes: Stream.map(told, grouped),
+    fakes: told,
     control,
     scenes,
+    moves,
   };
 };
 
@@ -376,9 +338,9 @@ const Playing = Context.Reference<boolean>('@kestack/kabuki/fake/Playing', {
 /**
  * An app's Fakes together.
  *
- * `make` takes the list, each name once, where some of them start, and the
- * app's openings; its Layer serves them all, and `fakes` and `control` show and
- * drive the world it starts. `Playing` tells a Fake's Layer whether its build
+ * `make` takes the list, each name once, where some of them start, the app's
+ * openings, and its Moves; its Layer serves them all, and `fakes` and `control`
+ * show and drive the world it starts. `Playing` tells a Fake's Layer whether its build
  * is one made to play a Scene.
  */
 export const FakeWorld = { make, Playing };

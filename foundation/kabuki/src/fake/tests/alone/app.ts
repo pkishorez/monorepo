@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Schema, Stream } from 'effect';
 import { Actor } from '../../../core/index.ts';
-import { FakeWorld, Scene } from '../../index.ts';
+import { FakeWorld, Scene, Step } from '../../index.ts';
 import type { Opening } from '../../types.ts';
 import { Accounts, accounts } from '../app.ts';
 
@@ -121,7 +121,7 @@ export const macScenes = [
   mac.isolated('Online, as Ada', {
     input: { name: 'mac' },
     props: { online: true },
-    steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+    steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
     expect: (one) => one.model.user === 'Ada',
     next: [
       mac('is removed', {
@@ -153,7 +153,7 @@ export const deskScenes = [
 
 export const officeScenes: ReadonlyArray<Opening> = [
   office.opens('The office opens', {
-    steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+    steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
     next: [office.child('desk', deskScenes)],
   }),
 ];

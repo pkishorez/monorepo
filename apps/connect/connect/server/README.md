@@ -74,11 +74,11 @@ its own key. What is not done yet is in
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-world dev:fake
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
-- Connect's [fake world](../../world/README.md) runs this Connect server in the
-  page, started by the Launcher, with Cloud, over a fake network. Its tunnel is the local one.
+- The [Connect UI](../ui/README.md#run-it-alone) runs this Connect server in its
+  page, started by the Launcher, over a fake network. Its tunnel is the local one.
 - `runServer`, from this package, is the whole program without Node, so the
   page runs it as a computer would. `@kestack/connect-server/fake` gives
   `relayForwardingLayer`, which reaches an App's server over the fake net;

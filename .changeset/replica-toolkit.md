@@ -6,6 +6,7 @@
 
 - **Breaking:** install `effect` `^4.2.2`, from `^4.1.5`.
 - **Breaking:** `@tanstack/db` must be `^1.0.0-rc.1.10`, and `@sqlite.org/sqlite-wasm` `3.55.0-build1`.
+- **Breaking:** a Single reads the errors its `error` schema names, and `ReplicaSyncError` for any other. The errors of its `fetch` are no longer in the type, as they never reached the screen: give it `error` to tell them apart.
 
 **Minor**
 

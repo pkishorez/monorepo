@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Runtime } from '../../../core/index.ts';
 import { Kabuki, View } from '../../../renderers/react/view/public.ts';
-import { Locator, Scene } from '../../index.ts';
+import { Locator, Scene, Step } from '../../index.ts';
 import { MacLive, OfficeLive, desk, mac, office, officeWorld } from './app.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
@@ -57,7 +57,7 @@ const world = officeWorld([
               mac.isolated('Online, as Ada', {
                 input: { name: 'mac' },
                 props: { online: true },
-                steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+                steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
                 see: [
                   Locator.role('heading', { name: 'mac' }),
                   Locator.role('status').hasText('Ada'),
@@ -66,11 +66,11 @@ const world = officeWorld([
                 ],
                 next: [
                   mac('removes it', {
-                    steps: [mac.click(remove)],
+                    steps: [Step.click(remove)],
                     emitted: [{ _tag: 'Removed', name: 'mac' }],
                   }),
                   mac('renames it', {
-                    steps: [mac.type(Locator.label('Name'), 'pc')],
+                    steps: [Step.type(Locator.label('Name'), 'pc')],
                     expect: (one) => one.model.name === 'pc',
                     see: [
                       Locator.role('textbox', { name: 'Name' }).hasValue('pc'),
@@ -82,17 +82,17 @@ const world = officeWorld([
                     steps: [mac.props({ online: false })],
                     see: [remove.disabled()],
                     next: [
-                      mac('removes it anyway', { steps: [mac.click(remove)] }),
+                      mac('removes it anyway', { steps: [Step.click(remove)] }),
                     ],
                   }),
                   mac('looks for what is not there', {
                     see: [Locator.role('button', { name: 'Keep' })],
                   }),
                   mac('clicks what is not there', {
-                    steps: [mac.click(Locator.text('Keep'))],
+                    steps: [Step.click(Locator.text('Keep'))],
                   }),
                   mac('types into a heading', {
-                    steps: [mac.type(Locator.role('heading'), 'pc')],
+                    steps: [Step.type(Locator.role('heading'), 'pc')],
                   }),
                 ],
               }),

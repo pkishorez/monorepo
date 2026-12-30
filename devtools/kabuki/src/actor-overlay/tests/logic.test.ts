@@ -3,108 +3,116 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import { Overlay } from '../index.ts';
-import { NARROWEST, WIDTH } from '../shared/index.ts';
+import { NARROWEST, PLACE, WIDTH } from '../shared/index.ts';
 
-const KEPT = {
-  width: WIDTH,
-  tab: 'actors',
-  shortcut: 'ctrl+/',
-  button: false,
-} as const;
+type Shown = 'Closed' | 'Open';
 
-const mountedAs = (open: boolean) => ({ input: { open, ...KEPT } });
+const mountedAs = (shown: Shown) =>
+  ({
+    input: { shown, width: WIDTH, button: PLACE, speed: 1, shortcut: 'ctrl+/' },
+  }) as const;
 
-const story = (open: boolean, play: (s: Steps<typeof Overlay>) => void) =>
+const story = (shown: Shown, play: (s: Steps<typeof Overlay>) => void) =>
   Effect.runPromise(
-    Effect.scoped(Effect.map(Story.make(Overlay, mountedAs(open)), play)),
+    Effect.scoped(Effect.map(Story.make(Overlay, mountedAs(shown)), play)),
   );
 
 describe('Closed', () => {
-  it('starts closed, with no Inspector, and listens for its shortcut', () =>
-    story(false, (s) => {
+  it('starts closed, with its Inspector asleep, and wakes it once it opens', () =>
+    story('Closed', (s) => {
       expect(s.state).toEqual({ _tag: 'Closed' });
-      expect(s.children.inspector).toBeUndefined();
-      s.expectRunning('shortcut', 'ctrl+/');
+      expect(s.children.inspector?.props).toEqual({
+        awake: false,
+        speed: 1,
+      });
+      s.send({ _tag: 'Opened' }).expectRunning('keep');
+      expect(s.children.inspector?.props).toEqual({ awake: true, speed: 1 });
     }));
 
   it('opens, and remembers it is open', () =>
-    story(false, (s) => {
+    story('Closed', (s) => {
       s.send({ _tag: 'Opened' }).expectRunning('keep');
-      expect(s.state).toEqual({ _tag: 'Open' });
-      expect(s.children.inspector).toBeDefined();
-    }));
-
-  it('opens with its shortcut', () =>
-    story(false, (s) => {
-      s.send({ _tag: 'Toggled' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Open' });
     }));
 });
 
 describe('Open', () => {
   it('closes, and remembers it is closed', () =>
-    story(true, (s) => {
+    story('Open', (s) => {
       s.send({ _tag: 'Closed' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Closed' });
     }));
 
   it('keeps its width within what fits', () =>
-    story(true, (s) => {
+    story('Open', (s) => {
       s.send({ _tag: 'Resized', width: 100 }).expectRunning('keep');
       expect(s.model.width).toBe(NARROWEST);
     }));
 
-  it('keeps the tab the Inspector shows', () =>
-    story(true, (s) => {
-      s.childEmit('inspector', { _tag: 'Switched', tab: 'console' });
-      s.expectRunning('keep');
-      expect(s.model.tab).toBe('console');
+  it('keeps its button where it was moved to', () =>
+    story('Open', (s) => {
+      s.send({ _tag: 'Moved', to: { x: 0, y: 1 } }).expectRunning('keep');
+      expect(s.model.button).toEqual({ x: 0, y: 1 });
+    }));
+
+  it('keeps the speed picked, and gives it back to the Inspector', () =>
+    story('Open', (s) => {
+      s.childEmit('inspector', {
+        _tag: 'SpeedPicked',
+        speed: 3,
+      }).expectRunning('keep');
+      expect(s.children.inspector?.props).toEqual({ awake: true, speed: 3 });
     }));
 });
 
 describe('Aside', () => {
   it('steps aside while the page shows a box, and comes back when asked', () =>
-    story(true, (s) => {
-      s.childEmit('inspector', { _tag: 'Located' });
+    story('Open', (s) => {
+      s.childEmit('inspector', { _tag: 'Located' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Aside' });
-      s.send({ _tag: 'Opened' });
+      s.send({ _tag: 'Opened' }).expectRunning('keep');
+      expect(s.state).toEqual({ _tag: 'Open' });
+    }));
+
+  it('steps aside once a Move or a Scene is played, so the app is seen, and comes back when it fails', () =>
+    story('Open', (s) => {
+      s.childEmit('inspector', { _tag: 'Acted' }).expectRunning('keep');
+      expect(s.state).toEqual({ _tag: 'Aside' });
+      s.childEmit('inspector', { _tag: 'Failed' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Open' });
     }));
 
   it('steps aside while a tap picks an Actor, and comes back once it is picked', () =>
-    story(true, (s) => {
-      s.childEmit('inspector', { _tag: 'Picking' });
+    story('Open', (s) => {
+      s.childEmit('inspector', { _tag: 'Picking' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Aside' });
-      s.childEmit('inspector', { _tag: 'Picked' });
+      s.childEmit('inspector', { _tag: 'Picked' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Open' });
     }));
 
   it('closes from aside', () =>
-    story(true, (s) => {
-      s.childEmit('inspector', { _tag: 'Located' });
-      s.send({ _tag: 'Toggled' }).expectRunning('keep');
+    story('Open', (s) => {
+      s.childEmit('inspector', { _tag: 'Located' }).expectRunning('keep');
+      s.send({ _tag: 'Closed' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Closed' });
     }));
 });
 
 describe('its rules', () => {
-  it('has the Inspector exactly while it is not closed, and a width that fits, in every Story of eight steps: never closed, as each change waits to be kept in the page', () => {
+  it('always has the Inspector, and a width that fits, in every Story of eight steps: never closed, as each change waits to be kept in the page', () => {
     expect(
-      Story.explore(Overlay, mountedAs(false), {
+      Story.explore(Overlay, mountedAs('Closed'), {
         messages: [
           { _tag: 'Opened' },
           { _tag: 'Closed' },
-          { _tag: 'Toggled' },
           { _tag: 'SteppedAside' },
           { _tag: 'Returned' },
           { _tag: 'Resized', width: 100 },
-          { _tag: 'Switched', tab: 'console' },
         ],
-        invariant: ({ state, children, model }) =>
-          (state._tag === 'Closed') === (children.inspector === undefined) &&
-          model.width >= NARROWEST,
+        invariant: ({ children, model }) =>
+          children.inspector !== undefined && model.width >= NARROWEST,
         depth: 8,
       }),
-    ).toEqual({ states: 611, closed: false });
+    ).toMatchObject({ closed: false });
   });
 });

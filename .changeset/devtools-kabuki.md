@@ -5,7 +5,7 @@
 **Breaking**
 
 - **Breaking:** install `effect` `^4.2.2`, from `^4.1.5`, and `@kestack/use-gesture`, a new peer.
-- **Breaking:** the drawer is now the Overlay. `KabukiDevtools` has no button unless given `button: true`: `Ctrl /`, or the keys given as `shortcut`, open it on a desktop as a column on the right, and a three-finger swipe up from the bottom opens it on a phone.
+- **Breaking:** the drawer is now the Overlay. A floating button, or `Ctrl /` or the keys given as `shortcut`, shows and hides it, and it comes back as it was left.
 - **Breaking:** `./devtools` exports `Inspector`, `InspectorView` and `InspectorTab` in place of `Devtools`, `DevtoolsView`, `DEVTOOLS_BUTTON`, `Shown`, `Page` and `Kept`. `remote` is `remoteKabukiSessionLayer`, `recorderOf` is `startRecorder`, and `askingFor` is gone.
 - **Breaking:** Stories are now Scenes, as in Kabuki: the MCP tool `kabuki_stories` is `kabuki_scenes`, `KabukiSession.stories` is `scenes`, `StoryRefused` is `SceneRefused`, and `ListedStory` is `ListedScene`.
 - **Breaking:** `kabukiRoutes` no longer builds its own Sessions: provide `kabukiSessionsLayer` once.
@@ -15,12 +15,16 @@
 
 **Minor**
 
-- The Inspector has four tabs: Actors, Scenes, World and Console. A row of Actors opens its Actor in full, **Pick** opens the innermost Actor under the next tap on the page, and Console runs JavaScript in the page.
+- Over an app on fakes, DevTools opens as a small card with a button for each Move the FakeWorld says can happen now. A Move plays step by step, at once, fast, as written or slowly, and a ring around the floating button fills as it goes. **Go to** takes the app to a Scene.
+- `KabukiSession` has `moves`, the Moves that can happen now, and `move`, which plays one and tells each step, or fails with `MoveRefused`.
+- The Inspector has four tabs: Play, with the Moves and Scenes; Fakes; Actors; and Console. **Play all** plays every Scene and marks each passed or failed. `InspectorTab` is `play`, `fakes`, `actors` or `console`, and `InspectorSpeed` is the speed to keep. A row of Actors opens its Actor in full, **Pick** opens the innermost Actor under the next tap on the page, and Console runs JavaScript in the page.
 - A program with no page, such as a server or a CLI, connects its Runtime to DevTools with `connectRuntime(runtime, { name })`, from the new `@kestack/devtools-kabuki/program`. It does nothing unless DevTools' Workbench started it.
 - DevTools can take your own production pages: `connect` and `kabukiRoutes` take a `token`, and `evaluate: false` refuses to run code in the page.
 - The Overlay says what DevTools sees of the page, and where it dials. **Change URL** points it elsewhere, and **Retry** dials at once.
+- `fakeApp(world)`, from the new `@kestack/devtools-kabuki/fake-app`, draws an app on its Fakes with the Overlay, in a built page too. `playEverything(folder, world)`, from `/fake-tests`, plays every Scene and Move in Chrome and gives the problems.
 - `makeLink()` makes the page's line to DevTools as a value: give it to both `connect({ link })` and `<KabukiDevtools link={link}>`.
-- The MCP tools gain `js_eval` and `kabuki_instance`. `KabukiSession` has `evaluate`, `pick`, `takeOver`, `rename`, `retry` and `dialAt`, and a `kind`, `Page` or `Program`.
+- The MCP tools gain `js_eval`, `kabuki_instance`, `kabuki_moves` and `kabuki_move`, and `kabuki_play` without an `id` plays every Scene. `KabukiSession` has `evaluate`, `pick`, `takeOver`, `rename`, `retry` and `dialAt`, and a `kind`, `Page` or `Program`.
+- A Kabuki Session says whether its app is on fakes, `isOnFakes`.
 - DevTools shows how each Scene went, with the reason under one that failed. `actions` gives each Message the `states` that take it.
 
 **Patch**
@@ -28,4 +32,4 @@
 - A Session whose line drops is Reconnecting for 30 seconds, then Gone. A call waits up to 10 seconds for it, and a stream follows it to its new line. A page that reloads gets its name back at once.
 - Code run in the page that has not settled in 10 seconds answers that it timed out.
 - Nothing is recorded until the page dials DevTools or DevTools first reads the app.
-- The Inspector's selected tab and the Scene you are at are marked in ink, where they had the theme's color.
+- The Inspector's selected tab is marked in ink, where it had the theme's color.

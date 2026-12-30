@@ -1,4 +1,4 @@
-import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { foldingScenes } from '../../kabuki-apps/actor-kabuki-apps/scenes/index.js';
 import { sessionsIn, sessionsRead } from '../../replica/index.js';
 import {
@@ -13,7 +13,7 @@ import { App } from '../index.js';
 const scene = Scene.for(App);
 
 const server = (control: string, payload: unknown = {}) =>
-  Scene.control('devtoolsServer', control, payload);
+  Step.control('devtoolsServer', control, payload);
 
 const SHOP = { name: 'swift-raven', app: 'shop' };
 const SHOP_TOO = { name: 'bold-hare', app: 'shop' };
@@ -43,7 +43,7 @@ export const scenes = [
       }),
       scene('opens a project of the Workbench', {
         steps: [
-          scene.click(
+          Step.click(
             Locator.role('link', { name: 'monorepo, 1 failed, 5 running' }),
           ),
         ],
@@ -62,7 +62,7 @@ export const scenes = [
     next: [
       scene('opens one', {
         steps: [
-          scene.click(
+          Step.click(
             Locator.role('link', { name: `${HYBRID.name}, connected` }),
           ),
         ],

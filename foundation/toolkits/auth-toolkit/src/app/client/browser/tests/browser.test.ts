@@ -1,5 +1,6 @@
 import { Memory } from '@kestack/std-toolkit/db/memory';
 import { Effect, Exit, Fiber, Layer, Schema, type Scope, Stream } from 'effect';
+import { TestClock } from 'effect/testing';
 import { NodeHttpPlatform, NodeServices } from '@effect/platform-node';
 import { Etag, FetchHttpClient } from 'effect/http';
 import {
@@ -192,6 +193,32 @@ afterEach(() => {
 });
 
 describe('browser', () => {
+  it('gives up on a check that hangs, so the next one is asked', async () => {
+    const worker = fakeAuthWorker();
+    let hangs = true;
+    const hanging = {
+      fetch: ((input, init) =>
+        hangs
+          ? new Promise(() => {})
+          : worker.fetch(input, init)) as typeof globalThis.fetch,
+    };
+    const again = await Effect.runPromise(
+      Effect.gen(function* () {
+        const accounts = yield* Accounts;
+        yield* TestClock.adjust('1 second');
+        hangs = false;
+        const again = yield* Effect.forkChild(accounts.check);
+        yield* TestClock.adjust('15 seconds');
+        return yield* Fiber.join(again);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(layerOf(hanging)),
+        Effect.provide(TestClock.layer()),
+      ),
+    );
+    expect(again).toMatchObject({ _tag: 'SignedIn', active: { id: 'bob' } });
+  });
+
   it('checks on start with the cookie, and lists Accounts without tokens', async () => {
     const worker = fakeAuthWorker();
     const [first, state] = await run(

@@ -73,5 +73,39 @@ export const ControlAsked = Schema.Struct({
 });
 export type ControlAsked = typeof ControlAsked.Type;
 
+export const PossibleMove = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  about: Schema.NullOr(Schema.String),
+  actor: Schema.String,
+  path: Schema.String,
+  steps: Schema.Array(
+    Schema.Struct({ label: Schema.String, isGap: Schema.Boolean }),
+  ),
+});
+export type PossibleMove = typeof PossibleMove.Type;
+
+export const MoveAsked = Schema.Struct({
+  id: Schema.String,
+  speed: Schema.Number,
+});
+export type MoveAsked = typeof MoveAsked.Type;
+
+export const MoveProgress = Schema.Struct({
+  at: Schema.Number,
+  total: Schema.Number,
+  label: Schema.String,
+});
+export type MoveProgress = typeof MoveProgress.Type;
+
+export class MoveRefused extends Schema.TaggedError<MoveRefused>()(
+  'MoveRefused',
+  {
+    id: Schema.String,
+    at: Schema.NullOr(Schema.Number),
+    reason: Schema.String,
+  },
+) {}
+
 export const PlayAsked = Schema.Struct({ id: Schema.String });
 export type PlayAsked = typeof PlayAsked.Type;

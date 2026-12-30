@@ -30,6 +30,8 @@ export const open = (self: Self) =>
     ),
   );
 
+export const sayReady = () => Effect.flatMap(CloudUi, ({ ready }) => ready);
+
 export const watchAccounts = (self: Self) =>
   Effect.flatMap(CloudUi, ({ accounts }) =>
     Stream.runForEach(accounts.watch, (who) =>

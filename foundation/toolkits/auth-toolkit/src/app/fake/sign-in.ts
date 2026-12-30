@@ -44,21 +44,30 @@ interface Who {
   readonly name: string;
 }
 
+const signedInAs = (now: SignInState, user: User): SignInState => ({
+  ...now,
+  accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
+  active: user.id,
+  asking: null,
+});
+
+const refusal = (email: string) =>
+  `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`;
+
+const startingAs = ({ email, name }: Who): SignInState => {
+  const user = userOf(email, name);
+  if (user === null) throw new Error(refusal(email));
+  return signedInAs(initial, user);
+};
+
 const withUser = (
   now: SignInState,
   { email, name }: Who,
 ): Effect.Effect<SignInState, string> => {
   const user = userOf(email, name);
   return user === null
-    ? Effect.fail(
-        `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`,
-      )
-    : Effect.succeed({
-        ...now,
-        accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
-        active: user.id,
-        asking: null,
-      });
+    ? Effect.fail(refusal(email))
+    : Effect.succeed(signedInAs(now, user));
 };
 
 export const signInAs = (state: State, who: Who) =>
@@ -102,6 +111,7 @@ export const comeBack = (state: State) =>
 export interface SignInOptions {
   /** Remembers the Accounts last signed in, as `browser`'s `cache`. */
   readonly cache?: CacheStorage | undefined;
+  readonly startsAs?: Who | undefined;
 }
 
 /**
@@ -110,11 +120,11 @@ export interface SignInOptions {
  * Its Layer gives the browser's `Accounts`, a Device's `DeviceSignIn` and the
  * signing of every guarded call.
  */
-export const signIn = ({ cache }: SignInOptions = {}) =>
+export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
   Fake.make({
     name: 'signIn',
     state: SignInState,
-    initial,
+    initial: startsAs === undefined ? initial : startingAs(startsAs),
     controls: {
       SignInAs: Fake.control(
         SignInState,

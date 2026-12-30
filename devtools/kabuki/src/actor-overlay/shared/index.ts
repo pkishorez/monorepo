@@ -1,13 +1,7 @@
 export { NARROWEST, WIDTH, widthWithin } from './column.ts';
-export {
-  FLICK,
-  OPENS_PAST,
-  STARTS_IN,
-  flickSpeed,
-  isFromBottom,
-  isOpening,
-} from './gesture.ts';
+export { Kept, Place } from './kept.ts';
+export { BUTTON, PLACE, besideButton, placeWithin } from './place.ts';
 export { isPressed, shortcutKeys } from './shortcut.ts';
+export { Speed } from './speed.ts';
 
-export type { Sample } from './gesture.ts';
 export type { Keys, Press } from './shortcut.ts';

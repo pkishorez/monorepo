@@ -11,6 +11,7 @@ import type { KabukiSessionRpcs } from '../server/rpc/session/contract/index.ts'
 export interface Served {
   readonly app: AppRuntime;
   readonly kind: SessionKind;
+  readonly isOnFakes: boolean;
   readonly answers: Layer.Layer<
     Rpc.ToHandler<RpcGroup.Rpcs<typeof KabukiSessionRpcs>>
   >;

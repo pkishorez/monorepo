@@ -14,6 +14,7 @@ import { ConnectUiBroken } from '../../services/connect-ui-page/contract/index.t
 const handlersForConnectUi = <R>(
   host: ConnectUiHost<R>,
   opened: Deferred.Deferred<void>,
+  ready: Deferred.Deferred<void>,
 ) => {
   const answers = CloudUiForConnectUiAnswers;
   return Layer.mergeAll(
@@ -39,17 +40,21 @@ const handlersForConnectUi = <R>(
     answers.toLayerHandler('Accounts.SignOut', () => host.signOut),
     answers.toLayerHandler('Accounts.SignOutAll', () => host.signOutAll),
     answers.toLayerHandler('Release.Check', () => host.checkRelease),
+    answers.toLayerHandler('Screen.Ready', () =>
+      Effect.asVoid(Deferred.succeed(ready, undefined)),
+    ),
   );
 };
 
 export const serveConnectUi = <R>(host: ConnectUiHost<R>, port: MessagePort) =>
   Effect.gen(function* () {
     const opened = yield* Deferred.make<void>();
+    const ready = yield* Deferred.make<void>();
     const unknown = yield* Deferred.make<never, ConnectUiBroken>();
     yield* Layer.build(
       server(
         CloudUiForConnectUiAnswers,
-        handlersForConnectUi(host, opened),
+        handlersForConnectUi(host, opened, ready),
         port,
         {
           onUnknownCall: (call) =>
@@ -65,7 +70,7 @@ export const serveConnectUi = <R>(host: ConnectUiHost<R>, port: MessagePort) =>
         },
       ),
     );
-    return { broken: Deferred.await(unknown) };
+    return { broken: Deferred.await(unknown), ready: Deferred.await(ready) };
   });
 
 export interface ConnectUiHost<R> {

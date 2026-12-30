@@ -1,11 +1,11 @@
-import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { SessionInspector } from '../index.js';
 import { keptTab, showing } from '../shared/index.js';
 
 const scene = Scene.for(SessionInspector);
 
 const server = (control: string, payload: unknown = {}) =>
-  Scene.control('devtoolsServer', control, payload);
+  Step.control('devtoolsServer', control, payload);
 
 export const sessionInspectorScenes = (name: string, app: string) => [
   scene('sees its Inspector', {
@@ -14,7 +14,7 @@ export const sessionInspectorScenes = (name: string, app: string) => [
       inspector.children.inspector !== undefined,
     next: [
       scene('switches to the Console tab', {
-        steps: [scene.click(Locator.role('tab', { name: 'Console' }))],
+        steps: [Step.click(Locator.role('tab', { name: 'Console' }))],
         expect: (inspector) => keptTab(inspector) === 'console',
       }),
       scene('the app’s connection drops', {

@@ -9,7 +9,8 @@
       "Accounts.Watch",
       "Cloud.Ask",
       "Release.Check",
-      "Release.Get"
+      "Release.Get",
+      "Screen.Ready"
     ],
     "deprecated": [],
     "changes": {
@@ -21,7 +22,8 @@
         "Accounts.Watch",
         "Cloud.Ask",
         "Release.Check",
-        "Release.Get"
+        "Release.Get",
+        "Screen.Ready"
       ]
     }
   }

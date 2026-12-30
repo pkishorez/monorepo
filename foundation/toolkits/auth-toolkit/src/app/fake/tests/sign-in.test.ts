@@ -331,4 +331,15 @@ describe('the Sign-in fake', () => {
     });
     expect(settled).toMatchObject({ value: { _tag: 'SignedOut' } });
   });
+
+  it('starts with someone signed in, and only at kestack.test', async () => {
+    const ada = { email: 'ada@kestack.test', name: 'Ada' };
+    expect(signIn({ startsAs: ada }).initial).toMatchObject({
+      accounts: [ada],
+      active: expect.any(String),
+    });
+    expect(() =>
+      signIn({ startsAs: { email: 'ada@gmail.com', name: 'Ada' } }),
+    ).toThrow('Only an email at @kestack.test');
+  });
 });

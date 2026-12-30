@@ -5,7 +5,7 @@ Session and answers its calls, and DevTools, its CLI and the Inspector in
 the page ask it only through them. Kabuki's own words (Snapshot,
 History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
-Settled, Fake, FakeWorld, Scene) are defined in the
+Settled, Fake, FakeWorld, Scene, Move) are defined in the
 [Kabuki context](../../foundation/kabuki/CONTEXT.md); DevTools' in the
 [DevTools context](../devtools/CONTEXT.md).
 
@@ -36,7 +36,7 @@ Where a Kabuki Session runs, as DevTools lists it: the one `connect` is given, e
 _Avoid_: host, origin, stage
 
 **The calls**:
-Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `startOver`, `scenes` and `play`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
+Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `moves`, `move`, `startOver`, `scenes` and `play`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
@@ -59,6 +59,14 @@ _Avoid_: graph, node, detail
 Kabuki's Scene, as `scenes` lists it, from each of the app's openings: its id, the path of slugs from its opening's, a Child's slot between; its name; its depth; its parent's id; and the Actor it is played on, depth first. `play` plays the path to one by its id: the app opened anew, as a page load would, on a world built again, its opening's controls run first, then each Scene's steps run and its `expect` checked, and answers the Report, each Scene on the path with each step and whether its `expect` held, and the first failure, or `SceneRefused` when the app runs no FakeWorld, has no Scenes or no Scene has the id. The app is then whoever's to drive. Scenes exist only in fake mode.
 _Avoid_: scenario, fixture, preset
 
+**Move**:
+Kabuki's Move, as `moves` lists it: something that can happen from where the app is now, with its id, its Actor's name and its own, then `/2`, `/3` for later Instances of the Actor; its name; what it is about; its Actor and the Path it is played on; and its steps in words, each a gap or not. The list is worked out again as the app or a Fake changes. `move` plays one by its id at a Speed, telling each step as it comes to it, and ends when the last is done; it fails with `MoveRefused`, with the step it was at and why. No longer listened to, it stops. Moves exist only in fake mode.
+_Avoid_: wait, answer, scenario, action (that is a Message)
+
+**Speed**:
+What the gaps of a Move are multiplied by: 0 for none, 0.5, 1 as written, or 3 for slow, shown as Instant, Fast, Normal and Slow. It changes the gaps alone, never the steps or the app's own animations.
+_Avoid_: delay, playback rate
+
 **Shape**:
 One plain description of a Schema's encoded side, which a form reads to fill one: text, a number, a switch, a choice of literals, a struct of fields, each with its name, whether it is optional or nullable, and its description, an array, or else JSON, named in words. Every Message's payload, every State's data, a Model, Props, a Fake's state and each control's payload have one. Not an Actor's Shape, which is Kabuki's word for what `Actor.define` gives.
 _Avoid_: schema (that is the Effect value), form, type
@@ -68,8 +76,16 @@ A function Kabuki calls with each app it starts, which returns how to stop it; g
 _Avoid_: plugin, hook, extension
 
 **Overlay**:
-DevTools over the app in its own page, drawn by `KabukiDevtools`: the whole screen on a phone, opened by a three-finger swipe up that starts in the bottom quarter of the screen, and a column on the right of a desktop that the page makes room for, opened by its shortcut, `Ctrl /` unless the app gives another, or a corner button when the app asks for one. Only its × or Escape closes it. Its header is the Link; under it, the Inspector, alive only while it is open. It steps aside on a phone while the page must be seen, for a Box or a Pick.
+DevTools over the app in its own page, drawn by `KabukiDevtools`, shown and hidden by its Button or its shortcut, `Ctrl /` unless the app gives another. Over an app on fakes it is a Card; whole, it is the full screen on a phone and a column on the right of a desktop that the page makes room for, with the Link as its header. It holds the Inspector whether shown or not, so it comes back as it was left. It steps aside on a phone while the page must be seen: for a Box, a Pick, a Move or a Scene gone to, and comes back when that fails.
 _Avoid_: panel, drawer, tray, sheet, popup
+
+**Button**:
+The round floating button that shows and hides the Overlay, dragged anywhere on the screen. While a Move plays, a ring around it fills step by step.
+_Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
+
+**Card**:
+The Overlay small, beside its Button: the Moves, the Speed and **Go to**, a menu of the Scenes. **All of DevTools** makes it whole, and **Make it small** brings it back.
+_Avoid_: popup, mini mode, widget
 
 **Link**:
 Whether DevTools sees the app, in the Overlay's header, as the Tab says: Connected, with its name and URL there, Looking, Unreachable (DevTools isn’t running), Refused (DevTools speaks another Protocol), Taken, Taken over, Off, or Switched off in a production build without the Switch, with Retry, Change URL, Take over, Use a new name and Take back.
@@ -96,7 +112,7 @@ The secret a DevTools Server started with `--token` asks of every dial. Whoever 
 _Avoid_: password, key
 
 **Inspector**:
-What DevTools shows of one Kabuki Session, a Kabuki app of its own named `Inspector` that reads and moves the app only through the calls, so it is the same in the Overlay, placed in a page with `KabukiPanel`, and in DevTools. Its tabs: Actors, Scenes, World and Console, Scenes and World only on fakes.
+What DevTools shows of one Kabuki Session, a Kabuki app of its own named `Inspector` that reads and moves the app only through the calls, so it is the same in the Overlay, placed in a page with `KabukiPanel`, and in DevTools. Its tabs: Play, Fakes, Actors and Console, Play and Fakes only on fakes.
 _Avoid_: panel, debugger, viewer, board
 
 **Actors**:
@@ -107,16 +123,16 @@ _Avoid_: inside, outline (that is the call), map, graph
 Finding an Instance by tapping it: the next tap or click on the page does nothing to the app, and opens in Actors the innermost Instance drawn under it. Escape or Cancel stops it.
 _Avoid_: select, inspect element, choose
 
-**Scenes tab**:
-The app's Scenes, each opening a card with the Scenes that follow it, and one line saying where the app is: at a Scene, or moved on from it once anything else changed the app or its world.
-_Avoid_: scenes panel, scenarios
+**Play**:
+The tab with what the app can play: under Now, its Moves as buttons, and the Speed; under Scenes, its Scenes as a tree, to go to one at once or **Play all**, each then marked passed or failed, with why. It is what the Card shows a small part of.
+_Avoid_: live, scenes panel, scenarios
 
-**World**:
+**Fakes**:
 The tab with every Fake in the app's FakeWorld, each a card with its state now and its controls, which change the world under the app as it is.
-_Avoid_: Fake world, fake panel
+_Avoid_: world (that is the FakeWorld), fake panel
 
 **Console**:
-The tab that runs JavaScript in the app's page with `evaluate`, and lists what each run returned or threw, the last hundred, while the Overlay is open.
+The tab that runs JavaScript in the app's page with `evaluate`, and lists what each run returned or threw, the last hundred.
 _Avoid_: REPL, terminal, eval box
 
 **Action**:

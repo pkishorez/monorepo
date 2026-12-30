@@ -7,7 +7,7 @@ import { Downloads } from '@kestack/plugin-downloads';
 import { downloads } from '@kestack/plugin-downloads/fake';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
-import { forgetConnect } from '../children/actor-connect-ui/effects.ts';
+import { forgetConnect } from '../children/actor-connect-screen/effects.ts';
 import { keepAccounts } from '../effects.ts';
 
 const deviceStorage = ReplicaIdb.layer({ prefix: DEVICE.storage });

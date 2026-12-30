@@ -13,6 +13,7 @@ const line = (id: string, name: string): Line => ({
   name,
   app: 'Diary',
   kind: 'Page',
+  isOnFakes: false,
   environment: 'localhost:5173',
   url: 'http://localhost:5173/',
   origin: null,

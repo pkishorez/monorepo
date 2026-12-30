@@ -15,7 +15,7 @@
 - `rpc/websocket/long-running` serves RPC over WebSockets on a plain HTTP router, for a program that keeps running. A client can offer a key with `key`, and the server refuses a socket without it before it opens. `makeKey` makes such a key, and `sameKey` compares two without telling by its timing how much was right.
 - Both WebSocket servers take `connection`: a value worked out as a socket opens and given to every handler, and `keep`, which says when to close it.
 - `ReopenWhen` from `rpc` is a Stream an app or a toolkit provides: every websocket `client` opens a new socket each time it emits.
-- `rpc/fake` gives `net`, a fake network for a FakeWorld: every http and websocket `client` reaches what is served on it in the same page. Its controls cut a host, hold a host's answers, and let them go. `netHttpServerLayer` serves a program at an address on it, and `netServices` are the network services a fake process gets. It needs `@kestack/kabuki`, a new optional peer.
+- `rpc/fake` gives `net`, a fake network for a FakeWorld: every http and websocket `client` reaches what is served on it in the same page. Its controls cut a host, hold a host's answers, and let them go, and its state says which hosts are asked and held. `netHttpServerLayer` serves a program at an address on it, and `netServices` are the network services a fake process gets. It needs `@kestack/kabuki`, a new optional peer.
 - `rpc/websocket/durable-object/fake` has a Durable Object for tests.
 - `PortFile`, from `rpc/message-port`, is a Schema for a `Blob` or `File` that crosses a message port as itself.
 - The message-port `server` takes `onUnknownCall`, told the name of a call its group does not have: the other end was built with another version of it.

@@ -42,6 +42,10 @@
     "src/**/actor-*/shared": {
       "for": [".."],
       "why": "The pure rules an Actor and those below it follow."
+    },
+    "src/fakes": {
+      "for": ["src/ui"],
+      "why": "Scenes and Moves change the world only through the Fakes."
     }
   },
   "exceptions": [
@@ -49,6 +53,21 @@
       "from": "**/tests/**",
       "to": "*",
       "why": "A test reaches into what it tests."
+    },
+    {
+      "from": "src/ui/actor-*/scenes/index.ts",
+      "to": "src/ui/actor-*/index.ts",
+      "why": "A Scene names the Actor it is played on."
+    },
+    {
+      "from": "src/ui/actor-*/moves/index.ts",
+      "to": "src/ui/actor-*/index.ts",
+      "why": "A Move names the Actor it is offered on."
+    },
+    {
+      "from": "src/fakes/index.ts",
+      "to": "src/server/**",
+      "why": "The App's real server runs in the page, on the Fakes of its services."
     }
   ]
 }

@@ -98,9 +98,9 @@ dial again. One that never comes back leaves the list. A folded app stays
 folded on this device. The arrow keys move through the tree, and left and
 right fold and unfold an app. Tap one for its page,
 `/kabuki-apps/<name>`, with the Inspector: its Actors, and for an app in fake
-mode its Scenes and its fake world, and a console that runs code in its page.
-An Actor opens as the next screen, beside the tree. The tab you choose is kept on
-this device.
+mode its Moves and Scenes to play, and its Fakes, and a console that runs code
+in its page. An Actor opens as the next screen, beside the tree. The tab and
+the speed you choose are kept on this device.
 
 - An icon tells a web page from a program, such as a server or a CLI, which
   shows up when the Workbench started it and it calls
@@ -161,6 +161,23 @@ browsers are listed under it: click one to watch it beside the apps.
   when the app calls `connect()`. **Inspect** opens its Inspector beside the
   page. An app run by a command must pass `/__devtools` on to DevTools for
   that.
+
+### Play the Scenes and Moves of an app on fakes
+
+An app in fake mode needs no server and no sign-in, so it is the quickest way
+to see that a screen looks and moves right.
+
+1. Start it, such as a Way of the app in `workbench.ts` that runs its fake
+   page, and open a browser on it.
+2. Open **Tests** in the worktree. **On fakes** lists each app that is open
+   there in fake mode.
+3. Press one: its Inspector opens on **Play**, beside the page.
+   **Play all** plays every Scene and marks each passed or failed, with why.
+   The buttons under **Now** each play one Move, at the speed you pick.
+
+- Nothing is listed until a browser is open on the app: the page itself plays
+  its Scenes and Moves.
+- An agent does the same with `kabuki_play`, `kabuki_moves` and `kabuki_move`.
 
 ### Play a project's Scenarios
 
@@ -249,7 +266,12 @@ kabuki_control    a Control run on a Fake, answered as kabuki_send is
 kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each;
                   where an agent starts instead of walking the app by hand
 kabuki_play       one Scene played, by its id or its last part: each Scene
-                  on the path ✓ or ✗ with its steps, then the look
+                  on the path ✓ or ✗ with its steps, then the look; without
+                  an id, all of them, one line each
+kabuki_moves      in fake mode, the Moves that can happen now, with their
+                  steps
+kabuki_move       one Move played, at once unless a speed is given, answered as
+                  kabuki_send is; or the step it stopped at, and why
 js_eval           code run in the page as an async function body: what it
                   returns, JSON-safe, or what it threw
 ```

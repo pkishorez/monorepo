@@ -5,12 +5,13 @@ import { Spinner } from '../spinner/index.ts';
 import {
   AROUND_CLASS,
   AROUND_LEAVING_CLASS,
+  COMING_CLASS,
+  COMING_LATE_CLASS,
   CONTENT_CLASS,
   CONTENT_LEAVING_CLASS,
   COVERING_CLASS,
   COVER_CLASS,
   WHOLE_PAGE_CLASS,
-  LATE_CLASS,
   LEAVING_CLASS,
   MARKS_CLASS,
   MARK_LEAVING_CLASS,
@@ -18,7 +19,7 @@ import {
   ROOT_CLASS,
 } from './styles.ts';
 
-type Phase = 'waiting' | 'shown' | 'leaving' | 'gone';
+type Phase = 'waiting' | 'coming' | 'shown' | 'leaving' | 'gone';
 
 export type LoaderProps = {
   /** Whether anything in `children` is still on its way. */
@@ -38,7 +39,8 @@ export type LoaderProps = {
 };
 
 const next = (phase: Phase, isLoading: boolean): Phase => {
-  if (isLoading) return phase === 'waiting' ? 'waiting' : 'shown';
+  if (isLoading)
+    return phase === 'leaving' || phase === 'gone' ? 'coming' : phase;
   if (phase === 'waiting') return 'gone';
   return phase === 'shown' ? 'leaving' : phase;
 };
@@ -48,10 +50,12 @@ const onTop = (cover: HTMLDivElement | null) => {
 };
 
 /**
- * Covers a place until everything in it is ready, then lets go of it at once.
+ * Covers a place until everything in it is ready, then lets go of it.
  *
  * The first wait shows nothing for half a second, so what is quick is simply
  * there. A later one, such as an update, covers what was shown right away.
+ * Its dots fade in, and once they do they stay long enough to be seen, so a
+ * wait that ends just then never flickers.
  */
 export function Loader({
   isLoading,
@@ -68,7 +72,7 @@ export function Loader({
   const [isFirst, setIsFirst] = useState(!startsShown);
   const now = next(phase, isLoading);
   if (now !== phase) setPhase(now);
-  if (isFirst && now !== 'waiting' && now !== 'shown') setIsFirst(false);
+  if (isFirst && (now === 'leaving' || now === 'gone')) setIsFirst(false);
   const isLeaving = now === 'leaving';
   return (
     <div aria-busy={isLoading} className={cn(ROOT_CLASS, className)}>
@@ -96,9 +100,16 @@ export function Loader({
           <div
             onAnimationStart={({ target, currentTarget }) => {
               if (target === currentTarget && now === 'waiting')
-                setPhase('shown');
+                setPhase('coming');
             }}
-            className={cn(MARKS_CLASS, isFirst && !isLeaving && LATE_CLASS)}
+            onAnimationEnd={({ target, currentTarget }) => {
+              if (target === currentTarget && !isLeaving) setPhase('shown');
+            }}
+            className={cn(
+              MARKS_CLASS,
+              (now === 'waiting' || now === 'coming') &&
+                (isFirst ? COMING_LATE_CLASS : COMING_CLASS),
+            )}
           >
             <div
               className={cn(AROUND_CLASS, isLeaving && AROUND_LEAVING_CLASS)}

@@ -77,6 +77,7 @@ describe('a program connected to DevTools', () => {
           name: NAME,
           app: 'launcher',
           kind: 'Program',
+          isOnFakes: false,
           url: '',
         });
 

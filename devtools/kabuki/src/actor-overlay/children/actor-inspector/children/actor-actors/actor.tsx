@@ -33,8 +33,16 @@ export const Actors = ActorsShape.build({
           : [...model.turned, id],
       },
     }),
+    FellAsleep: () => ({
+      state: { _tag: 'Browsing' },
+      model: { marked: null },
+    }),
   },
   workers: {
+    sleep: {
+      while: ({ props }) => !props.awake,
+      run: (self) => self.send({ _tag: 'FellAsleep' }),
+    },
     outline: { run: hearOutline },
     mark: {
       each: ({ model }) => (model.marked === null ? [] : [model.marked]),

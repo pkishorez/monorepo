@@ -14,6 +14,10 @@
     ".": {
       "@kestack/source": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./fake": {
+      "@kestack/source": "./src/fake/index.ts",
+      "default": "./src/fake/index.ts"
     }
   },
   "scripts": {
@@ -33,6 +37,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-node": "catalog:",
+    "@kestack/kabuki": "workspace:*",
     "@kestack/monoverse": "workspace:*",
     "@types/node": "catalog:",
     "better-sqlite3": "catalog:",

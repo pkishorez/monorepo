@@ -7,36 +7,57 @@ import {
 } from './children/actor-actors/index.ts';
 import { Console, ConsoleView } from './children/actor-console/index.ts';
 import {
-  Fakes,
-  FakesView,
+  FakeMode,
+  FakeModeView,
   fakesHeard,
-  hasFakes,
-  hasScenes,
-} from './children/actor-fakes/index.ts';
+} from './children/actor-fake-mode/index.ts';
+import { isCard } from './shared/index.ts';
 import { InspectorShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
 export const Inspector = InspectorShape.build({
-  init: (input) => ({ model: input }),
+  init: (input) => ({
+    model: { ...input, isSmall: input.floats, hasFakes: false },
+  }),
   on: {
     Switched: ({ tab }) => ({
       model: { tab },
       emit: { _tag: 'Switched', tab },
     }),
+    Found: () => ({ model: { hasFakes: true } }),
+    Widened: () => ({ model: { isSmall: false } }),
+    Shrunk: () => ({ model: { isSmall: true } }),
     Located: () => ({ emit: { _tag: 'Located' } }),
     Picking: () => ({ emit: { _tag: 'Picking' } }),
     Picked: () => ({ emit: { _tag: 'Picked' } }),
+    Acted: () => ({ emit: { _tag: 'Acted' } }),
+    Failed: () => ({ emit: { _tag: 'Failed' } }),
+    Marked: ({ mark }) => ({ emit: { _tag: 'Marked', mark } }),
+    SpeedPicked: ({ speed }) => ({ emit: { _tag: 'SpeedPicked', speed } }),
   },
   children: {
     actors: Actor.child(Actors, {
-      props: ({ model }) => ({ wide: model.wide }),
+      props: ({ model, props }) => ({
+        wide: model.wide,
+        awake: props.awake,
+      }),
       emits: {
         Located: () => ({ _tag: 'Located' }),
         Picking: () => ({ _tag: 'Picking' }),
         Picked: () => ({ _tag: 'Picked' }),
       },
     }),
-    fakes: Actor.child(Fakes),
+    fakeMode: Actor.child(FakeMode, {
+      props: (self) => ({ isCard: isCard(self), speed: self.props.speed }),
+      emits: {
+        Found: () => ({ _tag: 'Found' }),
+        Widened: () => ({ _tag: 'Widened' }),
+        Acted: () => ({ _tag: 'Acted' }),
+        Failed: () => ({ _tag: 'Failed' }),
+        Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
+        SpeedPicked: ({ speed }) => ({ _tag: 'SpeedPicked', speed }),
+      },
+    }),
     console: Actor.child(Console),
   },
 });
@@ -44,14 +65,12 @@ export const Inspector = InspectorShape.build({
 export const InspectorView = View.make(Inspector, (self) => (
   <Body
     {...self}
-    hasScenes={useChild(self.children.fakes, hasScenes) ?? false}
-    hasFakes={useChild(self.children.fakes, hasFakes) ?? false}
     heard={[
       useChild(self.children.actors, actorsHeard) ?? false,
-      useChild(self.children.fakes, fakesHeard) ?? false,
+      useChild(self.children.fakeMode, fakesHeard) ?? false,
     ]}
     actors={<ActorsView instance={self.children.actors} />}
-    fakes={<FakesView instance={self.children.fakes} />}
+    fakeMode={<FakeModeView instance={self.children.fakeMode} />}
     console={<ConsoleView instance={self.children.console} />}
   />
 ));

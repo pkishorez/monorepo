@@ -3,6 +3,7 @@ import { AboutCall } from '../../../about/index.ts';
 import { AccountsCalls } from './accounts.ts';
 import { CloudCalls } from './cloud.ts';
 import { ReleaseCalls } from './release.ts';
+import { ScreenCalls } from './screen.ts';
 
 export const HANDSHAKE = 'showConnectUi';
 
@@ -16,6 +17,7 @@ export const CloudUiForConnectUi = RpcGroup.make(AboutCall).merge(
   ReleaseCalls,
   CloudCalls,
   AccountsCalls,
+  ScreenCalls,
 );
 
 export interface ConnectUi {

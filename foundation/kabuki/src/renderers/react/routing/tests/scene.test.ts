@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { View } from '../../view/index.ts';
-import { FakeWorld, Scene } from '../../../../fake/index.ts';
+import { FakeWorld, Scene, Step } from '../../../../fake/index.ts';
 import {
   AccountLive,
   DeviceLive,
@@ -27,7 +27,7 @@ const account = Scene.for(AccountLive);
 const world = FakeWorld.make([accounts], {
   scenes: [
     device.opens('opens as Ada', {
-      steps: [Scene.control('accounts', 'SignInAs', { name: 'Ada' })],
+      steps: [Step.control('accounts', 'SignInAs', { name: 'Ada' })],
       expect: (one) => one._tag === 'SignedIn',
       next: [
         device.child('account', [

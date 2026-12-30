@@ -17,8 +17,12 @@ import type {
   LookAsked,
   Looked,
   MessageRefused,
+  MoveAsked,
+  MoveProgress,
+  MoveRefused,
   Picked,
   PlayAsked,
+  PossibleMove,
   Previewing,
   RenameAsked,
   DialAsked,
@@ -58,6 +62,10 @@ export interface KabukiSessionCalls {
     InstanceNotFound | MessageRefused | Previewing | Unreachable
   >;
   readonly world: () => Stream.Stream<ReadonlyArray<FakeNow>, Unreachable>;
+  readonly moves: () => Stream.Stream<ReadonlyArray<PossibleMove>, Unreachable>;
+  readonly move: (
+    asked: MoveAsked,
+  ) => Stream.Stream<MoveProgress, MoveRefused | Unreachable>;
   readonly control: (
     asked: ControlAsked,
   ) => Effect.Effect<'done', ControlRefused | Unreachable>;
@@ -106,6 +114,9 @@ export type {
   LookAsked,
   Looked,
   MessageRefused,
+  MoveAsked,
+  MoveProgress,
+  MoveRefused,
   Named,
   Node,
   Now,
@@ -113,6 +124,7 @@ export type {
   Picked,
   PlayAsked,
   Played,
+  PossibleMove,
   Previewing,
   Provided,
   RenameAsked,

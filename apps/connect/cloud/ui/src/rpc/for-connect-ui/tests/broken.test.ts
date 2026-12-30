@@ -1,4 +1,4 @@
-import { Effect, Exit, Layer, Stream } from 'effect';
+import { Effect, Exit, Layer, Option, Stream } from 'effect';
 import type { RpcGroup } from 'effect/rpc';
 import { Rpc, RpcClient } from 'effect/rpc';
 import { expect, it } from 'vitest';
@@ -55,3 +55,20 @@ it('leaves alone one that opened, whatever it asks later', async () => {
     ),
   ).toBe(false);
 });
+
+it('is ready only once Connect says so', () =>
+  Effect.gen(function* () {
+    const { port1, port2 } = new MessageChannel();
+    const { ready } = yield* serveConnectUi(host, port1);
+    const isReady = Effect.map(Effect.timeoutOption(ready, 50), Option.isSome);
+    const protocol = yield* Layer.build(client(CloudUiForConnectUi, port2));
+    const page = yield* RpcClient.make(CloudUiForConnectUi).pipe(
+      Effect.provideContext(protocol),
+    );
+    yield* page['Release.Get']();
+    expect(yield* isReady).toBe(false);
+    yield* page['Screen.Ready']();
+    expect(yield* isReady).toBe(true);
+    port1.close();
+    port2.close();
+  }).pipe(Effect.scoped, Effect.provide(cloud), Effect.runPromise));

@@ -35,7 +35,8 @@ import { appUiLayer } from '../ui/frame/index.ts';
 import { fakeDisk } from './disk.ts';
 import { portPair } from './port.ts';
 
-const COMPUTERS = [
+/** The two Computers of `fakeConnect`, as its controls name them. */
+export const fakeComputers = [
   { computerId: 'ada-macbook', name: 'Ada-MacBook', address: '10.0.0.3' },
   { computerId: 'ada-mini', name: 'Ada-Mini', address: '10.0.0.5' },
 ] as const;
@@ -57,7 +58,9 @@ const State = Schema.Struct({
 type State = typeof State.Type;
 
 const OneComputer = Schema.Struct({
-  computerId: Schema.Literals(['ada-macbook', 'ada-mini']),
+  computerId: Schema.Literals(
+    fakeComputers.map(({ computerId }) => computerId),
+  ),
 });
 
 const RELEASED_AT = '2026-01-05T09:00:00.000Z';
@@ -196,7 +199,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
           let starts = 0;
           let screens = 0;
 
-          for (const { computerId, address } of COMPUTERS) {
+          for (const { computerId, address } of fakeComputers) {
             const table = Memory.bind(definition.table);
             const start = Effect.gen(function* () {
               const key = `${computerId}-${++starts}`;
@@ -315,7 +318,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
             ),
             ConnectUiForAppUi.toLayerHandler('Computers.Watch', () =>
               Stream.map(SubscriptionRef.changes(servers), (now) => ({
-                computers: COMPUTERS.map(({ computerId, name }) => ({
+                computers: fakeComputers.map(({ computerId, name }) => ({
                   computerId,
                   name,
                   server: now[computerId] ?? null,

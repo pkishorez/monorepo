@@ -20,6 +20,8 @@ interface Call {
   readonly accept?: ReadonlyArray<number>;
 }
 
+const PATIENCE = '15 seconds';
+
 const Refusal = Schema.Struct({
   message: Schema.optionalKey(Schema.String),
   code: Schema.optionalKey(Schema.String),
@@ -95,6 +97,13 @@ export const authWorkerApi = (url: string, options: Options = {}) =>
                   }),
                 )
               : rejected(response);
+          }),
+          Effect.timeoutOrElse({
+            duration: PATIENCE,
+            orElse: () =>
+              Effect.fail(
+                new AuthWorkerUnavailable({ url, kind: 'unreachable' }),
+              ),
           }),
         );
 

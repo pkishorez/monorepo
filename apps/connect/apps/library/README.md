@@ -36,6 +36,23 @@ How an App is published is in [docs/apps.md](../../docs/apps.md).
 
 ## Usage
 
+### On its own
+
+```sh
+pnpm -F @kestack/connect-app-library dev:fake
+```
+
+Library's own UI and server, real and in one page, with Kabuki DevTools over them.
+Connect is a Fake: two Computers, Ada-MacBook and Ada-Mini, that can go away and come
+back.
+
+YouTube, the programs, the speech model and Claude are Fakes as well, and answer at once
+unless one of their controls holds or breaks them.
+
+- `src/world.ts` joins the Fakes in `src/fakes/`, the Scenes and the Moves.
+- `pnpm test` plays every Scene and Move in Chrome, and keeps a picture of each
+  in `fake/dist/pictures`.
+
 ### Build it
 
 ```sh
@@ -52,7 +69,8 @@ pnpm -F @kestack/connect-app-library test
 ```
 
 Runs the Actors' Stories, the handlers on a real client and server over Fakes,
-a server killed during each step, and the real programs this Computer has.
+a server killed during each step, the real programs this Computer has, and the App's
+Scenes in Chrome.
 
 - `LIBRARY_ONLINE=1` also asks YouTube.
 - `LIBRARY_SPEECH_DATA=<folder>` also listens to a sentence said by macOS,

@@ -1,14 +1,8 @@
 import { Effect, Layer, Schema } from 'effect';
+import { Kept } from '../../../actor-overlay/shared/index.ts';
 import { Page } from '../contract/index.ts';
-import type { Kept } from '../contract/index.ts';
 
-const Stored = Schema.fromJsonString(
-  Schema.Struct({
-    open: Schema.Boolean,
-    width: Schema.Number,
-    tab: Schema.String,
-  }),
-);
+const Stored = Schema.fromJsonString(Kept);
 
 export const keptUnder = (key: string): Kept | undefined => {
   try {

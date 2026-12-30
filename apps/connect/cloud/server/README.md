@@ -26,7 +26,8 @@ src/
 │   ├── computers/            checking in, Apps running or stopped, stop, start, remove
 │   └── releases/             which Connect and which build of each App you are on, and Update
 ├── db/                       one table with two records: User and Computer
-└── index.ts                  the parts without Cloudflare, for the fake world
+├── fake/                     Cloud in a page, for the apps on fakes
+└── index.ts                  the parts without Cloudflare, for the deploy and the upgrade tests
 ```
 
 A request goes one way, down: `worker.ts` → `api/` → `services/` → `db/` or the

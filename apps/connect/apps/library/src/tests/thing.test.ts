@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { Runtime } from '@kestack/kabuki';
 import { Library } from '../ui/actor-library/index.ts';
 import { AddVideo } from '../ui/replica/index.ts';
-import { layer, world } from './in-page.ts';
+import { layer, world } from '../world.ts';
 
 const computerId = 'ada-mini';
 

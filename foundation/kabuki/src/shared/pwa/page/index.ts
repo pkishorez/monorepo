@@ -28,8 +28,6 @@ export {
   claimUpdate,
   clearRuntimeCache,
   followRef,
-  NewBuildState,
-  newBuildFake,
   PwaClient,
   PwaStatus,
   pwaActions,

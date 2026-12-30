@@ -27,7 +27,7 @@ src/
 │   ├── rpc/for-connect-server/       answers the Connect it started
 │   └── services/connect-process/     starts Connect
 ├── services/cloud/           asks Cloud, for the commands and the Launcher
-└── index.ts                  the Launcher without Node, for the Connect UI's fake world
+└── index.ts                  the Launcher without Node, for the Connect UI's `dev:fake`
 ```
 
 What it keeps on a Computer, a folder for each User who signed in:
@@ -78,13 +78,12 @@ npx @kestack/connect stop
 ### Run it alone
 
 ```sh
-pnpm -F @kestack/connect-world dev:fake
+pnpm -F @kestack/connect-ui dev:fake
 ```
 
-- Connect's [fake world](../world/README.md) runs this Launcher in the page, with
-  Cloud and the Connect server, over a fake network. The sign-in, the computer's folder and
-  downloads, and starting Connect are fakes.
-- Its Scenes, in DevTools, play what can go wrong.
+- The [Connect UI](../connect/ui/README.md#run-it-alone) runs this Launcher in its
+  page, with the Connect server, over a fake network. The sign-in, the computer's
+  folder and downloads, and starting Connect are Fakes.
 
 ### Run it for real
 

@@ -1,30 +1,107 @@
-# Scenes
+# Scenes and Moves
 
-A Scene is one moment in an app's life in fake mode: what happens, and what
-must then be true. Scenes form a tree that follows the Actor tree, from the
-ways the app is opened. Read from an opening, one path is a story: "Opens
-Connect for the first time, then the sign-in service goes down, then
-chooses Google."
+A **Scene** is one moment in an app's life in fake mode: what happens, and
+what must then be true. A **Move** is what may happen now, from wherever the
+app is. A Scene is for tests, and for jumping to a place at once. A Move is for
+watching: it plays on the app you are looking at, at the speed a person would.
 
-The same Scenes are played three ways:
+|               | Scene                           | Move                                  |
+| ------------- | ------------------------------- | ------------------------------------- |
+| Starts from   | the app opened anew             | the app as it is                      |
+| Runs          | the whole path to it, at once   | its own steps, with gaps between them |
+| Checks        | `expect` and `see`              | nothing: you watch it                 |
+| Write one for | each place that must look right | each thing that can happen in a State |
+| Lives in      | `actor-*/scenes/index.ts`       | `actor-*/moves/index.ts`              |
 
-1. by a test, with no browser, every path one test;
-2. by a person, from DevTools' Scenes panel: one click puts the app there;
-3. by an agent, through `kabuki_scenes` and `kabuki_play`.
+Scenes form a tree that follows the Actor tree, from the ways the app is
+opened. Read from an opening, one path is a story: "Opens Connect for the first
+time, then the sign-in service goes down, then chooses Google."
 
-Scenes exist only in fake mode: only a FakeWorld can be built anew and
-driven.
+Both are played the same three ways:
+
+1. by a test, every Scene and every Move;
+2. by a person, from DevTools: one click puts the app at a Scene, or plays a
+   Move;
+3. by an agent, through DevTools' MCP tools.
+
+They exist only in fake mode: only a FakeWorld can be built anew and driven.
+
+## Steps
+
+What both are made of. Import them from `@kestack/kabuki/fake`.
+
+| Step                                   | What it does                                            | In     |
+| -------------------------------------- | ------------------------------------------------------- | ------ |
+| `signIn.do.SignInAs(ada)`              | Runs a Fake's control, its payload typed                | both   |
+| `Step.click(locator)`                  | Clicks something on the screen                          | both   |
+| `Step.type(locator, text)`             | Types into a field                                      | both   |
+| `Step.on('mac', step)`                 | Runs a control of that [Machine](../CONTEXT.md)'s Fake  | both   |
+| `Step.control(fake, control, payload)` | Runs a control by name, when there is no Fake to import | both   |
+| `scene.send(message)`                  | Sends a Message no button does                          | Scenes |
+| `scene.props(props)`                   | New Props, for an Actor mounted alone                   | Scenes |
+| `Step.gap(seconds)`                    | Lets the person watch                                   | Moves  |
+
+`fake.do` holds a step for each control of a Fake, and `fake.now(world)` reads
+its state. Neither runs anything itself.
+
+**Nothing but a gap takes time.** A Fake answers at once, or holds its answer
+until a control lets it go. So a Scene is always instant, and a Move at speed 0
+is too.
+
+## Moves
+
+A Move is worked out from where the app is, so one is offered only when it can
+be played:
+
+```ts
+import { Locator, Move, Step } from '@kestack/kabuki/fake';
+
+const google = Step.click(
+  Locator.role('button', { name: 'Continue with Google' }),
+);
+
+export const moves = [
+  Move.for(CloudUi, ({ _tag }, world) => [
+    _tag === 'SignedOut' &&
+      !signIn.now(world).isAway &&
+      Move.make(
+        'Signs in as Ada, all the way',
+        [google, Step.gap(1.4), signIn.do.SignInAs(ada)],
+        { about: 'Google, Cloud, the download, and Connect opens' },
+      ),
+    _tag === 'SigningIn' && Move.make('Closes Google', [signIn.do.Cancel()]),
+  ]),
+  ...connectScreenMoves,
+];
+```
+
+- `Move.for(Actor, possible)` is a pure function of a live Instance, the one its
+  View reads, and of the world. It runs again after each change, for each
+  Instance of that Actor. `false` in its list is no Move.
+- **Use the same function the View uses** to tell the Actor's cases apart, from
+  its `shared/`, never a second way of telling them.
+- A flow is a Move with several steps. There is no other word for it.
+- One Move may put things right first, so that it always ends where its name
+  says: restore the network, then sign in.
+- A step waits for what it needs: a click for its element, a control for the
+  Fake to take it. It fails, saying why, after 8 seconds.
+- Its id is the Actor's name and its own, `CloudUi/closes-google`, and
+  `/2`, `/3` for later Instances. Two of one name in one Instance throw.
+
+`FakeWorld.make(fakes, { scenes, moves })` holds them.
+`Move.possible(runtime, world.moves, now)` lists what can be played, where `now`
+is each Fake's state by name. `Move.play(stage, steps, { speed })` plays one:
+`speed` 1 waits each gap as written, 3 makes them three times as long, and 0
+leaves them out.
 
 ## Writing them
 
 ```ts
 import { Scene } from '@kestack/kabuki/fake';
 
+import { accounts, ada } from '../../fakes/index.ts';
+
 const scene = Scene.for(Device);
-const slow = Scene.control('accounts', 'SetAuthWorker', { authWorker: 'slow' });
-const answering = Scene.control('accounts', 'SetAuthWorker', {
-  authWorker: 'answering',
-});
 
 export const scenes = [
   scene.opens('Opens Connect for the first time', {
@@ -37,12 +114,12 @@ export const scenes = [
           device._tag === 'SignedOut' && device.state.busy === 'google',
         next: [
           scene('gives up', {
-            steps: [Scene.control('accounts', 'Cancel', {})],
+            steps: [accounts.do.Cancel()],
             expect: (device) =>
               device._tag === 'SignedOut' && device.state.busy === null,
           }),
           scene('signs in as Ada', {
-            steps: [Scene.control('accounts', 'SignInAs', ada)],
+            steps: [accounts.do.SignInAs(ada)],
             expect: (device) => device._tag === 'SignedIn',
             next: [scene.child('account', accountScenes)],
           }),
@@ -51,11 +128,11 @@ export const scenes = [
     ],
   }),
   scene.opens('Opens Connect while the sign-in service is slow', {
-    steps: [slow],
+    steps: [accounts.do.SetAuthWorker({ authWorker: 'slow' })],
     expect: (device) => device._tag === 'Checking',
     next: [
       scene('the sign-in service answers', {
-        steps: [answering],
+        steps: [accounts.do.SetAuthWorker({ authWorker: 'answering' })],
         expect: (device) => device._tag === 'SignedOut',
       }),
     ],
@@ -82,10 +159,10 @@ export const scenes = [
   - `scene.send(message)` Sends to this Scene's Instance;
     `scene.send(slot, message)` or `scene.send(slot, key, message)` to one of
     its Children. Messages are typed by the Actor's.
-  - `Scene.control(fake, control, payload)` runs a Fake's control, by name.
-    A Scene never sets a Fake's state: every change to the world is a
-    control, so the cause of what follows is always shown.
-  - `scene.click(locator)` and `scene.type(locator, text)` act on the
+  - A Fake's control, `accounts.do.SignInAs(ada)`. A Scene never sets a
+    Fake's state: every change to the world is a control, so the cause of
+    what follows is always shown.
+  - `Step.click(locator)` and `Step.type(locator, text)` act on the
     screen, as a person would. See [On the screen](#on-the-screen).
   - `scene.props(props)` hands new Props to an Actor mounted alone. See
     [Isolated Scenes](#isolated-scenes).
@@ -94,9 +171,8 @@ export const scenes = [
   down. Checking `_tag` narrows `state` and `children` together. The State is
   not special: it is checked here like everything else. Its second argument
   is the world, each Fake's state now by its name, for what happens outside
-  the app, such as the data it deleted. A Scene never imports a Fake, so
-  each state is `unknown`: decode what it reads with a Schema of its own,
-  `Schema.decodeUnknownSync(Stored)(world.databases)`.
+  the app, such as the data it deleted: `databases.now(world)` reads one
+  Fake's, typed.
 - **`see`** lists what must then be on the screen, and **`emitted`** what an
   Actor mounted alone must have Emitted. Both are checked with `expect`.
 - **`next`** lists what may follow: this Actor's Scenes, and
@@ -132,7 +208,7 @@ export const scenes = [
 
 An app gives its openings to its FakeWorld:
 `FakeWorld.make(fakes, { scenes })`. Only the file that makes the FakeWorld
-imports Scenes, so they never reach a production build.
+imports Scenes and Moves, so they never reach a production build.
 
 ## Isolated Scenes
 
@@ -148,10 +224,10 @@ export const scenes = [
   scene.isolated('Online, as Ada', {
     input: { name: 'mac' },
     props: { online: true },
-    steps: [Scene.control('accounts', 'SignInAs', ada)],
+    steps: [accounts.do.SignInAs(ada)],
     next: [
       scene('removes it', {
-        steps: [scene.click(Locator.role('button', { name: 'Remove mac' }))],
+        steps: [Step.click(Locator.role('button', { name: 'Remove mac' }))],
         emitted: [{ _tag: 'Removed', name: 'mac' }],
       }),
       scene('goes offline', {
@@ -201,7 +277,7 @@ A Scene can act on and check what the Views draw, as a person would.
 import { Locator } from '@kestack/kabuki/fake';
 
 scene('renames it', {
-  steps: [scene.type(Locator.label('Name'), 'pc')],
+  steps: [Step.type(Locator.label('Name'), 'pc')],
   see: [
     Locator.role('heading', { name: 'pc' }),
     Locator.role('button', { name: 'Remove pc' }),
@@ -228,11 +304,13 @@ scene('renames it', {
   there; `.disabled()`, `.absent()`, `.hasText(text)` and `.hasValue(value)`
   ask more. It is checked with `expect`, and waits the same way, again on
   each change to the screen.
-- `scene.click(locator)` clicks what the Locator finds, with a real `click`
-  event; `scene.type(locator, text)` puts `text` in the field in place of
+- `Step.click(locator)` clicks what the Locator finds, with a real `click`
+  event; `Step.type(locator, text)` puts `text` in the field in place of
   what it held, with real `input` and `change` events. Each waits for its
   element, then fails, saying why, when it is not there, is disabled, or is
   not a field.
+- What sits inside `[data-outside-app]` is not the app's, so a step on the page
+  never finds it. DevTools marks its own button and card so.
 
 ### Headless or in the browser
 

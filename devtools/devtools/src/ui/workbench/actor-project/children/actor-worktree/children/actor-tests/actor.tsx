@@ -4,9 +4,14 @@ import { routes } from '../../../../../../routes.js';
 import {
   PlayScenarios,
   StopScenarios,
+  WorkbenchApps,
+  WorkbenchBrowsers,
+  WorkbenchInstances,
+  WorkbenchProjects,
   WorkbenchScenarioRuns,
   WorkbenchScenarios,
 } from '../../../../../replica/index.js';
+import { KabukiSessions } from '../../../../../../replica/index.js';
 import { TestsShape } from './shape.js';
 import { Body } from './view/index.js';
 
@@ -52,6 +57,14 @@ export const Tests = TestsShape.build({
     Refused: ({ message }) => ({ model: { refused: message } }),
   },
   data: {
+    projects: WorkbenchProjects.read(() => ({})),
+    apps: WorkbenchApps.read(({ props }) => ({
+      project: props.project,
+      worktree: props.worktree,
+    })),
+    instances: WorkbenchInstances.read(() => ({})),
+    browsers: WorkbenchBrowsers.read(() => ({})),
+    sessions: KabukiSessions.read(() => ({})),
     scenarios: WorkbenchScenarios.read(({ props }) => ({
       project: props.project,
       worktree: props.worktree,

@@ -51,7 +51,9 @@ browser cannot call DevTools. Only `/kabuki/connect` lets every origin in,
 since any running app dials it.
 
 DevTools is a Kabuki app too: `ui/fake.tsx` starts the same screens on a
-fake server, with Scenes.
+fake server, with Scenes. The Workbench's Tests page leads to the Scenes and
+Moves of any app open on fakes: it reads the same list of Kabuki Sessions, and
+opens the one Inspector on its Play tab.
 
 What the code cannot say for itself is in
 [implementation-notes.md](./implementation-notes.md).

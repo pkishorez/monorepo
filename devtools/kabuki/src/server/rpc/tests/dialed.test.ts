@@ -15,6 +15,7 @@ const asked: Dialed = {
   url: 'http://localhost:5173/?a=1',
   app: 'Diary',
   kind: 'Page',
+  isOnFakes: true,
   environment: 'localhost:5173',
   takeOver: false,
   protocol: PROTOCOL,
@@ -25,10 +26,11 @@ describe('the query a Kabuki Session dials with', () => {
     const url = new URL(dialUrl('http://127.0.0.1:14400', asked));
     expect(url.protocol).toBe('ws:');
     expect(url.pathname).toBe(CONNECT_PATH);
-    const { takeOver, protocol, ...rest } = asked;
-    expect(takeOver).toBe(false);
+    const { takeOver, protocol, isOnFakes, ...rest } = asked;
+    expect([takeOver, isOnFakes]).toEqual([false, true]);
     expect(Object.fromEntries(url.searchParams)).toEqual({
       ...rest,
+      'on-fakes': '1',
       protocol: String(protocol),
     });
     expect(dialedOf(`${url.pathname}${url.search}`)).toEqual(asked);
@@ -44,6 +46,7 @@ describe('the query a Kabuki Session dials with', () => {
     const url = dialUrl('http://127.0.0.1:14400', {
       ...asked,
       kind: 'Program',
+      isOnFakes: false,
     });
     expect(dialedOf(url).kind).toBe('Program');
     expect(dialedOf(`${CONNECT_PATH}?kind=Robot`).kind).toBe('Page');
@@ -55,6 +58,7 @@ describe('the query a Kabuki Session dials with', () => {
       url: '',
       app: 'Diary',
       kind: 'Page',
+      isOnFakes: false,
       environment: DEFAULT_ENVIRONMENT,
       takeOver: false,
       protocol: 0,

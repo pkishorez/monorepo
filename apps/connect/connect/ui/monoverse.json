@@ -26,6 +26,30 @@
     "src/about.ts": {
       "for": ["src/rpc"],
       "why": "What the Connect UI says about itself, in every contract it answers."
+    },
+    "src/fakes": {
+      "for": ["src/actor-connect-ui"],
+      "why": "Scenes and Moves change the world only through the Fakes."
+    },
+    "src/services/*/fake": {
+      "for": ["src/fakes"],
+      "why": "src/fakes gathers every Fake this app runs on."
+    },
+    "src/**/actor-*/moves": {
+      "for": ["src/actor-connect-ui/moves"],
+      "why": "The root Actor's Moves hold every Actor's."
     }
-  }
+  },
+  "exceptions": [
+    {
+      "from": "src/**/actor-*/scenes/index.ts",
+      "to": "src/**/actor-*/index.ts",
+      "why": "A Scene names the Actor it is played on."
+    },
+    {
+      "from": "src/**/actor-*/moves/index.ts",
+      "to": "src/**/actor-*/index.ts",
+      "why": "A Move names the Actor it is offered on."
+    }
+  ]
 }

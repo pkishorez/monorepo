@@ -1,13 +1,19 @@
-import { Layer } from 'effect';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Cause, Effect, Layer } from 'effect';
 import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import type {
   ConnectUi,
   HANDSHAKE,
 } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
+import { connect } from '@kestack/devtools-kabuki/app';
+import { View } from '@kestack/kabuki/react';
 import { Downloads } from '@kestack/plugin-downloads';
 import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
-import { drawConnectUi } from './draw.tsx';
+import { watchKeyboard } from '@kestack/web-platform/ui/foundations';
+import { ConnectUiView } from './actor-connect-ui/index.ts';
+import { overPortLayer } from './layer.ts';
 import { hapticsOn, Switches } from './replica/index.ts';
 import { browserAddressLayer } from './services/address/real/index.ts';
 import { sandboxedAppFramesLayer } from './services/app-frames/real/index.ts';
@@ -35,9 +41,33 @@ export const showConnectUi: ConnectUi[typeof HANDSHAKE] = (
   onBroken,
 ) => {
   const removeStyles = mountStyles();
-  const hide = drawConnectUi({ into, port, onBroken, device });
+  const Shown = View.app(ConnectUiView, {
+    layer: overPortLayer(port).pipe(
+      Layer.provideMerge(device),
+      Layer.tapCause((cause) =>
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.void
+          : Effect.sync(() => onBroken(Cause.squash(cause))),
+      ),
+    ),
+    input: () => ({}),
+    name: 'Connect UI',
+    startsFresh: true,
+    attach: [connect()],
+  });
+  const unwatch = watchKeyboard();
+  const root = createRoot(into, {
+    identifierPrefix: 'connect-',
+    onUncaughtError: onBroken,
+  });
+  root.render(
+    <StrictMode>
+      <Shown />
+    </StrictMode>,
+  );
   return () => {
-    hide();
+    root.unmount();
+    unwatch();
     removeStyles();
   };
 };

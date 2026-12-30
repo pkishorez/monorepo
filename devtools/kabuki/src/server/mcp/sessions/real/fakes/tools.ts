@@ -7,7 +7,8 @@ import { failuresOf } from '../app/now/look.ts';
 import { nameOf } from '../words/names.ts';
 import { named } from '../words/signature.ts';
 import { field, seconds } from '../words/text.ts';
-import { reportText, scenesText, sceneOf } from './scenes.ts';
+import { moveNamed, movesText } from './moves.ts';
+import { reportText, reportsText, sceneOf, scenesText } from './scenes.ts';
 
 type Handlers = Toolkit.HandlersFrom<Toolkit.Tools<typeof SessionsTools>>;
 
@@ -20,7 +21,12 @@ export const fakeTools = ({
   followed,
 }: Asking): Pick<
   Handlers,
-  'kabuki_fakes' | 'kabuki_control' | 'kabuki_scenes' | 'kabuki_play'
+  | 'kabuki_fakes'
+  | 'kabuki_control'
+  | 'kabuki_scenes'
+  | 'kabuki_play'
+  | 'kabuki_moves'
+  | 'kabuki_move'
 > => ({
   kabuki_fakes: ({ session, fake }) =>
     on(session, (client) => Stream.runHead(client.world())).pipe(
@@ -82,7 +88,13 @@ export const fakeTools = ({
   kabuki_play: ({ session, id }) =>
     on(session, (client) =>
       Effect.gen(function* () {
-        const scene = yield* sceneOf(yield* client.scenes(), id);
+        const scenes = yield* client.scenes();
+        if (id === undefined)
+          return reportsText(
+            scenes,
+            yield* Effect.forEach(scenes, (one) => client.play({ id: one.id })),
+          );
+        const scene = yield* sceneOf(scenes, id);
         const before = yield* stepNow(client);
         const report = yield* client.play({ id: scene.id });
         const start = yield* readHistory(session, client);
@@ -103,6 +115,35 @@ export const fakeTools = ({
           ),
           look,
         ].join('\n');
+      }),
+    ),
+  kabuki_moves: ({ session }) =>
+    on(session, (client) => Stream.runHead(client.moves())).pipe(
+      Effect.flatMap(
+        Option.match({
+          onNone: () => gone(session),
+          onSome: (moves) => Effect.succeed(movesText(moves)),
+        }),
+      ),
+    ),
+  kabuki_move: ({ session, id, speed = 0 }) =>
+    on(session, (client) =>
+      Effect.gen(function* () {
+        const possible = yield* Stream.runHead(client.moves());
+        const move = yield* moveNamed(
+          Option.getOrElse(possible, () => []),
+          id,
+        );
+        const now = yield* stepNow(client);
+        const start = yield* readHistory(session, client);
+        yield* Stream.runDrain(client.move({ id: move.id, speed }));
+        const after = yield* settled(
+          session,
+          client,
+          failuresOf(now.work),
+          start,
+        );
+        return yield* followed(client, `${move.id}: done`, undefined, after);
       }),
     ),
 });

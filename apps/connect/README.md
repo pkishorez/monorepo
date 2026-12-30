@@ -16,7 +16,6 @@ Connect is a family of packages, not one. Its words are in
 | [`apps/todos/`](apps/todos/README.md)         | `@kestack/connect-app-todos`    | The first App                                                       |
 | [`contracts/`](contracts/README.md)           | `@kestack/connect-contracts`    | Everything one part may ask another, with versions                  |
 | [`releases/`](releases/README.md)             | `@kestack/connect-releases`     | Checks built Connect and App releases and publishes them to R2      |
-| [`world/`](world/README.md)                   | `@kestack/connect-world`        | All of Connect in one page, to test what goes wrong                 |
 | [`scenarios/`](scenarios/README.md)           | `@kestack/connect-scenarios`    | Walkthroughs of the real Connect, played by the Workbench           |
 
 How an App is made, published, chosen, run and shown is told in
@@ -24,10 +23,15 @@ How an App is made, published, chosen, run and shown is told in
 
 ## Try it
 
+Each part with screens runs alone in a page, everything around it pretended:
+
 ```sh
-pnpm -F @kestack/connect-world dev:fake
+pnpm -F @kestack/connect-cloud-ui dev:fake
+pnpm -F @kestack/connect-ui dev:fake
+pnpm -F @kestack/connect-app-todos dev:fake
+pnpm -F @kestack/connect-app-library dev:fake
 ```
 
-Opens Connect on a [fake world](world/README.md): two Computers of Ada's, each
-with its own Launcher and Connect server, all running in the page. DevTools has
-the Scenes and the Fakes.
+DevTools, over the page, has its Scenes, which jump to a place, and its Moves,
+which play what may happen now. All of Connect for real is in
+[Try it](AGENTS.md#try-it).

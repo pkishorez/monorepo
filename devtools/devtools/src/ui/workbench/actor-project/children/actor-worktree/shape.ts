@@ -18,6 +18,7 @@ import {
   WorkbenchScenarios,
 } from '../../../replica/index.js';
 import { Asked } from '../../../../../server/workbench/rpc/workbench/contract/index.js';
+import { KabukiSessions } from '../../../../replica/index.js';
 import { WorkbenchServer } from '../../../services/workbench-server/contract/index.js';
 
 export const WorktreeShape = Actor.define('Worktree', {
@@ -33,6 +34,7 @@ export const WorktreeShape = Actor.define('Worktree', {
       WorkbenchBrowsers,
       WorkbenchScenarios,
       WorkbenchScenarioRuns,
+      KabukiSessions,
       StartInstances,
       StopInstances,
       DeleteInstance,
@@ -50,6 +52,7 @@ export const WorktreeShape = Actor.define('Worktree', {
     browsers: WorkbenchBrowsers.data,
     scenarios: WorkbenchScenarios.data,
     runs: WorkbenchScenarioRuns.data,
+    sessions: KabukiSessions.data,
   },
   model: { refused: Schema.NullOr(Schema.String) },
   message: {

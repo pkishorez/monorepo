@@ -102,11 +102,14 @@ Every contract with revisions exports these five beside its own group:
 | Export                    | What it does                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CloudServerForConnectUi` | What the Connect UI may ask Cloud: `Computers.Get`, `Apps.Get`, `Release.Get`, whether Connect has an update, what it restarts and when it was released, and one call for each button: `Release.Update` for Connect alone, `Apps.Update` for one App alone, `Apps.Add`, `Apps.Start`, `Apps.Stop`, `Apps.Remove`, `LocalApps.Add`, for an App in a folder on one Computer, `Computers.Start`, `Computers.Stop` and `Computers.Remove`. |
+| `CallsForConnectUi`       | The one address of Cloud that a call of the Connect UI passes through, sent as text by the page that signs it.                                                                                                                                                                                                                                                                                                                         |
 
 ### `@kestack/connect-contracts/cloud-ui/for-connect-ui`
 
 What the Connect UI may ask the page it opens in, over a MessagePort.
 
+- `Screen.Ready` says the Connect UI may be shown. The page keeps it covered until
+  then.
 - `Release.Get` names the Connect server file it goes with, by its SHA-256.
 - `Cloud.Ask` sends one of its calls to Cloud, signed by the Cloud UI.
 - `Accounts.Watch` streams who is signed in. `Accounts.Add`,

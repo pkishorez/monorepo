@@ -1,6 +1,15 @@
 import { createServer } from 'node:http';
 import { NodeHttpServer } from '@effect/platform-node';
-import { Context, Effect, Exit, Fiber, Layer, Option, Schema } from 'effect';
+import {
+  Context,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Option,
+  Schema,
+  Stream,
+} from 'effect';
 import type { Scope } from 'effect';
 import { HttpEffect, HttpRouter, HttpServer } from 'effect/http';
 import { Rpc, RpcClient, RpcGroup } from 'effect/rpc';
@@ -129,6 +138,13 @@ describe('fake', () => {
   const world = FakeWorld.make([net]);
   const control = (name: string, payload: object = {}) =>
     world.control('net', name, payload);
+  const Waiting = Schema.Struct({ waiting: Schema.Array(Schema.String) });
+  const waiting = Effect.map(
+    Stream.runHead(world.fakes),
+    (fakes) =>
+      Schema.decodeUnknownSync(Waiting)(Option.getOrThrow(fakes)[0]?.value)
+        .waiting,
+  );
   const run = <A, E>(test: (url: string) => Effect.Effect<A, E, Scope.Scope>) =>
     within(
       Effect.flatMap(listening(netHttpServerLayer('10.0.0.9')), test).pipe(
@@ -160,8 +176,24 @@ describe('fake', () => {
         expect(
           yield* Effect.timeoutOption(Fiber.join(held), '50 millis'),
         ).toEqual(Option.none());
+        expect(yield* waiting).toEqual(['10.0.0.9']);
         yield* control('LetAnswersGo', { host: '10.0.0.9' });
         expect(yield* Fiber.join(held)).toBe('Hello, Ada');
+        expect(yield* waiting).toEqual([]);
+      }),
+    ));
+
+  it('waits no more for a call, over HTTP or a socket, that was given up', () =>
+    run((url) =>
+      Effect.gen(function* () {
+        yield* control('HoldAnswers', { host: '10.0.0.9' });
+        for (const call of [overHttp(url), overSocket(url, KEY)]) {
+          const held = yield* Effect.forkChild(call);
+          while ((yield* waiting).length === 0) yield* Effect.sleep('1 millis');
+          yield* Fiber.interrupt(held);
+          while ((yield* waiting).length > 0) yield* Effect.sleep('1 millis');
+        }
+        yield* control('LetAnswersGo', { host: '10.0.0.9' });
       }),
     ));
 

@@ -3,6 +3,7 @@ import { Deprecated } from './deprecated.ts';
 import revisions from './revisions.json' with { type: 'json' };
 
 export { Apps, AppsCalls } from './apps.ts';
+export { CallsForConnectUi } from './calls.ts';
 export { Computer, ComputersCalls } from './computers.ts';
 export { CloudServerForConnectUi, PATH } from './contract.ts';
 export { LocalAppsCalls } from './local-apps.ts';

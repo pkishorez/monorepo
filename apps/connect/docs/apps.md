@@ -217,9 +217,9 @@ page, and a tab for each App that is on a Computer. Its rules are in
   So Connect opens, and its Apps show what they know, with nothing reachable.
   Nothing can be changed on a Computer that is away.
 
-In the [fake world](../world/README.md), each Computer is a Kabuki Machine running its
-own Launcher and Connect server, and each App server runs in the page on the
-fake net.
+When [Connect runs alone](../connect/ui/README.md#run-it-alone), its Computer is a
+Kabuki Machine running its own Launcher and Connect server, and a pretend App
+runs in the page on the fake net.
 
 ## 9. An App from a folder
 
@@ -326,8 +326,6 @@ made on purpose, to come back to.
   the Computer is removed.
 - **A Collection's `.group(…)` does not open a Computer never read before**,
   though replica-toolkit's docs say so. `Computers.readEach` reads each one.
-- **An App has no `dev:fake` of its own.** To look at Todos, open it in the
-  [fake world](../world/README.md); any other App, in Connect.
 - **Library's screens have no test.** Its rules, downloads and transcription do.
 
 - **An AI's tools are one Computer's.** On another Computer, add them there.
@@ -380,7 +378,7 @@ made on purpose, to come back to.
   headers only the subprotocols cross. The real and the fake pass one
   contract test.
 - **The Launcher keeps a Fake of its own for Connect.** Both start programs
-  through cli-platform's `Processes`, but the fake world breaks and crashes
+  through cli-platform's `Processes`, but a Fake breaks and crashes
   Connect itself through the Launcher's `connect-process`.
 - **The Apps subscription sends the whole list on every change.** Only a
   list equal to the last one is held back.
@@ -422,13 +420,10 @@ made on purpose, to come back to.
 - **jsdom never loads a `srcdoc` frame**, so the AppFrames contract test sends its
   `load` itself.
 
-### The fake world
+### Running alone
 
-- **What is released is a Fake.** `published` packs Connect, Todos and Notes with
-  placeholder files; it cannot fail or hold an answer.
-- **An App's data lasts one start.** Each start of Todos binds a new `Memory`
-  table.
-- **Every Computer of the world exists from the start**, as a Machine made
-  with the world, its Launcher installed and signed out.
-- **Each Computer's `signIn` Fake also holds a browser's Accounts**, which
-  nothing on that Computer reads.
+- **What is released is a Fake.** Cloud's Fake packs Connect and its Apps with
+  placeholder files.
+- **An App's data lasts one start.** Each start binds a new `Memory` table.
+- **Connect's pretend Apps are not Todos and Library.** They have the names and
+  what the screens show of an App, and no more. Each real App runs alone too.

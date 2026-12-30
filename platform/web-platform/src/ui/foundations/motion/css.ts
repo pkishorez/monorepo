@@ -13,7 +13,7 @@ import {
 const HEADER = header({
   from: 'motion.ts',
   test: 'motion',
-  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` letting go. \`press\` is how a control answers a finger: down at once while it is \`data-pressed\`, then landing with \`ease-land\`. \`--press-depth\` is how far it goes, and \`--press-weight\` how much more a small control does.`,
+  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` coming in, seen for long enough to be read, and letting go. \`press\` is how a control answers a finger: down at once while it is \`data-pressed\`, then landing with \`ease-land\`. \`--press-depth\` is how far it goes, and \`--press-weight\` how much more a small control does.`,
 });
 
 const marked = (): string =>
@@ -71,7 +71,9 @@ const pair = (): string =>
   ['@theme inline {', dot('front', -1), '', dot('back', 1), '}'].join('\n');
 
 const loader = (): string => {
-  const { markMs, fadeMs, contentMs, contentAfterMs, scale, from } = PUNCH;
+  const { shownMs, markMs, fadeMs, contentMs, contentAfterMs, scale, from } =
+    PUNCH;
+  const settled = Math.round((FADE / shownMs) * 100);
   const away = `loader-away ${fadeMs}ms linear`;
   const seen = `loader-seen ${contentMs}ms ease-out ${contentAfterMs}ms backwards`;
   return [
@@ -80,7 +82,29 @@ const loader = (): string => {
     `  --animate-loader-away: ${away} forwards;`,
     `  --animate-loader-content:\n    ${seen},\n    loader-forward ${contentMs}ms cubic-bezier(${OUT}) ${contentAfterMs}ms backwards;`,
     `  --animate-loader-seen: ${seen};`,
+    ...['', '-still'].flatMap((still) => [
+      `  --animate-loader-shown${still}: loader-shown${still} ${shownMs}ms ease-out backwards;`,
+      `  --animate-loader-shown-late${still}: loader-shown${still} ${shownMs}ms ease-out ${LOADING_AFTER}ms${still === '' ? ' ' : '\n    '}backwards;`,
+    ]),
     '',
+    '  @keyframes loader-shown {',
+    '    from {',
+    '      opacity: 0;',
+    '      transform: scale(0.9);',
+    '    }',
+    `    ${settled}% {`,
+    '      opacity: 1;',
+    '      transform: none;',
+    '    }',
+    '  }',
+    '  @keyframes loader-shown-still {',
+    '    from {',
+    '      opacity: 0;',
+    '    }',
+    `    ${settled}% {`,
+    '      opacity: 1;',
+    '    }',
+    '  }',
     '  @keyframes loader-rush {',
     '    to {',
     `      transform: scale(${scale});`,

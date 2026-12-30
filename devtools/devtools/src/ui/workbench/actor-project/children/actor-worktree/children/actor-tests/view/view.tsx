@@ -4,6 +4,7 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Code } from '@kestack/web-platform/ui/blocks/code';
 import { freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
+import { ListChevron } from '@kestack/web-platform/ui/blocks/list';
 import { Dock, Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
@@ -21,7 +22,9 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { routes } from '../../../../../../../routes.js';
 import {
+  fakeAppsIn,
   isLive,
+  placeIn,
   runStatus,
   runTitle,
   testSections,
@@ -29,7 +32,7 @@ import {
   testsSummary,
   testsUnreadable,
 } from '../../../shared/index.js';
-import type { Test, TestSection } from '../../../shared/index.js';
+import type { FakeApp, Test, TestSection } from '../../../shared/index.js';
 import {
   PlayMenu,
   Row,
@@ -94,6 +97,60 @@ function TestRow({
         )
       }
     />
+  );
+}
+
+function OnFakes({
+  apps,
+  props: { project, worktree },
+}: Pick<Self, 'props'> & { readonly apps: ReadonlyArray<FakeApp> }) {
+  return (
+    <section aria-label="On fakes" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1 px-2">
+        <h2 className="text-lede font-semibold">On fakes</h2>
+        <p className="max-w-[65ch] text-caption text-pretty text-muted-foreground">
+          Play the Scenes and Moves of an app that is open here.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-0.5 rounded-card p-1 ring-(length:--hairline) ring-border">
+        {apps.map(({ session, title, instance, browser }) => (
+          <li key={session}>
+            <Row
+              text={
+                <Router.Link
+                  to={
+                    browser === null
+                      ? routes.Workbench.Worktree.Instance.Kabuki({
+                          project,
+                          worktree,
+                          instance,
+                          session,
+                          tab: 'play',
+                        })
+                      : routes.Workbench.Worktree.Browser.Kabuki({
+                          project,
+                          worktree,
+                          instance,
+                          browser,
+                          tab: 'play',
+                        })
+                  }
+                  aria-label={`Play the Scenes and Moves of ${title}`}
+                  className={cn(ROW_TEXT, ROW_LINK)}
+                >
+                  <RowText
+                    tone="ready"
+                    title={title}
+                    caption="Scenes and Moves"
+                  />
+                </Router.Link>
+              }
+              action={<ListChevron />}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -170,6 +227,7 @@ export function Body(self: Self) {
   const open = route?._tag === 'Workbench' ? route.child?.child : null;
   const shown =
     open?._tag === 'Tests' ? (open.child?.params.scenario ?? null) : null;
+  const onFakes = fakeAppsIn(self, placeIn(self), props.group);
   const tests = testsIn(self, props.group);
   const title = `${props.group} tests`;
   const playAll = (rebuild: boolean) =>
@@ -249,15 +307,19 @@ export function Body(self: Self) {
                   ))}
                 </div>
               )}
-              {!isLoading && unreadable === null && tests.length === 0 && (
-                <Empty>
-                  <EmptyTitle>No tests</EmptyTitle>
-                  <EmptyDescription>
-                    Give {props.group} a file of Scenarios in this worktree’s
-                    workbench.ts and they show here.
-                  </EmptyDescription>
-                </Empty>
-              )}
+              {onFakes.length > 0 && <OnFakes apps={onFakes} props={props} />}
+              {!isLoading &&
+                unreadable === null &&
+                tests.length + onFakes.length === 0 && (
+                  <Empty>
+                    <EmptyTitle>No tests</EmptyTitle>
+                    <EmptyDescription>
+                      Give {props.group} a file of Scenarios in this worktree’s
+                      workbench.ts and they show here. So does an app open on
+                      fakes, with its Scenes and Moves.
+                    </EmptyDescription>
+                  </Empty>
+                )}
               {tests.length > 0 && (
                 <>
                   {testSections(tests).map((section, at) => (

@@ -11,6 +11,7 @@ const session = (
   name,
   app: 'launcher',
   kind: 'Program',
+  isOnFakes: false,
   environment: 'computer',
   url: '',
   origin: null,

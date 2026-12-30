@@ -1,10 +1,13 @@
 import { Actor } from '@kestack/kabuki';
 import { View, useChildren } from '@kestack/kabuki/react';
 import {
-  ConnectUi,
-  ConnectUiView,
+  ConnectScreen,
+  ConnectScreenView,
+  isOpeningLong,
   loadingLine,
-} from './children/actor-connect-ui/index.ts';
+  openingPart,
+  openingStep,
+} from './children/actor-connect-screen/index.ts';
 import {
   addAccount,
   check,
@@ -26,10 +29,16 @@ const signedIn = (who: Who, problem: string | null = null) =>
 export const CloudUi = CloudUiShape.build({
   init: ({ startsCovered }) => ({
     model: { startsCovered, signedIn: null },
-    state: { _tag: 'Checking' },
+    state: { _tag: 'Checking', isNew: false },
   }),
   workers: {
     accounts: { run: watchAccounts },
+    check: {
+      while: ({ state }) =>
+        state._tag === 'Checking' ||
+        (state._tag === 'Unchecked' && state.isTrying),
+      run: check,
+    },
     tidy: {
       each: ({ model: { signedIn }, state }) =>
         signedIn === null || state._tag === 'Clearing'
@@ -41,9 +50,13 @@ export const CloudUi = CloudUiShape.build({
   on: { AccountsSeen: ({ ids }) => ({ model: { signedIn: ids } }) },
   states: {
     Checking: {
-      workers: { check: { run: check } },
       on: {
-        CheckFailed: ({ why }) => ({ state: { _tag: 'Unchecked', why } }),
+        NobodyRemembered: () => ({
+          state: { _tag: 'Checking', isNew: true },
+        }),
+        CheckFailed: ({ why }) => ({
+          state: { _tag: 'Unchecked', why, isTrying: false },
+        }),
         SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignedOutSeen: () => ({
           state: { _tag: 'SignedOut', why: null, notCleared: null },
@@ -52,11 +65,16 @@ export const CloudUi = CloudUiShape.build({
     },
     Unchecked: {
       on: {
+        CheckFailed: ({ why }) => ({
+          state: { _tag: 'Unchecked', why, isTrying: false },
+        }),
         SignedInSeen: ({ who }) => ({ state: signedIn(who) }),
         SignedOutSeen: () => ({
           state: { _tag: 'SignedOut', why: null, notCleared: null },
         }),
-        CheckAsked: () => ({ state: { _tag: 'Checking' } }),
+        CheckAsked: (_, { state }) => ({
+          state: { ...state, isTrying: true },
+        }),
       },
     },
     SignedOut: {
@@ -117,7 +135,7 @@ export const CloudUi = CloudUiShape.build({
         }),
       },
       children: {
-        connectUi: Actor.child(ConnectUi, {
+        connectScreen: Actor.child(ConnectScreen, {
           each: ({ state }) => [state.who],
           key: ({ account }) => account.email,
           props: ({ row, state: { problem } }) => ({ ...row, problem }),
@@ -178,21 +196,22 @@ export const CloudUi = CloudUiShape.build({
 const NONE = [] as const;
 
 export const CloudUiView = View.make(CloudUi, (self) => {
-  const [line = null] = useChildren(
-    self._tag === 'SignedIn' ? self.children.connectUi : NONE,
-    loadingLine,
-  );
+  const connectScreen =
+    self._tag === 'SignedIn' ? self.children.connectScreen : NONE;
+  const [line = null] = useChildren(connectScreen, loadingLine);
+  const [step = 'finding'] = useChildren(connectScreen, openingStep);
+  const [part = null] = useChildren(connectScreen, openingPart);
+  const [isLong = false] = useChildren(connectScreen, isOpeningLong);
   return (
     <Body
       {...self}
       loading={waitingLine(self) ?? line}
-      connectUi={
-        self._tag === 'SignedIn'
-          ? self.children.connectUi.map((one) => (
-              <ConnectUiView key={one.key} instance={one} />
-            ))
-          : null
-      }
+      step={step}
+      part={part}
+      isLong={isLong}
+      connectScreen={connectScreen.map((one) => (
+        <ConnectScreenView key={one.key} instance={one} />
+      ))}
     />
   );
 });

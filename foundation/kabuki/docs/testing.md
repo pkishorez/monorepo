@@ -279,8 +279,21 @@ it('keeps its rules in every Story of ten steps: never closed, as each failed tr
 What a person sees is tested with Scenes, on the Fake World: app Scenes
 from the root's `scene.opens`, and isolated Scenes, one Actor mounted alone,
 from `scene.isolated`. Each Actor writes its own in `scenes/index.ts`. The
-app's `src/tests/scenes.test.ts` plays every one, and DevTools plays the
-same ones in the browser:
+app's `src/tests/scenes.test.ts` plays every one, and every
+[Move](scenes.md#moves) at speed 0. DevTools plays the same ones by hand.
+
+An app plays them in a real browser, at phone and at desktop size, with
+`playEverything` from
+[`@kestack/devtools-kabuki/fake-tests`](../../../devtools/kabuki/README.md#an-app-on-its-fakes):
+
+```ts
+it('plays every Scene and every Move', async () => {
+  const { problems } = await playEverything(fakeFolder, world);
+  expect(problems).toEqual([]);
+});
+```
+
+Where there is no browser, they play headless:
 
 ```ts
 describe('Connect scenes', () => {
@@ -299,9 +312,10 @@ describe('Connect scenes', () => {
 });
 ```
 
-A Scene clicks what a person would click, `scene.click(Locator.role('button',
+A Scene clicks what a person would click, `Step.click(Locator.role('button',
 { name: 'Remove Mac' }))`, and checks the screen with `see`. `scene.send` is
-for what no button does. How Scenes are written and played is in
+for what no button does. How Scenes and Moves are written
+and played is in
 [scenes.md](scenes.md).
 
 ## Contract tests

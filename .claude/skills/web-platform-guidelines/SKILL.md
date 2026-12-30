@@ -115,9 +115,9 @@ page, or a drawer from the left.
   patterns in a `GestureZone`. Never a library's own drag code, and never
   touch or pointer listeners of a component's own: two systems fight over
   one finger, and one that misses a lift is stuck until the screen closes.
-  The one exception is Kabuki DevTools' three-finger swipe and its column
+  The one exception is Kabuki DevTools' floating button and its column
   edge, which `@kestack/use-gesture` cannot drive; why is in
-  [its ADR 0006](../../../devtools/kabuki/docs/adr/0006-an-overlay-with-the-inspector.md).
+  [its ADR 0013](../../../devtools/kabuki/docs/adr/0013-a-button-and-a-card-that-asks-one-question.md).
 - **Whatever stacks goes back with a swipe right,** a page, a whole-screen
   view, or a screen inside a drawer, from anywhere on it. A `GestureZone`
   inside a Dialog or Drawer sets `data-zone-gesture="auto"`, since the

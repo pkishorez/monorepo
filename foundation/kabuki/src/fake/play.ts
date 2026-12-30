@@ -17,22 +17,22 @@ import type {
   Instance,
 } from '../core/index.ts';
 import { Runtime } from '../core/index.ts';
-import { clickOn, failing, typeInto, usable, written } from './locator.ts';
+import { instancesIn, isOf } from './instances.ts';
+import { failing } from './locator.ts';
+import { Move } from './move.ts';
+import { changedOn, doOnScreen, later, NO_SCREEN } from './on-screen.ts';
 import { makeQueue } from './queue.ts';
 import type { Queue } from './queue.ts';
 import { placed } from './scene.ts';
+import type { Mounting, Place, Placed, World } from './scene.ts';
 import type {
   ClickStep,
   ControlStep,
-  Mounting,
-  Place,
-  Placed,
   PropsStep,
   SendStep,
   Step,
   TypeStep,
-  World,
-} from './scene.ts';
+} from './step.ts';
 import { FakeWorld } from './world.ts';
 import type { FakeNow } from './world.ts';
 
@@ -135,35 +135,13 @@ const segmentOf = ({ slot, key }: Place) =>
 
 type Locate = (place: ReadonlyArray<Place>) => Found;
 
-const ORIGIN = Symbol.for('@kestack/kabuki/origin');
-
-const originOf = (definition: ActorDefinition) =>
-  (definition as { readonly [ORIGIN]?: ActorDefinition })[ORIGIN] ?? definition;
-
 const openingIn = (runtime: Runtime<any>, opening: AnyActor): Found => {
-  const root = runtime.snapshot.root;
-  const want = opening.definition;
-  let level: Array<{ instance: Instance; definition: ActorDefinition }> = [
-    { instance: root, definition: (runtime.actor as AnyActor).definition },
-  ];
-  while (level.length > 0) {
-    const next: typeof level = [];
-    for (const { instance, definition } of level) {
-      if (originOf(definition) === want) return { instance };
-      const slots = definition.children[instance._tag] ?? {};
-      for (const [slot, held] of Object.entries(instance.children)) {
-        const below = Object.hasOwn(slots, slot)
-          ? slots[slot]!.definition
-          : undefined;
-        if (!below) continue;
-        for (const one of Array.isArray(held) ? held : [held])
-          next.push({ instance: one as Instance, definition: below });
-      }
-    }
-    level = next;
-  }
+  const all = instancesIn(runtime);
+  const found = all.find((one) => isOf(one, opening));
+  if (found) return { instance: found.instance };
+  const root = all[0]!.instance;
   return {
-    reason: `No ${want.name} in the app: ${root.actor} holds no Instance of it`,
+    reason: `No ${opening.name} in the app: ${root.actor} holds no Instance of it`,
     near: root,
   };
 };
@@ -194,22 +172,10 @@ const find = (root: Instance, place: ReadonlyArray<Place>): Found => {
   return { instance: here };
 };
 
-const later = (ms: number) =>
-  Effect.callback<void>((resume) => {
-    const timer = setTimeout(() => resume(Effect.void), ms);
-    return Effect.sync(() => clearTimeout(timer));
-  });
-
 const labelOf = (step: Step, actor: string): string => {
   switch (step._tag) {
-    case 'Control':
-      return `${step.fake}: ${step.control}`;
     case 'Props':
       return `props of ${actor}`;
-    case 'Click':
-      return `click ${written(step.locator)}`;
-    case 'Type':
-      return `type ${JSON.stringify(step.text)} into ${written(step.locator)}`;
     case 'Send':
       return `send ${step.message._tag} to ${
         step.slot === undefined
@@ -220,6 +186,8 @@ const labelOf = (step: Step, actor: string): string => {
                 : { slot: step.slot, key: step.key },
             )
       }`;
+    default:
+      return Move.label(step);
   }
 };
 
@@ -278,22 +246,6 @@ const sendStep = (
 
 const statesOf = (fakes: ReadonlyArray<FakeNow>) =>
   Object.fromEntries(fakes.map(({ name, value }) => [name, value]));
-
-const NO_SCREEN = 'needs a screen: play it in the browser';
-
-const changedOn = (screen: ParentNode, test: () => boolean) =>
-  Effect.callback<void>((resume) => {
-    const observer = new MutationObserver(() => {
-      if (test()) resume(Effect.void);
-    });
-    observer.observe(screen, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      characterData: true,
-    });
-    return Effect.sync(() => observer.disconnect());
-  });
 
 const addressAt = (locate: Locate, place: ReadonlyArray<Place>) => {
   const found = locate(place);
@@ -421,29 +373,11 @@ const viewStep = (
   { place }: Placed,
   step: ClickStep | TypeStep,
 ): Effect.Effect<Failed | undefined> =>
-  Effect.gen(function* () {
-    const address = addressAt(locate, place);
-    const screen = screenOf();
-    if (!screen) return { reason: NO_SCREEN, address };
-    let found = usable(screen, step.locator);
-    if ('reason' in found)
-      yield* Effect.raceFirst(
-        changedOn(screen, () => {
-          found = usable(screen, step.locator);
-          return !('reason' in found);
-        }),
-        later(timeout),
-      );
-    if ('reason' in found) return { reason: found.reason, address };
-    if (step._tag === 'Click') {
-      clickOn(found.element);
-      return undefined;
-    }
-    const refused = typeInto(found.element, step.text);
-    return refused === undefined
+  Effect.map(doOnScreen(screenOf(), step, timeout), (reason) =>
+    reason === undefined
       ? undefined
-      : { reason: `${written(step.locator)}: ${refused}`, address };
-  });
+      : { reason, address: addressAt(locate, place) },
+  );
 
 const propsStep = (
   runtime: Runtime<any>,
@@ -648,6 +582,10 @@ const play = (
     for (const [s, one] of path.entries()) {
       if (s > 0)
         for (const [i, step] of one.scene.steps.entries()) {
+          if (step._tag === 'Gap') {
+            mark(s, i, undefined);
+            continue;
+          }
           yield* queue.settle(timeout);
           const failed: Failed | undefined =
             step._tag === 'Send'

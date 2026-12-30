@@ -1,5 +1,11 @@
 import { app, secret, workbench } from '@kestack/workbench';
 
+const fakeWay = (folder: string) => ({
+  folder,
+  build: 'pnpm build:fake',
+  staticSite: { files: 'fake/dist' },
+});
+
 const auth = app({
   ways: {
     fake: {
@@ -41,36 +47,33 @@ const launcher = app({
   instances: 'many-per-worktree',
 });
 
-const launcherWithPretendAgents = app({
-  folder: 'apps/connect/scenarios',
-  build: 'pnpm -F @kestack/connect build',
-  command: 'pnpm start:launcher',
-  env: { AUTH_URL: auth.url, CLOUD_URL: cloudServer.url },
-  data: { env: 'KESTACK_HOME' },
-  instances: 'many-per-worktree',
-});
-
 const cloudUi = app({
-  folder: 'apps/connect/cloud/ui',
-  build: 'pnpm build',
-  staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
-  env: {
-    VITE_AUTH_URL: auth.url,
-    VITE_CLOUD_URL: '/cloud',
-    VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+  ways: {
+    real: {
+      folder: 'apps/connect/cloud/ui',
+      build: 'pnpm build',
+      staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
+      env: {
+        VITE_AUTH_URL: auth.url,
+        VITE_CLOUD_URL: '/cloud',
+        VITE_CLOUD_URL_FOR_APPS: cloudServer.url,
+      },
+    },
+    fake: fakeWay('apps/connect/cloud/ui'),
   },
 });
 
-const world = app({
-  folder: 'apps/connect/world',
-  build: 'pnpm build:fake',
-  staticSite: { files: 'dist' },
-});
+const connectUi = app({ ways: { fake: fakeWay('apps/connect/connect/ui') } });
+const todos = app({ ways: { fake: fakeWay('apps/connect/apps/todos') } });
+const library = app({ ways: { fake: fakeWay('apps/connect/apps/library') } });
 
 const uiToUpdate = app({
   folder: 'apps/connect/scenarios',
   build: 'pnpm build:ui-to-update',
-  staticSite: { files: 'dist', routes: { '/cloud': cloudServer.url } },
+  staticSite: {
+    files: 'dist/online',
+    routes: { '/cloud': cloudServer.url },
+  },
   env: {
     VITE_AUTH_URL: auth.url,
     VITE_CLOUD_URL: '/cloud',
@@ -133,8 +136,9 @@ export default workbench(
       'cloud-server': cloudServer,
       'cloud-ui': cloudUi,
       launcher,
-      'launcher-with-pretend-agents': launcherWithPretendAgents,
-      world,
+      'connect-ui': connectUi,
+      todos,
+      library,
       'ui-to-update': uiToUpdate,
     },
     samples: {

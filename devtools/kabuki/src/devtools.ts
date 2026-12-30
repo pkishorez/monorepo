@@ -1,3 +1,4 @@
+export { Speed as InspectorSpeed } from './actor-overlay/shared/index.ts';
 export {
   Inspector,
   InspectorView,
@@ -15,6 +16,7 @@ export {
   ControlRefused,
   InstanceNotFound,
   MessageRefused,
+  MoveRefused,
   Previewing,
   StepNotFound,
   SceneRefused,
@@ -50,6 +52,8 @@ export type {
   ListedScene,
   LookAsked,
   Looked,
+  MoveAsked,
+  MoveProgress,
   Named,
   Node,
   Now,
@@ -57,6 +61,7 @@ export type {
   Picked,
   PlayAsked,
   Played,
+  PossibleMove,
   Provided,
   Report,
   SendAsked,

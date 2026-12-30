@@ -65,7 +65,7 @@ Private to this monorepo: add `"@kestack/connect-releases": "workspace:*"`.
 | `canRunAppsOf`                       | Whether a User's Connect can run the Apps of a release.                                                    |
 | `publicBucket`                       | Reads another stage's bucket through its public address.                                                   |
 | `withFilesFrom`                      | A bucket that reads what it lacks from another one, but never what that one offers.                        |
-| `memoryBucket`                       | A bucket in memory, for tests and the fake world.                                                          |
+| `memoryBucket`                       | A bucket in memory, for tests and Cloud's Fake.                                                            |
 | `fileKey`, `contentType`             | Where a file is kept, and what it is served as.                                                            |
 | `isNamedByContent`, `isPublic`       | Whether a key names a file that never changes, and whether anyone may read it.                             |
 | `CannotPublish`                      | Why nothing was published.                                                                                 |

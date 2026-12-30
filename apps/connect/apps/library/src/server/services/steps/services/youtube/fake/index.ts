@@ -2,6 +2,7 @@ import { Effect } from 'effect';
 import { gated } from '../../../shared/index.ts';
 import { Youtube, YoutubeFailed } from '../contract/index.ts';
 import type { CaptionWord } from '../contract/index.ts';
+import { beePicture } from './picture.ts';
 
 const failed = (why: string) => new YoutubeFailed({ why });
 
@@ -20,7 +21,7 @@ export const youtube = ({
         Effect.gen(function* () {
           yield* pass('describe', failed);
           const picture = `${folder}/picture.jpg`;
-          yield* write(picture, 'a picture');
+          yield* write(picture, beePicture);
           return {
             title: 'Keeping bees',
             channel: 'The Bee Channel',

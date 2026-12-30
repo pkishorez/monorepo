@@ -1,29 +1,26 @@
-export type {
-  Control,
-  ErrorOf,
-  FakeGroup,
-  GroupControl,
-  NeedsOf,
-  OutOf,
-  StateOf,
-} from './fake.ts';
+export type { Control, ErrorOf, NeedsOf, OutOf, StateOf } from './fake.ts';
 export type { FakeNow, MachinesOf, StartOf } from './world.ts';
+export type { Move, MoveOptions, MovesFor, PossibleMove } from './move.ts';
+export type {
+  ClickStep,
+  ControlStep,
+  GapStep,
+  MoveStep,
+  PropsStep,
+  SendStep,
+  Step,
+  TypeStep,
+} from './step.ts';
 export type { Check, Is, Seen } from './locator.ts';
 export type { Locator } from './locator.ts';
 export type {
   ChildScenes,
-  ClickStep,
-  ControlStep,
   Isolated,
   IsolatedOptions,
   ListedScene,
   Mounting,
   Opening,
   Place,
-  PropsStep,
-  SendStep,
-  TypeStep,
-  Step,
   Scene,
   SceneChild,
   SceneRoute,

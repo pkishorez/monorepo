@@ -1,45 +1,53 @@
-import { Locator, Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { scenes as actors } from '../children/actor-actors/scenes/index.ts';
 import { scenes as consoleScenes } from '../children/actor-console/scenes/index.ts';
-import { scenes as fakes } from '../children/actor-fakes/scenes/index.ts';
+import {
+  carded,
+  fakes,
+  whole,
+} from '../children/actor-fake-mode/scenes/index.ts';
 import { Inspector } from '../index.ts';
 
 const scene = Scene.for(Inspector);
 
+const button = (name: string) => Locator.role('button', { name });
+
 const tab = (name: string) => Locator.role('tab', { name });
 
+const shows = (name: string) => Step.click(tab(name));
+
 export const scenes = [
-  scene('shows the app’s Actors', {
-    expect: (inspector) => inspector.model.tab === 'actors',
-    see: [Locator.role('button', { name: 'Open Note' })],
-    next: [scene.child('actors', actors)],
+  scene('shows the card of an app on fakes', {
+    expect: (inspector) => inspector.model.tab === 'play',
+    see: [button('Go to')],
+    next: [scene.child('fakeMode', carded)],
   }),
-  scene('switches to the Console', {
-    steps: [scene.click(tab('Console'))],
-    expect: (inspector) => inspector.model.tab === 'console',
-    see: [Locator.role('textbox', { name: 'Code' })],
-    next: [scene.child('console', consoleScenes)],
-  }),
-  scene('switches to the Scenes', {
-    steps: [scene.click(tab('Scenes'))],
-    expect: (inspector) => inspector.model.tab === 'scenes',
-    see: [Locator.role('button', { name: 'Play Opens the notes' })],
+  scene('opens all of DevTools', {
+    steps: [Step.click(button('All of DevTools'))],
+    see: [tab('Play'), button('Play all')],
     next: [
-      scene.child('fakes', fakes),
-      scene('switches to the World', {
-        steps: [scene.click(tab('World'))],
-        expect: (inspector) => inspector.model.tab === 'world',
-        see: [Locator.role('button', { name: 'Clock' })],
-        next: [
-          scene('runs a control of the clock', {
-            steps: [
-              scene.click(Locator.role('button', { name: 'Clock' })),
-              scene.click(Locator.role('button', { name: 'Skip an hour' })),
-            ],
-            expect: (inspector) =>
-              inspector.children.fakes.model.ranOn === 'clock',
-          }),
-        ],
+      scene.child('fakeMode', whole),
+      scene('makes it small again', {
+        steps: [Step.click(button('Make it small'))],
+        see: [button('All of DevTools'), tab('Play').absent()],
+      }),
+      scene('switches to the Fakes', {
+        steps: [shows('Fakes')],
+        expect: (inspector) => inspector.model.tab === 'fakes',
+        see: [button('Clock')],
+        next: [scene.child('fakeMode', fakes)],
+      }),
+      scene('switches to the Actors', {
+        steps: [shows('Actors')],
+        expect: (inspector) => inspector.model.tab === 'actors',
+        see: [button('Open Note')],
+        next: [scene.child('actors', actors)],
+      }),
+      scene('switches to the Console', {
+        steps: [shows('Console')],
+        expect: (inspector) => inspector.model.tab === 'console',
+        see: [Locator.role('textbox', { name: 'Code' })],
+        next: [scene.child('console', consoleScenes)],
       }),
     ],
   }),

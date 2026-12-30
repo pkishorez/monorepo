@@ -5,20 +5,30 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   PlayScenarios,
   StopScenarios,
+  WorkbenchApps,
+  WorkbenchBrowsers,
+  WorkbenchInstances,
+  WorkbenchProjects,
   WorkbenchScenarioRuns,
   WorkbenchScenarios,
 } from '../../../../../replica/index.js';
+import { KabukiSessions } from '../../../../../../replica/index.js';
 import { WorkbenchServer } from '../../../../../services/workbench-server/contract/index.js';
 
 export const TestsShape = Actor.define('Tests', {
   description:
-    'The Scenarios of one group of apps: what each did last, and playing them on the running apps',
+    'The tests of one group of apps: its Scenarios, what each did last and playing them, and each of its apps open on fakes, to play its Scenes and Moves',
   requires: [
     Navigation,
     WorkbenchServer,
     ...Replica.requires(
+      WorkbenchProjects,
+      WorkbenchApps,
+      WorkbenchInstances,
+      WorkbenchBrowsers,
       WorkbenchScenarios,
       WorkbenchScenarioRuns,
+      KabukiSessions,
       PlayScenarios,
       StopScenarios,
     ),
@@ -29,6 +39,11 @@ export const TestsShape = Actor.define('Tests', {
     group: Schema.String,
   },
   data: {
+    projects: WorkbenchProjects.data,
+    apps: WorkbenchApps.data,
+    instances: WorkbenchInstances.data,
+    browsers: WorkbenchBrowsers.data,
+    sessions: KabukiSessions.data,
     scenarios: WorkbenchScenarios.data,
     runs: WorkbenchScenarioRuns.data,
   },

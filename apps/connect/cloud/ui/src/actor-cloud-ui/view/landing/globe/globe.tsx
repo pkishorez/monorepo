@@ -12,7 +12,9 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import type { RefObject } from 'react';
 import { startGlobe } from './run.ts';
+import type { RunningGlobe } from './run.ts';
 import { STOPS } from './story.ts';
 
 type Drawn = {
@@ -29,9 +31,23 @@ const COMPUTERS: ReadonlyArray<Drawn> = [
   { Icon: LaptopIcon, apps: [BookmarkIcon, ImageIcon] },
 ];
 
-export function Globe({ className }: { readonly className?: string }) {
+export function Globe({
+  phone,
+  part,
+  className,
+}: {
+  readonly phone: RefObject<HTMLDivElement | null>;
+  readonly part: number | null | undefined;
+  readonly className?: string;
+}) {
   const stage = useRef<HTMLDivElement>(null);
-  useEffect(() => startGlobe(stage.current!), []);
+  const globe = useRef<RunningGlobe>(null);
+  useEffect(() => {
+    const running = startGlobe(stage.current!);
+    globe.current = running;
+    return running.stop;
+  }, []);
+  useEffect(() => globe.current?.fill(part), [part]);
   return (
     <div
       ref={stage}
@@ -74,6 +90,7 @@ export function Globe({ className }: { readonly className?: string }) {
         </div>
       ))}
       <div
+        ref={phone}
         data-part="phone"
         className="absolute grid h-21 w-11 grid-cols-2 content-center justify-center gap-1 rounded-[0.8rem] border border-foreground/25 bg-popover p-1.5 shadow-popup"
       >

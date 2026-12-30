@@ -41,7 +41,10 @@ const passing =
 
 export type Pass = ReturnType<typeof passing>;
 
-export type Write = (path: string, text: string) => Effect.Effect<void>;
+export type Write = (
+  path: string,
+  content: string | Uint8Array,
+) => Effect.Effect<void>;
 
 export const gated = <const Name extends string, Id, S>({
   name,
@@ -91,9 +94,13 @@ export const gated = <const Name extends string, Id, S>({
     },
     layer: (state) =>
       Layer.effect(service)(
-        Effect.map(FileSystem.FileSystem, ({ writeFileString }) =>
-          make(passing(state), (path, text) =>
-            Effect.orDie(writeFileString(path, text)),
+        Effect.map(FileSystem.FileSystem, ({ writeFile, writeFileString }) =>
+          make(passing(state), (path, content) =>
+            Effect.orDie(
+              typeof content === 'string'
+                ? writeFileString(path, content)
+                : writeFile(path, content),
+            ),
           ),
         ),
       ),

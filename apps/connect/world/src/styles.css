@@ -1,8 +1,0 @@
-@source './**/*.tsx';
-@source '../../cloud/ui/src/**/*.tsx';
-@source '../../connect/ui/src/**/*.tsx';
-@source '../../apps/todos/src/**/*.tsx';
-
-@import '@kestack/web-platform/ui/styles.css';
-@import '@kestack/web-platform/ui/shell.css';
-@import '@kestack/devtools-kabuki/styles.css';

@@ -83,7 +83,9 @@ _Avoid_: preview, tab, window.
 
 **Tests page**:
 The page of the Scenarios of one group of a Worktree's Apps, in their Sections:
-play them, and see how each went the last time, step by step.
+play them, and see how each went the last time, step by step. Above them, **On
+fakes** leads to each app open there in fake mode, to play its Scenes and
+Moves.
 _Avoid_: test runner, report.
 
 **Process**:
@@ -94,6 +96,6 @@ _Avoid_: Instance, task.
 **Inspector**:
 The Kabuki Inspector of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md),
 placed for one Kabuki Session by its name, on a Kabuki app page or in any
-other Tool, an Actor opened in it as the next screen. The tab last chosen is kept
-on this device.
+other Tool, an Actor opened in it as the next screen. The tab and the
+speed last chosen are kept on this device.
 _Avoid_: panel, drawer.

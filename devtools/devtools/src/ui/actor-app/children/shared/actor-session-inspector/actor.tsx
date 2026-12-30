@@ -10,7 +10,11 @@ import {
   KabukiSessions,
   Preferences,
 } from '../../../../replica/index.js';
-import { InspectorTabKept, SessionInspectorShape } from './shape.js';
+import {
+  InspectorSpeedKept,
+  InspectorTabKept,
+  SessionInspectorShape,
+} from './shape.js';
 import { sessionLayer } from './capabilities/session/real/index.js';
 import { Body } from './view/index.js';
 
@@ -18,6 +22,9 @@ export const SessionInspector = SessionInspectorShape.build({
   on: {
     TabSwitched: ({ tab }) => ({
       command: Preferences.upsert([InspectorTabKept.row(tab)]),
+    }),
+    SpeedPicked: ({ speed }) => ({
+      command: Preferences.upsert([InspectorSpeedKept.row(speed)]),
     }),
   },
   data: {
@@ -28,12 +35,18 @@ export const SessionInspector = SessionInspectorShape.build({
   children: {
     inspector: Actor.child(Inspector, {
       while: ({ data }) => InspectorTabKept.loaded(data.preferences.value),
-      input: ({ data }) => ({
-        tab: InspectorTabKept.chosen(data.preferences.value),
+      input: ({ data, props }) => ({
+        tab: props.opensOn ?? InspectorTabKept.chosen(data.preferences.value),
         wide: 'trail',
+        floats: false,
+      }),
+      props: ({ data }) => ({
+        awake: true,
+        speed: InspectorSpeedKept.chosen(data.preferences.value),
       }),
       emits: {
         Switched: ({ tab }) => ({ _tag: 'TabSwitched', tab }),
+        SpeedPicked: ({ speed }) => ({ _tag: 'SpeedPicked', speed }),
       },
     }),
   },

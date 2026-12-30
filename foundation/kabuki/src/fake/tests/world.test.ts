@@ -10,7 +10,7 @@ import {
 } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Fake, FakeWorld, Scene } from '../index.ts';
+import { Fake, FakeWorld, Step } from '../index.ts';
 import type { FakeNow } from '../types.ts';
 import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
 
@@ -250,48 +250,25 @@ describe('FakeWorld', () => {
       }),
     ));
 
-  it('shows and runs only its groups, when it is given some', () =>
+  it('gives a step for each control, and its state, on a Machine too', () =>
     run(
       Effect.gen(function* () {
-        const office = Fake.group({
-          name: 'office',
-          state: Schema.Struct({ desks: Schema.Unknown }),
-          now: (fakes) => ({ desks: fakes['ada.computers'] }),
-          controls: {
-            Hire: Fake.steps(
-              Schema.Struct({ names: Schema.Array(Schema.String) }),
-              ({ names }) =>
-                names.map((name) =>
-                  Scene.control('ada.computers', 'SignIn', { name }),
-                ),
-            ),
-            Fire: Fake.steps(Schema.Struct({}), () => [
-              Scene.control('ada.computers', 'SignOut', { name: 'nobody' }),
-            ]),
-          },
-        });
         const world = FakeWorld.make([newBuild], {
           machines: { ada: [computers] },
-          groups: [office],
         });
         yield* Layer.build(world.layer);
-        yield* world.control('office', 'Hire', { names: ['pc', 'mini'] });
-        const [shown, ...others] = Option.getOrThrow(
-          yield* Stream.runHead(world.fakes),
+        for (const { fake, control, payload } of [
+          newBuild.do.PutOutNewerBuild(),
+          Step.on('ada', computers.do.SignIn({ name: 'pc' })),
+        ])
+          yield* world.control(fake, control, payload);
+        const states = Object.fromEntries(
+          valuesOf(yield* Stream.runHead(world.fakes)).map(
+            ({ name, value }) => [name, value],
+          ),
         );
-        expect(others).toEqual([]);
-        expect(shown).toMatchObject({
-          name: 'office',
-          value: { desks: { names: ['mac', 'pc', 'mini'] } },
-          initial: { desks: { names: ['mac'] } },
-          controls: [{ name: 'Hire' }, { name: 'Fire' }],
-        });
-        expect(yield* Effect.flip(world.control('office', 'Fire', {}))).toBe(
-          'no computer named nobody',
-        );
-        expect(
-          yield* Effect.flip(world.control('newBuild', 'PutOutNewerBuild', {})),
-        ).toBe('No Fake is named newBuild');
+        expect(newBuild.now(states)).toEqual({ newer: true });
+        expect(computers.now(states, 'ada')).toEqual({ names: ['mac', 'pc'] });
       }),
     ));
 

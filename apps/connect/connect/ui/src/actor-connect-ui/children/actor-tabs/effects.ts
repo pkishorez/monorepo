@@ -31,6 +31,8 @@ export const leaveJustClosed = (self: Self) =>
     self.send({ _tag: 'JustClosedLeft' }),
   );
 
+export const sayReady = () => Effect.flatMap(CloudUi, ({ ready }) => ready);
+
 export const forget = (self: Self, app: string) =>
   self.send({ _tag: 'AppGone', app });
 

@@ -16,7 +16,11 @@ export const COVERING_CLASS = 'bg-background';
 
 export const LEAVING_CLASS = 'pointer-events-none bg-transparent';
 
-export const LATE_CLASS = 'animate-shown-late';
+export const COMING_CLASS =
+  'animate-loader-shown motion-reduce:animate-loader-shown-still';
+
+export const COMING_LATE_CLASS =
+  'animate-loader-shown-late motion-reduce:animate-loader-shown-late-still';
 
 export const AROUND_CLASS = 'absolute inset-0';
 

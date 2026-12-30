@@ -1,63 +1,48 @@
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
-import {
-  HttpApi,
-  HttpApiClient,
-  HttpApiEndpoint,
-  HttpApiGroup,
-  HttpApiSchema,
-} from 'effect/http-api';
+import { HttpApiClient } from 'effect/http-api';
 import { RpcClient } from 'effect/rpc';
-import { Authz } from '@kestack/auth-toolkit';
 import {
   CloudServerForCloudUi,
   PATH,
 } from '@kestack/connect-contracts/cloud-server/for-cloud-ui';
-import { PATH as PATH_FOR_CONNECT_UI } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import { CallsForConnectUi } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Cloud, CloudRefused, CloudUnreachable } from '../contract/index.ts';
 
 const PATIENCE = '15 seconds';
 
-const Calls = Schema.String.pipe(
-  HttpApiSchema.asText({ contentType: 'application/ndjson' }),
-);
-
-const CallsForConnectUi = HttpApi.make('CallsForConnectUi').add(
-  HttpApiGroup.make('cloud').add(
-    HttpApiEndpoint.post('ask', PATH_FOR_CONNECT_UI, {
-      payload: Calls,
-      success: Calls,
-    }).pipe(Authz.required),
-  ),
-);
-
 const UNREACHED = 'Cloud can’t be reached';
 
-const whyUnreached = (error: object) => {
-  if (!('_tag' in error)) return UNREACHED;
+const whyRefused = (error: object) => {
+  if (!('_tag' in error)) return null;
   switch (error._tag) {
     case 'Unauthenticated':
       return 'You are signed out';
     case 'AccountChanged':
       return 'You signed in as someone else';
     case 'Forbidden':
-      return 'reason' in error ? String(error.reason) : UNREACHED;
+      return 'reason' in error ? String(error.reason) : 'Cloud said no';
     case 'Unavailable':
       return 'Cloud could not check the sign-in';
+    case 'Refused':
+      return 'why' in error ? String(error.why) : 'Cloud said no';
     default:
-      return UNREACHED;
+      return null;
   }
 };
 
 const asked = <A, E extends object>(call: Effect.Effect<A, E>) =>
   call.pipe(
-    Effect.mapError(
-      (error) => new CloudUnreachable({ message: whyUnreached(error) }),
-    ),
+    Effect.mapError((error) => {
+      const why = whyRefused(error);
+      return why === null
+        ? new CloudUnreachable({ message: UNREACHED })
+        : new CloudRefused({ message: why });
+    }),
     Effect.catchDefect(() =>
       Effect.fail(
-        new CloudUnreachable({
+        new CloudRefused({
           message: 'Cloud answered in a way this page can’t read',
         }),
       ),
@@ -81,26 +66,8 @@ export const cloudLayer = (url: string) =>
         baseUrl: url,
       });
       return {
-        release: Effect.catchTag(cloud['Release.Get'](), 'Refused', ({ why }) =>
-          Effect.succeed(new CloudRefused({ message: why })),
-        ).pipe(
-          asked,
-          Effect.flatMap((answer) =>
-            answer instanceof CloudRefused
-              ? Effect.fail(answer)
-              : Effect.succeed(answer),
-          ),
-        ),
-        update: Effect.catchTag(
-          cloud['Release.Update'](),
-          'Refused',
-          ({ why }) => Effect.succeed(new CloudRefused({ message: why })),
-        ).pipe(
-          asked,
-          Effect.flatMap((answer) =>
-            answer instanceof CloudRefused ? Effect.fail(answer) : Effect.void,
-          ),
-        ),
+        release: asked(cloud['Release.Get']()),
+        update: asked(cloud['Release.Update']()),
         askForConnectUi: (body) =>
           asked(forConnectUi.cloud.ask({ payload: body })),
       };

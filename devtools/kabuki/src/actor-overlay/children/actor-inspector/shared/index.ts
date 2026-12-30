@@ -1,3 +1,4 @@
+export { isCard } from './card.ts';
 export {
   draftOf,
   fieldDraft,
@@ -6,6 +7,7 @@ export {
   quickOf,
   valueOf,
 } from './form.ts';
+export { Mark } from './mark.ts';
 export { Tab, Wide, shownTab, presentTabs } from './tabs.ts';
 export { sentenceOf } from './words.ts';
 

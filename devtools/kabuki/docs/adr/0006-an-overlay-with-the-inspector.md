@@ -1,6 +1,8 @@
 # An Overlay with the Inspector in it
 
-**Status:** accepted
+**Status:** accepted, replaced in part by
+[ADR 0013](./0013-a-button-and-a-card-that-asks-one-question.md): how the
+Overlay opens, the Scenes tab, and when the Inspector ends
 
 Replaces [ADR 0004](./0004-the-drawer-says-what-can-be-done.md). What it
 says of the calls, the MCP tools and Time Travel stands.

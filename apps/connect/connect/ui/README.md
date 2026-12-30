@@ -46,11 +46,19 @@ The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 
 ### Run it alone
 
-It runs in Connect's [fake world](../../world/README.md), with every other part:
-
 ```sh
-pnpm -F @kestack/connect-world dev:fake
+pnpm -F @kestack/connect-ui dev:fake
 ```
+
+Opens signed in as Ada, on one Computer. These screens, a real Launcher and a real
+Connect server run in one page. Cloud, the page around Connect and the Apps are
+pretended, with no port between them: tests cover that.
+
+- `src/world.ts` puts the Fakes of `src/fakes/`, the Scenes and the Moves together.
+- Scenes and Moves are in each Actor's `scenes/` and `moves/`. So far there is one
+  Scene, "Connect is open"; each screen gets its own as it is redesigned.
+- `pnpm test` plays every one in Chrome, at phone and desktop size, and keeps a
+  picture of each in `fake/dist/pictures/`.
 
 ### Run it for real
 

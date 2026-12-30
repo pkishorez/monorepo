@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SECONDS = {
-  'apps/connect/world': 149,
   'devtools/devtools': 35,
   'foundation/toolkits/std-toolkit': 25,
   'platform/web-platform': 31,
@@ -11,11 +10,12 @@ const SECONDS = {
   'foundation/kabuki': 21,
   'apps/connect/connect/server': 14,
   'foundation/toolkits/auth-toolkit': 15,
-  'apps/connect/connect/ui': 15,
+  'apps/connect/connect/ui': 18,
   'devtools/kabuki': 15,
   'apps/connect/apps/library': 10,
-  'apps/connect/cloud/ui': 3,
+  'apps/connect/cloud/ui': 36,
   'foundation/toolkits/rpc-toolkit': 8,
+  'apps/connect/apps/todos': 5,
   'apps/connect/launcher': 3,
   'platform/cli-platform': 3,
   'foundation/toolkits/replica-toolkit': 7,

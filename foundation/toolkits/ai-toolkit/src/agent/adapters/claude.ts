@@ -1,5 +1,3 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import type {
   McpServerConfig,
   Options,
@@ -30,6 +28,7 @@ import {
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { makeTranslation } from './translate.ts';
+import { skillNames } from './skill-names.ts';
 
 const capabilities: Capabilities = {
   steer: true,
@@ -67,16 +66,6 @@ const mcpOf = (server: McpServer): McpServerConfig =>
         ...(server.args === undefined ? {} : { args: [...server.args] }),
         ...(server.env === undefined ? {} : { env: { ...server.env } }),
       };
-
-const skillNames = (root: string): ReadonlyArray<string> => {
-  try {
-    return readdirSync(join(root, 'skills'), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name);
-  } catch {
-    return [];
-  }
-};
 
 const setupOf = (setup: Setup | undefined): ClaudeOptions => {
   if (setup === undefined) return {};

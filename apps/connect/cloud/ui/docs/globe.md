@@ -23,4 +23,7 @@ globe/
   the water down there, and each dot takes the height of the water under it.
 - **The land** is Natural Earth's 1:110m outlines, which are in the public domain,
   turned into one bit for each dot and packed as text in `land.ts`.
+- **Once someone is signed in it is the loader**: `fill` gathers the Computers into the
+  phone, and fills its Apps by how far along Connect is. `../open-from.ts` then opens
+  Connect out of the phone.
 - **With reduced motion** it is one still picture, with everyone connected.

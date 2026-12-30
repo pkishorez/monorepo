@@ -66,10 +66,10 @@ export const newBuild = Fake.make({
 - A reply that must wait for a control, held back until `LetAnswersGo`, waits with
   `Fake.until(state, ({ held }) => !held)`: it gives the state once it holds.
 
-- A world whose Fakes are many and small shows a person a few instead:
-  `Fake.group` makes "Computers" out of a folder, a sign-in and processes, and
-  `FakeWorld.make(fakes, { groups })` shows only those. Connect's
-  [world](../apps/connect/world/README.md) is made this way.
+- Keep a Fake to a few controls, each in the words of someone who never saw the
+  code: what the outside did, `GoAway`, not what the app should do about it.
+- What happens in an app is put together from controls in its
+  [Scenes and Moves](../foundation/kabuki/docs/scenes.md), never in a Fake.
 
 ## Where the Fakes live
 
@@ -79,8 +79,15 @@ export const newBuild = Fake.make({
 | New build  | `@kestack/web-platform/pwa/fake` | `OnOutdated`                          |
 | Microphone | Code's `voice/recorder/fake/`    | `Recorder`                            |
 
-An app's own wiring is one file, Code's `src/fake.ts`. An app made of several
-packages has it in a package of its own, as Connect does.
+An app's own wiring is `src/fakes/index.ts`, which gathers its Fakes, and
+`src/world.ts`, which makes the FakeWorld and the Layer the app runs on.
+
+**One app, one world.** An app is its own UI and its own servers, which run for
+real in the page. Everything else is a Fake, another app included. Connect's
+Cloud shows a pretend Connect, and Connect runs beside a pretend Cloud: each
+runs alone, with its own Fakes, Scenes and Moves. That a Fake acts as the real
+one does is a contract test's to prove, and that the real ones work together a
+Scenario's.
 
 ## The FakeWorld keeps nothing
 
@@ -96,15 +103,12 @@ databases) is kept in IndexedDB as in real mode.
 
 The page shows no controls of its own. Give the FakeWorld to
 [`@kestack/devtools-kabuki`](../devtools/kabuki/README.md)
-(`KabukiDevtools` and `connect`, each with `world`), and the DevTools drawer
-drives it, beside the app or in DevTools:
+(`KabukiDevtools` and `connect`, each with `world`), and DevTools drives it,
+over the app or beside it:
 
-- **Fake world** shows each Fake: its state now and a button per control. A
-  control that takes a payload opens a dialog for it. Running one calls
-  `world.control` and does not wait: what it changes shows in the Fake's state,
-  and only a refusal comes back, with its reason. Over the socket it is the
-  `control` call, so an agent runs controls the same way.
-- **Outline** Sends any Message an Actor takes to that Instance, for what the
+- **Scenes** jumps to a place in the app, at once.
+- **Moves** shows what may happen now, and plays one at the speed you pick.
+- **Actors** Sends any Message an Actor takes to that Instance, for what the
   Fakes do not reach.
 
 ## The production check

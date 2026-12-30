@@ -5,6 +5,7 @@ import {
   SceneRefused,
 } from '../../../../rpc/session/contract/index.ts';
 import type { NameOf } from '../words/names.ts';
+import { endingWith } from './ids.ts';
 
 const NOT_PLAYED = 'not played';
 
@@ -22,9 +23,7 @@ export const scenesText = (listed: ReadonlyArray<ListedScene>) =>
       ].join('\n');
 
 export const sceneOf = (listed: ReadonlyArray<ListedScene>, given: string) => {
-  const exact = listed.find(({ id }) => id === given);
-  if (exact) return Effect.succeed(exact);
-  const ending = listed.filter(({ id }) => id.endsWith(`/${given}`));
+  const ending = endingWith(listed, given);
   if (ending.length === 1) return Effect.succeed(ending[0]!);
   return Effect.fail(
     new SceneRefused({
@@ -56,6 +55,18 @@ const EXPECT = {
   none: '',
   skipped: '',
 } as const;
+
+export const reportsText = (
+  listed: ReadonlyArray<ListedScene>,
+  reports: ReadonlyArray<Report>,
+) =>
+  [
+    `${reports.filter(({ ok }) => ok).length} of ${reports.length} Scenes passed`,
+    ...reports.map(({ id, ok, failure }) => {
+      const depth = listed.find((one) => one.id === id)?.depth ?? 0;
+      return `${'  '.repeat(depth)}${ok ? '✓' : '✗'} ${id}${failure === null ? '' : `: ${failure.reason}`}`;
+    }),
+  ].join('\n');
 
 export const reportText = (report: Report, name: NameOf, after: string) => {
   const { failure } = report;

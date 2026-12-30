@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../../renderers/react/view/public.ts';
 import { registry } from '../../../shared/app/index.ts';
-import { Locator, Scene } from '../../index.ts';
+import { Locator, Scene, Step } from '../../index.ts';
 import { MacLive, OfficeLive, desk, office, officeWorld } from './app.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
@@ -37,7 +37,9 @@ const world = officeWorld([
                 next: [
                   mac('removes it', {
                     steps: [
-                      mac.click(Locator.role('button', { name: 'Remove mac' })),
+                      Step.click(
+                        Locator.role('button', { name: 'Remove mac' }),
+                      ),
                     ],
                     emitted: [{ _tag: 'Removed', name: 'mac' }],
                   }),

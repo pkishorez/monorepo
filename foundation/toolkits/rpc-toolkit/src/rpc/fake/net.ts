@@ -40,6 +40,7 @@ const State = Schema.Struct({
   serving: Schema.Array(Schema.String),
   cut: Schema.Array(Schema.String),
   held: Schema.Array(Schema.String),
+  waiting: Schema.Array(Schema.String),
 });
 
 type State = typeof State.Type;
@@ -119,6 +120,14 @@ class SocketEnd implements Socket.WebSocketLike {
   }
 }
 
+const hungUp = (end: SocketEnd) =>
+  Effect.callback<undefined>((resume) => {
+    const done = () => resume(Effect.succeed(undefined));
+    if (end.readyState >= 2) return done();
+    end.addEventListener('close', done);
+    return Effect.sync(() => end.removeEventListener('close', done));
+  });
+
 const protocolsOf = (
   options: Socket.WebSocketConstructorOptions | undefined,
 ): ReadonlyArray<string> => {
@@ -157,7 +166,7 @@ interface Served {
 export const net = Fake.make({
   name: 'net',
   state: State,
-  initial: { serving: [], cut: [], held: [] },
+  initial: { serving: [], cut: [], held: [], waiting: [] },
   controls: {
     Cut: Fake.control(
       State,
@@ -215,12 +224,30 @@ export const net = Fake.make({
         }>();
         const scope = yield* Effect.scope;
 
+        const waited = (host: string) =>
+          Effect.acquireUseRelease(
+            SubscriptionRef.update(state, (now) => ({
+              ...now,
+              waiting: [...now.waiting, host],
+            })),
+            () => Fake.until(state, ({ held }) => !held.includes(host)),
+            () =>
+              SubscriptionRef.update(state, (now) => {
+                const at = now.waiting.indexOf(host);
+                return {
+                  ...now,
+                  waiting: now.waiting.filter((_, each) => each !== at),
+                };
+              }),
+          );
+
         const reached = ({ host, hostname }: URL) =>
           Effect.gen(function* () {
-            const { cut } = yield* Fake.until(
-              state,
-              ({ held }) => !held.includes(hostname) && !held.includes(host),
-            );
+            for (const one of new Set([host, hostname])) {
+              const { held } = yield* SubscriptionRef.get(state);
+              if (held.includes(one)) yield* waited(one);
+            }
+            const { cut } = yield* SubscriptionRef.get(state);
             return cut.includes(hostname) || cut.includes(host)
               ? undefined
               : served.get(host);
@@ -244,7 +271,10 @@ export const net = Fake.make({
         ) =>
           Effect.gen(function* () {
             const dialed = new URL(url);
-            const there = yield* reached(dialed);
+            const there = yield* Effect.raceFirst(
+              reached(dialed),
+              hungUp(client),
+            );
             if (there === undefined) return client.refuse();
             const open = { done: false };
             const socket = { host: dialed.hostname, end: client };

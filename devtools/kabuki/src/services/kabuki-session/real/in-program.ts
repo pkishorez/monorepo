@@ -4,6 +4,7 @@ import type { AnyActor } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import {
   ControlRefused,
+  MoveRefused,
   SceneRefused,
 } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
@@ -50,6 +51,10 @@ export const inProgram = (
     pick: () => Effect.succeed({ address: null }),
 
     world: () => Stream.succeed([]),
+
+    moves: () => Stream.succeed([]),
+
+    move: ({ id }) => Stream.fail(new MoveRefused({ id, at: null, reason })),
 
     control: ({ fake, control }) =>
       Effect.fail(new ControlRefused({ fake, control, reason })),

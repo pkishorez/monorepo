@@ -30,3 +30,4 @@
 - A Codex Agent's `status` fails with why when Codex is there and does not start, where it said it was not installed.
 - A Claude Code too old for the SDK fails with the version to update to, where it said it did not start.
 - Antigravity's `Ended` has its own type for its `result`, `Answered`, with the token counts agy sends.
+- `@kestack/ai-toolkit/agent` can be loaded in a page: it reaches for Node only when it reads a folder of skills.

@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { FakeWorld, Scene } from '@kestack/kabuki/fake';
 import type { Runtime } from '@kestack/kabuki';
 import { Kabuki } from '@kestack/kabuki/react';
-import { Overlay, OverlayView, WIDTH } from '../actor-overlay/index.ts';
+import { Overlay, OverlayView, PLACE, WIDTH } from '../actor-overlay/index.ts';
 import { scenes } from '../actor-overlay/scenes/index.ts';
 import { session } from '../services/kabuki-session/fake/index.ts';
 import { Page } from '../services/page/contract/index.ts';
@@ -16,11 +16,11 @@ const world = FakeWorld.make([session], { scenes });
 const page = Layer.succeed(Page)({ keep: () => Effect.void });
 
 const INPUT = {
-  open: true,
+  shown: 'Open',
   width: WIDTH,
-  tab: 'actors',
+  button: PLACE,
+  speed: 1,
   shortcut: 'ctrl+/',
-  button: false,
 } as const;
 
 Element.prototype.getAnimations ??= () => [];
