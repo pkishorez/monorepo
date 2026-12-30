@@ -1,4 +1,5 @@
 import {
+  MicIcon,
   CloudDownloadIcon,
   KeyRoundIcon,
   LayoutGridIcon,
@@ -11,6 +12,7 @@ import {
 import type { Place } from '../../../pages/index.ts';
 
 export const ICONS: Record<Place, LucideIcon> = {
+  Recorder: MicIcon,
   Overview: LayoutGridIcon,
   Color: PaletteIcon,
   Feedback: PointerIcon,

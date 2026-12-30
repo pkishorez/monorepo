@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [
     app({
       name: 'Hybrid',
-      pwa: { dev: true },
+      pwa: { dev: true, precache: { include: ['assets/*.wasm'] } },
     }),
   ],
 });

@@ -63,10 +63,11 @@ export const GROUPS: ReadonlyArray<Group> = [
     label: 'Device',
     items: [
       {
-        place: 'Haptics',
-        label: 'Haptics',
-        to: routes.Haptics(),
+        place: 'Recorder',
+        label: 'Audio recorder',
+        to: routes.Recorder(),
       },
+      { place: 'Haptics', label: 'Haptics', to: routes.Haptics() },
     ],
   },
   {

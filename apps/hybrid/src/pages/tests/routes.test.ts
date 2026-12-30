@@ -9,6 +9,7 @@ describe('routes', () => {
       '/feedback',
       '/gestures',
       '/haptics',
+      '/recorder',
       '/updates',
       '/auth',
     ])
