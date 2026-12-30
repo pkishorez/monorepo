@@ -24,6 +24,7 @@ import {
   type GestureProvider as CoreProvider,
   type Target,
 } from './provider/index.ts';
+import { ReducedMotion } from './reduced-motion.ts';
 import {
   createMotionPointers,
   type Pointer,
@@ -60,6 +61,16 @@ const assignRef = <T,>(ref: Ref<T> | undefined, value: T | null) => {
   else if (ref !== null && ref !== undefined) ref.current = value;
 };
 
+export type GestureProviderProps = {
+  readonly children?: ReactNode;
+  /**
+   * Whether what a gesture moves goes to its place at once when let go.
+   *
+   * Without it, the device's own setting says.
+   */
+  readonly reducedMotion?: boolean | undefined;
+};
+
 /**
  * Tracks every Gesture in the Gesture Zones inside it: the one place its
  * fingers are followed.
@@ -68,12 +79,16 @@ const assignRef = <T,>(ref: Ref<T> | undefined, value: T | null) => {
  * each then runs its own Gesture. One inside another does nothing: its zones
  * join the outer one, so nested screens share one Gesture.
  */
-export function GestureProvider(props: { readonly children?: ReactNode }) {
-  const outer = useContext(ProviderContext);
-  return outer === undefined ? (
-    <Provider>{props.children}</Provider>
-  ) : (
-    props.children
+export function GestureProvider({
+  children,
+  reducedMotion,
+}: GestureProviderProps) {
+  const isInside = useContext(ProviderContext) !== undefined;
+  const around = useContext(ReducedMotion);
+  return (
+    <ReducedMotion value={reducedMotion ?? around}>
+      {isInside ? children : <Provider>{children}</Provider>}
+    </ReducedMotion>
   );
 }
 

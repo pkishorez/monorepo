@@ -5,7 +5,7 @@ import {
   useMotionValue,
 } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { useGesture } from '../../gesture/index.ts';
+import { useGesture, useIsMotionReduced } from '../../gesture/index.ts';
 import { type SwipeRelease, useSwipe } from '../../swipe/index.ts';
 
 /** How far the screen ahead had come in, in px, and how fast, in px/s toward the left, as it was let go. */
@@ -59,9 +59,6 @@ const AWAY_SPRING = {
   bounce: 0,
 } as const;
 
-const reduced = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
 /**
  * The Forward Swipe, the Back Swipe the other way: a one-finger Swipe left,
  * from anywhere on a stacked screen, that draws the screen just gone back from
@@ -72,6 +69,7 @@ const reduced = () =>
  * enabled it keeps the right edge from the browser's own forward swipe.
  */
 export function useForwardSwipe(options: ForwardSwipeOptions): ForwardSwipe {
+  const reduced = useIsMotionReduced();
   const { enabled = true } = options;
   const come = useMotionValue(0);
   const progress = useMotionValue(0);

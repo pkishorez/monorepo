@@ -34,10 +34,13 @@ function Probe(props: PullToRefreshOptions) {
   return null;
 }
 
-const render = (onRefresh: PullToRefreshOptions['onRefresh']) =>
+const render = (
+  onRefresh: PullToRefreshOptions['onRefresh'],
+  reducedMotion?: boolean,
+) =>
   act(() =>
     root.render(
-      <GestureProvider>
+      <GestureProvider reducedMotion={reducedMotion}>
         <GestureZone data-testid="zone">
           <Probe onRefresh={onRefresh} distance={72} />
         </GestureZone>
@@ -121,6 +124,27 @@ describe('usePullToRefresh', () => {
       window.matchMedia = matchMedia;
     }
   });
+
+  it.each([
+    { given: true, os: false, after: 'at rest' },
+    { given: false, os: true, after: 'on its way' },
+  ])(
+    'is $after once let go when the app says $given and the device $os',
+    ({ given, os, after }) => {
+      MotionGlobalConfig.instantAnimations = false;
+      const matchMedia = window.matchMedia;
+      window.matchMedia = (query: string) =>
+        ({ matches: os && query.includes('reduce') }) as MediaQueryList;
+      try {
+        render(vi.fn(), given);
+        drag(100);
+        act(() => pointer('pointerup', 100));
+        expect(pull.y.get() === 0).toBe(after === 'at rest');
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    },
+  );
 
   it('reaches its distance at twice the pull', () => {
     expect(resist(144, 144)).toBe(72);

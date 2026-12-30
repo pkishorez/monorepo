@@ -5,7 +5,7 @@ import {
   useMotionValue,
 } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { useGesture } from '../../gesture/index.ts';
+import { useGesture, useIsMotionReduced } from '../../gesture/index.ts';
 import {
   EDGE_STRIP,
   isOneFingerAt,
@@ -77,9 +77,6 @@ const LEAVE_SPRING = {
 const GONE = 0.98;
 const STAY_SPRING = { type: 'spring', visualDuration: 0.2, bounce: 0 } as const;
 
-const reduced = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
-
 /**
  * The Back Swipe: a one-finger Swipe right, from anywhere on a stacked screen,
  * that drags it 1:1 off to the right and lets the screen below show.
@@ -91,6 +88,7 @@ const reduced = () =>
  * and the click under a release that moved it.
  */
 export function useBackSwipe(options: BackSwipeOptions): BackSwipe {
+  const reduced = useIsMotionReduced();
   const { enabled = true } = options;
   const x = useMotionValue(0);
   const width = useRef(typeof options.width === 'number' ? options.width : 0);

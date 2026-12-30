@@ -6,7 +6,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { useGesture } from '../../gesture/index.ts';
+import { useGesture, useIsMotionReduced } from '../../gesture/index.ts';
 import {
   EDGE_STRIP,
   isOneFingerAt,
@@ -83,6 +83,7 @@ const CLOSE_SPRING = {
  * and short of it stays as it was.
  */
 export function useSidebar(options: SidebarOptions): Sidebar {
+  const reduced = useIsMotionReduced();
   const {
     side,
     width,
@@ -128,7 +129,7 @@ export function useSidebar(options: SidebarOptions): Sidebar {
     moving.current = undefined;
     target.current = next;
     animation.current?.stop();
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reduced()) {
       position.jump(at(next ? width : 0));
       return;
     }

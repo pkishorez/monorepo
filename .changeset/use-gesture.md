@@ -6,6 +6,7 @@
 
 - `useSwipe` takes `travel`, for what moves with the fingers: it then acts at 40% of the way with its momentum, or on a 500 px/s flick, and never once the fingers turned back.
 - `useSwipe`, `useSidebar`, `useBackSwipe`, `useForwardSwipe` and `usePullToRefresh` take `onPass`: the fingers crossed the point where letting go will act, or came back over it. It is the moment for a haptic.
+- `GestureProvider` takes `reducedMotion`, for an app with a setting of its own: true and false win over the device's setting.
 
 **Patch**
 

@@ -6,6 +6,7 @@ import {
   useTransform,
 } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { useIsMotionReduced } from '../../gesture/index.ts';
 import { useSwipe } from '../../swipe/index.ts';
 
 export type PullToRefreshOptions = {
@@ -37,6 +38,7 @@ export const resist = (offset: number, limit: number) =>
  * still scroll keeps the touch.
  */
 export function usePullToRefresh(options: PullToRefreshOptions): PullToRefresh {
+  const reduced = useIsMotionReduced();
   const { distance = 72, enabled = true } = options;
   const limit = distance * 2;
   const y = useMotionValue(0);
@@ -47,7 +49,7 @@ export function usePullToRefresh(options: PullToRefreshOptions): PullToRefresh {
 
   const to = (value: number) => {
     animation.current?.stop();
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (reduced()) {
       y.jump(value);
       return;
     }
