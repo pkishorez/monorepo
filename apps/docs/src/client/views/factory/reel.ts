@@ -3,18 +3,19 @@ import { DOTS, rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/city/plan.ts';
 import { WORLD } from './scenes.ts';
-import { framed, type Now, type Shape } from './shared/index.ts';
+import { clamp, framed, type Now, type Shape } from './shared/index.ts';
 import { HOMES, RIDGE } from './town.ts';
 
 const MOST = 1_700_000;
 const SLOW = 20;
 const TRIES = 40;
 const LEAST = 0.5;
-const DUSK = 2.8;
+const DUSK = 1.6;
+const SOFTENS = 5;
+const NEARLY = 0.002;
 const ARRIVES = 1.35;
 const DOTS_AT = 0.35;
 const SETTLED = 0.14;
-const TURNS = 0.36;
 
 export type Spot = readonly [number, number];
 
@@ -23,7 +24,7 @@ export interface Reel {
   readonly homes: () => readonly Spot[];
   readonly pace: (milliseconds: number) => void;
   readonly fit: () => void;
-  readonly isNight: () => boolean;
+  readonly night: () => number;
   readonly isMoving: () => boolean;
   readonly isArriving: () => boolean;
   readonly dots: () => { readonly at: Spot; readonly across: number };
@@ -40,6 +41,8 @@ export const openReel = async (
 ): Promise<Reel> => {
   let less = 1;
   let wanted = isDark() ? 1 : 0;
+  let aim = wanted;
+  let speed = 0;
   let last = from;
   let worn = '';
   let paces: number[] = [];
@@ -84,15 +87,28 @@ export const openReel = async (
     });
   };
 
+  const darken = (seconds: number) => {
+    const left = wanted - aim;
+    aim += Math.sign(left) * Math.min(Math.abs(left), seconds / DUSK);
+    const off = now.night - aim;
+    if (still || (left === 0 && Math.abs(off) + Math.abs(speed) < NEARLY)) {
+      now.night = aim = wanted;
+      speed = 0;
+      return;
+    }
+    const push = speed + SOFTENS * off;
+    const fades = Math.exp(-SOFTENS * seconds);
+    const next = (off + push * seconds) * fades;
+    speed = push * fades - SOFTENS * next;
+    now.night = clamp(aim + next);
+  };
+
   const draw = (t: number, seconds: number) => {
     last = t;
     now.clock += seconds;
     if (now.arrival === 1 && !still) now.bounced += seconds;
     if (isArriving) now.arrival = Math.min(1, now.arrival + seconds / ARRIVES);
-    const left = wanted - now.night;
-    now.night = still
-      ? wanted
-      : now.night + Math.sign(left) * Math.min(Math.abs(left), seconds / DUSK);
+    darken(seconds);
     const wears = `${now.night} ${t}`;
     if (wears !== worn) {
       worn = wears;
@@ -135,7 +151,7 @@ export const openReel = async (
     throw problem;
   }
   wanted = isDark() ? 1 : 0;
-  now.night = wanted;
+  now.night = aim = wanted;
   if (!still) draw(WORLD, 0);
   host.replaceChildren(stage.canvas);
 
@@ -153,7 +169,7 @@ export const openReel = async (
     homes: () =>
       HOMES.map(({ x, z, tall }) => stage.where([x, LAND + tall + RIDGE, z])),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
-    isNight: () => now.night > (wanted ? TURNS : 1 - TURNS),
+    night: () => now.night,
     isMoving: () => now.night !== wanted || (!still && last < SETTLED),
     isArriving: () => now.arrival < 1,
     dots: () => {

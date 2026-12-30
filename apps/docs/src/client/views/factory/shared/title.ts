@@ -1,4 +1,4 @@
-import { custom, type Hex } from '@kestack/film-toolkit';
+import { blend, custom, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import { CAPITAL, DISC, type Drop, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
@@ -150,7 +150,7 @@ export const titles = (
       const { value: colour } = (mesh.material as THREE.ShaderMaterial).uniforms
         .uColour as { readonly value: THREE.Color };
       const inkOf = ({ colour: day, atNight }: Title) =>
-        new THREE.Color(day).lerp(new THREE.Color(atNight), now.night);
+        new THREE.Color(blend(day, atNight, ease(now.night, 0.2, 0.8)));
       const letters = all.map(lettersOf);
       let shown = Number.NaN;
       return {

@@ -17,7 +17,7 @@ export {
   missingNeeds,
   saveVideo,
 } from './play/index.ts';
-export { between, darkTheme, lightTheme } from './theme/index.ts';
+export { between, blend, darkTheme, lightTheme } from './theme/index.ts';
 export type { Block, Need } from './blocks/index.ts';
 export type { Shot } from './camera/index.ts';
 export type { Film, Score, Studio } from './film/index.ts';

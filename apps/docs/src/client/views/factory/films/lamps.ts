@@ -76,7 +76,7 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
       y: LAND * ease(t, BEGINS, BEGINS + 0.45),
       scale: pop(t, from, from + 0.2, 1.2),
     });
-    const on = () => ease(now.night, 0.76 + i * 0.025, 0.8 + i * 0.025);
+    const on = () => ease(now.night, 0.4 + i * 0.05, 0.9 + i * 0.05);
     const side = (turn * Math.PI) / 180;
     put(
       `lamp post ${i}`,
@@ -128,7 +128,7 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
         0,
       ),
       colour: COLOURS.moonlight,
-      glow: () => 1.5 * ease(now.night, 0.76, 0.86),
+      glow: () => 1.5 * ease(now.night, 0.4, 0.95),
       grown,
       things: CORNERS,
     }),

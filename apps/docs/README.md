@@ -28,13 +28,18 @@ The look is a white winter model: matte like foam board, with snow falling. Only
 the factory is bright: blue is what others made; orange, apricot and white are
 what we made. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
-everything around it. The big words are one blue, dark by day and pale at night.
-Switching the theme lets the sun set and the moon rise,
-with web-platform's own fade off (`fades: false`). `dusk` in `styles.css` fades
-the page's own colours together instead. Halfway, `SafariBars` in
-`factory.view.tsx` makes iOS Safari recolour its bars. `shared/light.ts` holds
-the light of each hour in between, and `films/heavens.ts` and `films/lamps.ts`
-what is seen of it.
+everything around it. The ball is white in both, and the big words are one blue,
+dark by day and pale at night.
+
+One number says how dark it is, from 0 to 1: `night`, eased by `darken` in
+`reel.ts`. Everything follows it: the light (`shared/light.ts`), the sun and moon
+(`films/heavens.ts`), the lamps, and the page's own colours, which `.dusk` in
+`styles.css` mixes from `--night`. Nothing has a fade of its own, web-platform's
+included (`fades: false`). Halfway, `SafariBars` in `factory.view.tsx` makes iOS
+Safari recolour its bars.
+
+`films/snow.ts` spreads the flakes evenly over the picture, not over the ground,
+so no corner is empty wherever the camera looks.
 
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans for only the letters used. A title with a new letter needs that file

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Group } from 'three';
-import { between, lightTheme, darkTheme } from '../theme/index.ts';
+import { between, blend, lightTheme, darkTheme } from '../theme/index.ts';
 import { ball, box, code, custom, page } from '../blocks/index.ts';
 import { film, type Score, type Studio, writeScore } from '../film/index.ts';
 import { leftOf, onTopOf } from '../moves/index.ts';
@@ -281,6 +281,12 @@ describe('any second, in any order', () => {
       const [a, b] = [one.at(t), one.at(t + 1 / 60)];
       expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeLessThan(0.6);
     }
+  });
+});
+
+describe('from one theme to another', () => {
+  it('looks half as bright halfway', () => {
+    expect(blend('#000000', '#ffffff', 0.5)).toBe('#808080');
   });
 });
 

@@ -31,11 +31,13 @@ export const useReel = (
   readonly host: RefObject<HTMLDivElement | null>;
   readonly time: MotionValue<number>;
   readonly go: (scene: number) => void;
+  readonly night: MotionValue<number>;
   readonly isNight: boolean | undefined;
 } => {
   const host = useRef<HTMLDivElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const time = useMotionValue(EMPTY);
+  const night = useMotionValue(0);
   const smooth = useRef<Lenis | null>(null);
   const [stage, setStage] = useState<'loading' | 'open' | 'failed'>('loading');
   const [isNight, setIsNight] = useState<boolean>();
@@ -123,7 +125,8 @@ export const useReel = (
       const shown = Math.max(0, next);
       const isBusy =
         shown !== drawn || reel.isMoving() || (!still && next > TURNS);
-      setIsNight(reel.isNight());
+      night.set(reel.night());
+      setIsNight(reel.night() > 0.5);
       if (still && !isBusy) return;
       if (!isBusy && at - drawnAt < CALM) {
         busy = 0;
@@ -188,6 +191,7 @@ export const useReel = (
       opened.draw(target(), 0);
       if (!still) await land(opened);
       if (closed) return opened.dispose();
+      night.set(opened.night());
       measure();
       place(opened);
       host.current.setAttribute('data-shown', '');
@@ -211,7 +215,7 @@ export const useReel = (
       smooth.current = null;
       reel?.dispose();
     };
-  }, [still, time, labels]);
+  }, [still, time, night, labels]);
 
   const go = (scene: number) => {
     const top = (scene / LAST) * longOf(host.current);
@@ -219,5 +223,5 @@ export const useReel = (
     else scrollTo({ top, behavior: 'instant' });
   };
 
-  return { host, dots, stage, time, go, isNight };
+  return { host, dots, stage, time, night, go, isNight };
 };

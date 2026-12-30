@@ -1,6 +1,7 @@
 import { custom, film, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
+  BALL,
   brick,
   DISC,
   ease,
@@ -25,6 +26,7 @@ import {
   WORD,
 } from '../shared/index.ts';
 import { openHeavens } from './heavens.ts';
+import { letItSnow } from './snow.ts';
 import { lightStreets } from './lamps.ts';
 import { growCity } from './city/city.ts';
 import { BEGINS, LAND } from './city/plan.ts';
@@ -50,7 +52,7 @@ const DEVTOOLS = 1.4;
 const ROOF_AT = DEVTOOLS_AT + DEVTOOLS;
 const ROOF = 2.1;
 const TEETH = 1.7;
-const BALL = 1.15;
+const ROUND = 1.15;
 
 const PARTS = [
   { x: -1.5 * EACH, tool: 'RPC', giant: undefined, platform: 'Web' },
@@ -116,16 +118,16 @@ const words = (put: Put, now: Now, shape: Shape) => {
       DOTS[shape],
       [
         {
-          colour: WORD.day,
-          atNight: WORD.night,
+          colour: BALL,
+          atNight: BALL,
           rests: slabTop,
           lines: [
             {
               text: DISC,
               wide: 1,
-              most: BALL * 2,
-              deep: BALL * 2,
-              soft: BALL,
+              most: ROUND * 2,
+              deep: ROUND * 2,
+              soft: ROUND,
               y: 0,
             },
           ],
@@ -152,7 +154,9 @@ const words = (put: Put, now: Now, shape: Shape) => {
           ],
         },
       ],
-      (t) => 0.15 * now.night * ease(t, 6.8, 7),
+      (t) =>
+        0.15 * now.night * ease(t, 6.8, 7) -
+        mix(0.26, 0.12, now.night) * (1 - ease(t, 0.1, 0.6)),
     ),
     () => ({}),
   );
@@ -364,6 +368,7 @@ export const rise: Story = {
           });
         };
         openHeavens(put, now, shape);
+        letItSnow(put, now, shape);
         words(raised, now, shape);
         factory(raised, now);
         growCity(put, now);

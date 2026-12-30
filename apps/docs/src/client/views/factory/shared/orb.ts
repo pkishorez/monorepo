@@ -9,7 +9,7 @@ const painted = (paint: (pen: CanvasRenderingContext2D) => void) => {
   const pen = canvas.getContext('2d');
   if (pen) {
     paint(pen);
-    pen.fillRect(0, 0, 128, 128);
+    pen.fillRect(0, 0, 256, 128);
   }
   return new THREE.CanvasTexture(canvas);
 };
@@ -20,12 +20,20 @@ const fadingOut = () =>
       round.addColorStop(i / 10, `rgb(255 255 255 / ${(1 - i / 10) ** 2.4})`);
     pen.fillStyle = round;
   });
-const shaded = (top: Hex, bottom: Hex) =>
+const shaded = (top: Hex, bottom: Hex, gleam?: Hex) =>
   painted((pen) => {
     const down = pen.createLinearGradient(0, 16, 0, 112);
     down.addColorStop(0, top);
     down.addColorStop(1, bottom);
     pen.fillStyle = down;
+    if (!gleam) return;
+    pen.fillRect(0, 0, 128, 128);
+    pen.scale(0.5, 1);
+    const spot = pen.createRadialGradient(50, 40, 0, 50, 40, 46);
+    spot.addColorStop(0, gleam);
+    spot.addColorStop(0.18, `${gleam}cc`);
+    spot.addColorStop(1, `${gleam}00`);
+    pen.fillStyle = spot;
   });
 
 const aura = (
@@ -86,6 +94,7 @@ export const star = ({
   reach,
   top,
   bottom,
+  gleam,
   shine,
   shown,
   marks,
@@ -94,6 +103,7 @@ export const star = ({
   readonly reach: number;
   readonly top: Hex;
   readonly bottom: Hex;
+  readonly gleam?: Hex;
   readonly shine: Hex;
   readonly shown: number;
   readonly marks?: {
@@ -104,7 +114,7 @@ export const star = ({
   custom({
     size: [1, 0, 1],
     build: (workshop) => {
-      const maps = [fadingOut(), shaded(top, bottom)] as const;
+      const maps = [fadingOut(), shaded(top, bottom, gleam)] as const;
       const light = aura(workshop, maps[0], reach, shine);
       workshop.fade(light, shown);
       const object = new THREE.Group();

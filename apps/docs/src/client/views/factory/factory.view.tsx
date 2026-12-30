@@ -1,9 +1,11 @@
 import { Fragment, type RefObject, useRef, useState } from 'react';
 import {
   motion,
+  type MotionStyle,
   type MotionValue,
   useMotionValueEvent,
   useReducedMotion,
+  transform,
   useTransform,
 } from 'motion/react';
 import { MoonIcon, SunIcon } from 'lucide-react';
@@ -13,7 +15,7 @@ import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { Theme } from '../shared/index.ts';
-import { AIR, MINE, OTHERS, WORD } from './shared/index.ts';
+import { AIR, BALL, MINE, OTHERS } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
@@ -22,6 +24,10 @@ const FactoryActor = Actor.define('Factory', {}).build({});
 const SOURCE = 'https://github.com/pkishorez/monorepo';
 const DOCS = `${SOURCE}#readme`;
 const SCREENS = 1.6;
+
+const nightIs = (night: MotionValue<number>) =>
+  ({ '--night': night }) as MotionStyle;
+const dimAt = transform([WORLD + 0.3, LAST - 0.15], [0, 1]);
 
 function Header() {
   const { scheme, setTheme } = Theme.useTheme();
@@ -152,7 +158,7 @@ function Mist({ time }: { readonly time: MotionValue<number> }) {
   return (
     <motion.div
       aria-hidden
-      style={{ opacity, color: `light-dark(${AIR.day}, ${AIR.night})` }}
+      style={{ opacity }}
       className="mist pointer-events-none fixed inset-x-0 bottom-0 h-[46svh]"
     />
   );
@@ -173,7 +179,7 @@ function Ending({
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
 }) {
-  const dim = useTransform(time, [WORLD + 0.3, LAST - 0.15], [0, 0.66]);
+  const dim = useTransform(() => 0.66 * dimAt(time.get()));
   const opacity = useTransform(time, [LAST - 0.45, LAST - 0.1], [0, 1]);
   const y = useTransform(time, [LAST - 0.45, LAST], [48, 0]);
   return (
@@ -204,11 +210,9 @@ function Town({
   labels,
   isPlaced,
   isShown,
-  isNight,
   time,
 }: {
   readonly isPlaced: boolean;
-  readonly isNight: boolean;
   readonly labels: RefObject<HTMLUListElement | null>;
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
@@ -222,7 +226,6 @@ function Town({
     <motion.nav
       aria-label="My apps"
       data-ui-theme="light"
-      data-night={isNight || undefined}
       style={{ opacity }}
       className={isPlaced ? 'tags' : 'tags invisible'}
     >
@@ -321,7 +324,11 @@ function SafariBars() {
 function FactoryPage() {
   const still = useReducedMotion() ?? false;
   const labels = useRef<HTMLUListElement>(null);
-  const { host, dots, stage, time, go, isNight } = useReel(still, labels);
+  const { host, dots, stage, time, night, go, isNight } = useReel(
+    still,
+    labels,
+  );
+  const dark = useTransform(() => Math.max(night.get(), dimAt(time.get())));
   const [current, setCurrent] = useState(0);
   useMotionValueEvent(time, 'change', (t) => {
     setCurrent(Math.round(t));
@@ -331,10 +338,13 @@ function FactoryPage() {
   const scene = SCENES[current];
   const theme = isNight === undefined ? undefined : isNight ? 'dark' : 'light';
   return (
-    <div
+    <motion.div
       data-ui-theme={theme}
-      className="isolate dusk text-foreground"
-      style={{ height: `${(LAST * SCREENS + 1) * 100}svh` }}
+      className="dusk isolate text-foreground"
+      style={{
+        height: `${(LAST * SCREENS + 1) * 100}svh`,
+        ...nightIs(night),
+      }}
     >
       <div
         style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
@@ -352,9 +362,9 @@ function FactoryPage() {
           ref={dots}
           data-gone={stage === 'open' || undefined}
           style={{
-            color: `light-dark(${WORD.day}, ${WORD.night})`,
+            color: BALL,
           }}
-          className="-translate-y-12 transition-[opacity,transform,visibility] duration-300 ease-out data-gone:invisible data-gone:opacity-0"
+          className="-translate-y-12 drop-shadow-[0_2px_5px_rgb(43_66_107/0.45)] transition-[opacity,transform,visibility] duration-300 ease-out data-gone:invisible data-gone:opacity-0"
         >
           <Spinner className="block size-20" label="Loading the factory" />
         </div>
@@ -381,18 +391,18 @@ function FactoryPage() {
         labels={labels}
         isPlaced={stage === 'open'}
         isShown={current === WORLD}
-        isNight={isNight ?? false}
         time={time}
       />
       <Ending isShown={isDimmed} time={time} />
-      <div
+      <motion.div
         data-ui-theme={isDimmed ? 'dark' : theme}
         className="dusk text-foreground"
+        style={nightIs(dark)}
       >
         <Header />
         <Rail scenes={SCENES} current={current} onGo={go} />
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 

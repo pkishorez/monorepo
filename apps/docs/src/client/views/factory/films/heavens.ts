@@ -13,6 +13,7 @@ import {
   type Put,
   type Shape,
   star,
+  SUN,
 } from '../shared/index.ts';
 import { BEGINS } from './city/plan.ts';
 
@@ -73,7 +74,6 @@ const CLOUDS = {
 
 const GONE = 2;
 const RISES = 46;
-const SNOW = 34;
 const LOOK = (22 * Math.PI) / 180;
 
 const craters = () => {
@@ -112,11 +112,12 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
     'sun',
     star({
       radius: 1.7,
-      reach: 8,
-      top: COLOURS.softCream,
-      bottom: COLOURS.cream,
-      shine: COLOURS.softCream,
-      shown: 0.5,
+      reach: 7.5,
+      top: SUN.top,
+      bottom: SUN.bottom,
+      gleam: SUN.gleam,
+      shine: SUN.shine,
+      shown: 0.7,
     }),
     (t) => orbit(mix(path.sun, GONE, ease(now.night, 0, 0.62)))(t),
   );
@@ -172,7 +173,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
       y: (isBehind ? 5 : 20) + roll() * (shape === 'wide' ? 26 : 44),
       z: Math.cos(angle) * away,
       size: 0.5 + roll() * 0.9,
-      late: 0.55 + roll() * 0.35,
+      late: 0.35 + roll() * 0.35,
       beat: roll() * 6,
     };
   });
@@ -193,7 +194,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
           object,
           frame: () => {
             stars.forEach(({ x, y, z, size, late, beat }, i) => {
-              const seen = ease(now.night, late, late + 0.1);
+              const seen = ease(now.night, late, late + 0.3);
               const winks = 0.8 + 0.2 * Math.sin(now.clock * 1.6 + beat);
               spot.position.set(x, y, z);
               spot.scale.setScalar(Math.max(0.0001, size * seen * winks));
@@ -205,65 +206,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
         };
       },
     }),
-    (t) => ({ scale: now.night > 0.5 ? 1 - away(t) : 0 }),
-  );
-
-  const sheets = [0.8, 1.15, 1.5].map((pace, i) => ({
-    pace,
-    late: i * 2.1,
-    flakes: Array.from({ length: 130 }, () => {
-      const [side, front] = [(roll() - 0.5) * 66, mix(-34, 6, roll())];
-      return {
-        x: side * Math.cos(LOOK) + front * Math.sin(LOOK),
-        y: roll() * SNOW,
-        z: front * Math.cos(LOOK) - side * Math.sin(LOOK),
-        size: 0.5 + roll() * 0.8,
-      };
-    }),
-  }));
-  put(
-    'snow',
-    custom({
-      size: [1, 1, 1],
-      build: (workshop) => {
-        const object = new THREE.Group();
-        const spot = new THREE.Matrix4();
-        const falls = sheets.map(({ pace, late, flakes }) => {
-          const mesh = workshop.many(
-            new THREE.OctahedronGeometry(0.085, 1),
-            flakes.length * 2,
-            {
-              colour: COLOURS.flake,
-              glow: () => mix(0.35, 0.75, now.night),
-              small: true,
-            },
-          );
-          flakes.forEach(({ x, y, z, size }, i) => {
-            for (const copy of [0, 1])
-              mesh.setMatrixAt(
-                i * 2 + copy,
-                spot
-                  .makeScale(size, size, size)
-                  .setPosition(x, y + copy * SNOW, z),
-              );
-          });
-          object.add(mesh);
-          return { mesh, pace, late };
-        });
-        return {
-          object,
-          frame: () => {
-            for (const { mesh, pace, late } of falls)
-              mesh.position.set(
-                Math.sin(now.clock * 0.4 + late) * 0.9,
-                -((now.clock * pace + late * 5) % SNOW),
-                Math.cos(now.clock * 0.3 + late) * 0.6,
-              );
-          },
-        };
-      },
-    }),
-    () => ({}),
+    (t) => ({ scale: now.night > 0.35 ? 1 - away(t) : 0 }),
   );
 
   const bank = Array.from({ length: 34 }, (_, i) => {

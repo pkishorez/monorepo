@@ -94,7 +94,7 @@ const cars = (now: Now) =>
       const lights = workshop.many(PARTS.lights(), all.length, {
         colour: COLOURS.moonlight,
         small: true,
-        glow: () => 1.4 * ease(now.night, 0.5, 0.8),
+        glow: () => 1.4 * ease(now.night, 0.4, 0.95),
       });
       all.forEach(({ colour }, i) => {
         body.setColorAt(i, new THREE.Color(colour));
