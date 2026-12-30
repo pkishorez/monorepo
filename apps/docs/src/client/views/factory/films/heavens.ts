@@ -8,6 +8,7 @@ import {
   ease,
   flat,
   mix,
+  facing,
   type Now,
   type Put,
   type Shape,
@@ -129,6 +130,7 @@ const craters = () => {
 
 export const openHeavens = (put: Put, now: Now, shape: Shape) => {
   const { near, far, big } = SKY[shape];
+  const hang = facing(put);
   const outside = (t: number) => ease(t, BEGINS - 0.1, BEGINS + 0.8);
   const orbit = (across: (path: Path) => number) => (t: number) => {
     const u = outside(t);
@@ -142,7 +144,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
       turn: 22,
     };
   };
-  put(
+  hang(
     'sun',
     star({
       radius: 1.7,
@@ -154,7 +156,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
     }),
     orbit(({ sun }) => mix(sun, GONE, ease(now.night, 0, 0.62))),
   );
-  put(
+  hang(
     'moon',
     star({
       radius: 1.7,
@@ -170,7 +172,7 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
 
   const puffy = cloud();
   CLOUDS[shape].forEach((cloudAt, i) => {
-    put(
+    hang(
       `cloud ${i}`,
       custom({
         size: [1, 1, 1],

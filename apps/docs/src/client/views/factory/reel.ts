@@ -11,8 +11,9 @@ const SLOW = 20;
 const TRIES = 40;
 const LEAST = 0.5;
 const DUSK = 2.8;
-const ARRIVES = 2;
+const ARRIVES = 2.4;
 const DOTS_AT = 0.35;
+const LANDED = 0.56;
 const TURNS = 0.36;
 
 export type Spot = readonly [number, number];
@@ -25,6 +26,7 @@ export interface Reel {
   readonly isNight: () => boolean;
   readonly isMoving: () => boolean;
   readonly isArriving: () => boolean;
+  readonly isFalling: () => boolean;
   readonly dots: () => { readonly at: Spot; readonly across: number };
   readonly arrive: () => void;
   readonly dispose: () => void;
@@ -149,6 +151,7 @@ export const openReel = async (
     isNight: () => now.night > (wanted ? TURNS : 1 - TURNS),
     isMoving: () => now.night !== wanted || (isArriving && now.arrival < 1),
     isArriving: () => isArriving && now.arrival < 1,
+    isFalling: () => now.arrival < LANDED,
     dots: () => {
       const { across, y } = DOTS[shape];
       const [at, right] = [0, across].map((x) =>

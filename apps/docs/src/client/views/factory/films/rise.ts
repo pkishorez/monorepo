@@ -2,6 +2,7 @@ import { custom, film, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
   brick,
+  DISC,
   ease,
   INK,
   lightAt,
@@ -18,9 +19,9 @@ import {
   type Size,
   type Story,
   stretchy,
-  tallOf,
   type Title,
   titles,
+  turnAt,
   WORD,
 } from '../shared/index.ts';
 import { openHeavens } from './heavens.ts';
@@ -48,6 +49,7 @@ const DEVTOOLS = 1.4;
 const ROOF_AT = DEVTOOLS_AT + DEVTOOLS;
 const ROOF = 2.1;
 const TEETH = 1.7;
+const BALL = 1.15;
 
 const PARTS = [
   { x: -1.5 * EACH, tool: 'RPC', giant: undefined, platform: 'Web' },
@@ -82,10 +84,10 @@ const growing = (
   };
 };
 
-const base = (t: number): Size => {
-  const u = ease(t, 0.3, 0.66);
-  return [mix(15.4, LONG + 1.7, u), FLOOR, mix(2.6, 7.8, u)];
-};
+const SLAB: Size = [LONG + 1.7, FLOOR, 7.8];
+const slab = growing(SLAB, 0.06, [2.4, FLOOR, 2.4]);
+const slabTop = (t: number) =>
+  Math.max(0, slab.pose(t).y + slab.sizeAt(t)[1]) * slab.pose(t).scale;
 
 const scanAt = (t: number) => mix(FLOOR, DEVTOOLS_AT, ease(t, 5.2, 5.5));
 const scanned = (y: number) => (t: number) =>
@@ -97,7 +99,6 @@ const scanned = (y: number) => (t: number) =>
     : 0;
 
 const words = (put: Put, now: Now, shape: Shape) => {
-  const opening = { text: 'FACTORY', wide: 12.6, y: FLOOR };
   const title = (
     text: string,
     y: number,
@@ -116,12 +117,15 @@ const words = (put: Put, now: Now, shape: Shape) => {
         {
           colour: WORD.day,
           atNight: WORD.night,
+          rests: slabTop,
           lines: [
-            opening,
             {
-              text: 'MY SOFTWARE',
-              wide: 12.6,
-              y: FLOOR + tallOf(opening) + 0.5,
+              text: DISC,
+              wide: 1,
+              most: BALL * 2,
+              deep: BALL * 2,
+              soft: BALL,
+              y: 0,
             },
           ],
         },
@@ -157,8 +161,8 @@ const factory = (put: Put, now: Now) => {
   put(
     'Effect',
     brick({
-      size: [15.4, FLOOR, 2.6],
-      sizeAt: base,
+      size: SLAB,
+      sizeAt: slab.sizeAt,
       colour: OTHERS.strong,
       ink: INK,
       glow: scanned(FLOOR / 2),
@@ -168,7 +172,7 @@ const factory = (put: Put, now: Now) => {
         seen: (t) => pop(t, 1.15, 1.4),
       },
     }),
-    () => ({}),
+    slab.pose,
   );
   const layer = (
     name: string,
@@ -363,18 +367,98 @@ export const rise: Story = {
         factory(raised, now);
         growWorld(put, now, shape);
         lightStreets(put, now, shape);
-        const [turn, lens] = [22, 24];
+        const lens = 24;
         look([
-          { at: 0, y: 3.4, turn, tilt: 13, wide: 33, tall: 22, lens },
-          { at: 1, y: 3.4, turn, tilt: 13, wide: 36, tall: 25, lens },
-          { at: 2, y: 3.8, turn, tilt: 13, wide: 37, tall: 25, lens },
-          { at: 3, y: 4.3, turn, tilt: 13, wide: 38, tall: 25, lens },
-          { at: 4, y: 4.8, turn, tilt: 13, wide: 39, tall: 25.2, lens },
-          { at: 5, y: 5.8, turn, tilt: 13, wide: 41, tall: 25.4, lens },
-          { at: 6, y: 6.3, turn, tilt: 13, wide: 42.5, tall: 25.6, lens },
-          { at: 7, y: 6.8, turn, tilt: 12.5, wide: 44, tall: 26, lens },
-          { at: 8, y: 7.4, turn, tilt: 9.5, wide: 55, tall: 43, lens },
-          { at: 9, y: 17, turn, tilt: 9, wide: 60, tall: 46, lens },
+          {
+            at: 0,
+            y: 3.4,
+            turn: turnAt(0),
+            tilt: 13,
+            wide: 33,
+            tall: 22,
+            lens,
+          },
+          {
+            at: 1,
+            y: 3.4,
+            turn: turnAt(1),
+            tilt: 13,
+            wide: 36,
+            tall: 25,
+            lens,
+          },
+          {
+            at: 2,
+            y: 3.8,
+            turn: turnAt(2),
+            tilt: 13,
+            wide: 37,
+            tall: 25,
+            lens,
+          },
+          {
+            at: 3,
+            y: 4.3,
+            turn: turnAt(3),
+            tilt: 13,
+            wide: 38,
+            tall: 25,
+            lens,
+          },
+          {
+            at: 4,
+            y: 4.8,
+            turn: turnAt(4),
+            tilt: 13,
+            wide: 39,
+            tall: 25.2,
+            lens,
+          },
+          {
+            at: 5,
+            y: 5.8,
+            turn: turnAt(5),
+            tilt: 13,
+            wide: 41,
+            tall: 25.4,
+            lens,
+          },
+          {
+            at: 6,
+            y: 6.3,
+            turn: turnAt(6),
+            tilt: 13,
+            wide: 42.5,
+            tall: 25.6,
+            lens,
+          },
+          {
+            at: 7,
+            y: 6.8,
+            turn: turnAt(7),
+            tilt: 12.5,
+            wide: 44,
+            tall: 26,
+            lens,
+          },
+          {
+            at: 8,
+            y: 7.4,
+            turn: turnAt(8),
+            tilt: 9.5,
+            wide: 55,
+            tall: 43,
+            lens,
+          },
+          {
+            at: 9,
+            y: 17,
+            turn: turnAt(8) + 6,
+            tilt: 9,
+            wide: 60,
+            tall: 46,
+            lens,
+          },
         ]);
       },
       { shape },

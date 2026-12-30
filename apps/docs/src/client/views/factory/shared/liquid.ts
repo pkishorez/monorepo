@@ -326,7 +326,7 @@ export const liquid = ({
     const em = Math.max(...drops.map((drop) => drop.em));
     low = Math.min(...drops.map(({ y }) => y)) - em * 0.3;
     half = deep / 2;
-    round = Math.min(soft, half * 0.9);
+    round = Math.min(soft, half);
     goo = sticky;
     for (const drop of drops) pour(drop);
     const [near, far] = [

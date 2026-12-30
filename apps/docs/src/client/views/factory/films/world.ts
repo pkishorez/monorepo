@@ -51,13 +51,13 @@ const street = [
 
 export const LAMP_SPOTS = {
   wide: [
-    { x: -10, z: 3.4, turn: 15, size: 1 },
-    { x: 10.1, z: -0.6, turn: 175, size: 1 },
+    { x: -11.4, z: -0.6, turn: 15, size: 1 },
+    { x: 11.4, z: -1.4, turn: 170, size: 1 },
     ...street,
   ],
   tall: [
-    { x: -10.9, z: -4.6, turn: 15, size: 1 },
-    { x: 7.1, z: -4.6, turn: 170, size: 1 },
+    { x: -9.4, z: -4.8, turn: 15, size: 1 },
+    { x: 9, z: -4.8, turn: 170, size: 1 },
     ...street,
   ],
 } as const;

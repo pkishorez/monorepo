@@ -100,7 +100,7 @@ function Caption({
   const opacity = useTransform(
     time,
     [at - 0.34, at - 0.16, at + 0.14, at + 0.3],
-    [at === 0 ? 1 : 0, 1, 1, 0],
+    [0, 1, 1, 0],
   );
   const { strong } = by === 'others' ? OTHERS : MINE;
   return (

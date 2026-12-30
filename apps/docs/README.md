@@ -34,8 +34,14 @@ Google Sans for only the letters used. A title with a new letter needs that file
 made again.
 
 The page opens on web-platform's `Spinner`, which is in the built HTML and needs
-no script. When the film is ready its two dots become the title: `use-reel.ts`
-hands them over and `arriving` in `shared/title.ts` moves them.
+no script. When the film is ready its two dots become one ball, which drops onto
+an empty snowfield, and the first words follow. `use-reel.ts` hands the dots over
+and `arriving` in `shared/title.ts` moves them. On the first scroll Effect grows
+under the ball, and the ball splits into its letters.
+
+The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
+says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
+moon and the clouds are hung with `facing`, so they stay in view as it turns.
 
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.

@@ -2,19 +2,20 @@ import { custom, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import { CAPITAL, DISC, type Drop, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
-import { ease, mix, span } from './time.ts';
+import { arc, ease, mix, span } from './time.ts';
 
 const MORPHS = [0.2, 0.8] as const;
 const STAGGER = 0.18;
-const BEAD = 0.74;
 const BALL = 0.62;
 const HOP = 1.5;
+const LANDS = 0.56;
 
 export interface Line {
   readonly text: string;
   readonly wide: number;
   readonly most?: number;
   readonly deep?: number;
+  readonly soft?: number;
   readonly x?: number;
   readonly y: number;
   readonly z?: number;
@@ -24,9 +25,10 @@ export interface Title {
   readonly lines: readonly Line[];
   readonly colour: Hex;
   readonly atNight: Hex;
+  readonly rests?: (t: number) => number;
 }
 
-export const tallOf = ({ text, wide, most = 9 }: Line) => {
+const tallOf = ({ text, wide, most = 9 }: Line) => {
   const total = [...text].reduce((sum, one) => sum + widthOf(one), 0);
   return Math.min((wide / total) * CAPITAL, most);
 };
@@ -38,41 +40,38 @@ export interface Dots {
   readonly y: number;
 }
 
+const fallOf = (part: number, from: number) => {
+  if (part < LANDS) {
+    const lift = 0.7 * ease(part, 0, 0.32);
+    return (from + lift) * (1 - span(part, 0.32, LANDS) ** 2);
+  }
+  return (
+    from *
+    (0.3 * arc(span(part, LANDS, 0.78)) + 0.06 * arc(span(part, 0.78, 0.9)))
+  );
+};
+
+const bump = (part: number, at: number, long: number) =>
+  Math.max(0, 1 - Math.abs(part - at) / long);
+
+const flatten = (part: number) =>
+  0.24 * bump(part, LANDS, 0.045) + 0.1 * bump(part, 0.78, 0.035);
+
 const arriving = (
-  { lines }: Title,
+  { em: big }: Letter,
   { across, y }: Dots,
   part: number,
 ): readonly Drop[] => {
-  const small = across / CAPITAL;
-  return lines.flatMap((line) => {
-    const em = tallOf(line) / CAPITAL;
-    const letters = [...line.text];
-    const long = letters.reduce((sum, one) => sum + widthOf(one), 0) * em;
-    let left = (line.x ?? 0) - long / 2;
-    return letters.flatMap((one, j): readonly Drop[] => {
-      const wide = widthOf(one) * em;
-      left += wide;
-      const x = left - wide / 2;
-      const away = Math.abs((j + 0.5) / letters.length - 0.5);
-      const late = 0.12 * (1 - away * 2);
-      const out = ease(part, late, 0.52 + late);
-      const u = ease(part, 0.42 + late, 0.88 + late);
-      return one === ' '
-        ? []
-        : [
-            {
-              from: DISC,
-              to: one,
-              u,
-              em: mix(mix(small, em * BEAD, out), em, u),
-              x: mix(Math.sign(x || 1) * across * APART, x, out),
-              y:
-                mix(y - across / 2, line.y, out) +
-                (em * CAPITAL * (1 - BEAD) * out * (1 - u)) / 2,
-            },
-          ];
-    });
-  });
+  const join = ease(part, 0, 0.3);
+  const em = mix(across / CAPITAL, big, join);
+  return [-1, 1].map((side) => ({
+    from: DISC,
+    to: DISC,
+    u: 0,
+    em,
+    x: side * across * APART * (1 - join),
+    y: fallOf(part, y - across / 2),
+  }));
 };
 
 interface Letter {
@@ -105,12 +104,13 @@ const beading = (
   part: number,
 ): readonly Drop[] => {
   const many = Math.max(from.length, to.length);
+  const stagger = from.length === 1 ? 0 : STAGGER;
   return Array.from({ length: many }, (_, k) => {
     const [a, b] = [from, to].map(
       (all) => all[Math.floor((k * all.length) / many)],
     ) as [Letter, Letter];
-    const late = (k / many) * STAGGER;
-    const own = span(part, late, late + 1 - STAGGER);
+    const late = (k / many) * stagger;
+    const own = span(part, late, late + 1 - stagger);
     const [melt, go, bloom] = [
       ease(own, 0, 0.42),
       ease(own, 0.12, 0.78),
@@ -166,27 +166,37 @@ export const titles = (
             ease(part, 0, 0.35),
           );
           const isArriving = now.arrival < 1 && i + part === 0;
-          const step = isArriving ? now.arrival - 1 : i + part;
+          const { rests } = from;
+          const step = isArriving ? now.arrival - 1 : rests ? t : i + part;
           if (step === shown) return;
           shown = step;
+          const joined = isArriving ? ease(now.arrival, 0, 0.3) : 1;
           const deep = mix(
-            first?.deep ?? 0.7,
+            mix(0.7, first?.deep ?? 0.7, joined),
             second?.deep ?? 0.7,
             ease(part, 0, 1),
           );
+          const flat = isArriving ? flatten(now.arrival) : 0;
+          mesh.scale.set(1 + flat / 2, 1 - flat, 1 + flat / 2);
+          const starts = rests
+            ? (letters[i] ?? []).map((one) => ({ ...one, y: rests(t) }))
+            : (letters[i] ?? []);
+          const [ball] = starts;
           const loose = isArriving
-            ? 1 - ease(now.arrival, 0.4, 1)
+            ? 0
             : ease(part, 0, 0.4) * (1 - ease(part, 0.6, 1));
           flow(
-            isArriving
-              ? arriving(from, dots, now.arrival)
-              : beading(letters[i] ?? [], letters[i + 1] ?? [], part),
+            isArriving && ball
+              ? arriving(ball, dots, now.arrival)
+              : beading(starts, letters[i + 1] ?? [], part),
             deep,
             {
-              soft: mix(0.1, 0.32, loose),
-              sticky: isArriving
-                ? 0.3 * Math.sin(now.arrival * Math.PI)
-                : 0.3 * loose,
+              soft: mix(
+                mix(first?.soft ?? 0.1, second?.soft ?? 0.1, ease(part, 0, 1)),
+                0.32,
+                loose,
+              ),
+              sticky: isArriving ? 0.4 * (1 - joined) : 0.3 * loose,
             },
           );
         },

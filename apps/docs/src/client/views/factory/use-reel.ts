@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { type MotionValue, useMotionValue } from 'motion/react';
 import type { Reel } from './reel.ts';
-import { LAST, STARTS, WORLD } from './scenes.ts';
+import { EMPTY, LAST, STARTS, WORLD } from './scenes.ts';
 
 const CLOSE = 0.0004;
 const SOFT = 0.085;
@@ -12,7 +12,7 @@ const CALM = 30;
 const GAP = 6;
 const EDGE = 30;
 const DOT = 0.5234;
-const HELD = 0.28;
+const HELD = 0.04;
 const BEHIND = 0.4;
 const CATCHES = 0.5;
 
@@ -35,7 +35,7 @@ export const useReel = (
 } => {
   const host = useRef<HTMLDivElement>(null);
   const dots = useRef<HTMLDivElement>(null);
-  const time = useMotionValue(0);
+  const time = useMotionValue(EMPTY);
   const smooth = useRef<Lenis | null>(null);
   const [stage, setStage] = useState<'loading' | 'open' | 'failed'>('loading');
   const [isNight, setIsNight] = useState<boolean>();
@@ -107,23 +107,29 @@ export const useReel = (
       const seconds = Math.min(0.1, past / 1000);
       const isArriving = reel?.isArriving() ?? false;
       behind = isArriving ? BEHIND : Math.max(0, behind - seconds * CATCHES);
-      const to = isArriving ? Math.min(HELD, target()) : target();
+      const isEmpty = !still && target() < 0.5 && (reel?.isFalling() ?? true);
+      const to = isEmpty
+        ? EMPTY
+        : isArriving
+          ? Math.min(HELD, target())
+          : target();
       const now = time.get();
       const slow = Math.max(late, behind);
       const share = still || slow === 0 ? 1 : 1 - Math.exp(-seconds / slow);
       const next = Math.abs(to - now) < CLOSE ? to : now + (to - now) * share;
       time.set(next);
       if (!reel) return;
+      const shown = Math.max(0, next);
       const isBusy =
-        next !== drawn || reel.isMoving() || (!still && next > STARTS);
+        shown !== drawn || reel.isMoving() || (!still && next > STARTS);
       setIsNight(reel.isNight());
       if (still && !isBusy) return;
       if (!isBusy && at - drawnAt < CALM) {
         busy = 0;
         return;
       }
-      reel.draw(next, Math.min(0.1, (at - drawnAt) / 1000));
-      drawn = next;
+      reel.draw(shown, Math.min(0.1, (at - drawnAt) / 1000));
+      drawn = shown;
       drawnAt = at;
       busy = isBusy ? busy + 1 : 0;
       if (busy > 3) reel.pace(past);

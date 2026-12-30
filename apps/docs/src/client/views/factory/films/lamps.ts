@@ -31,12 +31,13 @@ const post = () => {
 
 export const lightStreets = (put: Put, now: Now, shape: Shape) => {
   LAMP_SPOTS[shape].forEach(({ x, z, turn, size }, i) => {
-    const from = BEGINS + 0.36 + i * 0.03;
+    const isFirst = size === 1;
+    const from = isFirst ? 0.46 + i * 0.08 : BEGINS + 0.36 + i * 0.03;
     const at = (t: number) => ({
       x,
       z,
       y: LAND * ease(t, BEGINS, BEGINS + 0.45),
-      scale: size === 1 ? 1 : size * pop(t, from, from + 0.2, 1.2),
+      scale: size * pop(t, from, from + 0.2, 1.2),
     });
     const on = () => ease(now.night, 0.76 + i * 0.025, 0.8 + i * 0.025);
     const side = (turn * Math.PI) / 180;
