@@ -8,6 +8,7 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
+    sourceSets.main.java.srcDir "../../plugins/audio-recorder/android"
     namespace = "app.kishore.hybrid"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {

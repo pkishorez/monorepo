@@ -7,5 +7,5 @@
     "allowJs": true,
     "forceConsistentCasingInFileNames": true
   },
-  "exclude": ["node_modules", "plugins"]
+  "exclude": ["node_modules", "ios", "android"]
 }

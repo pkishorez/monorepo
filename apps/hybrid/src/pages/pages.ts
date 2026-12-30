@@ -6,6 +6,7 @@ import {
   AccountSwitcherLive,
   CurrentAccount,
 } from '@kestack/web-platform/ui/blocks/account-switcher';
+import { Recorder, RecorderLive } from './recorder.ts';
 import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
 import { ColorLive } from './color.ts';
@@ -38,15 +39,16 @@ const placeFor = (path: string) => {
 const keep = Command.make('keep', { args: Settings, run: keepSettings });
 
 const AppLive = Actor.define('App', {
-  requires: [Navigation],
-  model: { feel: Settings },
+  requires: [Navigation, Recorder],
+  model: { feel: Settings, recording: Schema.Boolean },
   message: {
+    RecordingChanged: { recording: Schema.Boolean },
     DeepLinked: { path: Schema.String },
     FeelRead: { feel: Settings },
     FeelChosen: { feel: Settings },
   },
 }).build({
-  init: () => ({ model: { feel: DEFAULTS } }),
+  init: () => ({ model: { feel: DEFAULTS, recording: false } }),
   provides: {
     capabilities: [...CurrentAccount.capabilities, Feel],
     layer: (self) =>
@@ -69,6 +71,24 @@ const AppLive = Actor.define('App', {
     }),
   },
   workers: {
+    transcribe: { run: () => Effect.flatMap(Recorder, (r) => r.run) },
+    recording: {
+      run: (self) =>
+        Effect.flatMap(Recorder, (r) =>
+          Stream.runForEach(
+            r.monitor.pipe(
+              Stream.map(
+                ({ selected }) =>
+                  selected?.state === 'recording' ||
+                  selected?.state === 'paused',
+              ),
+              Stream.changes,
+            ),
+            (recording) => self.send({ _tag: 'RecordingChanged', recording }),
+          ),
+        ),
+    },
+
     feel: {
       run: (self) =>
         Effect.flatMap(readSettings, (feel) =>
@@ -96,8 +116,14 @@ const AppLive = Actor.define('App', {
     },
   },
   on: {
-    FeelRead: ({ feel }) => ({ model: { feel } }),
-    FeelChosen: ({ feel }) => ({ model: { feel }, command: keep(feel) }),
+    RecordingChanged: ({ recording }, { model }) => ({
+      model: { ...model, recording },
+    }),
+    FeelRead: ({ feel }, { model }) => ({ model: { ...model, feel } }),
+    FeelChosen: ({ feel }, { model }) => ({
+      model: { ...model, feel },
+      command: keep(feel),
+    }),
     DeepLinked: ({ path }) => {
       const place = placeFor(path);
       return place === null ? {} : { command: Router.push(place) };
@@ -107,6 +133,7 @@ const AppLive = Actor.define('App', {
 
 export const Pages = {
   AppLive,
+  RecorderLive,
   OverviewLive,
   ColorLive,
   FeedbackLive,

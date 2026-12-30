@@ -5,6 +5,7 @@ import { Accounts } from '@kestack/plugin-accounts';
 import { AppUpdate } from '@kestack/plugin-app-update';
 import { Haptics } from '@kestack/plugin-haptics';
 import { WebUpdate } from '@kestack/plugin-web-update';
+import { Recorder } from './pages/index.ts';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
 import { hapticsOn } from './pages/index.ts';
@@ -13,6 +14,7 @@ import './styles.css';
 
 const layer = Layer.mergeAll(
   Api.layer,
+  Recorder.layer,
   WebUpdate.layer,
   AppUpdate.layer,
   Haptics.layerWith({ isOn: hapticsOn }),

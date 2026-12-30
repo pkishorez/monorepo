@@ -4,6 +4,7 @@ import { AccountSwitcherRail } from '@kestack/web-platform/ui/blocks/account-swi
 import { Toaster, toast } from '@kestack/web-platform/ui/components/toast';
 import { Pages, routes } from '../../pages/index.ts';
 import { Screen, Shell } from './shared/index.ts';
+import { RecorderView, RecordingLink } from './recorder.tsx';
 import { AuthView } from './auth.tsx';
 import { ColorView } from './color.tsx';
 import { FeedbackView } from './feedback.tsx';
@@ -12,11 +13,12 @@ import { HapticsView } from './haptics.tsx';
 import { OverviewView } from './overview.tsx';
 import { UpdatesView } from './updates.tsx';
 
-const AppView = View.make(Pages.AppLive, ({ root, children }) => (
+const AppView = View.make(Pages.AppLive, ({ root, children, model }) => (
   <div {...root} className="contents">
     <Toaster toaster={toast} />
     <Shell account={<AccountSwitcherRail instance={children.account} />}>
       <Router.Outlet />
+      {model.recording && <RecordingLink />}
     </Shell>
   </div>
 ));
@@ -41,6 +43,7 @@ export const App = Router.mount(routes, {
   view: AppView,
   notFound: NotFound,
   routes: {
+    Recorder: { view: RecorderView },
     Overview: { view: OverviewView },
     Color: { view: ColorView },
     Feedback: { view: FeedbackView },

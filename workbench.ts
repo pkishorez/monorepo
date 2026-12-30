@@ -159,6 +159,12 @@ const samplesPartner = app({
 export default workbench(
   {
     auth,
+    hybrid: app({
+      folder: 'apps/hybrid',
+      build: 'pnpm build',
+      staticSite: { files: 'dist' },
+      env: { VITE_AUTH_URL: auth.url },
+    }),
     connect: {
       'cloud-server': cloudServer,
       'cloud-ui': cloudUi,

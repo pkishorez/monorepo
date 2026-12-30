@@ -50,6 +50,14 @@ export const routes = Router.define(
         'What each swipe does and when it acts, with a sidebar, a drawer, tabs and rows to try it on.',
       ),
     ),
+    Recorder: Route.at(
+      '/recorder',
+      about(
+        '/recorder',
+        'Recorder',
+        'Record audio and mark moments in a transcript.',
+      ),
+    ),
     Haptics: Route.at(
       '/haptics',
       about(
