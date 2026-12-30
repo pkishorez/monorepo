@@ -29,9 +29,14 @@ const isUser = (value: unknown): value is User =>
   typeof (value as User).name === 'string';
 
 export const fakeToken = {
-  make: (user: User): string =>
+  make: (user: User, signIn?: number): string =>
     `${STORED_PREFIX}${toBase64Url(
-      JSON.stringify({ id: user.id, email: user.email, name: user.name }),
+      JSON.stringify({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        signIn,
+      }),
     )}`,
   read: (token: string): User | null => {
     if (!token.startsWith(STORED_PREFIX)) return null;

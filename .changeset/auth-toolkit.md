@@ -26,6 +26,7 @@
 - The Consent Screen shows the app's web address and the API's name, always says that the app will see the person's name and email address, and lets a person leave out a permission. It is shown for every new connection.
 - `DeviceSignIn`, provided by `device()` and the Sign-in fake, gives a program the sign-in its Device keeps, token included, and tells when another program on the Device changes it.
 - `fakeDeviceSigning` signs a device's calls with the `signIn` fake's `DeviceSignIn`, so a program on a device and a browser tab can share one page. The fake's `SignInElsewhere` control signs someone in without the app asking, as a terminal does.
+- In the Sign-in fake, a Device that signs in again has a new Sign-in, as from the real Auth Worker.
 - `signedElsewhere` in `client` is for a program whose guarded calls another program signs and sends.
 - `Guard.make` and `Authz.Permissions` refuse a name or words the Auth Worker could not show a person: blank, or over 200 characters.
 - `worker/pages` is the built pages alone, for a Worker that runs from source with `makeAuthWorker`.

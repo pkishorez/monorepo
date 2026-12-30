@@ -10,6 +10,7 @@ const User = Schema.Struct({
   id: Schema.String,
   email: Schema.String,
   name: Schema.String,
+  signIn: Schema.optionalKey(Schema.Int),
 });
 type User = typeof User.Type;
 
@@ -22,6 +23,7 @@ export const SignInState = Schema.Struct({
     }),
   ),
   isAway: Schema.optionalKey(Schema.Boolean),
+  signIns: Schema.optionalKey(Schema.Int),
 });
 export type SignInState = typeof SignInState.Type;
 
@@ -44,12 +46,19 @@ interface Who {
   readonly name: string;
 }
 
-const signedInAs = (now: SignInState, user: User): SignInState => ({
-  ...now,
-  accounts: [...now.accounts.filter(({ id }) => id !== user.id), user],
-  active: user.id,
-  asking: null,
-});
+const signedInAs = (now: SignInState, user: User): SignInState => {
+  const signIn = (now.signIns ?? 0) + 1;
+  return {
+    ...now,
+    accounts: [
+      ...now.accounts.filter(({ id }) => id !== user.id),
+      { ...user, signIn },
+    ],
+    active: user.id,
+    asking: null,
+    signIns: signIn,
+  };
+};
 
 const refusal = (email: string) =>
   `Only an email at @${FAKE_DOMAIN} signs in here, not ${email.trim()}.`;

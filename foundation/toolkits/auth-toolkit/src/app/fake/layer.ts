@@ -28,7 +28,12 @@ const MAX_ACCOUNTS = 5;
 
 const snapshotOf = ({ active, accounts }: SignInState): Snapshot => ({
   active,
-  accounts: accounts.map((user) => ({ ...user, image: null })),
+  accounts: accounts.map(({ id, email, name }) => ({
+    id,
+    email,
+    name,
+    image: null,
+  })),
 });
 
 export const accountsOver = (
@@ -132,10 +137,12 @@ export const accountsOver = (
       const held = Effect.gen(function* () {
         const { accounts, active } = yield* SubscriptionRef.get(state);
         const now = yield* made.accounts.current;
-        const user =
-          accounts.find(({ id }) => id === active) ??
-          (now._tag === 'SignedIn' ? now.active : null);
-        return user && (yield* deviceSignInOf(user, fakeToken.make(user)));
+        const account = accounts.find(({ id }) => id === active);
+        const user = account ?? (now._tag === 'SignedIn' ? now.active : null);
+        return (
+          user &&
+          (yield* deviceSignInOf(user, fakeToken.make(user, account?.signIn)))
+        );
       });
       return Layer.mergeAll(
         Layer.succeed(Accounts, {
