@@ -75,7 +75,7 @@ export const whole = [
       Step.click(button('Show DevTools, step 1 of 3')),
     ],
     expect: (play) => play.props?.speed === 3,
-    see: [Locator.text('Step 1 of 3: clock: Keep')],
+    see: [Locator.text('Step 1 of 2: clock: Keep')],
     next: [
       scene('stops it', {
         steps: [Step.click(button('Stop'))],

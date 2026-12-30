@@ -92,8 +92,12 @@ const movesWhile = (isSaving: boolean): ReadonlyArray<PossibleMove> =>
           path: NOTE.address,
           steps: [
             { label: 'clock: Keep', isGap: false },
-            { label: 'wait 1s', isGap: true },
-            { label: 'click button "Done"', isGap: false },
+            { label: 'wait 1s', isGap: true, seconds: 1 },
+            {
+              label: 'click button "Done"',
+              isGap: false,
+              isOnScreen: true,
+            },
           ],
         },
         {

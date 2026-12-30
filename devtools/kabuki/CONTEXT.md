@@ -60,7 +60,7 @@ Kabuki's Scene, as `scenes` lists it, from each of the app's openings: its id, t
 _Avoid_: scenario, fixture, preset
 
 **Move**:
-Kabuki's Move, as `moves` lists it: something that can happen from where the app is now, with its id, its Actor's name and its own, then `/2`, `/3` for later Instances of the Actor; its name; what it is about; its Actor and the Path it is played on; and its steps in words, each a gap or not. The list is worked out again as the app or a Fake changes. `move` plays one by its id at a Speed, telling each step as it comes to it, and ends when the last is done; it fails with `MoveRefused`, with the step it was at and why. No longer listened to, it stops. Moves exist only in fake mode.
+Kabuki's Move, as `moves` lists it: something that can happen from where the app is now, with its id, its Actor's name and its own, then `/2`, `/3` for later Instances of the Actor; its name; what it is about; its Actor and the Path it is played on; and its steps in words, each a gap, with its seconds, or not, and whether it is taken on the screen. The list is worked out again as the app or a Fake changes. `move` plays one by its id at a Speed, telling each step as it comes to it, and ends when the last is done; it fails with `MoveRefused`, with the step it was at and why. No longer listened to, it stops. Moves exist only in fake mode. DevTools lists one with a gap under **Flows**, and one without under **Events**.
 _Avoid_: wait, answer, scenario, action (that is a Message)
 
 **Speed**:
@@ -124,11 +124,11 @@ Finding an Instance by tapping it: the next tap or click on the page does nothin
 _Avoid_: select, inspect element, choose
 
 **Play**:
-The tab with what the app can play: under Now, its Moves as buttons, and the Speed; under Scenes, its Scenes as a tree, to go to one at once or **Play all**, each then marked passed or failed, with why. It is what the Card shows a small part of.
+The tab with what the app can play: under Flows, the Moves with gaps between their steps, and the Speed, each opened to see its steps and where it is as it plays; under Events, the Moves that happen at once; under Scenes, its Scenes as a tree, to go to one at once or **Play all**, each then marked passed or failed, with why. It is what the Card shows a small part of.
 _Avoid_: live, scenes panel, scenarios
 
 **Fakes**:
-The tab with every Fake in the app's FakeWorld, each a card with its state now and its controls, which change the world under the app as it is.
+The tab with every Fake in the app's FakeWorld, in a group for each machine it runs on, each opened for its controls, which change the world under the app as it is, and its state now.
 _Avoid_: world (that is the FakeWorld), fake panel
 
 **Console**:

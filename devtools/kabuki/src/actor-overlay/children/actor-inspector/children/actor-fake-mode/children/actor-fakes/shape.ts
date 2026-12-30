@@ -48,6 +48,11 @@ export interface Line {
   readonly text: string;
 }
 
+export interface CardGroup {
+  readonly title: string;
+  readonly cards: ReadonlyArray<Card>;
+}
+
 export interface Card {
   readonly name: string;
   readonly label: string;

@@ -57,8 +57,8 @@ it('lists what can happen now, and says so again once the app moves on', () =>
           actor: 'Lamp',
           path: 'Lamp',
           steps: [
-            { label: 'wait 1s', isGap: true },
-            { label: 'lights: Switched', isGap: false },
+            { label: 'wait 1s', isGap: true, isOnScreen: false, seconds: 1 },
+            { label: 'lights: Switched', isGap: false, isOnScreen: false },
           ],
         },
       ]);

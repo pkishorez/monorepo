@@ -5,7 +5,12 @@ import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import { KabukiSession } from '../../../../../../../../services/kabuki-session/contract/index.ts';
 import { Play } from '../index.ts';
-import { moveGroups, sceneRows, scenesSaid } from '../shared/index.ts';
+import {
+  eventGroups,
+  flowGroups,
+  sceneRows,
+  scenesSaid,
+} from '../shared/index.ts';
 
 const move = (path: string, name: string, nth = '') => ({
   id: `Note/${name}${nth}`,
@@ -49,8 +54,8 @@ const MOUNTED = { props: { isCard: false, speed: 1 } } as const;
 
 const NOTHING = { _tag: 'Marked', mark: { _tag: 'Nothing' } } as const;
 
-const playing = (at: number) =>
-  ({ _tag: 'Marked', mark: { _tag: 'Playing', at, total: 2 } }) as const;
+const playing = (at: number, total = 2) =>
+  ({ _tag: 'Marked', mark: { _tag: 'Playing', at, total } }) as const;
 
 const story = (play: (s: Steps<typeof Play>) => void) =>
   Effect.runPromise(
@@ -66,11 +71,14 @@ const seen = (s: Steps<typeof Play>) => ({ ...s.current, data: {} });
 const shown = (s: Steps<typeof Play>) =>
   sceneRows(seen(s)).map(({ id, mark }) => [id, mark]);
 
-const moves = (s: Steps<typeof Play>) =>
+const flowsShown = (s: Steps<typeof Play>) =>
+  flowGroups(seen(s)).flatMap(({ moves }) => moves.map(({ id }) => id));
+
+const moves = (s: Steps<typeof Play>, total = 2) =>
   s
     .send({ _tag: 'MovePlayed', id: KEEP.id })
     .emitted({ _tag: 'Acted' })
-    .emitted(playing(0))
+    .emitted(playing(0, total))
     .expectRunning('move');
 
 const went = (id: string, why: string | null = null) =>
@@ -86,7 +94,7 @@ describe('Moving', () => {
       ];
       s.send({ _tag: 'HeardMoves', moves });
       expect(
-        moveGroups(seen(s)).map(({ title, moves }) => [title, moves.length]),
+        flowGroups(seen(s)).map(({ title, moves }) => [title, moves.length]),
       ).toEqual([
         ['Note', 1],
         ['Note one', 2],
@@ -97,9 +105,55 @@ describe('Moving', () => {
     story((s) => {
       moves(s).send(PROGRESS).emitted(playing(1));
       s.send({ _tag: 'HeardMoves', moves: [DROP] });
-      expect(moveGroups(seen(s))[0]?.moves).toEqual([KEEP, DROP]);
+      expect(flowsShown(s)).toEqual([KEEP.id, DROP.id]);
       s.resolve('move', { _tag: 'MoveDone' }).emitted(NOTHING);
-      expect(moveGroups(seen(s))[0]?.moves).toEqual([DROP]);
+      expect(flowsShown(s)).toEqual([DROP.id]);
+    }));
+
+  it('tells what waits between its steps from what happens at once', () =>
+    story((s) => {
+      const event = {
+        ...DROP,
+        steps: [{ label: 'net: Cut', isGap: false }],
+      };
+      s.send({ _tag: 'HeardMoves', moves: [KEEP, event] });
+      expect(flowsShown(s)).toEqual([KEEP.id]);
+      expect(eventGroups(seen(s))[0]?.moves.map(({ id }) => id)).toEqual([
+        DROP.id,
+      ]);
+    }));
+
+  it('shows the steps of a flow, those alike as one, and where it is', () =>
+    story((s) => {
+      const net = { label: 'net: Restore', isGap: false };
+      const wait = { label: 'wait 1.2s', isGap: true, seconds: 1.2 };
+      const click = { label: 'click button', isGap: false, isOnScreen: true };
+      const flow = { ...KEEP, steps: [net, net, wait, wait, click] };
+      const rows = () =>
+        flowGroups(seen(s))[0]?.moves[0]?.steps?.map(
+          ({ kind, says, times, mark }) => [kind, says, times, mark],
+        );
+      s.send({ _tag: 'HeardMoves', moves: [flow] });
+      expect(flowGroups(seen(s))[0]?.moves[0]?.length).toBe('3 steps · 2.4s');
+      expect(rows()).toBeUndefined();
+      s.send({ _tag: 'Folded', id: KEEP.id, isOpen: true });
+      expect(rows()).toEqual([
+        ['Fake', 'net: Restore', 2, 'None'],
+        ['Wait', 'Wait 2.4s', 1, 'None'],
+        ['Screen', 'Click button', 1, 'None'],
+      ]);
+      s.send({ _tag: 'Folded', id: KEEP.id, isOpen: false });
+      moves(s, 5)
+        .send({
+          _tag: 'MoveStepped',
+          progress: { at: 3, total: 5, label: 'wait 1.2s' },
+        })
+        .emitted(playing(3, 5));
+      expect(rows()?.map(([, , , mark]) => mark)).toEqual([
+        'Done',
+        'Now',
+        'None',
+      ]);
     }));
 
   it('says why it stopped, until something else is played', () =>

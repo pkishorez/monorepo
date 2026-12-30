@@ -1,106 +1,246 @@
+import { ChevronRightIcon, PlayIcon, ZapIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import type { PossibleMove } from '../../../../../../../../server/rpc/session/contract/index.ts';
-import type { MoveGroup } from '../shape.ts';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import { cn } from '@kestack/web-platform/ui/foundations';
+import type { MoveGroup, MoveRow } from '../shape.ts';
+import { Steps } from './steps.tsx';
 
-function Playing({
-  name,
-  says,
-  onStop,
-}: {
-  readonly name: string;
-  readonly says: string;
+const PRESS =
+  'touch-manipulation outline-offset-[-2px] transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-ring enabled:active:bg-foreground/6 pointer-fine:enabled:hover:bg-foreground/4';
+
+const LEAD = 'grid size-8 shrink-0 place-items-center rounded-full';
+
+interface Playable {
+  readonly isBusy: boolean;
+  readonly onPlay: (id: string) => void;
   readonly onStop: () => void;
+}
+
+function Row({
+  move: { id, name, playing },
+  lead,
+  says,
+  end,
+  isBusy,
+  onPlay,
+  onStop,
+}: Playable & {
+  readonly move: MoveRow;
+  readonly lead: ReactNode;
+  readonly says: ReactNode;
+  readonly end?: ReactNode;
 }) {
-  return (
-    <div className="flex min-h-control items-center gap-3">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-control">{name}</span>
+  const isPlaying = playing !== null;
+  const text = (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-control text-pretty">{name}</span>
+      {isPlaying ? (
         <span
           role="status"
-          title={says}
+          title={playing}
           className="truncate text-caption text-muted-foreground tabular-nums"
         >
-          {says}
+          {playing}
         </span>
-      </span>
-      <Button variant="secondary" size="sm" onClick={onStop}>
-        Stop
-      </Button>
+      ) : (
+        says
+      )}
+    </span>
+  );
+  if (isPlaying)
+    return (
+      <div className="flex min-h-row-2 items-center gap-3 px-3 py-2">
+        <span className={LEAD}>
+          <Spinner label="Playing" />
+        </span>
+        {text}
+        <Button variant="secondary" size="sm" onClick={onStop}>
+          Stop
+        </Button>
+      </div>
+    );
+  return (
+    <div className="flex">
+      <button
+        type="button"
+        aria-label={name}
+        disabled={isBusy}
+        onClick={() => onPlay(id)}
+        className={cn(
+          'flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left disabled:opacity-50',
+          PRESS,
+        )}
+      >
+        {lead}
+        {text}
+      </button>
+      {end}
     </div>
   );
 }
 
-function One({
-  move: { name, about },
-  isBusy,
-  onPlay,
-}: {
-  readonly move: PossibleMove;
-  readonly isBusy: boolean;
-  readonly onPlay: () => void;
+function Flow({
+  move,
+  onFold,
+  ...playable
+}: Playable & {
+  readonly move: MoveRow;
+  readonly onFold: (id: string, isOpen: boolean) => void;
 }) {
+  const { id, name, about, length, playing, steps } = move;
+  const isOpen = steps !== null;
   return (
-    <div className="flex flex-col gap-1.5">
-      <Button
-        variant="secondary"
-        disabled={isBusy}
-        className="w-full"
-        onClick={onPlay}
-      >
-        <span className="truncate" title={name}>
-          {name}
-        </span>
-      </Button>
-      {about !== null && (
-        <p className="text-center text-caption text-pretty text-muted-foreground">
-          {about}
-        </p>
+    <li className="overflow-hidden rounded-card ring-1 ring-border">
+      <Row
+        {...playable}
+        move={move}
+        lead={
+          <span className={cn(LEAD, 'bg-foreground/8')}>
+            <PlayIcon aria-hidden className="ms-0.5 size-3.5 fill-current" />
+          </span>
+        }
+        says={
+          <span className="text-caption text-muted-foreground tabular-nums">
+            {length}
+          </span>
+        }
+        end={
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={`${isOpen ? 'Hide' : 'Show'} the steps of ${name}`}
+            onClick={() => onFold(id, !isOpen)}
+            className={cn(
+              'grid w-11 shrink-0 place-items-center text-muted-foreground',
+              PRESS,
+            )}
+          >
+            <ChevronRightIcon
+              aria-hidden
+              className={cn(
+                'size-4 transition-transform duration-150 ease-out motion-reduce:transition-none',
+                isOpen && 'rotate-90',
+              )}
+            />
+          </button>
+        }
+      />
+      {steps !== null && (
+        <Steps
+          name={name}
+          about={about}
+          steps={steps}
+          isPlaying={playing !== null}
+        />
       )}
-    </div>
+    </li>
+  );
+}
+
+function Event({ move, ...playable }: Playable & { readonly move: MoveRow }) {
+  return (
+    <li>
+      <Row
+        {...playable}
+        move={move}
+        lead={
+          <span className={cn(LEAD, 'text-muted-foreground')}>
+            <ZapIcon aria-hidden className="size-4" />
+          </span>
+        }
+        says={
+          move.about !== null && (
+            <span className="text-caption text-pretty text-muted-foreground">
+              {move.about}
+            </span>
+          )
+        }
+      />
+    </li>
+  );
+}
+
+function Section({
+  title,
+  about,
+  end,
+  groups,
+  listClass,
+  children,
+}: {
+  readonly title: string;
+  readonly about: string;
+  readonly end?: ReactNode;
+  readonly groups: ReadonlyArray<MoveGroup>;
+  readonly listClass: string;
+  readonly children: (move: MoveRow) => ReactNode;
+}) {
+  if (groups.length === 0) return null;
+  return (
+    <section aria-label={title} className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-col">
+          <h3 className="text-label">{title}</h3>
+          <p className="text-caption text-muted-foreground">{about}</p>
+        </div>
+        {end}
+      </div>
+      {groups.map((group) => (
+        <div key={group.id} className="flex flex-col gap-1.5">
+          {groups.length > 1 && (
+            <h4 className="text-caption text-muted-foreground">
+              {group.title}
+            </h4>
+          )}
+          <ul aria-label={group.title} className={listClass}>
+            {group.moves.map(children)}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
 
 export function Moves({
-  groups,
-  playing,
-  isBusy,
-  onPlay,
-  onStop,
-}: {
-  readonly groups: ReadonlyArray<MoveGroup>;
-  readonly playing: { readonly id: string; readonly says: string } | null;
-  readonly isBusy: boolean;
-  readonly onPlay: (id: string) => void;
-  readonly onStop: () => void;
+  flows,
+  events,
+  speed,
+  onFold,
+  ...playable
+}: Playable & {
+  readonly flows: ReadonlyArray<MoveGroup>;
+  readonly events: ReadonlyArray<MoveGroup>;
+  readonly speed?: ReactNode;
+  readonly onFold: (id: string, isOpen: boolean) => void;
 }) {
-  if (groups.length === 0)
+  if (flows.length === 0 && events.length === 0)
     return (
       <p className="text-caption text-pretty text-muted-foreground">
         Nothing to play here. Use the app, and what can happen next shows here.
       </p>
     );
-  return groups.map(({ id, title, moves }) => (
-    <section key={id} aria-label={title} className="flex flex-col gap-3">
-      {groups.length > 1 && (
-        <h4 className="text-caption text-muted-foreground">{title}</h4>
-      )}
-      {moves.map((move) =>
-        move.id === playing?.id ? (
-          <Playing
-            key={move.id}
-            name={move.name}
-            says={playing.says}
-            onStop={onStop}
-          />
-        ) : (
-          <One
-            key={move.id}
-            move={move}
-            isBusy={isBusy}
-            onPlay={() => onPlay(move.id)}
-          />
-        ),
-      )}
-    </section>
-  ));
+  return (
+    <>
+      <Section
+        title="Flows"
+        about="Step by step"
+        end={speed}
+        groups={flows}
+        listClass="flex flex-col gap-2"
+      >
+        {(move) => (
+          <Flow key={move.id} {...playable} move={move} onFold={onFold} />
+        )}
+      </Section>
+      <Section
+        title="Events"
+        about="One thing, at once"
+        groups={events}
+        listClass="flex flex-col divide-y divide-border overflow-hidden rounded-card ring-1 ring-border"
+      >
+        {(move) => <Event key={move.id} {...playable} move={move} />}
+      </Section>
+    </>
+  );
 }

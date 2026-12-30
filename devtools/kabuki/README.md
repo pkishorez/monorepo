@@ -233,8 +233,8 @@ How it works:
   app's. `KabukiPanel` draws the Inspector alone, inline, to place anywhere.
 - The button is dragged out of the way, and stays there. `shortcut` changes
   the keys, such as `mod+shift+d`, where `mod` is Ctrl or ⌘.
-- Over an app on fakes it opens as a card with a button for each thing that
-  can happen now. Give the FakeWorld
+- Over an app on fakes it opens as a card with what can happen now: flows,
+  which play step by step, and events, which happen at once. Give the FakeWorld
   [Moves](../../foundation/kabuki/docs/scenes.md#moves) to fill it.
 - The same `link` given to `connect` and `KabukiDevtools` puts what
   DevTools sees of the page in the Overlay's header. Without one it says

@@ -80,7 +80,8 @@ export const moves = [
   Instance of that Actor. `false` in its list is no Move.
 - **Use the same function the View uses** to tell the Actor's cases apart, from
   its `shared/`, never a second way of telling them.
-- A flow is a Move with several steps. There is no other word for it.
+- A flow is a Move with a gap between its steps. DevTools shows its steps, and
+  lists a Move without one as an event.
 - One Move may put things right first, so that it always ends where its name
   says: restore the network, then sign in.
 - A step waits for what it needs: a click for its element, a control for the

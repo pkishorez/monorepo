@@ -80,7 +80,12 @@ export const PossibleMove = Schema.Struct({
   actor: Schema.String,
   path: Schema.String,
   steps: Schema.Array(
-    Schema.Struct({ label: Schema.String, isGap: Schema.Boolean }),
+    Schema.Struct({
+      label: Schema.String,
+      isGap: Schema.Boolean,
+      seconds: Schema.optionalKey(Schema.Number),
+      isOnScreen: Schema.optionalKey(Schema.Boolean),
+    }),
   ),
 });
 export type PossibleMove = typeof PossibleMove.Type;

@@ -15,9 +15,9 @@
 
 **Minor**
 
-- Over an app on fakes, DevTools opens as a small card with a button for each Move the FakeWorld says can happen now. A Move plays step by step, at once, fast, as written or slowly, and a ring around the floating button fills as it goes. **Go to** takes the app to a Scene.
+- Over an app on fakes, DevTools opens as a small card with each Move the FakeWorld says can happen now: a flow, with gaps between its steps, shows how long it is, and its steps and where it is as it plays; an event happens at once. A flow plays step by step, at once, fast, as written or slowly, and a ring around the floating button fills as it goes. **Go to** takes the app to a Scene.
 - `KabukiSession` has `moves`, the Moves that can happen now, and `move`, which plays one and tells each step, or fails with `MoveRefused`.
-- The Inspector has four tabs: Play, with the Moves and Scenes; Fakes; Actors; and Console. **Play all** plays every Scene and marks each passed or failed. `InspectorTab` is `play`, `fakes`, `actors` or `console`, and `InspectorSpeed` is the speed to keep. A row of Actors opens its Actor in full, **Pick** opens the innermost Actor under the next tap on the page, and Console runs JavaScript in the page.
+- The Inspector has four tabs: Play, with the flows, events and Scenes; Fakes, grouped by the machine they run on; Actors; and Console. **Play all** plays every Scene and marks each passed or failed. `InspectorTab` is `play`, `fakes`, `actors` or `console`, and `InspectorSpeed` is the speed to keep. A row of Actors opens its Actor in full, **Pick** opens the innermost Actor under the next tap on the page, and Console runs JavaScript in the page.
 - A program with no page, such as a server or a CLI, connects its Runtime to DevTools with `connectRuntime(runtime, { name })`, from the new `@kestack/devtools-kabuki/program`. It does nothing unless DevTools' Workbench started it.
 - DevTools can take your own production pages: `connect` and `kabukiRoutes` take a `token`, and `evaluate: false` refuses to run code in the page.
 - The Overlay says what DevTools sees of the page, and where it dials. **Change URL** points it elsewhere, and **Retry** dials at once.

@@ -1,1 +1,1 @@
-export { cardsOf } from './selectors.ts';
+export { cardGroups } from './selectors.ts';

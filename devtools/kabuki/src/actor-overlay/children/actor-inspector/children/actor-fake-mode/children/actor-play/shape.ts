@@ -72,7 +72,8 @@ export const PlayShape = Actor.define('Play', {
     }),
     Folded: Schema.Struct({ id: sceneId, isOpen: Schema.Boolean }).annotate({
       title: 'Fold a Scene',
-      description: 'Shows or hides the Scenes that go on from one',
+      description:
+        'Shows or hides the Scenes that go on from one, or the steps of a flow',
     }),
     SpeedPicked: Schema.Struct({ speed: Speed }).annotate({
       title: 'Pick a speed',
@@ -93,10 +94,28 @@ export const PlayShape = Actor.define('Play', {
   },
 });
 
+export type StepMark = 'None' | 'Done' | 'Now';
+
+export interface StepRow {
+  readonly kind: 'Screen' | 'Fake' | 'Wait';
+  readonly says: string;
+  readonly times: number;
+  readonly mark: StepMark;
+}
+
+export interface MoveRow {
+  readonly id: string;
+  readonly name: string;
+  readonly about: string | null;
+  readonly length: string;
+  readonly playing: string | null;
+  readonly steps: ReadonlyArray<StepRow> | null;
+}
+
 export interface MoveGroup {
   readonly id: string;
   readonly title: string;
-  readonly moves: ReadonlyArray<PossibleMove>;
+  readonly moves: ReadonlyArray<MoveRow>;
 }
 
 export type SceneMark = 'None' | 'Going' | 'Passed' | 'Failed';

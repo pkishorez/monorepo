@@ -4,11 +4,11 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   canStopScenes,
   cardProblem,
+  eventGroups,
+  flowGroups,
   isBusy,
   isGoing,
-  moveGroups,
   places,
-  playingMove,
   sceneRows,
   scenesSaid,
 } from '../shared/index.ts';
@@ -33,19 +33,24 @@ export function Body(self: ViewPropsOf<typeof PlayShape>) {
   const { model, props, send } = self;
   const busy = isBusy(self);
   const go = (id: string) => send({ _tag: 'ScenePlayed', id });
-  const moves = (
-    <Moves
-      groups={moveGroups(self)}
-      playing={playingMove(self)}
-      isBusy={busy}
-      onPlay={(id) => send({ _tag: 'MovePlayed', id })}
-      onStop={() => send({ _tag: 'Stopped' })}
-    />
-  );
+  const fold = (id: string, isOpen: boolean) =>
+    send({ _tag: 'Folded', id, isOpen });
+  const flows = flowGroups(self);
   const speed = (
     <Speed
       speed={props.speed}
       onPick={(picked) => send({ _tag: 'SpeedPicked', speed: picked })}
+    />
+  );
+  const moves = (
+    <Moves
+      flows={flows}
+      events={eventGroups(self)}
+      speed={props.isCard ? undefined : speed}
+      isBusy={busy}
+      onPlay={(id) => send({ _tag: 'MovePlayed', id })}
+      onStop={() => send({ _tag: 'Stopped' })}
+      onFold={fold}
     />
   );
   if (props.isCard)
@@ -69,30 +74,30 @@ export function Body(self: ViewPropsOf<typeof PlayShape>) {
             <Maximize2Icon aria-hidden />
           </Button>
         </div>
-        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-4">
+        <div className="flex min-h-0 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pb-4">
           <Problem says={cardProblem(self)} />
           {moves}
         </div>
-        <div className="flex shrink-0 justify-center px-4 pb-4">{speed}</div>
+        {flows.length > 0 && (
+          <div className="flex shrink-0 justify-center border-t border-border px-4 py-3">
+            {speed}
+          </div>
+        )}
       </>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pb-20">
-      <section aria-label="Now" className="flex flex-col gap-3 px-4">
-        <div className="flex min-h-control items-center justify-between gap-3">
-          <h3 className="text-label">Now</h3>
-          {speed}
-        </div>
+      <div className="flex flex-col gap-6 px-4 pt-1">
         <Problem says={model.refused} />
         {moves}
-      </section>
+      </div>
       <Scenes
         rows={sceneRows(self)}
         said={scenesSaid(self)}
         isBusy={busy}
         canStop={canStopScenes(self)}
         onGo={go}
-        onFold={(id, isOpen) => send({ _tag: 'Folded', id, isOpen })}
+        onFold={fold}
         onPlayAll={() => send({ _tag: 'AllPlayed' })}
         onStop={() => send({ _tag: 'Stopped' })}
       />

@@ -2,7 +2,13 @@ import { Path } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { PossibleMove } from '../../../../../../../../server/rpc/session/contract/index.ts';
 import { sentenceOf } from '../../../../../shared/index.ts';
-import type { MoveGroup, PlayShape, SceneMark, SceneRow } from '../shape.ts';
+import type {
+  MoveGroup,
+  PlayShape,
+  SceneMark,
+  SceneRow,
+  StepRow,
+} from '../shape.ts';
 
 type Data = InstanceOf<typeof PlayShape>;
 
@@ -11,9 +17,85 @@ const capital = (name: string) => name.charAt(0).toUpperCase() + name.slice(1);
 const shownMoves = ({ model, state }: Data): ReadonlyArray<PossibleMove> =>
   state._tag === 'Idle' ? model.moves : state.shown;
 
-export const moveGroups = (data: Data): ReadonlyArray<MoveGroup> => {
+type Step = PossibleMove['steps'][number];
+
+const lasts = (seconds: number): string =>
+  `${seconds < 10 ? Math.round(seconds * 10) / 10 : Math.round(seconds)}s`;
+
+const isFlow = ({ steps }: PossibleMove): boolean =>
+  steps.some(({ isGap }) => isGap);
+
+const actsIn = (steps: ReadonlyArray<Step>): number =>
+  steps.filter(({ isGap }) => !isGap).length;
+
+const lengthOf = (
+  steps: ReadonlyArray<Step>,
+  speed: number | undefined,
+): string => {
+  const count = actsIn(steps);
+  const waits = steps.reduce((sum, { seconds = 0 }) => sum + seconds, 0);
+  const said = `${count} ${count === 1 ? 'step' : 'steps'}`;
+  const time = waits * (speed ?? 1);
+  return time === 0 ? said : `${said} · ${lasts(time)}`;
+};
+
+const stepRows = (
+  steps: ReadonlyArray<Step>,
+  speed: number | undefined,
+  at: number | null,
+): ReadonlyArray<StepRow> => {
+  const runs: Array<{ step: Step; from: number; to: number }> = [];
+  for (const [index, step] of steps.entries()) {
+    const last = runs.at(-1);
+    if (last?.step.label === step.label) last.to = index;
+    else runs.push({ step, from: index, to: index });
+  }
+  return runs.map(({ step, from, to }) => {
+    const { label, isGap, isOnScreen = false, seconds } = step;
+    const count = to - from + 1;
+    const mark = at === null || at < from ? 'None' : at > to ? 'Done' : 'Now';
+    if (isGap)
+      return {
+        kind: 'Wait',
+        says:
+          seconds === undefined
+            ? capital(label)
+            : `Wait ${lasts(seconds * count * (speed ?? 1))}`,
+        times: 1,
+        mark,
+      };
+    return {
+      kind: isOnScreen ? 'Screen' : 'Fake',
+      says: isOnScreen ? capital(label) : label,
+      times: count,
+      mark,
+    };
+  });
+};
+
+const playingNow = ({ state }: Data) => {
+  if (state._tag !== 'Moving') return null;
+  const { move, progress } = state;
+  const { at, label } = progress ?? {
+    at: 0,
+    label: move.steps[0]?.label ?? '',
+  };
+  const step = Math.max(actsIn(move.steps.slice(0, at + 1)), 1);
+  return {
+    id: move.id,
+    at,
+    says: `Step ${step} of ${actsIn(move.steps)}: ${label}`,
+  };
+};
+
+const groupsWith = (
+  data: Data,
+  isIn: (move: PossibleMove) => boolean,
+): ReadonlyArray<MoveGroup> => {
+  const playing = playingNow(data);
+  const speed = data.props?.speed;
   const groups = new Map<string, MoveGroup>();
-  for (const move of shownMoves(data)) {
+  for (const move of shownMoves(data).filter(isIn)) {
     const id = move.path;
     const key = Path.parse(id as Path).path.at(-1)?.key;
     const { title, moves } = groups.get(id) ?? {
@@ -23,23 +105,32 @@ export const moveGroups = (data: Data): ReadonlyArray<MoveGroup> => {
           : `${sentenceOf(move.actor)} ${key}`,
       moves: [],
     };
-    groups.set(id, { id, title, moves: [...moves, move] });
+    const now = playing?.id === move.id ? playing : null;
+    const isOpen = now !== null || (data.model.folds[move.id] ?? false);
+    groups.set(id, {
+      id,
+      title,
+      moves: [
+        ...moves,
+        {
+          id: move.id,
+          name: move.name,
+          about: move.about,
+          length: lengthOf(move.steps, speed),
+          playing: now?.says ?? null,
+          steps: isOpen ? stepRows(move.steps, speed, now?.at ?? null) : null,
+        },
+      ],
+    });
   }
   return [...groups.values()];
 };
 
-export const playingMove = ({
-  state,
-}: Data): { readonly id: string; readonly says: string } | null => {
-  if (state._tag !== 'Moving') return null;
-  const { move, progress } = state;
-  const { at, total, label } = progress ?? {
-    at: 0,
-    total: move.steps.length,
-    label: move.steps[0]?.label ?? '',
-  };
-  return { id: move.id, says: `Step ${at + 1} of ${total}: ${label}` };
-};
+export const flowGroups = (data: Data): ReadonlyArray<MoveGroup> =>
+  groupsWith(data, isFlow);
+
+export const eventGroups = (data: Data): ReadonlyArray<MoveGroup> =>
+  groupsWith(data, (move) => !isFlow(move));
 
 const markOf = ({ model, state }: Data, id: string): SceneMark => {
   if (state._tag === 'Going' && state.id === id) return 'Going';

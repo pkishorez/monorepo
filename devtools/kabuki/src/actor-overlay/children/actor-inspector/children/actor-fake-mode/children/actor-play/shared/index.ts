@@ -1,11 +1,11 @@
 export {
   canStopScenes,
   cardProblem,
+  eventGroups,
+  flowGroups,
   isBusy,
   isGoing,
-  moveGroups,
   places,
-  playingMove,
   sceneRows,
   scenesSaid,
 } from './selectors.ts';

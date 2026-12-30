@@ -52,6 +52,8 @@ export const movesOf = (
           steps: steps.map((step) => ({
             label: Move.label(step),
             isGap: step._tag === 'Gap',
+            isOnScreen: step._tag === 'Click' || step._tag === 'Type',
+            ...(step._tag === 'Gap' ? { seconds: step.seconds } : {}),
           })),
         }),
       );

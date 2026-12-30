@@ -115,15 +115,17 @@ export function Scenes({
 }) {
   if (rows.length === 0) return null;
   return (
-    <section aria-label="Scenes" className="flex flex-col gap-1">
+    <section aria-label="Scenes" className="flex flex-col gap-2">
       <div className="flex min-h-control items-center gap-3 px-4">
-        <h3 className="text-label">Scenes</h3>
-        <span
-          role="status"
-          className="min-w-0 flex-1 truncate text-caption text-muted-foreground tabular-nums"
-        >
-          {said}
-        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h3 className="text-label">Scenes</h3>
+          <span
+            role="status"
+            className="truncate text-caption text-muted-foreground tabular-nums"
+          >
+            {said ?? 'Starts the app over, at one moment'}
+          </span>
+        </div>
         <Button
           variant="secondary"
           size="sm"

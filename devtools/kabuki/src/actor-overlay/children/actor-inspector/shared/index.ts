@@ -9,6 +9,6 @@ export {
 } from './form.ts';
 export { Mark } from './mark.ts';
 export { Tab, Wide, shownTab, presentTabs } from './tabs.ts';
-export { sentenceOf } from './words.ts';
+export { sentenceOf, wordsIn } from './words.ts';
 
 export type { Draft, FormField, Input, Pick, Problem, Quick } from './form.ts';
