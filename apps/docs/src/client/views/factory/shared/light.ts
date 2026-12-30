@@ -7,8 +7,7 @@ type Air = Pick<
   'back' | 'ground' | 'zenith' | 'key' | 'sky' | 'tint' | 'fall' | 'lamp'
 > & { readonly cloud: string };
 
-const HOURS = [0, 0.3, 0.47, 0.53, 0.7, 1] as const;
-const DARKNESS = [0, 0.05, 0.4, 0.55, 0.85, 1] as const;
+const HOURS = [0, 0.5, 1] as const;
 
 const STUDIO: readonly Air[] = [
   {
@@ -23,48 +22,15 @@ const STUDIO: readonly Air[] = [
     lamp: { turn: -48, up: 46 },
   },
   {
-    back: '#d3dde8',
-    ground: '#e2e8ef',
-    zenith: '#b9c9da',
-    cloud: '#f0f4f8',
-    key: [0.7, 0.68, 0.7],
-    sky: 0.86,
+    back: '#8496b0',
+    ground: '#8b9bb1',
+    zenith: '#71849d',
+    cloud: '#a3b1c4',
+    key: [0.88, 0.9, 0.96],
+    sky: 0.78,
     tint: [0.93, 0.98, 1.1],
-    fall: 0.1,
-    lamp: { turn: 60, up: 26 },
-  },
-  {
-    back: '#8fa3c0',
-    ground: '#b3c1d1',
-    zenith: '#8296ae',
-    cloud: '#c5d0dd',
-    key: [0.08, 0.08, 0.1],
-    sky: 0.72,
-    tint: [0.9, 0.97, 1.14],
-    fall: 0.2,
-    lamp: { turn: 80, up: 16 },
-  },
-  {
-    back: '#8fa3c0',
-    ground: '#b3c1d1',
-    zenith: '#8296ae',
-    cloud: '#c5d0dd',
-    key: [0.08, 0.08, 0.1],
-    sky: 0.72,
-    tint: [0.9, 0.97, 1.14],
-    fall: 0.2,
-    lamp: { turn: -80, up: 16 },
-  },
-  {
-    back: '#3f4f64',
-    ground: '#4d5d73',
-    zenith: '#2f3d50',
-    cloud: '#6b7b91',
-    key: [0.4, 0.45, 0.55],
-    sky: 0.6,
-    tint: [0.88, 0.96, 1.16],
-    fall: 0.25,
-    lamp: { turn: -40, up: 28 },
+    fall: 0.18,
+    lamp: { turn: 3, up: 50 },
   },
   {
     back: AIR.night,
@@ -81,10 +47,7 @@ const STUDIO: readonly Air[] = [
 
 const DAY: readonly Partial<Air>[] = [
   { ground: '#dbe8f3', fall: 0 },
-  { ground: '#c4d3e1', fall: 0 },
-  { ground: '#93a6bc', fall: 0 },
-  { ground: '#93a6bc', fall: 0 },
-  { ground: '#334256', fall: 0 },
+  { ground: '#74879f', fall: 0 },
   { ground: '#182230', fall: 0 },
 ];
 
@@ -113,7 +76,7 @@ const themeOf = (
   },
 });
 
-const darknessOf = (i: number) => DARKNESS[i] ?? 0;
+const darknessOf = (i: number) => HOURS[i] ?? 0;
 
 const studios = STUDIO.map((air, i) =>
   themeOf(air, darknessOf(i), { sheen: 0.012, water: 0 }),

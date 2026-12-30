@@ -125,6 +125,19 @@ describe('a switch', () => {
     Reflect.deleteProperty(document, 'startViewTransition');
   });
 
+  it('switches at once, with nothing over the page, for a page that draws the change itself', () => {
+    const fade = vi.fn();
+    Object.assign(document, { startViewTransition: fade });
+    vi.stubGlobal('CSS', { supports: () => true });
+    run(window, themeScript({ fades: false }));
+    switchTo('dark');
+    expect(shown()).toBe('dark');
+    expect(fade).not.toHaveBeenCalled();
+    expect(document.querySelector('[data-theme-curtain]')).toBeNull();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(document, 'startViewTransition');
+  });
+
   it('ignores a name that is no theme', () => {
     run(window, themeScript());
     switchTo('sepia');

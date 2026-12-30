@@ -18,7 +18,9 @@ export interface RuntimeConfig {
   readonly themes: Readonly<
     Record<string, readonly ['light' | 'dark', string]>
   >;
-  readonly fade: { readonly duration: number; readonly easing: string };
+  readonly fade?:
+    | { readonly duration: number; readonly easing: string }
+    | undefined;
 }
 
 interface ThemeMessage {
@@ -120,6 +122,7 @@ export function runtime(config: RuntimeConfig): void {
 
   const crossfade = (change: () => void): void => {
     const isPlain =
+      !fade ||
       framed ||
       onIOSSafari() ||
       typeof document.startViewTransition !== 'function' ||
@@ -129,6 +132,7 @@ export function runtime(config: RuntimeConfig): void {
   };
 
   const fadeIn = (background: string): void => {
+    if (!fade) return;
     const cover = document.createElement('div');
     cover.setAttribute('aria-hidden', 'true');
     cover.setAttribute('data-theme-curtain', '');

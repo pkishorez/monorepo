@@ -10,6 +10,8 @@ const TSX_HELPER = 'const __name=(made)=>made;';
 export interface ThemeScriptOptions {
   /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
+  /** Whether a switch fades the whole page, `true` by default. */
+  readonly fades?: boolean;
 }
 
 /**
@@ -21,6 +23,7 @@ export interface ThemeScriptOptions {
  */
 export const themeScript = ({
   defaultTheme = 'light',
+  fades = true,
 }: ThemeScriptOptions = {}): string => {
   const config: RuntimeConfig = {
     names: NAMES,
@@ -33,10 +36,13 @@ export const themeScript = ({
         [entry.scheme, entry.values.background] as const,
       ]),
     ),
-    fade: {
-      duration: DURATIONS.find((duration) => duration.title === 'Float')!.ms,
-      easing: `cubic-bezier(${EASINGS.find((easing) => easing.name === 'out')!.curve.join(', ')})`,
-    },
+    fade: fades
+      ? {
+          duration: DURATIONS.find((duration) => duration.title === 'Float')!
+            .ms,
+          easing: `cubic-bezier(${EASINGS.find((easing) => easing.name === 'out')!.curve.join(', ')})`,
+        }
+      : undefined,
   };
   return `try{${TSX_HELPER}(${runtime.toString()})(${JSON.stringify(config)})}catch(e){}`;
 };

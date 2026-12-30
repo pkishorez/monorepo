@@ -142,6 +142,10 @@ replaced it and why.
   in. A phone app has no such bar, so it fades as above. It is an opacity
   fade alone, so it stays under reduced motion. Not in a frame, which owns
   no status bar.
+- **A page that draws a switch itself turns both fades off,** with
+  `fades: false`, as the docs' sunset does. On iOS Safari it then has to
+  draw new opaque fixed strips at the top and bottom edges, 6px tall and in
+  front of everything, or the bars keep the old color.
 - **The cookie sits on the widest domain the browser accepts,** so every
   app on the site shares one pick. Browsers refuse a public suffix such as
   `app`, so on `docs.example.app` it lands on `example.app`; on

@@ -37,12 +37,12 @@ An app's stylesheet imports `@kestack/web-platform/ui/styles.css`, which also po
 
 The theme a React app shows. Its head `Script` carries the runtime from `theme/script`; `useTheme` reads what the runtime put on `<html>` and asks it to switch.
 
-| Export             | What it does                                                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `createTheme`      | Makes the app's theme from its `defaultTheme`: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
-| `FontPreload`      | Preloads Inter's Latin file from the head, the same file `ui/fonts.css` uses, so the first paint is already in Inter.                         |
-| `themeFromCookies` | Reads the theme from a `Cookie` header string, else the fallback it is given, dark by default.                                                |
-| `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                                               |
+| Export             | What it does                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createTheme`      | Makes the app's theme from its `defaultTheme`, and `fades: false` for a page that draws a switch itself: the `Script` for the Document's head, and `useTheme` for its `theme`, `scheme` and `setTheme`. |
+| `FontPreload`      | Preloads Inter's Latin file from the head, the same file `ui/fonts.css` uses, so the first paint is already in Inter.                                                                                   |
+| `themeFromCookies` | Reads the theme from a `Cookie` header string, else the fallback it is given, dark by default.                                                                                                          |
+| `THEME_COOKIE`     | The cookie's name, `kui-theme`.                                                                                                                                                                         |
 
 ### `@kestack/web-platform/theme/script`
 

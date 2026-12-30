@@ -286,6 +286,17 @@ function Plain() {
   );
 }
 
+function SafariBars() {
+  return ['top-0', 'bottom-0'].map((edge) => (
+    <div
+      key={edge}
+      aria-hidden
+      style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
+      className={`pointer-events-none fixed inset-x-0 z-20 hidden h-1.5 supports-[-webkit-touch-callout:none]:block ${edge}`}
+    />
+  ));
+}
+
 function FactoryPage() {
   const still = useReducedMotion() ?? false;
   const labels = useRef<HTMLUListElement>(null);
@@ -314,6 +325,7 @@ function FactoryPage() {
         aria-label="As you scroll, the parts of kestack come together into a factory, and a snowy town grows around it."
         className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-300 ease-out data-shown:opacity-100"
       />
+      <SafariBars key={theme} />
       <div className="pointer-events-none fixed inset-x-0 top-0 grid h-svh place-items-center">
         <div
           ref={dots}

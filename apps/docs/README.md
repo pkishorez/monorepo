@@ -16,11 +16,14 @@ The big words flow from one into the next: `shared/title.ts` says which letter
 becomes which, and `shared/liquid.ts` shapes them.
 
 The look is a white winter model: matte like foam board, with snow falling. Only
-the factory is bright: blue is what others made, orange is what we made. The
+the factory is bright, and its blocks keep their colours after dark: blue is what
+others made; yellow, coral and cream are what we made. The
 colours are in `shared/palette.ts`, and `AT_NIGHT` there holds what each of them
-turns into after dark. Switching the theme lets the sun set and the moon rise:
-`shared/light.ts` holds the light of each hour in between, and
-`films/heavens.ts` and `films/lamps.ts` what is seen of it.
+turns into after dark. Switching the theme lets the sun set and the moon rise,
+with web-platform's own fade off (`fades: false`). Halfway, `SafariBars` in
+`factory.view.tsx` makes iOS Safari recolour its bars. `shared/light.ts` holds
+the light of each hour in between, and `films/heavens.ts` and `films/lamps.ts`
+what is seen of it.
 
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans for only the letters used. A title with a new letter needs that file

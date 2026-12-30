@@ -57,14 +57,14 @@ export const LAMP_SPOTS = {
     ...street,
   ],
   tall: [
-    { x: -6.8, z: 5, turn: 25, size: 1 },
+    { x: -10.9, z: -4.6, turn: 15, size: 1 },
     { x: 7.1, z: -4.6, turn: 170, size: 1 },
     ...street,
   ],
 } as const;
 
 const isFree = (x: number, z: number, room: number) =>
-  !(Math.abs(x) < 8.3 + room && Math.abs(z) < 3.9 + room) &&
+  !(Math.abs(x) < 8.8 + room && Math.abs(z) < 3.9 + room) &&
   !(z > 3 && Math.abs(x - pathAt(z)) < 1.1 + room * 0.6);
 
 const covers = (x: number, z: number) =>

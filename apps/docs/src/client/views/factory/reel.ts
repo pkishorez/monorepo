@@ -160,6 +160,10 @@ export const openReel = async (
     },
     pace: (milliseconds) => {
       if (isSettled) return;
+      if (now.night !== wanted) {
+        paces = [];
+        return;
+      }
       paces.push(milliseconds);
       if (paces.length < TRIES) return;
       const usual = paces.toSorted((a, b) => a - b)[TRIES / 2] ?? 0;

@@ -9,6 +9,12 @@ import { NAMES } from './runtime.ts';
 export interface ThemeOptions {
   /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
+  /**
+   * Whether a switch fades the whole page, `true` by default.
+   *
+   * Pass `false` for a page that draws the change itself.
+   */
+  readonly fades?: boolean;
 }
 
 export interface ThemeState {
@@ -41,7 +47,10 @@ const setTheme = (theme: Theme): void => {
  */
 export function createTheme(options: ThemeOptions = {}) {
   const fallback = options.defaultTheme ?? 'light';
-  const script = themeScript({ defaultTheme: fallback });
+  const script = themeScript({
+    defaultTheme: fallback,
+    fades: options.fades ?? true,
+  });
   const background = THEME_DEFINITIONS.find((entry) => entry.name === fallback)!
     .values.background;
 

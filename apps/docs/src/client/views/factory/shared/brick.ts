@@ -1,7 +1,6 @@
 import { custom, type Hex, slab } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import { lettering } from './liquid.ts';
-import { INK } from './palette.ts';
 
 export type Size = readonly [number, number, number];
 
@@ -44,14 +43,16 @@ export const brick = ({
   size,
   sizeAt = () => size,
   colour,
+  ink,
   glow,
   label: { text, tall, seen = () => 1, middle },
-  corner = 0.62,
-  edge = 0.3,
+  corner = 0.5,
+  edge = 0.24,
 }: {
   readonly size: Size;
   readonly sizeAt?: (t: number) => Size;
   readonly colour: Hex;
+  readonly ink: Hex;
   readonly glow?: (t: number) => number;
   readonly label: Label;
   readonly corner?: number;
@@ -70,7 +71,7 @@ export const brick = ({
       });
       mesh.frustumCulled = false;
       const name = workshop.solid(lettering(text, tall, 0.12), {
-        colour: INK,
+        colour: ink,
         rough: 1,
         small: true,
       });
