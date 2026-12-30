@@ -6,7 +6,6 @@ export { Dimmed, NoDimSource, useDimSource } from './overlay.tsx';
 export {
   matches,
   SELECTABLE,
-  still,
   useLarge,
 } from '../../foundations/screen/index.ts';
 export { CONTROL_ROW, ControlWords, useControlName } from './control-row.tsx';

@@ -135,6 +135,7 @@ export const PRESS = {
   downMs: 70,
   landMs: 420,
   depth: -0.05,
+  mouse: { share: 0.3, landMs: 150 },
 } as const;
 
 /** How long an exit takes after an entrance of `ms`: the step below it, as exits are quieter. */

@@ -1,4 +1,4 @@
-export { THEME_ATTRIBUTE } from './shared/index.ts';
+export { REDUCE_MOTION_ATTRIBUTE, THEME_ATTRIBUTE } from './shared/index.ts';
 export { cn } from './cn/index.ts';
 export { DEVICE_SCRIPT } from './device/index.ts';
 export {
@@ -10,6 +10,11 @@ export {
 } from './keyboard/index.ts';
 export { MOMENTS, feedback, onFeedback, onHaptic } from './feedback/index.ts';
 export { useLarge } from './screen/index.ts';
+export {
+  isMotionReduced,
+  setReduceMotion,
+  useReduceMotion,
+} from './reduce-motion/index.ts';
 export { LAYERS, STACK, renderLayersCss } from './layers/index.ts';
 export { ELEVATIONS, HAIRLINE, renderDepthCss } from './depth/index.ts';
 export {
@@ -52,6 +57,7 @@ export type {
 export type { HapticName, Moment, TouchHaptic } from './feedback/index.ts';
 export type { KeyboardShown } from './keyboard/index.ts';
 export type { Layer, LayerName } from './layers/index.ts';
+export type { ReduceMotion } from './reduce-motion/index.ts';
 export type { Elevation } from './depth/index.ts';
 export type { Corner } from './corners/index.ts';
 export type { Curve, Duration, Easing } from './motion/index.ts';

@@ -137,7 +137,7 @@ Whoever opens a Picker chooses its Picker Mode for touch:
   open context menu, so `ContextMenu` listens itself. A Gesture Zone drops the
   touch on its own.
 - Every gesture follows the finger and settles with a spring (`motion/react`),
-  and jumps instead under `prefers-reduced-motion`, where a busy spinner holds
+  and jumps instead under [reduced motion](blocks.md#settle), where a busy spinner holds
   still.
 
 ## Size and style

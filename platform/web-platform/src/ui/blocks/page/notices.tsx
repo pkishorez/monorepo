@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { SPRING } from '../../foundations/index.ts';
+import { motion } from 'motion/react';
+import { SPRING, useReduceMotion } from '../../foundations/index.ts';
 import { NOTICE_CLASS } from './styles.ts';
 
 /** One message above a page's content, such as "Update available". */
@@ -18,7 +18,7 @@ export function Noticed({
   readonly notices: ReadonlyArray<PageNotice | null>;
   readonly children: ReactNode;
 }) {
-  const still = useReducedMotion() === true;
+  const still = useReduceMotion();
   const shown = notices.filter((notice) => notice !== null);
   return (
     <Fragment>

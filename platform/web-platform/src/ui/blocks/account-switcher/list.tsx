@@ -4,11 +4,19 @@ import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { type AccountMenuProps, Face, Who } from './menu.tsx';
 
+export type AccountListProps = Omit<AccountMenuProps, 'opens' | 'onSettings'>;
+
 const row = cn(
   ROW_PRESS,
   'flex min-h-14 w-full items-center gap-3 px-1 text-start text-control outline-none touch-manipulation [-webkit-tap-highlight-color:transparent] disabled:pointer-events-none disabled:text-muted-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
 );
 
+/**
+ * The Accounts signed in here, and what can be done with them, as rows.
+ *
+ * For an app that keeps its own state of them; `AccountSwitcherList` is the
+ * same for one that uses the Account Switcher.
+ */
 export function AccountList({
   active,
   accounts,
@@ -20,15 +28,14 @@ export function AccountList({
   onAdd,
   onSignOut,
   onSignOutAll,
-}: Omit<AccountMenuProps, 'opens'>) {
+}: AccountListProps) {
   const full = accounts.length >= maxAccounts;
   const others = accounts.filter((account) => account.id !== active.id);
   const working = busy !== null || switching !== null;
   const disabled = working && switching?.shown !== false;
   const signingOut = busy === active.id && switching === null;
   return (
-    <div className="flex flex-col gap-1 px-4 pt-1 pb-4">
-      <h2 className="px-1 pb-2 text-bar">Accounts</h2>
+    <div className="flex flex-col gap-1">
       <div className="flex flex-col divide-y divide-border border-y border-border">
         <div className="flex min-h-16 items-center gap-3 px-1">
           <Face account={active} size="lg" />

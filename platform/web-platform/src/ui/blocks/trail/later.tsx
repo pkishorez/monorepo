@@ -7,19 +7,14 @@ import {
   type ReactNode,
 } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-import {
-  IsOpen,
-  Opened,
-  still,
-  useEscape,
-} from '../../components/shared/index.ts';
-import { SPRING } from '../../foundations/index.ts';
+import { IsOpen, Opened, useEscape } from '../../components/shared/index.ts';
+import { SPRING, isMotionReduced } from '../../foundations/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { COMES, LEAVES, useDrawn } from './slide.ts';
 import { LATER_CLASS } from './styles.ts';
 
-const COMES_FROM = 32;
-const LEAVES_TO = 16;
+const COMES_FROM = 16;
+const LEAVES_TO = 8;
 
 export function Later({
   around,
@@ -68,10 +63,12 @@ export function Later({
       hasCome.current = true;
       animate(opacity, 1, COMES);
       left.jump(
-        still() ? place : before.get() + place - target + comesFrom.current,
+        isMotionReduced()
+          ? place
+          : before.get() + place - target + comesFrom.current,
       );
     }
-    if (still()) {
+    if (isMotionReduced()) {
       left.jump(place);
       return;
     }
@@ -83,7 +80,7 @@ export function Later({
     if (isLeaving || !isOpen) return;
     leavingX.jump(x.get());
     onLeave();
-    if (!still()) animate(leavingX, x.get() + LEAVES_TO, LEAVES);
+    if (!isMotionReduced()) animate(leavingX, x.get() + LEAVES_TO, LEAVES);
     animate(opacity, 0, { ...LEAVES, onComplete: onBack });
   };
 

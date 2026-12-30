@@ -384,22 +384,25 @@ export const AccountSwitcherList: ViewOf<typeof AccountSwitcherLive> =
     const { account, switching } = model;
     if (account._tag !== 'SignedIn') return null;
     return (
-      <AccountList
-        active={account.active}
-        accounts={account.accounts}
-        maxAccounts={model.maxAccounts}
-        busy={model.busy}
-        switching={
-          switching && {
-            id: switching.id,
-            shown: switching.shownAt !== null,
+      <div className="px-4 pt-1 pb-4">
+        <h2 className="px-1 pb-3 text-bar">Accounts</h2>
+        <AccountList
+          active={account.active}
+          accounts={account.accounts}
+          maxAccounts={model.maxAccounts}
+          busy={model.busy}
+          switching={
+            switching && {
+              id: switching.id,
+              shown: switching.shownAt !== null,
+            }
           }
-        }
-        failed={model.failed}
-        onSwitch={(id) => send({ _tag: 'SwitchTo', id })}
-        onAdd={() => send({ _tag: 'SignIn' })}
-        onSignOut={() => send({ _tag: 'SignOut' })}
-        onSignOutAll={() => send({ _tag: 'SignOutAll' })}
-      />
+          failed={model.failed}
+          onSwitch={(id) => send({ _tag: 'SwitchTo', id })}
+          onAdd={() => send({ _tag: 'SignIn' })}
+          onSignOut={() => send({ _tag: 'SignOut' })}
+          onSignOutAll={() => send({ _tag: 'SignOutAll' })}
+        />
+      </div>
     );
   });

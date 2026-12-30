@@ -25,7 +25,7 @@ How a Swipe Row moves, and why. The gestures themselves are in
   than two: the close starts 90ms into the way out. Being on screen already,
   the close eases in and out.
 - Under reduced motion it jumps home, and goes at once. This is read as it
-  moves, in the browser only; a render reads it through `useReducedMotion`.
+  moves, in the browser only; a render reads it through `useReduceMotion`.
 - On the server there is no window, so a row draws as it would at rest.
 - While a finger moves it, it carries `data-swiping`, so a pressed look inside
   can step aside.

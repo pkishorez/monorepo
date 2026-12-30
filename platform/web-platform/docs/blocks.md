@@ -14,7 +14,8 @@ own: [chat.md](./chat.md), [code.md](./code.md),
 - Its content sizes from the page, not the viewport: it is the `page`
   container. Write `@md/page:`, never `md:`, to change its layout.
 - A `Header` is one row, at least 52px at every pointer, holding what the app puts in
-  it, in order: a `SidebarTrigger` or a back button, a `HeaderTitle`, then
+  it, in order: a `SidebarTrigger` or a back button, a `HeaderTitle` (`large` on the
+  page an app opens on), then
   `HeaderActions`. It is a plain element in the flow, above what scrolls.
 - The room above that row is the `Header`'s: 8px, 16px from
   `md`, or the notch where that is taller, so no button touches the top of the window. `SidebarHeader` keeps
@@ -40,6 +41,18 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   drag without lag.
 - A badge on a tab's icon is ringed in the bar's color, so it reads over the
   icon.
+
+## Settle
+
+- `Settle` holds things in a column that come, go and change places while someone
+  looks: a new one falls into its place, one taken out fades, and the others slide to
+  where they now belong. Give every child a `key`. `List` does the same for its rows
+  with `settles`.
+- It moves only in answer to a press, for a second after one. What loads, or changes by
+  itself, is simply there. A screen of a `Trail` that lies behind another is held still:
+  nothing pressed on the one in front moves it.
+- Under reduced motion it only fades. That is the device's setting, until the app calls
+  `setReduceMotion('on' | 'off')`; `useReduceMotion()` reads which it is.
 
 ## Title Drawer
 

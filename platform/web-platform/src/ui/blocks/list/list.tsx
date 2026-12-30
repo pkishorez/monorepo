@@ -1,7 +1,8 @@
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
-import { useId } from 'react';
+import { Children, createContext, useContext, useId } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
+import { Settle, SettlingGround } from '../settle/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
 import type { StatusDotProps } from '../status-dot/index.ts';
 import {
@@ -11,7 +12,9 @@ import {
   CHEVRON_CLASS,
   CHOSEN_CLASS,
   DIVIDER_CLASS,
+  FIRST_CLASS,
   GLYPH_CLASS,
+  GROUND_CLASS,
   ITEM_CLASS,
   LEAD_CLASS,
   LEAD_LINE_CLASS,
@@ -22,6 +25,7 @@ import {
   SECTION_CLASS,
   SECTION_HEADER_CLASS,
   SECTION_TITLE_CLASS,
+  SETTLING_CARD_CLASS,
   TEXT_CLASS,
   TITLE_CLASS,
 } from './styles.ts';
@@ -109,19 +113,20 @@ const moveFocusAmongRows = (event: KeyboardEvent<HTMLUListElement>) => {
   rows[next]?.focus();
 };
 
+const Settling = createContext(false);
+
 /**
- * The rows, edge to edge past the gutter.
+ * The rows, edge to edge past the gutter, or with `card` in one surface.
  *
- * With `card` they lie in one surface of their own instead, for a few rows
- * that belong together, such as settings.
- *
- * With `navigable`, ↑/↓ move focus between its rows and Home/End to the
- * ends; Enter opens. In a `Page`, every navigable list in it is one run, so
- * the keys carry on across `ListSection`s.
+ * With `settles`, a row that comes or goes does so in view, and the others
+ * make room: give each a `key`. With `navigable`, ↑/↓ move focus between
+ * rows, Home/End go to the ends and Enter opens. In a `Page`, its navigable
+ * lists are one run.
  */
 export function List({
   card = false,
   navigable = false,
+  settles = false,
   className,
   children,
   ...props
@@ -129,19 +134,36 @@ export function List({
   readonly 'aria-label'?: string;
   readonly card?: boolean;
   readonly navigable?: boolean;
+  readonly settles?: boolean;
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  return (
+  const hasGround = card && settles;
+  const list = (
     <ul
       aria-label={props['aria-label']}
       data-list-card={card || undefined}
       data-list-navigable={navigable || undefined}
       onKeyDown={navigable ? moveFocusAmongRows : undefined}
-      className={cn(card ? CARD_CLASS : LIST_CLASS, className)}
+      className={cn(
+        hasGround ? SETTLING_CARD_CLASS : card ? CARD_CLASS : LIST_CLASS,
+        !hasGround && className,
+      )}
     >
-      {children}
+      <Settling value={settles}>
+        {settles ? <Settle as="li">{children}</Settle> : children}
+      </Settling>
     </ul>
+  );
+  if (!hasGround) return list;
+  return (
+    <div className={cn('relative', className)}>
+      <SettlingGround
+        rows={Children.toArray(children).length}
+        className={GROUND_CLASS}
+      />
+      {list}
+    </div>
   );
 }
 
@@ -159,10 +181,19 @@ export function ListItem({
   readonly className?: string;
   readonly children: ReactNode;
 }) {
+  const settling = useContext(Settling);
+  const Item = settling ? 'div' : 'li';
   return (
-    <li className={cn(ITEM_CLASS, DIVIDER_CLASS[divider], className)}>
+    <Item
+      className={cn(
+        ITEM_CLASS,
+        FIRST_CLASS[settling ? 'settling' : 'still'],
+        DIVIDER_CLASS[divider],
+        className,
+      )}
+    >
       {children}
-    </li>
+    </Item>
   );
 }
 

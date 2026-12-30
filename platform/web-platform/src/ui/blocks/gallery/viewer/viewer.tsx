@@ -10,13 +10,16 @@ import {
   motion,
   useMotionTemplate,
   useMotionValue,
-  useReducedMotion,
 } from 'motion/react';
 import type { MotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { Button } from '../../../components/button/index.ts';
-import { EASINGS, SPRING } from '../../../foundations/index.ts';
+import {
+  EASINGS,
+  SPRING,
+  useReduceMotion,
+} from '../../../foundations/index.ts';
 import {
   AREA_CLASS,
   BACKDROP_CLASS,
@@ -91,7 +94,7 @@ export function Viewer({
   onSlot,
   onCaptionSlot,
 }: ViewerProps) {
-  const reduced = useReducedMotion() === true;
+  const reduced = useReduceMotion();
   const kept = useRef(index ?? 0);
   if (index !== null) kept.current = index;
   const at = kept.current;

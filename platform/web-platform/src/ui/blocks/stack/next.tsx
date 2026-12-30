@@ -20,10 +20,9 @@ import {
   IsOpen,
   Opened,
   SELECTABLE,
-  still,
   useEscape,
 } from '../../components/shared/index.ts';
-import { feedback, SPRING } from '../../foundations/index.ts';
+import { feedback, SPRING, isMotionReduced } from '../../foundations/index.ts';
 import { DIM_CLASS, SHEET, ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
@@ -139,7 +138,7 @@ function Sheet({
   }, [x, gone]);
 
   useLayoutEffect(() => {
-    const isMoving = travels.current && !isWide && !still();
+    const isMoving = travels.current && !isWide && !isMotionReduced();
     travels.current = true;
     const isComing = isDrawnIn.current;
     isDrawnIn.current = false;
@@ -162,8 +161,8 @@ function Sheet({
     },
     comeIn: ({ from, velocity }) => {
       isDrawnIn.current = true;
-      x.jump(still() ? 0 : width() - from);
-      if (!still())
+      x.jump(isMotionReduced() ? 0 : width() - from);
+      if (!isMotionReduced())
         coming.current = animate(x, 0, { ...COMES, velocity: -velocity });
       onOpenChange(true);
     },

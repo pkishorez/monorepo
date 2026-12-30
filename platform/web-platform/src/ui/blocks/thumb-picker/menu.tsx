@@ -1,5 +1,6 @@
+import { useReduceMotion } from '../../foundations/index.ts';
 import { ArrowLeft, ArrowRight, ArrowUpDown } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   useEffect,
   useLayoutEffect,
@@ -40,7 +41,7 @@ export function Menu(props: {
   readonly columns: ReadonlyArray<Column<Choice>> | undefined;
   readonly shakes: number;
 }) {
-  const still = useReducedMotion() === true;
+  const still = useReduceMotion();
   const hydrated = useSyncExternalStore(
     subscribeToNothing,
     () => true,

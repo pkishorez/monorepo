@@ -95,8 +95,10 @@ describe('a Page that refreshes', () => {
     expect([phase(), said()]).toEqual(['left', '']);
   });
 
-  it('shows the same for a button, long enough to be seen', () => {
+  it('is seen for long enough, and longer when it failed', async () => {
     draw(false);
+    pull(200);
+    await act(async () => {});
     draw(true);
     draw(false, true);
     wait(400);
@@ -107,6 +109,13 @@ describe('a Page that refreshes', () => {
     expect(phase()).toBe('ended');
     wait(100);
     expect(phase()).toBe('left');
+  });
+
+  it('stays where it is when it was not pulled, such as for a button elsewhere', () => {
+    draw(false);
+    draw(true);
+    wait(1000);
+    expect([phase(), said()]).toEqual(['idle', '']);
   });
 
   it('asks nothing when let go early', async () => {

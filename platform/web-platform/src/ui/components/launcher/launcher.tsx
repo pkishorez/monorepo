@@ -1,3 +1,4 @@
+import { isMotionReduced } from '../../foundations/index.ts';
 import { GestureProvider, GestureZone, tension } from '@kestack/use-gesture';
 import { Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
 import {
@@ -17,14 +18,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../button/index.ts';
-import {
-  CLOSES,
-  matches,
-  nearly,
-  OPENS,
-  still,
-  useLarge,
-} from '../shared/index.ts';
+import { CLOSES, matches, nearly, OPENS, useLarge } from '../shared/index.ts';
 import { SwipeAway } from './drag.tsx';
 import { trapTab } from './trap.ts';
 import {
@@ -292,7 +286,7 @@ function Screen({
     stop();
     measure();
     dialog.opening();
-    if (still()) {
+    if (isMotionReduced()) {
       x.jump(0);
       shown.jump(0);
       return run(animate(shown, 1, FADES));
@@ -305,7 +299,7 @@ function Screen({
     dialog.closing();
     const velocity = thrown.current;
     thrown.current = null;
-    if (still()) {
+    if (isMotionReduced()) {
       run(animate(shown, 0, FADES));
       return wait(
         nearly(shown, 0, () => {
@@ -355,7 +349,7 @@ function Screen({
     travel: () => ({ span: width.get(), from: base.current }),
     stay: (velocity: number) => {
       stop();
-      if (still()) return x.jump(0);
+      if (isMotionReduced()) return x.jump(0);
       run(animate(x, 0, { ...LETS_GO, velocity }));
     },
     close: (velocity: number) => {
@@ -479,7 +473,7 @@ function Side({
     measure();
     grown.jump(latest.current.full ? 1 : 0);
     dialog.opening();
-    if (still()) {
+    if (isMotionReduced()) {
       x.jump(0);
       shown.jump(0);
       return run(animate(shown, 1, FADES));
@@ -490,7 +484,7 @@ function Side({
   const closing = () => {
     stop();
     dialog.closing();
-    if (still()) {
+    if (isMotionReduced()) {
       run(animate(shown, 0, FADES));
       return wait(
         nearly(shown, 0, () => {
@@ -528,7 +522,7 @@ function Side({
   useLayoutEffect(() => {
     const to = full ? 1 : 0;
     if (grown.get() === to) return;
-    if (fromKeys.current || still()) grown.jump(to);
+    if (fromKeys.current || isMotionReduced()) grown.jump(to);
     else run(animate(grown, to, GROWS));
     fromKeys.current = false;
   }, [full]);

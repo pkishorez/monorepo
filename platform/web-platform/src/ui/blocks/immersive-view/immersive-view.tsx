@@ -12,11 +12,16 @@ import {
   motion,
   useMotionValue,
   useMotionValueEvent,
-  useReducedMotion,
   useTransform,
   type MotionValue,
 } from 'motion/react';
-import { EASINGS, SPRING, cn, feedback } from '../../foundations/index.ts';
+import {
+  EASINGS,
+  SPRING,
+  cn,
+  feedback,
+  useReduceMotion,
+} from '../../foundations/index.ts';
 
 const OPEN = { type: 'spring', visualDuration: 0.5, bounce: 0 } as const;
 const CLOSE = { type: 'spring', visualDuration: 0.36, bounce: 0 } as const;
@@ -146,7 +151,7 @@ export function ImmersiveView({
   const hero = useRef<HTMLDivElement>(null);
   const zoom = useRef<Zoom | null>(null);
   const closing = useRef(false);
-  const reduced = useReducedMotion() === true;
+  const reduced = useReduceMotion();
   const progress = useMotionValue(1);
   const offset = useMotionValue(0);
   const shrink = useTransform(offset, [0, 400], [1, 0.82], { clamp: false });

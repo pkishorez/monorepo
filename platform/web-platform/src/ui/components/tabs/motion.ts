@@ -1,4 +1,4 @@
-import { DURATIONS } from '../../foundations/index.ts';
+import { DURATIONS, isMotionReduced } from '../../foundations/index.ts';
 import { createKeep } from './keep.ts';
 
 export type Select = (value: string, event: Event) => void;
@@ -37,12 +37,8 @@ const FLICK_PX_PER_S = 300;
 
 const GESTURE_ZONE_ATTRIBUTE = 'data-zone-gesture';
 
-const reducedMotion = () =>
-  typeof matchMedia === 'function' &&
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 const isStill = () =>
-  reducedMotion() ||
+  isMotionReduced() ||
   (typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches);
 
 const valueOf = (element: HTMLElement) => element.dataset['value'];
@@ -208,7 +204,7 @@ export function createTabsMotion(): TabsMotion {
       tab.offsetLeft + tab.offsetWidth <= from + list.clientWidth + 1;
     const end = endFor(index);
     if (!inView && end !== undefined)
-      scrollRow(end, reducedMotion() ? 'instant' : 'smooth');
+      scrollRow(end, isMotionReduced() ? 'instant' : 'smooth');
   };
 
   const fade = () => {
@@ -730,7 +726,7 @@ export function createTabsMotion(): TabsMotion {
         releasing = false;
       }
       const behavior: ScrollBehavior =
-        first || reducedMotion() ? 'instant' : 'smooth';
+        first || isMotionReduced() ? 'instant' : 'smooth';
       const index = panels().findIndex((panel) => valueOf(panel) === next);
       const at = position();
       if (index >= 0) {

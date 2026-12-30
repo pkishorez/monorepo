@@ -13,6 +13,7 @@ export const NAMES = {
 export interface RuntimeConfig {
   readonly names: typeof NAMES;
   readonly attribute: string;
+  readonly reduceMotion: string;
   readonly fallback: Theme;
   readonly themes: Readonly<
     Record<string, readonly ['light' | 'dark', string]>
@@ -110,12 +111,19 @@ export function runtime(config: RuntimeConfig): void {
     typeof CSS !== 'undefined' &&
     CSS.supports?.('-webkit-touch-callout', 'none') === true;
 
+  const isStill = (): boolean => {
+    const choice = root.getAttribute(config.reduceMotion);
+    return choice === null
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : choice === 'on';
+  };
+
   const crossfade = (change: () => void): void => {
     const isPlain =
       framed ||
       onIOSSafari() ||
       typeof document.startViewTransition !== 'function' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      isStill();
     if (isPlain) return change();
     document.startViewTransition(change).ready.catch(() => undefined);
   };

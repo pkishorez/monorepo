@@ -4,7 +4,7 @@ import { cn } from '../../foundations/index.ts';
 
 export const CONTROL_ROW = cn(
   'flex min-h-14 w-full cursor-pointer items-center gap-3 py-2 text-left select-none',
-  'press [--press-weight:0.6] not-data-disabled:hover:bg-foreground/5',
+  'press [--press-weight:0.6] pointer-fine:[--press-weight:0] not-data-disabled:hover:bg-foreground/5',
   'data-disabled:cursor-not-allowed',
   'touch-manipulation [-webkit-tap-highlight-color:transparent]',
   '[-webkit-touch-callout:none]',

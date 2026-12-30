@@ -1,6 +1,6 @@
 import { Progress as Root, ProgressTrack } from '@ui-sdk/react/progress';
-import { motion, useReducedMotion } from 'motion/react';
-import { cn, SPRING } from '../../foundations/index.ts';
+import { motion } from 'motion/react';
+import { cn, SPRING, useReduceMotion } from '../../foundations/index.ts';
 import { FILL_CLASS, TRACK_CLASS } from './styles.ts';
 
 const shownOf = (value: number | null, max: number) =>
@@ -34,7 +34,7 @@ export function Progress({
   label,
   className,
 }: ProgressProps) {
-  const still = useReducedMotion() === true;
+  const still = useReduceMotion();
   return (
     <Root
       value={value}

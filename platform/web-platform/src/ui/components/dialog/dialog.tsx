@@ -18,7 +18,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type { ComponentProps, FocusEvent, ReactNode } from 'react';
-import { cn } from '../../foundations/index.ts';
+import { cn, isMotionReduced } from '../../foundations/index.ts';
 import { Button } from '../button/index.ts';
 import { useLayer } from '../shared/index.ts';
 import {
@@ -149,11 +149,7 @@ const lowerWithKeyboard = (event: FocusEvent<HTMLElement>) => {
   host.style.setProperty('--keyboard-inset', '0px');
   host.removeAttribute('data-keyboard');
   const shift = from - sheet.getBoundingClientRect().top;
-  if (
-    Math.abs(shift) < 1 ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return;
+  if (Math.abs(shift) < 1 || isMotionReduced()) return;
   host.animate({ translate: [`0 ${shift}px`, '0 0'] }, KEYBOARD_SLIDE);
 };
 

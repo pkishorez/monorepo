@@ -24,7 +24,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '../../components/button/index.ts';
-import { cn, feedback, SPRING } from '../../foundations/index.ts';
+import {
+  cn,
+  feedback,
+  SPRING,
+  isMotionReduced,
+} from '../../foundations/index.ts';
 import {
   type Geometry,
   NO_GEOMETRY,
@@ -74,7 +79,7 @@ const matches = (query: string) =>
 const still = () =>
   typeof window === 'undefined' ||
   window.matchMedia === undefined ||
-  matches('(prefers-reduced-motion: reduce)');
+  isMotionReduced();
 
 const radiusOf = (element: Element) =>
   Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;

@@ -11,7 +11,8 @@
  * enough to be read, and letting go. `press` is how a control answers a
  * finger: down at once while it is `data-pressed`, then landing with
  * `ease-land`. `--press-depth` is how far it goes, and `--press-weight`
- * how much more a small control does.
+ * how much more a small control does. Under a mouse it goes a third as
+ * far, and lands without going past.
  */
 
 @theme {
@@ -278,13 +279,24 @@
     filter 250ms cubic-bezier(0.32, 0.72, 0, 1),
     scale 420ms var(--ease-land);
 
+  @variant pointer-fine {
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
   &:is([data-pressed], :focus-visible:active) {
     filter: brightness(calc(1 + var(--press-depth, -0.05) * 2));
     transition-duration: 70ms;
     transition-timing-function: ease-out;
 
-    @media (prefers-reduced-motion: no-preference) {
+    @variant motion-safe {
       scale: calc(1 + var(--press-depth, -0.05) * var(--press-weight, 1));
+
+      @variant pointer-fine {
+        scale: calc(
+          1 + var(--press-depth, -0.05) * var(--press-weight, 1) * 0.3
+        );
+      }
     }
   }
 }

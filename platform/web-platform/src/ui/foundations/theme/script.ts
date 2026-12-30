@@ -1,5 +1,5 @@
 import { DURATIONS, EASINGS } from '../motion/index.ts';
-import { THEME_ATTRIBUTE } from '../shared/index.ts';
+import { REDUCE_MOTION_ATTRIBUTE, THEME_ATTRIBUTE } from '../shared/index.ts';
 import { THEME_DEFINITIONS } from '../tokens/index.ts';
 import type { Theme } from '../tokens/index.ts';
 import { NAMES, runtime } from './runtime.ts';
@@ -25,6 +25,7 @@ export const themeScript = ({
   const config: RuntimeConfig = {
     names: NAMES,
     attribute: THEME_ATTRIBUTE,
+    reduceMotion: REDUCE_MOTION_ATTRIBUTE,
     fallback: defaultTheme,
     themes: Object.fromEntries(
       THEME_DEFINITIONS.map((entry) => [

@@ -1,6 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
-import { EASINGS, cn } from '../../foundations/index.ts';
+import { EASINGS, cn, useReduceMotion } from '../../foundations/index.ts';
 
 const OUT = EASINGS[0].curve;
 
@@ -31,7 +31,7 @@ export type RollProps = {
  * counts.
  */
 export function Roll({ says, room, children, className }: RollProps) {
-  const isStill = useReducedMotion() === true;
+  const isStill = useReduceMotion();
   const from = { opacity: 0, ...(isStill ? {} : { y: FAR }) };
   const to = { opacity: 0, ...(isStill ? {} : { y: `-${FAR}` }) };
   return (

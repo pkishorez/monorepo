@@ -1,3 +1,4 @@
+import { isMotionReduced } from '../../foundations/index.ts';
 export const SHAKE_MS = 250;
 
 const SHAKE: Keyframe[] = [
@@ -9,12 +10,8 @@ const SHAKE: Keyframe[] = [
   { translate: '0' },
 ];
 
-const reduced = (): boolean =>
-  typeof matchMedia === 'function' &&
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 export function shake(element: Element): void {
-  if (reduced() || typeof element.animate !== 'function') return;
+  if (isMotionReduced() || typeof element.animate !== 'function') return;
   for (const running of element.getAnimations?.() ?? [])
     if (running.id === 'refuse') running.cancel();
   element.animate(SHAKE, {

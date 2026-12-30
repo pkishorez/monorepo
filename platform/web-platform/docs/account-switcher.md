@@ -58,4 +58,5 @@ draws its own sign-in there.
 
 `AccountSwitcherList` is the menu as a list, for a sheet a finger opens,
 such as a Drawer. Its rows are 56px, set apart by hairlines, and the
-Active Account is checked.
+Active Account is checked. `AccountList` is those rows alone, for an app that
+keeps its own state of who is signed in.

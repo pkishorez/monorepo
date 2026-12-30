@@ -6,6 +6,9 @@ export const ROW_CLASS =
 
 export const TITLE_CLASS = 'flex min-w-0 flex-1 flex-col pl-1 first:pl-3';
 export const TITLE_TEXT_CLASS = 'truncate text-bar';
+
+export const LARGE_TITLE_CLASS = 'gap-0.5 py-3 md:py-1';
+export const LARGE_TITLE_TEXT_CLASS = 'truncate text-screen';
 export const SUBTITLE_CLASS =
   'truncate text-[12px] leading-4 text-muted-foreground';
 

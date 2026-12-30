@@ -174,19 +174,20 @@ page, or a drawer from the left.
 Motion answers a touch or shows where something came from. If it does
 neither, leave it out.
 
-| What                                             | How                                                                                            |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| A hover                                          | 150ms, `ease-out`                                                                              |
-| A press                                          | Down in 70ms, back on `ease-land`, which goes a little past and returns: the `press` class     |
-| A menu, a toast, a tooltip                       | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing              |
-| A dialog, a drawer                               | 250ms on the sheet curve `cubic-bezier(0.32, 0.72, 0, 1)`, leaving in 200ms                    |
-| A page or a whole screen coming in from a tap    | a spring, `visualDuration` 0.22 to 0.3, no bounce                                              |
-| A finger moving something                        | 1:1 with the finger: no easing, no duration, tension past its ends                             |
-| Let go: leaving, springing back, settling        | `SPRING` from the foundations, `visualDuration` 0.2, no bounce, seeded with the finger's speed |
-| Paging a whole screen after a flick              | a spring, `visualDuration` 0.25, no bounce, seeded with the finger's speed                     |
-| Something already on screen that moves           | `ease-in-out`                                                                                  |
-| Leaving                                          | One step quicker and quieter than it came: 200ms, or `SPRING`                                  |
-| Anything from the keyboard, or done all day long | Not at all                                                                                     |
+| What                                              | How                                                                                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A hover                                           | 150ms, `ease-out`                                                                              |
+| A press                                           | Down in 70ms, back on `ease-land`: the `press` class. A third as far under a mouse             |
+| A menu, a toast, a tooltip                        | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing              |
+| A dialog, a drawer                                | 250ms on the sheet curve `cubic-bezier(0.32, 0.72, 0, 1)`, leaving in 200ms                    |
+| A page or a whole screen coming in from a tap     | a spring, `visualDuration` 0.22 to 0.3, no bounce                                              |
+| A finger moving something                         | 1:1 with the finger: no easing, no duration, tension past its ends                             |
+| Let go: leaving, springing back, settling         | `SPRING` from the foundations, `visualDuration` 0.2, no bounce, seeded with the finger's speed |
+| Paging a whole screen after a flick               | a spring, `visualDuration` 0.25, no bounce, seeded with the finger's speed                     |
+| Something already on screen that moves            | `ease-in-out`                                                                                  |
+| Things in a column that come, go or change places | `Settle`, or `List settles`, only in answer to a press. What loads is simply there             |
+| Leaving                                           | One step quicker and quieter than it came: 200ms, or `SPRING`                                  |
+| Anything from the keyboard, or done all day long  | Not at all                                                                                     |
 
 - Only position, scale and opacity move, and colors fade. Never a height, a
   width or a margin, and never `transition-all`.
@@ -204,7 +205,8 @@ neither, leave it out.
 - **Nothing jumps in size while it moves.** A bar that slides away or back
   floats over the page while it moves, and only then takes its room.
 - Under reduced motion nothing travels or scales; colors and opacity still
-  fade.
+  fade. Ask `useReduceMotion()`, or `isMotionReduced()` outside React, never the
+  media query: an app may let a person choose, with `setReduceMotion`.
 - A toast waits while it is read: held, hovered, or in a hidden window.
 
 ## How it feels

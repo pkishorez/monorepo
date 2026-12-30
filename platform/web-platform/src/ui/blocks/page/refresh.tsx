@@ -1,10 +1,4 @@
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'motion/react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { CheckIcon, CircleAlertIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -13,7 +7,12 @@ import {
   GestureZone,
   usePullToRefresh,
 } from '@kestack/use-gesture';
-import { cn, feedback, SPRING } from '../../foundations/index.ts';
+import {
+  cn,
+  feedback,
+  SPRING,
+  useReduceMotion,
+} from '../../foundations/index.ts';
 import {
   REFRESH_ARC_CLASS,
   REFRESH_BAND_CLASS,
@@ -23,7 +22,7 @@ import {
 } from './styles.ts';
 
 export type PageRefresh = {
-  /** Whether it is asking now, however it was started: its band shows either way. */
+  /** Whether it is asking now, which its band shows only after a pull. */
   readonly busy: boolean;
   /** Whether the last one failed. */
   readonly failed: boolean;
@@ -55,24 +54,21 @@ function Moving({
   readonly children: ReactNode;
 }) {
   const { busy, failed, words } = refresh;
-  const still = useReducedMotion() === true;
+  const still = useReduceMotion();
   const [phase, setPhase] = useState<'idle' | 'asking' | 'ended' | 'left'>(
     'idle',
   );
   const since = useRef(0);
   const held = useMotionValue(0);
   const open = phase === 'asking' || phase === 'ended';
-  const start = () => {
-    since.current = Date.now();
-    setPhase('asking');
-  };
   const pull = usePullToRefresh({
     distance: BAND,
     enabled: !open,
     onPass: () => feedback('pass'),
     onRefresh: () => {
       held.jump(pull.y.get());
-      start();
+      since.current = Date.now();
+      setPhase('asking');
       refresh.onRefresh();
     },
   });
@@ -80,10 +76,6 @@ function Moving({
   const shown = useTransform(y, [BAND / 3, BAND], [0, 1]);
   const drawn = useTransform(pull.progress, [0, 1], [0, TURNING]);
   const turned = useTransform(pull.progress, [0, 1], [-180, 0]);
-
-  useEffect(() => {
-    if (busy && !open) start();
-  }, [busy, open]);
 
   const pulled = pull.state !== 'idle';
   useEffect(() => {

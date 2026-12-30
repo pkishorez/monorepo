@@ -1,0 +1,27 @@
+/*
+ * Reduced motion, from `<html>`, which `setReduceMotion` marks when the
+ * person chose, and from the device when they did not. These replace
+ * Tailwind's own `motion-reduce:` and `motion-safe:`, which know only the
+ * device.
+ */
+@custom-variant motion-reduce {
+  &:where([data-reduce-motion='on'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where(:not([data-reduce-motion='off'] *)) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant motion-safe {
+  &:where([data-reduce-motion='off'] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:not([data-reduce-motion='on'] *)) {
+      @slot;
+    }
+  }
+}

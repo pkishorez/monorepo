@@ -1,12 +1,16 @@
 import { Trash2 } from 'lucide-react';
-import { cn, feedback } from '../../foundations/index.ts';
+import {
+  cn,
+  feedback,
+  isMotionReduced,
+  useReduceMotion,
+} from '../../foundations/index.ts';
 import { GestureZone, useSwipe } from '@kestack/use-gesture';
 import {
   animate,
   motion,
   useMotionValue,
   useMotionValueEvent,
-  useReducedMotion,
   useTransform,
 } from 'motion/react';
 import {
@@ -47,10 +51,6 @@ const TONE_CLASS = {
   destructive: 'bg-destructive text-background',
   quiet: 'bg-foreground text-background',
 };
-
-const reducedMotionNow = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export type SwipeRowProps = {
   /**
@@ -110,7 +110,7 @@ function Swiped(
   const { direction = 'left', tone = 'destructive', enabled = true } = props;
   const sign = direction === 'left' ? -1 : 1;
   const x = useMotionValue(0);
-  const reduced = useReducedMotion() === true;
+  const reduced = useReduceMotion();
   const [armed, setArmed] = useState(false);
   const [width, setWidth] = useState(400);
   const reach = width * COMMIT_SHARE_OF_WIDTH;
@@ -133,17 +133,17 @@ function Swiped(
   }, [props.zone]);
 
   const home = () =>
-    reducedMotionNow() ? x.jump(0) : void animate(x, 0, SPRING_HOME);
+    isMotionReduced() ? x.jump(0) : void animate(x, 0, SPRING_HOME);
   const back = (velocity: number) => {
     const { props, sign } = latest.current;
     props.onSwipe();
-    if (reducedMotionNow()) x.jump(0);
+    if (isMotionReduced()) x.jump(0);
     else void animate(x, 0, { ...SPRING_BACK, velocity: sign * velocity });
   };
   const leave = async (velocity: number) => {
     const { props, sign } = latest.current;
     const element = props.zone.current;
-    if (element !== null && !reducedMotionNow()) {
+    if (element !== null && !isMotionReduced()) {
       const out = animate(x, sign * element.offsetWidth, {
         ...SPRING_OUT,
         velocity: sign * velocity,

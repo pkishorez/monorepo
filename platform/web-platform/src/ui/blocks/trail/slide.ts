@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { animate, useMotionValue } from 'motion/react';
-import { still } from '../../components/shared/index.ts';
-import { SPRING } from '../../foundations/index.ts';
+import { SPRING, isMotionReduced } from '../../foundations/index.ts';
 
-export const COMES = { duration: 0.2, ease: 'easeOut' } as const;
+export const COMES = { duration: 0.15, ease: 'easeOut' } as const;
 export const LEAVES = { duration: 0.15, ease: 'easeOut' } as const;
 
 export function useDrawn() {
@@ -29,7 +28,7 @@ export function useSlide(
     if (!isMeasured || to === undefined) return;
     const isFirst = !isPlaced.current;
     isPlaced.current = true;
-    if (isFirst || !isDrawn.current || still()) {
+    if (isFirst || !isDrawn.current || isMotionReduced()) {
       value.jump(to);
       return;
     }

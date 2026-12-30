@@ -1,1 +1,1 @@
-export { matches, SELECTABLE, still, useLarge } from './screen.ts';
+export { matches, SELECTABLE, useLarge } from './screen.ts';

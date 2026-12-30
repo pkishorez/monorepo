@@ -8,16 +8,18 @@ import {
 import { type AnimationPlaybackControls, animate } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import type { ReactNode, RefObject } from 'react';
-import { cn, feedback, SPRING } from '../../foundations/index.ts';
+import {
+  cn,
+  feedback,
+  SPRING,
+  isMotionReduced,
+} from '../../foundations/index.ts';
 import { GRIP_CLASS, SHEET_CLASS } from './styles.ts';
 
 const PULL = 24;
 
 const LEAVE = SPRING;
 const STAY = SPRING;
-
-const reduced = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 export type SheetBodyProps = {
   readonly className?: string | undefined;
@@ -67,7 +69,7 @@ function Drag({ children, backdrop, onSwipeAway }: SheetBodyProps) {
 
   const run = (to: number, velocity: number, spring: typeof LEAVE) => {
     animation.current?.stop();
-    if (reduced()) return place(to);
+    if (isMotionReduced()) return place(to);
     animation.current = animate(y.current, to, {
       ...spring,
       velocity,

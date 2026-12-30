@@ -16,8 +16,19 @@ export const CARD_CLASS =
 /** What leads a row's text, and so where the hairline above it starts. */
 export type ListDivider = 'none' | 'text' | 'dot' | 'check' | 'glyph' | 'media';
 
+export const GROUND_CLASS =
+  'absolute inset-0 rounded-card bg-card ring-(length:--hairline) ring-border';
+
+export const SETTLING_CARD_CLASS =
+  'relative [--gutter:1rem] [--row-inset:0px] first:*:rounded-t-card last:*:rounded-b-card *:overflow-clip';
+
 export const ITEM_CLASS =
-  "relative before:pointer-events-none before:absolute before:top-0 before:right-0 before:border-t-(length:--hairline) before:border-border before:content-[''] first:before:hidden lg:before:right-(--row-inset,0.5rem)";
+  "relative before:pointer-events-none before:absolute before:top-0 before:right-0 before:border-t-(length:--hairline) before:border-border before:content-[''] lg:before:right-(--row-inset,0.5rem)";
+
+export const FIRST_CLASS = {
+  still: 'first:before:hidden',
+  settling: '[li:first-child>&]:before:hidden',
+} as const;
 
 export const DIVIDER_CLASS = {
   none: 'before:hidden',

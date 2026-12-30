@@ -34,6 +34,9 @@
 - `Activity` takes `since`, and counts up how long it has been.
 - `StatusDot` draws `ready` in green and has a new tone `waiting`, in amber, for what waits for a person.
 - `ContextMenu` takes `align`, `SwipeRow` takes `returns`, `AccountMenu` takes `onSettings`, and `Page` takes `notices`, messages above its content that fade in as the content makes room.
+- `setReduceMotion('system' | 'on' | 'off')` in `ui/foundations` keeps motion down, or lets it play, whatever the device says. Every component, `motion-reduce:` and `motion-safe:` follow it, as do `useReduceMotion()` and `isMotionReduced()`.
+- `ui/blocks/settle` gives `Settle`: things in a column that come, go and change places in view, in answer to a press, and never on a `Trail`'s screen behind another. `List` takes `settles`, for its rows.
+- `HeaderTitle` takes `large`, for the page an app opens on, and `AccountList` is the rows of the account switcher alone, for an app that keeps who is signed in itself.
 - `ListGlyph` is the soft square that leads a row that is a thing. `ui/foundations` exports `useLarge`, and `ui/components/resizable` exports `useDefaultLayout`.
 - `ui/shell.css`, imported after `ui/styles.css`, is for an app that is one fixed screen: the page never scrolls, only what is inside it does.
 - `app()` writes `/__manifest.json` for an app with an `app.config.ts`: its id, version, build time, entry page, every file with its sha256 and size, and the version of each native plugin the website uses. A new door, `manifest`, gives `AppManifest`, `MANIFEST_PATH` and `ManifestFile`.
@@ -52,6 +55,7 @@
 
 **Patch**
 
+- Under a mouse a press goes a third as far and lands at once. A `Switch`, a `SwitchRow` and other rows keep their size.
 - A `Switch` slides as smoothly off as on. Its thumb started so fast that going off looked instant.
 - A `SwipeRow` and a held `ContextMenu` no longer make a browser buzz by themselves: `@kestack/plugin-haptics` plays them, so one switch turns all of it off.
 - A press on a tab answers at once: its mark slides in 150ms, and with a mouse the panel switches with no slide. Only a finger or a pen scrubs a row of tabs.

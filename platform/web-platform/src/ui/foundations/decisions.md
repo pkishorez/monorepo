@@ -289,11 +289,29 @@ replaced it and why.
   midway turns smoothly back. Keyframes are for what always runs to the
   end, such as a spinner.
 - **Nothing animates on first load.** What is already in place appears.
-- **Reduced motion is always honored.** Movement goes and fades stay:
-  `motion-safe:` for movement, `motion-reduce:` to take it out, and
-  `MotionConfig reducedMotion="user"` around Motion, and a check of
-  `useReducedMotion()` before any animation started by hand with
-  `animate()`, which `MotionConfig` does not reach.
+- **Reduced motion is always honored, from one source.** Movement goes and
+  fades stay. `<html>` says what the person chose, set by
+  `setReduceMotion('system' | 'on' | 'off')`; without a choice the device
+  decides. Classes read it through `motion-safe:` and `motion-reduce:`, a
+  component through `useReduceMotion()`, and code that starts an animation
+  by hand through `isMotionReduced()`. Never Motion's `useReducedMotion` or
+  a media query of your own: they know only the device.
+- **Try them in this order, and stop at the first that does it.**
+  1. A CSS transition on `ease-out`, 150ms: a press, a hover, a color, a
+     switch.
+  2. A CSS transition on `ease-out`, 200 to 250ms: a menu, a dialog, a
+     drawer.
+  3. A CSS transition on `ease-in-out`: one thing on screen that moves by
+     itself.
+  4. `SPRING`, with no bounce: what a finger moves or lets go of.
+  5. `Settle`: things in a list or a page that come, go or change places
+     because of a press. It is the one place that animates layout, on
+     `SPRING`. What loads or changes by itself is simply there: when each
+     answer moved the page as it landed, opening one was half a second of
+     sliding.
+
+  `ease-in` is only for a quiet exit of 150ms at most.
+
 - **Choosing a radio answers at once.** The fill changes with no fade, and
   the dot is drawn by the radio itself (`before:`), never added and
   removed: a dot that comes and goes waits for its exit before the next
@@ -302,7 +320,7 @@ replaced it and why.
 - **A segmented control's pill is drawn once,** behind every option, and
   slides to the checked one, moving and changing width only. It is placed
   at once the first time, and under reduced motion.
-- **A switch's thumb only slides, in 250ms on `ease-out`,** and the track
+- **A switch's thumb only slides, in 250ms, 150ms under a mouse,** and the track
   changes color on the same time and curve, so they read as one thing. It once
   stretched while held and landed with a spring; that looked loose. Under
   reduced motion the thumb jumps and only the color fades.
@@ -340,6 +358,11 @@ replaced it and why.
   eighth past its place. `data-pressed` holds it for 120ms even after a
   shorter tap; `:active` could not. `--press-depth` turns it into a rise for a
   whole app.
+
+- **Under a mouse a press goes a third as far,** and lands in 150ms without
+  going past. A finger covers what it presses; a pointer doesn't, so the same
+  sink looked like a zoom, most of all on wide buttons. A row and a switch keep
+  their size, and only change shade.
 
 ## Layers
 

@@ -113,8 +113,8 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   doing goes in the line under its title, which has its room already.
 - **A pull refreshes the page, not its header.** Give `Page` a `refresh`,
   with what it says while it asks and how it ended. Only the content moves
-  under the finger. A button may start the same `onRefresh`, and the
-  page shows it the same way; a mouse can't pull.
+  under the finger. A mouse can't pull: a button that starts the
+  same refresh says how it went in its own place, and the page stays still.
 - **Edges meet the gutter.** The bar's end icons, the
   dock's button and every row's text start and stop on the content's
   16px (or 32px) gutter, because the bar, the dock and a `List` share

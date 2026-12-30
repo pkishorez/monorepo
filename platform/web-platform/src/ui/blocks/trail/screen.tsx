@@ -1,6 +1,7 @@
 import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
 import { WithinScreen } from '../../components/shared/index.ts';
+import { HeldStill } from '../settle/index.ts';
 import { StackScreen } from '../stack/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { COMES, useSlide } from './slide.ts';
@@ -83,7 +84,9 @@ function Lying({
         style={{ opacity: appears }}
         className={CONTENT_CLASS}
       >
-        <WithinScreen>{children}</WithinScreen>
+        <WithinScreen>
+          <HeldStill when={away > 0}>{children}</HeldStill>
+        </WithinScreen>
       </motion.div>
       <motion.div
         aria-hidden
