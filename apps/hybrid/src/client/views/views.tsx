@@ -7,6 +7,7 @@ import { Screen, Shell } from './shared/index.ts';
 import { AuthView } from './auth.tsx';
 import { ColorView } from './color.tsx';
 import { FeedbackView } from './feedback.tsx';
+import { GesturesView } from './gestures.tsx';
 import { HapticsView } from './haptics.tsx';
 import { OverviewView } from './overview.tsx';
 import { UpdatesView } from './updates.tsx';
@@ -43,6 +44,7 @@ export const App = Router.mount(routes, {
     Overview: { view: OverviewView },
     Color: { view: ColorView },
     Feedback: { view: FeedbackView },
+    Gestures: { view: GesturesView },
     Haptics: { view: HapticsView },
     Updates: { view: UpdatesView },
     Auth: { view: AuthView },

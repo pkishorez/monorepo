@@ -13,9 +13,9 @@ It is a Kabuki Start app on the Web Platform, signed in through the Auth
 Worker with the Account Switcher in its header. Its pages are in a sidebar
 laid out like the docs'. **Overview** (`/`) shows where the app runs
 (`web`, `ios`, `android` or `desktop`, and whether the PWA is installed).
-**Color** (`/color`) and
-**Feedback** (`/feedback`) are the design guidelines, to look at and to feel
-on a phone. **Haptics** (`/haptics`) draws and plays each
+**Color** (`/color`),
+**Feedback** (`/feedback`) and **Gestures** (`/gestures`) are the design
+guidelines, to look at and to feel on a phone. **Haptics** (`/haptics`) draws and plays each
 haptic, composes a new one, and has a grid of dots that ripples where it is touched.
 **Updates** (`/updates`) shows the version running, when it was built and
 downloaded, and checks for, downloads and switches to a new one. **Auth**

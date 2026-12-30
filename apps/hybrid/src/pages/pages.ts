@@ -10,6 +10,7 @@ import { routes } from './routes.ts';
 import { AuthLive } from './auth.ts';
 import { ColorLive } from './color.ts';
 import { FeedbackLive } from './feedback.ts';
+import { GesturesLive } from './gestures.ts';
 import { HapticsLive } from './haptics.ts';
 import { OverviewLive } from './overview.ts';
 import {
@@ -109,6 +110,7 @@ export const Pages = {
   OverviewLive,
   ColorLive,
   FeedbackLive,
+  GesturesLive,
   HapticsLive,
   AuthLive,
   UpdatesLive,

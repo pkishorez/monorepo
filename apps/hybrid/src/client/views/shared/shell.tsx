@@ -55,6 +55,7 @@ export const GROUPS: ReadonlyArray<Group> = [
     items: [
       { place: 'Color', label: 'Color', to: routes.Color() },
       { place: 'Feedback', label: 'Feedback', to: routes.Feedback() },
+      { place: 'Gestures', label: 'Gestures', to: routes.Gestures() },
     ],
   },
   {

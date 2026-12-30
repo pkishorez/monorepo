@@ -42,6 +42,14 @@ export const routes = Router.define(
         'How the app answers a finger: what moves, what you feel and what you hear.',
       ),
     ),
+    Gestures: Route.at(
+      '/gestures',
+      about(
+        '/gestures',
+        'Gestures',
+        'What each swipe does and when it acts, with a sidebar, a drawer, tabs and rows to try it on.',
+      ),
+    ),
     Haptics: Route.at(
       '/haptics',
       about(
