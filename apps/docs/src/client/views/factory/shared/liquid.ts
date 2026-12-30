@@ -108,6 +108,7 @@ export interface Drop {
   readonly from: string;
   readonly to: string;
   readonly u: number;
+  readonly melt?: number;
   readonly em: number;
   readonly x: number;
   readonly y: number;
@@ -156,8 +157,9 @@ export const liquid = ({
   let round = 0.1;
   let goo = 0;
 
-  const pour = ({ from, to, u, em, x, y }: Drop) => {
-    const [a, b] = [fieldOf(from), fieldOf(to)];
+  const pour = ({ from, to, u, melt = 0, em, x, y }: Drop) => {
+    const [a, b, c] = [fieldOf(from), fieldOf(to), fieldOf(DISC)];
+    const [first, last] = [(1 - u) * (1 - melt), u * (1 - melt)];
     const grow = step / em / FINE;
     const firstX = ((start - x) / em - LEFT) / FINE;
     const firstY = ((low - y) / em - LOW) / FINE;
@@ -186,16 +188,21 @@ export const liquid = ({
         const s = h * v;
         const one =
           em *
-          ((1 - u) *
+          (first *
             (a[k]! * p +
               a[k + 1]! * q +
               a[k + LONG]! * r +
               a[k + LONG + 1]! * s) +
-            u *
+            last *
               (b[k]! * p +
                 b[k + 1]! * q +
                 b[k + LONG]! * r +
-                b[k + LONG + 1]! * s));
+                b[k + LONG + 1]! * s) +
+            melt *
+              (c[k]! * p +
+                c[k + 1]! * q +
+                c[k + LONG]! * r +
+                c[k + LONG + 1]! * s));
         const i = row * columns + column;
         const other = mass[i]!;
         const close = Math.max(0, goo - Math.abs(one - other));

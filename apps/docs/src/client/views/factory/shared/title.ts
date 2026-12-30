@@ -4,10 +4,11 @@ import { CAPITAL, DISC, type Drop, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
 import { arc, ease, mix, span } from './time.ts';
 
-const MORPHS = [0.2, 0.8] as const;
-const STAGGER = 0.18;
-const BALL = 0.62;
-const HOP = 1.5;
+const MORPHS = [0.14, 0.86] as const;
+const STAGGER = 0.4;
+const MELT = 0.55;
+const THIN = 0.18;
+const HOP = 1.1;
 const LANDS = 0.56;
 
 export interface Line {
@@ -98,34 +99,36 @@ const lettersOf = ({ lines }: Title): readonly Letter[] =>
     })
     .toSorted((a, b) => a.x - b.x);
 
-const beading = (
+const flowing = (
   from: readonly Letter[],
   to: readonly Letter[],
   part: number,
 ): readonly Drop[] => {
   const many = Math.max(from.length, to.length);
-  const stagger = from.length === 1 ? 0 : STAGGER;
+  const isOne = from.length === 1;
+  const glide = ease(part, 0, 0.8);
+  const lift = isOne ? glide : ease(part, 0, 0.42);
   return Array.from({ length: many }, (_, k) => {
     const [a, b] = [from, to].map(
       (all) => all[Math.floor((k * all.length) / many)],
     ) as [Letter, Letter];
-    const late = (k / many) * stagger;
-    const own = span(part, late, late + 1 - stagger);
-    const [melt, go, bloom] = [
-      ease(own, 0, 0.42),
-      ease(own, 0.12, 0.78),
-      ease(own, 0.58, 1),
-    ];
-    const whole = mix(a.em, b.em, go);
-    const em = whole * mix(1, BALL, melt - bloom);
-    const high = HOP * Math.sin(Math.PI * Math.sqrt(go));
+    const along = k / (many - 1);
+    const late = (isOne ? 1 - Math.abs(along * 2 - 1) : along) * STAGGER;
+    const own = span(part, late, late + 1 - STAGGER);
+    const u = own * own * (3 - 2 * own);
+    const whole = mix(a.em, b.em, glide);
+    const em = whole * (1 - THIN * arc(u));
     return {
-      from: melt < 1 ? a.letter : DISC,
-      to: melt < 1 ? DISC : b.letter,
-      u: melt < 1 ? melt : bloom,
+      from: a.letter,
+      to: b.letter,
+      u,
+      melt: MELT * arc(u),
       em,
-      x: mix(a.x, b.x, go),
-      y: mix(a.y, b.y, go) + high + ((whole - em) * CAPITAL) / 2,
+      x: mix(a.x, b.x, glide),
+      y:
+        mix(a.y, b.y, lift) +
+        HOP * (isOne ? 0.6 * arc(glide) : arc(u)) +
+        ((whole - em) * CAPITAL) / 2,
     };
   });
 };
@@ -159,7 +162,7 @@ export const titles = (
           if (!from || !to) return;
           const part = span(t, i + MORPHS[0], i + MORPHS[1]);
           const [first, second] = [from.lines[0], to.lines[0]];
-          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.5, 0.7));
+          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.3, 0.8));
           mesh.position.z = mix(
             first?.z ?? 0,
             second?.z ?? 0,
@@ -188,7 +191,7 @@ export const titles = (
           flow(
             isArriving && ball
               ? arriving(ball, dots, now.arrival)
-              : beading(starts, letters[i + 1] ?? [], part),
+              : flowing(starts, letters[i + 1] ?? [], part),
             deep,
             {
               soft: mix(

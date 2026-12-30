@@ -13,9 +13,9 @@ of the apps in this repo: `town.ts` lists them. At the end of the page the
 camera flies around the island by itself, in `films/tour.ts`.
 
 Each part grows out of the one below it, from Effect at the bottom to the roof.
-The big words change the same way every time: each letter rounds into a bead,
-the bead hops to its new place, and the next letter opens from it.
-`shared/title.ts` says which bead goes where, and `shared/liquid.ts` shapes them.
+The big words flow into each other: the word glides as one while a wave runs
+through it, and each letter softens and becomes the next without ever stopping.
+`flowing` in `shared/title.ts` moves them, and `shared/liquid.ts` shapes them.
 
 The look is a white winter model: matte like foam board, with snow falling. Only
 the factory is bright: blue is what others made; orange, apricot and white are
@@ -37,7 +37,7 @@ The page opens on web-platform's `Spinner`, which is in the built HTML and needs
 no script. When the film is ready its two dots become one ball, which drops onto
 an empty snowfield, and the first words follow. `use-reel.ts` hands the dots over
 and `arriving` in `shared/title.ts` moves them. On the first scroll Effect grows
-under the ball, and the ball splits into its letters.
+under the ball, and the ball stretches into its letters.
 
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
