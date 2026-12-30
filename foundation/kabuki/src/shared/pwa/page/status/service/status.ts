@@ -1,9 +1,9 @@
 import {
   Data,
+  Deferred,
   Duration,
   Effect,
   Option,
-  Schedule,
   Stream,
   SubscriptionRef,
 } from 'effect';
@@ -86,7 +86,7 @@ export interface StatusService {
   ) => Effect.Effect<Option.Option<WorkerVersion>>;
 }
 
-const unsupported = Effect.map(
+export const unsupported = Effect.map(
   SubscriptionRef.make<PwaStatus>(PwaStatus.Unsupported()),
   (status): StatusService => ({
     status,
@@ -97,18 +97,57 @@ const unsupported = Effect.map(
   }),
 );
 
-export const makeStatus = (
+export const makeStatus = Effect.fnUntraced(function* (
   config: UpdateConfig,
-  registration: Option.Option<ServiceWorkerRegistration>,
-) =>
-  Option.match(registration, {
-    onNone: () => unsupported,
-    onSome: (registration) => makeRegisteredStatus(config, registration),
-  });
+  registered: Option.Option<ServiceWorkerRegistration>,
+  registering: Effect.Effect<Option.Option<ServiceWorkerRegistration>>,
+) {
+  const status = yield* SubscriptionRef.make<PwaStatus>(PwaStatus.Installing());
+  if (Option.isSome(registered)) {
+    yield* Effect.forkScoped(registering);
+    return yield* follow(config, registered.value, status);
+  }
+  const followed = yield* Deferred.make<StatusService>();
+  const now = <A>(
+    ask: (service: StatusService) => Effect.Effect<A>,
+    otherwise: A,
+  ) =>
+    Effect.flatMap(
+      Deferred.poll(followed),
+      Option.match({
+        onNone: () => Effect.succeed(otherwise),
+        onSome: (service) => Effect.flatMap(service, ask),
+      }),
+    );
+  yield* Effect.forkScoped(
+    Effect.flatMap(
+      registering,
+      Option.match({
+        onNone: () => SubscriptionRef.set(status, PwaStatus.Unsupported()),
+        onSome: (registration) =>
+          Effect.flatMap(follow(config, registration, status), (service) =>
+            Deferred.succeed(followed, service),
+          ),
+      }),
+    ),
+  );
+  return {
+    status,
+    checkForUpdate: now((service) => service.checkForUpdate, undefined),
+    applyUpdate: now((service) => service.applyUpdate, undefined),
+    updateToNewest: Effect.flatMap(
+      Deferred.await(followed),
+      (service) => service.updateToNewest,
+    ),
+    versionOf: (slot: WorkerSlot) =>
+      now((service) => service.versionOf(slot), Option.none<WorkerVersion>()),
+  } satisfies StatusService;
+});
 
-const makeRegisteredStatus = Effect.fnUntraced(function* (
+const follow = Effect.fnUntraced(function* (
   config: UpdateConfig,
   registration: ServiceWorkerRegistration,
+  status: SubscriptionRef.SubscriptionRef<PwaStatus>,
 ) {
   const container = navigator.serviceWorker;
   const hasUpdate = () =>
@@ -120,7 +159,7 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
         ? PwaStatus.Installing()
         : PwaStatus.Ready();
 
-  const status = yield* SubscriptionRef.make<PwaStatus>(initial());
+  yield* SubscriptionRef.set(status, initial());
   const set = (next: PwaStatus) =>
     Effect.runSync(
       SubscriptionRef.update(status, (current) =>
@@ -250,10 +289,9 @@ const makeRegisteredStatus = Effect.fnUntraced(function* (
     if (document.visibilityState === 'visible') runCheck();
   });
   yield* Effect.forkScoped(
-    checkForUpdate.pipe(
-      Effect.repeat(
-        Schedule.spaced(Duration.minutes(config.checkIntervalMinutes)),
-      ),
+    Effect.sleep(Duration.minutes(config.checkIntervalMinutes)).pipe(
+      Effect.andThen(checkForUpdate),
+      Effect.forever,
     ),
   );
 

@@ -8,6 +8,7 @@ const DARK_BACKGROUND = '#0a0a0a';
 
 const Path = Schema.String.check(Schema.isStartingWith('/'));
 const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0));
+const ResetNumber = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 export const NavigationConfig = Schema.Struct({
   denylist: Schema.Array(Path),
@@ -58,6 +59,7 @@ export const PwaOptions = Schema.Struct({
       checkIntervalMinutes: Schema.optionalKey(f.checkIntervalMinutes),
     })),
   ),
+  reset: Schema.optionalKey(ResetNumber),
   worker: Schema.optionalKey(Schema.NonEmptyString),
   plugins: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
   swUrl: Schema.optionalKey(Path),
@@ -82,6 +84,7 @@ export interface ResolvedPwaConfig {
   readonly navigation: NavigationConfig;
   readonly neverCache: ReadonlyArray<string>;
   readonly update: UpdateConfig;
+  readonly reset: number;
   readonly worker: string | null;
   readonly plugins: ReadonlyArray<string>;
   readonly swUrl: string;
@@ -121,6 +124,7 @@ export const resolvePwaConfig = (
     update: {
       checkIntervalMinutes: options.update?.checkIntervalMinutes ?? 60,
     },
+    reset: options.reset ?? 0,
     worker: options.worker ?? null,
     plugins: options.plugins ?? [],
     swUrl: options.swUrl ?? '/sw.js',
@@ -135,6 +139,7 @@ export const WorkerConfig = Schema.Struct({
   strategies: Schema.Array(StrategyRule),
   navigation: NavigationConfig,
   neverCache: Schema.Array(Path),
+  reset: ResetNumber,
 });
 export type WorkerConfig = typeof WorkerConfig.Type;
 
@@ -142,6 +147,7 @@ export const workerConfigOf = (config: ResolvedPwaConfig): WorkerConfig => ({
   strategies: config.strategies,
   navigation: config.navigation,
   neverCache: config.neverCache,
+  reset: config.reset,
 });
 
 export const WorkerBuildInfo = Schema.Struct({

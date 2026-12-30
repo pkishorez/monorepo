@@ -1,6 +1,7 @@
 import { Effect, SubscriptionRef } from 'effect';
 import { TestClock } from 'effect/testing';
 import { PwaClient as Pwa } from '../status/index.ts';
+import { settle } from './fake-browser.ts';
 import type { ClientBuildInfo } from '../../build/index.ts';
 
 export const config = (
@@ -26,7 +27,8 @@ export const run = <A>(
   info: ClientBuildInfo = config(),
 ) =>
   Effect.runPromise(
-    program.pipe(
+    settle.pipe(
+      Effect.andThen(program),
       Effect.provide(Pwa.layer(info)),
       Effect.provide(TestClock.layer()),
     ),

@@ -25,9 +25,12 @@
 - `Step` holds what Scenes and Moves are made of: `click`, `type`, `control`, `on` for a Machine's Fake, and `gap`, which only a Move has. A Fake gives a typed step for each control under `fake.do`, and its state in a world with `fake.now`.
 - An app given `startsFresh` in `View.app` starts from init at each mount.
 - A service worker tells every open page how far it has downloaded a newer build: the page's Status gains `UpdateDownloading` and `UpdateFailed`. `versionOf` asks a worker which build it holds, with each file's size, `builtAt` and `downloadedAt`, and `pwaClient` is the page's one PWA client as an Effect. Start's `pwaWritten` tells a platform what the PWA build wrote.
+- `pwa({ reset })` is a number to raise when a broken version is stuck on devices. Each one then clears what the app keeps on it, all but its cookies, and opens the new version, once.
 
 **Patch**
 
+- An app opens while its service worker can't be downloaded. The page no longer waits for the browser to register it, which could take for ever.
+- A new version no longer stops arriving in Safari after a page is reloaded while it loads. The page no longer checks for an update as it opens, since the browser does.
 - A Route's path for text that holds a lone surrogate, such as `'\uD800'`, is written with `\uFFFD` in its place, and no longer throws "URI malformed".
 - An app no longer opens blank after an update that came in the middle of a deploy: the service worker refuses a page the site answers in place of a script, and keeps the version before. One already saved that way is downloaded again.
 - A keyed Child whose key holds a lone surrogate, such as `'\uD800'`, no longer stops the Runtime with "URI malformed". Every other key is written as before, so saved Snapshots keep working.

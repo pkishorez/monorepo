@@ -29,6 +29,7 @@ import {
   type WorkerEvent,
   type WorkerMessageEvent,
 } from './precache/index.ts';
+import { isBehind, rememberReset, resetWhenBehind } from './reset/index.ts';
 import { isStaticData, makeFetchRouter } from './requests/index.ts';
 
 declare const self: ServiceWorkerGlobal;
@@ -56,9 +57,13 @@ const onInstall = (
 ): Effect.Effect<void, Error, GlobalScope> =>
   Effect.gen(function* () {
     const scope = yield* GlobalScope;
+    if (yield* isBehind(build.config.reset))
+      return yield* attempt(() => scope.skipWaiting());
     const firstInstall = !scope.hasActiveWorker();
     yield* installPrecache(build);
-    if (firstInstall) yield* attempt(() => scope.skipWaiting());
+    if (!firstInstall) return;
+    yield* rememberReset(build.config.reset);
+    yield* attempt(() => scope.skipWaiting());
   });
 
 const keptRuntimeCaches = (config: WorkerConfig): ReadonlySet<string> =>
@@ -81,6 +86,10 @@ const onActivate = (
 ): Effect.Effect<void, Error, GlobalScope | KeepAlive> =>
   Effect.gen(function* () {
     const scope = yield* GlobalScope;
+    if (yield* isBehind(build.config.reset)) {
+      yield* attempt(() => scope.claimClients());
+      return yield* attempt(() => scope.reopenPages());
+    }
     const kept = keptRuntimeCaches(build.config);
     if (!scope.hasNewerWorker()) yield* deleteOtherPrecaches(build.buildId);
     yield* deleteCaches((name) => isRuntimeCacheName(name) && !kept.has(name));
@@ -180,9 +189,10 @@ export const startServiceWorker = (
     if (Option.isNone(handler)) return;
     event.respondWith(
       run(
-        handler.value.pipe(
-          Effect.catch(() => Effect.succeed(Response.error())),
-        ),
+        (event.request.mode === 'navigate'
+          ? resetWhenBehind(build.config.reset, handler.value)
+          : handler.value
+        ).pipe(Effect.catch(() => Effect.succeed(Response.error()))),
         event,
       ),
     );

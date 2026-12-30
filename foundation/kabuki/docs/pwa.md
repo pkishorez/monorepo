@@ -145,15 +145,37 @@ never changed or removed, and a new `type` is added instead.
 - The worker registers with `updateViaCache: 'none'`, so every update check
   asks the network. `_headers` sends `Cache-Control: no-cache` for `sw.js`
   and the manifest.
+- A page never calls `registration.update()` while it loads: the browser
+  checks on every page load by itself. In Safari, leaving a page before that
+  call is answered can stop every later check, so a fix never arrives, even
+  after a reload. The page checks on focus, when it is shown again, and every
+  `checkIntervalMinutes`.
 - With the PWA off (the Kill Switch, or dev without `dev: true`), the page
   removes any worker an earlier build or dev session left, with its caches.
 - The Kill Switch is a plain script with none of the worker's runtime, so it
   works even when the runtime is what broke.
 
+## Starting every device afresh
+
+When a broken version is on devices and a fix can't reach them, raise
+`reset`, a number that is 0 when not given, and deploy the fix:
+`pwa({ name, reset: 1 })`. Each device clears everything the site keeps on it
+but its cookies, once, the next time the app is opened. Why it works so is in
+[ADR 0064](adr/0064-a-reset-number-starts-every-device-afresh.md).
+
+- Leave the number raised, and raise it again the next time.
+- Whatever is only on the device is lost, unsent text included.
+- It lives in `worker/reset/`. The worker asks it at install, at activation and
+  before it answers a page.
+
 ## Status
 
 The Status is read from the browser's own service worker events:
 
+- The page never waits for the browser to register the worker. While `sw.js`
+  can't be downloaded, Chrome and Safari may never answer `register()`. So the
+  Status starts from the registration the browser already has, or as Installing
+  on a first visit, and registering goes on behind it.
 - A waiting worker is an update only when a previous version controls the
   page. On a first visit, the first worker takes control of a page that had
   none: the Status becomes Ready, and the page does not reload.

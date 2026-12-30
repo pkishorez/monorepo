@@ -33,6 +33,9 @@ export class FakeContainer extends EventTarget {
   controller: FakeWorker | null = null;
   readonly registration = new FakeRegistration();
   readonly register = vi.fn(async () => this.registration);
+  readonly getRegistration = vi.fn(async () =>
+    this.registration.active === null ? undefined : this.registration,
+  );
   readonly others: Array<FakeRegistration> = [];
   readonly getRegistrations = vi.fn(async () => [
     this.registration,

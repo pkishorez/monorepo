@@ -5,7 +5,7 @@ import {
   isRuntimeCacheName,
 } from '../../../build/index.ts';
 import { isBrowser } from './dom.ts';
-import { makeStatus, type StatusService } from './status.ts';
+import { makeStatus, type StatusService, unsupported } from './status.ts';
 
 const hasServiceWorkerApi = (): boolean =>
   isBrowser() && 'serviceWorker' in navigator;
@@ -37,12 +37,24 @@ const unregister = (config: ClientBuildInfo): Effect.Effect<void> =>
     ),
   );
 
-export const register = (
+const registered = (
   config: ClientBuildInfo,
-): Effect.Effect<Option.Option<ServiceWorkerRegistration>> => {
-  if (!hasServiceWorkerApi()) return Effect.succeed(Option.none());
-  if (!config.enabled) return Effect.as(unregister(config), Option.none());
-  return Effect.tryPromise(() =>
+): Effect.Effect<Option.Option<ServiceWorkerRegistration>> =>
+  Effect.tryPromise(() =>
+    navigator.serviceWorker.getRegistration(config.scope),
+  ).pipe(
+    Effect.map((registration) =>
+      registration !== undefined && scriptPath(registration) === config.swUrl
+        ? Option.some(registration)
+        : Option.none(),
+    ),
+    Effect.orElseSucceed(Option.none),
+  );
+
+const register = (
+  config: ClientBuildInfo,
+): Effect.Effect<Option.Option<ServiceWorkerRegistration>> =>
+  Effect.tryPromise(() =>
     navigator.serviceWorker.register(config.swUrl, {
       scope: config.scope,
       updateViaCache: 'none',
@@ -57,7 +69,19 @@ export const register = (
     ),
     Effect.orElseSucceed(Option.none),
   );
-};
+
+const startStatus = Effect.fnUntraced(function* (config: ClientBuildInfo) {
+  if (!hasServiceWorkerApi()) return yield* unsupported;
+  if (!config.enabled) {
+    yield* Effect.forkScoped(unregister(config));
+    return yield* unsupported;
+  }
+  return yield* makeStatus(
+    config.update,
+    yield* registered(config),
+    register(config),
+  );
+});
 
 export const clearRuntimeCaches: Effect.Effect<void> = Effect.suspend(() =>
   typeof caches === 'undefined'
@@ -87,8 +111,7 @@ export class PwaClient extends Context.Service<
     return Layer.effect(
       this,
       Effect.gen(function* () {
-        const registration = yield* register(info);
-        const status = yield* makeStatus(info.update, registration);
+        const status = yield* startStatus(info);
         return { ...status, clearRuntimeCache: clearRuntimeCaches };
       }),
     );

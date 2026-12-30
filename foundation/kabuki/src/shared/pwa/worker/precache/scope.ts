@@ -36,7 +36,13 @@ export interface ServiceWorkerGlobal {
     matchAll(options: {
       readonly includeUncontrolled: boolean;
       readonly type: 'window';
-    }): Promise<ReadonlyArray<{ postMessage(message: unknown): void }>>;
+    }): Promise<
+      ReadonlyArray<{
+        readonly url: string;
+        postMessage(message: unknown): void;
+        navigate(url: string): Promise<unknown>;
+      }>
+    >;
   };
   readonly registration: {
     readonly scope?: string;
@@ -64,6 +70,7 @@ interface GlobalScopeService {
   readonly skipWaiting: () => Promise<void>;
   readonly claimClients: () => Promise<void>;
   readonly tellPages: (message: unknown) => Promise<void>;
+  readonly reopenPages: () => Promise<void>;
   readonly hasActiveWorker: () => boolean;
   readonly hasNewerWorker: () => boolean;
 }
@@ -73,6 +80,8 @@ export class GlobalScope extends Context.Service<
   GlobalScopeService
 >()('@kestack/kabuki/pwa/worker/GlobalScope') {
   static fromGlobal(global: ServiceWorkerGlobal): GlobalScopeService {
+    const pages = () =>
+      global.clients.matchAll({ includeUncontrolled: true, type: 'window' });
     return {
       origin: global.location.origin,
       scope: global.registration.scope ?? `${global.location.origin}/`,
@@ -81,11 +90,11 @@ export class GlobalScope extends Context.Service<
       skipWaiting: () => global.skipWaiting(),
       claimClients: () => global.clients.claim(),
       tellPages: async (message) => {
-        const pages = await global.clients.matchAll({
-          includeUncontrolled: true,
-          type: 'window',
-        });
-        for (const page of pages) page.postMessage(message);
+        for (const page of await pages()) page.postMessage(message);
+      },
+      reopenPages: async () => {
+        for (const page of await pages())
+          page.navigate(page.url.split('#')[0] ?? page.url).catch(() => {});
       },
       hasActiveWorker: () => global.registration.active !== null,
       hasNewerWorker: () =>

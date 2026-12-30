@@ -90,6 +90,7 @@ export const makeFakeGlobal = (
   const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
   const calls = { skipWaiting: 0, claim: 0 };
   const told: Array<unknown> = [];
+  const reopened: Array<string> = [];
   let network: NetworkHandler = () => Promise.reject(new TypeError('offline'));
 
   const global = {
@@ -104,7 +105,11 @@ export const makeFakeGlobal = (
       claim: () => Promise.resolve(void calls.claim++),
       matchAll: () =>
         Promise.resolve([
-          { postMessage: (message: unknown) => void told.push(message) },
+          {
+            url: `${ORIGIN}/chats#latest`,
+            postMessage: (message: unknown) => void told.push(message),
+            navigate: (url: string) => Promise.resolve(reopened.push(url)),
+          },
         ]),
     },
     skipWaiting: () => Promise.resolve(void calls.skipWaiting++),
@@ -140,6 +145,7 @@ export const makeFakeGlobal = (
     caches,
     calls,
     told,
+    reopened,
     requests,
     listeners,
     dispatch,

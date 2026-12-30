@@ -98,7 +98,7 @@ describe('status', () => {
     expect(tag).toBe('UpdateReady');
   });
 
-  it('checks on load, focus, visibility and every checkIntervalMinutes', async () => {
+  it('checks on focus, visibility and every checkIntervalMinutes, never while the page loads', async () => {
     controlled();
     const calls = await run(
       Effect.gen(function* () {
@@ -114,7 +114,7 @@ describe('status', () => {
         return [onLoad, update.mock.calls.length];
       }),
     );
-    expect(calls).toEqual([1, 4]);
+    expect(calls).toEqual([0, 3]);
   });
 
   it('applyUpdate sends SKIP_WAITING to the waiting worker; controllerchange reloads', async () => {

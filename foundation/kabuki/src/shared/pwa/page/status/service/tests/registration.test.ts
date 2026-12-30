@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { config, run, statusTag } from '../../../tests/client-run.ts';
 import {
@@ -6,7 +6,10 @@ import {
   FakeRegistration,
   FakeWorker,
 } from '../../../tests/fake-browser.ts';
-import { clearRuntimeCaches as clearRuntimeCache } from '../index.ts';
+import {
+  clearRuntimeCaches as clearRuntimeCache,
+  PwaClient,
+} from '../index.ts';
 
 let browser: FakeBrowser;
 beforeEach(() => {
@@ -24,6 +27,32 @@ describe('registration', () => {
       scope: '/',
       updateViaCache: 'none',
     });
+  });
+
+  it('opens from the saved version while the browser never answers a registration', async () => {
+    browser.container.registration.active = new FakeWorker();
+    browser.container.register.mockReturnValueOnce(new Promise(() => {}));
+    expect(await run(statusTag)).toBe('Ready');
+  });
+
+  it('opens on a first visit while the browser never answers a registration', async () => {
+    browser.container.register.mockReturnValueOnce(new Promise(() => {}));
+    const [tag, held] = await run(
+      Effect.gen(function* () {
+        const pwa = yield* PwaClient;
+        yield* pwa.checkForUpdate;
+        yield* pwa.applyUpdate;
+        return [yield* statusTag, yield* pwa.versionOf('active')] as const;
+      }),
+    );
+    expect(tag).toBe('Installing');
+    expect(held).toEqual(Option.none());
+  });
+
+  it('keeps the saved version when registering again fails', async () => {
+    browser.container.registration.active = new FakeWorker();
+    browser.container.register.mockRejectedValueOnce(new Error('offline'));
+    expect(await run(statusTag)).toBe('Ready');
   });
 
   it('when disabled, registers nothing and removes an old swUrl registration and its caches', async () => {
