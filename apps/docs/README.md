@@ -36,8 +36,8 @@ made again.
 The page opens on web-platform's `Spinner`, which is in the built HTML and needs
 no script. When the film is ready its two dots become one ball, which drops onto
 an empty snowfield, and the first words follow. `use-reel.ts` hands the dots over
-and `arriving` in `shared/title.ts` moves them. On the first scroll Effect grows
-under the ball, and the ball stretches into its letters.
+and `shared/title.ts` moves the ball. It bounces until the first scroll. Then
+Effect grows under it, and it stretches into the letters.
 
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
@@ -45,6 +45,10 @@ moon and the clouds are hung with `facing`, so they stay in view as it turns.
 
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.
+
+`shared/frame.ts` sets how far away the camera stands for the size of the window:
+the whole building always fits, and past a certain size a bigger window shows more
+of the snow around it, not a bigger building.
 
 The PWA is off while the page changes often. It must come back before this
 ships: visitors of the old site still have its Service Worker.

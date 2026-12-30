@@ -4,6 +4,7 @@ export interface Now {
   clock: number;
   night: number;
   arrival: number;
+  bounced: number;
 }
 
 export type Shape = 'wide' | 'tall';

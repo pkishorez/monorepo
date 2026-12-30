@@ -9,6 +9,7 @@ export { facing, setUp, turnAt } from './stage.ts';
 export { clamp, ease, mix, pop, span } from './time.ts';
 export { titles } from './title.ts';
 export { DISC } from './liquid.ts';
+export { framed } from './frame.ts';
 export type { Size } from './brick.ts';
 export type { Thing } from './crowd.ts';
 export type { Now, Shape, Story } from './now.ts';

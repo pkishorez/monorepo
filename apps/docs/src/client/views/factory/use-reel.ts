@@ -12,7 +12,6 @@ const CALM = 30;
 const GAP = 6;
 const EDGE = 30;
 const DOT = 0.5234;
-const HELD = 0.04;
 const BEHIND = 0.4;
 const CATCHES = 0.5;
 
@@ -107,12 +106,8 @@ export const useReel = (
       const seconds = Math.min(0.1, past / 1000);
       const isArriving = reel?.isArriving() ?? false;
       behind = isArriving ? BEHIND : Math.max(0, behind - seconds * CATCHES);
-      const isEmpty = !still && (reel?.isFalling() ?? target() < 0.5);
-      const to = isEmpty
-        ? EMPTY
-        : isArriving
-          ? Math.min(HELD, target())
-          : target();
+      const isEmpty = reel ? isArriving : !still && target() < 0.5;
+      const to = isEmpty ? EMPTY : target();
       const now = time.get();
       const slow = Math.max(late, behind);
       const share = still || slow === 0 ? 1 : 1 - Math.exp(-seconds / slow);
@@ -128,7 +123,7 @@ export const useReel = (
         busy = 0;
         return;
       }
-      reel.draw(shown, Math.min(0.1, (at - drawnAt) / 1000));
+      reel.draw(shown, Math.min(0.1, Math.max(0, at - drawnAt) / 1000));
       drawn = shown;
       drawnAt = at;
       busy = isBusy ? busy + 1 : 0;

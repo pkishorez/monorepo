@@ -270,9 +270,13 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
         const spot = new THREE.Matrix4();
         const falls = sheets.map(({ pace, late, flakes }) => {
           const mesh = workshop.many(
-            new THREE.OctahedronGeometry(0.06, 1),
+            new THREE.OctahedronGeometry(0.085, 1),
             flakes.length * 2,
-            { colour: '#fffffe', glow: () => 0.75, small: true },
+            {
+              colour: COLOURS.flake,
+              glow: () => mix(0.35, 0.75, now.night),
+              small: true,
+            },
           );
           flakes.forEach(({ x, y, z, size }, i) => {
             for (const copy of [0, 1])

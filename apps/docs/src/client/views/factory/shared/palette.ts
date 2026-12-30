@@ -12,6 +12,7 @@ export const COLOURS = {
   softCream: '#fdf4e6',
   frost: '#9db8b4',
   snow: '#f1f5f9',
+  flake: '#a3b9d1',
 } as const;
 
 export const WORD = { day: '#1d55bd', night: '#cfe3ff' } as const;
@@ -38,4 +39,5 @@ export const AT_NIGHT = {
   [COLOURS.softIce]: '#4f6580',
   [COLOURS.frost]: '#5b7580',
   [COLOURS.snow]: '#75859b',
+  [COLOURS.flake]: '#ffffff',
 } as const;

@@ -174,7 +174,7 @@ function Ending({
         style={{ opacity, y }}
         className="relative flex flex-col items-center gap-8 pb-[26svh] text-center"
       >
-        <h2 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl">
+        <h2 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl short:text-4xl">
           {SCENES[LAST]?.name}
         </h2>
         <div inert={!isShown} className="pointer-events-auto">
@@ -281,7 +281,7 @@ function Plain() {
     >
       <Header />
       <div className="flex flex-col items-center gap-8 text-center">
-        <h1 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl">
+        <h1 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl short:text-4xl">
           {SCENES[0]?.name}
         </h1>
         <DocsButton />

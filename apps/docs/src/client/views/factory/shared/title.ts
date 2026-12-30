@@ -9,7 +9,9 @@ const STAGGER = 0.4;
 const MELT = 0.55;
 const THIN = 0.18;
 const HOP = 1.1;
-const LANDS = 0.56;
+const BOUNCE = 1.7;
+const BEAT = 0.95;
+const SQUASH = 0.2;
 
 export interface Line {
   readonly text: string;
@@ -41,29 +43,26 @@ export interface Dots {
   readonly y: number;
 }
 
-const fallOf = (part: number, from: number) => {
-  if (part < LANDS) {
-    const lift = 0.7 * ease(part, 0, 0.32);
-    return (from + lift) * (1 - span(part, 0.32, LANDS) ** 2);
-  }
-  return (
-    from *
-    (0.3 * arc(span(part, LANDS, 0.78)) + 0.06 * arc(span(part, 0.78, 0.9)))
-  );
+const fallOf = (part: number, from: number) =>
+  (from + 0.7 * ease(part, 0, 0.57)) * (1 - span(part, 0.57, 1) ** 2);
+
+const bounceOf = (seconds: number, t: number) => {
+  const left = seconds === 0 ? 0 : 1 - ease(t, 0.01, MORPHS[0]);
+  const beat = (seconds / BEAT) % 1;
+  const near = Math.min(beat, 1 - beat);
+  return {
+    left,
+    high: BOUNCE * arc(beat) * left,
+    flat: SQUASH * Math.max(0, 1 - near / 0.1) * left,
+  };
 };
-
-const bump = (part: number, at: number, long: number) =>
-  Math.max(0, 1 - Math.abs(part - at) / long);
-
-const flatten = (part: number) =>
-  0.24 * bump(part, LANDS, 0.045) + 0.1 * bump(part, 0.78, 0.035);
 
 const arriving = (
   { em: big }: Letter,
   { across, y }: Dots,
   part: number,
 ): readonly Drop[] => {
-  const join = ease(part, 0, 0.3);
+  const join = ease(part, 0, 0.54);
   const em = mix(across / CAPITAL, big, join);
   return [-1, 1].map((side) => ({
     from: DISC,
@@ -170,19 +169,29 @@ export const titles = (
           );
           const isArriving = now.arrival < 1 && i + part === 0;
           const { rests } = from;
-          const step = isArriving ? now.arrival - 1 : rests ? t : i + part;
+          const bounce = bounceOf(rests ? now.bounced : 0, t);
+          const step = isArriving
+            ? now.arrival - 1
+            : rests
+              ? t + (bounce.left && now.bounced)
+              : i + part;
           if (step === shown) return;
           shown = step;
-          const joined = isArriving ? ease(now.arrival, 0, 0.3) : 1;
+          const joined = isArriving ? ease(now.arrival, 0, 0.54) : 1;
           const deep = mix(
             mix(0.7, first?.deep ?? 0.7, joined),
             second?.deep ?? 0.7,
             ease(part, 0, 1),
           );
-          const flat = isArriving ? flatten(now.arrival) : 0;
+          const flat = isArriving
+            ? SQUASH * span(now.arrival, 0.93, 1)
+            : bounce.flat;
           mesh.scale.set(1 + flat / 2, 1 - flat, 1 + flat / 2);
           const starts = rests
-            ? (letters[i] ?? []).map((one) => ({ ...one, y: rests(t) }))
+            ? (letters[i] ?? []).map((one) => ({
+                ...one,
+                y: rests(t) + bounce.high,
+              }))
             : (letters[i] ?? []);
           const [ball] = starts;
           const loose = isArriving

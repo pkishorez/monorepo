@@ -3,7 +3,7 @@ import { DOTS, rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/world.ts';
 import { WORLD } from './scenes.ts';
-import type { Now, Shape } from './shared/index.ts';
+import { framed, type Now, type Shape } from './shared/index.ts';
 import { HOMES, RIDGE } from './town.ts';
 
 const MOST = 1_700_000;
@@ -11,9 +11,9 @@ const SLOW = 20;
 const TRIES = 40;
 const LEAST = 0.5;
 const DUSK = 2.8;
-const ARRIVES = 2.4;
+const ARRIVES = 1.35;
 const DOTS_AT = 0.35;
-const LANDED = 0.56;
+const SETTLED = 0.14;
 const TURNS = 0.36;
 
 export type Spot = readonly [number, number];
@@ -26,7 +26,6 @@ export interface Reel {
   readonly isNight: () => boolean;
   readonly isMoving: () => boolean;
   readonly isArriving: () => boolean;
-  readonly isFalling: () => boolean;
   readonly dots: () => { readonly at: Spot; readonly across: number };
   readonly arrive: () => void;
   readonly dispose: () => void;
@@ -50,12 +49,15 @@ export const openReel = async (
     clock: 0,
     night: wanted,
     arrival: still || from > 0 ? 1 : 0,
+    bounced: 0,
   };
   let isArriving = false;
   const tour = makeTour();
 
+  let size = host.getBoundingClientRect();
   const measure = () => {
-    const { width, height } = host.getBoundingClientRect();
+    size = host.getBoundingClientRect();
+    const { width, height } = size;
     const sharp =
       Math.min(
         devicePixelRatio,
@@ -85,6 +87,7 @@ export const openReel = async (
   const draw = (t: number, seconds: number) => {
     last = t;
     now.clock += seconds;
+    if (now.arrival === 1 && !still) now.bounced += seconds;
     if (isArriving) now.arrival = Math.min(1, now.arrival + seconds / ARRIVES);
     const left = wanted - now.night;
     now.night = still
@@ -95,7 +98,9 @@ export const openReel = async (
       worn = wears;
       stage.wear(story.light(t, now.night));
     }
-    stage.draw(t, (shot) => (still ? shot : tour(shot, t, seconds)));
+    stage.draw(t, (shot) =>
+      framed(still ? shot : tour(shot, t, seconds), shape, size),
+    );
   };
   const close = (old: Stage) => {
     old.dispose();
@@ -149,9 +154,8 @@ export const openReel = async (
       HOMES.map(({ x, z, tall }) => stage.where([x, LAND + tall + RIDGE, z])),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
     isNight: () => now.night > (wanted ? TURNS : 1 - TURNS),
-    isMoving: () => now.night !== wanted || (isArriving && now.arrival < 1),
-    isArriving: () => isArriving && now.arrival < 1,
-    isFalling: () => now.arrival < LANDED,
+    isMoving: () => now.night !== wanted || (!still && last < SETTLED),
+    isArriving: () => now.arrival < 1,
     dots: () => {
       const { across, y } = DOTS[shape];
       const [at, right] = [0, across].map((x) =>
