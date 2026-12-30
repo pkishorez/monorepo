@@ -97,7 +97,7 @@ export const makeStage = (
     let halo = 0;
     light.room.uTime.value = t;
     if (score.daylight && !score.sideBySide) room.wear(score.daylight(t, worn));
-    for (const spot of light.room.uHalo.value) spot.w = 0;
+    for (const spot of light.lights.uHalo.value) spot.w = 0;
     for (const { placed, group, lamps, paints, prints } of actors) {
       const pose = placed.at(t);
       const tall = 1 - pose.flat;
@@ -121,7 +121,7 @@ export const makeStage = (
           (lamp ? shines : 0) + (paint.userData.glow?.(t) ?? 0);
       }
       if (shines > 0 && !lamps.length && group.visible && halo < HALOS) {
-        light.room.uHalo.value[halo]?.set(
+        light.lights.uHalo.value[halo]?.set(
           pose.x,
           pose.y + size[1] / 2,
           pose.z,
@@ -149,7 +149,10 @@ export const makeStage = (
     where: room.where,
     settle: async (t: number) => {
       for (const { built } of actors) built.frame?.(t);
-      await Promise.all(actors.map(({ built }) => built.settle?.()));
+      await Promise.all([
+        room.compile(),
+        ...actors.map(({ built }) => built.settle?.()),
+      ]);
     },
     drawFinished: (t: number, samples: number) =>
       room.average(samples, (i) =>
@@ -158,6 +161,7 @@ export const makeStage = (
     dispose: () => {
       for (const { built } of actors) built.dispose?.();
       room.dispose();
+      light.dispose();
       gl.dispose();
     },
   };

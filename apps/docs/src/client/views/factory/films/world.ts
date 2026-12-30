@@ -23,19 +23,18 @@ export const LAND = 0.8;
 export const BEGINS = 7.12;
 
 const GREENS = [
-  COLOURS.green,
+  COLOURS.frost,
   '#b4c9c6',
   '#c9d8d7',
   '#a8c0bd',
   '#dde7e8',
 ] as const;
-const BLOOMS = [COLOURS.clay, COLOURS.softOrange, COLOURS.softAmber] as const;
-const PETALS = [COLOURS.clay, '#e2a18c', COLOURS.clay] as const;
+const BLOOMS = [COLOURS.clay, COLOURS.softIce, COLOURS.softCream] as const;
 const WALLS = [COLOURS.clay, '#eaeff4', '#f3f1ee'] as const;
 const ROOFS = [
-  COLOURS.orange,
+  COLOURS.ice,
   COLOURS.steel,
-  COLOURS.softOrange,
+  COLOURS.softIce,
   COLOURS.grey,
 ] as const;
 const pathAt = (z: number) => 1.5 + Math.sin(z * 0.28) * 2.2;
@@ -53,8 +52,8 @@ const street = [
 
 export const LAMP_SPOTS = {
   wide: [
-    { x: -10.8, z: 3.4, turn: 15, size: 1 },
-    { x: 10.8, z: -0.6, turn: 175, size: 1 },
+    { x: -10, z: 3.4, turn: 15, size: 1 },
+    { x: 10.1, z: -0.6, turn: 175, size: 1 },
     ...street,
   ],
   tall: [
@@ -78,6 +77,12 @@ const covers = (x: number, z: number) =>
 const hides = (x: number, z: number) =>
   x * Math.sin(LOOK) + z * Math.cos(LOOK) > 1 &&
   Math.abs(x * Math.cos(LOOK) - z * Math.sin(LOOK)) < 12.5;
+
+const isBefore = (x: number, z: number) => {
+  const front = x * Math.sin(LOOK) + z * Math.cos(LOOK);
+  const side = x * Math.cos(LOOK) - z * Math.sin(LOOK);
+  return front > 0 && front < 10 && Math.abs(side) < 9;
+};
 
 export const growWorld = (put: Put, now: Now, shape: Shape) => {
   const roll = dice(11);
@@ -156,7 +161,7 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
               ],
               128,
             ),
-            { colour: COLOURS.softGreen, rough: 0.95 },
+            { colour: COLOURS.snow, rough: 0.95 },
           ),
           workshop.solid(
             new THREE.CylinderGeometry(WIDE + 1.1, WIDE + 1.9, 0.6, 128),
@@ -216,7 +221,7 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
         x,
         z,
         size: 1.3 + roll() * 0.9,
-        colour: pick([COLOURS.green, '#8aa8a4', '#b4c9c6'] as const),
+        colour: pick([COLOURS.frost, '#8aa8a4', '#b4c9c6'] as const),
       }),
       (x, z) => !hides(x, z) && !covers(x, z) && z < 2,
     ),
@@ -228,13 +233,19 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
       lump(0.42, 0.25, 0.1, 0.36),
       lump(-0.4, 0.26, -0.05, 0.38),
     ]),
-    things: scatter(70, 0.4, 1.3, (x, z) => ({
-      x,
-      z,
-      turn: roll() * 6,
-      size: 0.75 + roll() * 0.6,
-      colour: pick(GREENS),
-    })),
+    things: scatter(
+      70,
+      0.4,
+      1.3,
+      (x, z) => ({
+        x,
+        z,
+        turn: roll() * 6,
+        size: 0.75 + roll() * 0.6,
+        colour: pick(GREENS),
+      }),
+      (x, z) => !isBefore(x, z),
+    ),
   });
   plant('grass', {
     small: true,
@@ -246,36 +257,13 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
           .rotateY(i * 1.3),
       ),
     ),
-    things: scatter(900, 0, 0, (x, z) => ({
+    things: scatter(320, 0, 0.5, (x, z) => ({
       x,
       z,
       turn: roll() * 6,
       size: 0.7 + roll() * 0.7,
       colour: pick(['#e3ebf1', '#ffffff', '#cddae4'] as const),
     })),
-  });
-  const flowers = scatter(300, 0.1, 0.35, (x, z) => ({
-    x,
-    z,
-    size: 0.8 + roll() * 0.6,
-    colour: pick(PETALS),
-  }));
-  plant('petals', {
-    small: true,
-    shape: new THREE.SphereGeometry(0.2, 8, 5)
-      .scale(1, 0.6, 1)
-      .translate(0, 0.52, 0),
-    things: flowers,
-  });
-  plant('stems', {
-    small: true,
-    shape: new THREE.CylinderGeometry(0.03, 0.03, 0.5, 3, 1, true).translate(
-      0,
-      0.25,
-      0,
-    ),
-    colour: COLOURS.green,
-    things: flowers,
   });
   plant('path', {
     small: true,
@@ -443,12 +431,12 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
     shape === 'wide'
       ? [
           [-21, 14, -6, 1.5],
-          [-9, 18.5, -16, 1.25],
-          [11, 17.5, -14, 1.5],
-          [23, 13, -4, 1.3],
+          [-9, 16.5, -16, 1.25],
+          [9, 16.5, -14, 1.4],
+          [27, 11.5, -6, 1.3],
           [-30, 19, -22, 1.8],
           [33, 20, -24, 2],
-          [1, 23, -30, 1.7],
+          [1, 19, -30, 1.7],
         ]
       : [
           [-11, 19, -6, 1.5],
@@ -487,11 +475,11 @@ export const growWorld = (put: Put, now: Now, shape: Shape) => {
   const balloons = (
     shape === 'wide'
       ? [
-          [-14.5, 12.5, 2, COLOURS.orange, COLOURS.clay, 1],
+          [-14.5, 12.5, 2, COLOURS.ice, COLOURS.clay, 1],
           [19.5, 15.5, -9, COLOURS.steel, COLOURS.clay, 1.15],
         ]
       : [
-          [-7, 20, 2, COLOURS.orange, COLOURS.clay, 1],
+          [-7, 20, 2, COLOURS.ice, COLOURS.clay, 1],
           [7, 30, -8, COLOURS.steel, COLOURS.clay, 1.2],
         ]
   ) as readonly (readonly [number, number, number, Hex, Hex, number])[];

@@ -3,7 +3,7 @@ export { sawtooth, windows } from './building.ts';
 export { crowd } from './crowd.ts';
 export { lightAt } from './light.ts';
 export { bulb, star } from './orb.ts';
-export { COLOURS, MINE, OTHERS } from './palette.ts';
+export { AIR, COLOURS, INK, MINE, OTHERS } from './palette.ts';
 export { cloud, dice, flat, lump } from './shapes.ts';
 export { setUp } from './stage.ts';
 export { clamp, ease, mix, pop, span } from './time.ts';

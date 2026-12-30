@@ -6,7 +6,7 @@ The kestack website, being rebuilt from nothing: pictures first, as few words as
 
 A Kabuki Start app on `@kestack/web-platform`, drawn at the build as static
 pages. For now it is one page, `/`, that tells one story as you scroll: the
-parts of kestack stack up into a factory, and a green world grows around it.
+parts of kestack stack up into a factory, and a town grows around it.
 The story is in `src/client/views/factory/films/rise.ts`, the world in
 `world.ts` beside it, and the words under it in `scenes.ts`. Each house is one
 of the apps in this repo: `town.ts` lists them. At the end of the page the
@@ -15,7 +15,8 @@ camera flies around the island by itself, in `films/tour.ts`.
 The big words flow from one into the next: `shared/title.ts` says which letter
 becomes which, and `shared/liquid.ts` shapes them.
 
-The look is a white winter model: matte like foam board, with snow falling. The
+The look is a white winter model: matte like foam board, with snow falling. Only
+the factory is bright: blue is what others made, orange is what we made. The
 colours are in `shared/palette.ts`, and `AT_NIGHT` there holds what each of them
 turns into after dark. Switching the theme lets the sun set and the moon rise:
 `shared/light.ts` holds the light of each hour in between, and
@@ -24,6 +25,10 @@ turns into after dark. Switching the theme lets the sun set and the moon rise:
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans for only the letters used. A title with a new letter needs that file
 made again.
+
+The page opens on web-platform's `Spinner`, which is in the built HTML and needs
+no script. When the film is ready its two dots become the title: `use-reel.ts`
+hands them over and `arriving` in `shared/title.ts` moves them.
 
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.

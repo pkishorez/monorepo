@@ -32,7 +32,6 @@ export type PaintMaterial = THREE.ShaderMaterial & {
   };
 };
 
-const matrices = () => Array.from({ length: LAMPS }, () => new THREE.Matrix4());
 const vectors = () => Array.from({ length: LAMPS }, () => new THREE.Vector3());
 
 type Name = Colour | Hex | 'ground';
@@ -46,25 +45,32 @@ export const makeLight = () => {
     1,
   );
   blank.needsUpdate = true;
+  const lights = {
+    uSky: new THREE.Uniform(
+      Array.from({ length: LAMPS }, () => new THREE.Matrix4()),
+    ),
+    uFrom: new THREE.Uniform(vectors()),
+    uTint: new THREE.Uniform(vectors()),
+    uHalo: new THREE.Uniform(
+      Array.from({ length: HALOS }, () => new THREE.Vector4()),
+    ),
+    uHaloColour: new THREE.Uniform(
+      Array.from({ length: HALOS }, () => new THREE.Color()),
+    ),
+  };
+  const shared = new THREE.UniformsGroup();
+  shared.setName('Lights');
+  for (const one of Object.values(lights)) shared.add(one);
   const room = {
     uPass: { value: 0 },
     uTile: { value: 0 },
     uShade: { value: blank as THREE.Texture },
     uDome: { value: blank as THREE.Texture },
     uLamp: { value: new THREE.Matrix4() },
-    uSky: { value: matrices() },
-    uFrom: { value: vectors() },
-    uTint: { value: vectors() },
     uReach: { value: 8 },
     uAcross: { value: new THREE.Vector3(1, 0, 1) },
     uToKey: { value: new THREE.Vector3(0, 1, 0) },
     uPool: { value: new THREE.Vector4(0, 0, 0, 12) },
-    uHalo: {
-      value: Array.from({ length: HALOS }, () => new THREE.Vector4()),
-    },
-    uHaloColour: {
-      value: Array.from({ length: HALOS }, () => new THREE.Color()),
-    },
     uKey: { value: new THREE.Vector3() },
     uBack: { value: new THREE.Color() },
     uFall: { value: 0 },
@@ -103,7 +109,7 @@ export const makeLight = () => {
     const ink = print?.as === 'ink';
     const colour = new THREE.Color(hexNow(name));
     painted.push({ colour, name });
-    return new THREE.ShaderMaterial({
+    const material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       transparent: ink,
@@ -123,7 +129,9 @@ export const makeLight = () => {
         uMap: { value: print?.map ?? blank },
       },
       userData: { lamp: lamp ?? false, glow },
-    }) as unknown as PaintMaterial;
+    });
+    material.uniformsGroups = [shared];
+    return material as unknown as PaintMaterial;
   };
   const paint = ({ colour = 'clay', ...more }: Paint = {}) =>
     cover(colour, more);
@@ -135,8 +143,8 @@ export const makeLight = () => {
     room.uBack.value.set(theme.back);
     room.uFall.value = theme.fall;
     room.uSkyGain.value = theme.sky;
-    room.uFrom.value.forEach((from, i) =>
-      room.uTint.value[i]
+    lights.uFrom.value.forEach((from, i) =>
+      lights.uTint.value[i]
         ?.set(...theme.tint)
         .multiplyScalar(
           0.044 *
@@ -159,10 +167,11 @@ export const makeLight = () => {
       THREE.MathUtils.degToRad(wide / 2),
     );
     room.uSunColour.value.set(colour);
-    halos.forEach((name, i) => room.uHaloColour.value[i]?.set(hexNow(name)));
+    halos.forEach((name, i) => lights.uHaloColour.value[i]?.set(hexNow(name)));
   };
   return {
     room,
+    lights,
     paint,
     ground: () => cover('ground', { rough: 0.9 }),
     heavens: () =>
@@ -177,9 +186,10 @@ export const makeLight = () => {
     fronts,
     halo: (i: number, name: Colour | Hex) => {
       halos[i] = name;
-      room.uHaloColour.value[i]?.set(hexNow(name));
+      lights.uHaloColour.value[i]?.set(hexNow(name));
     },
     blank,
+    dispose: () => shared.dispose(),
   };
 };
 

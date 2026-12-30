@@ -3,6 +3,7 @@ import type { Film, Theme } from '@kestack/film-toolkit';
 export interface Now {
   clock: number;
   night: number;
+  arrival: number;
 }
 
 export type Shape = 'wide' | 'tall';

@@ -6,6 +6,8 @@
   --primary-foreground: #2c3746;
 }
 
+@custom-variant short (@media (max-height: 30rem));
+
 @layer base {
   html {
     overscroll-behavior-y: none;

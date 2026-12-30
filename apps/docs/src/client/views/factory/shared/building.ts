@@ -27,7 +27,7 @@ export const sawtooth = ({
   teeth,
   grown,
   colour = COLOURS.clay,
-  glass: pane = COLOURS.amber,
+  glass: pane = COLOURS.cream,
   glow,
 }: {
   readonly wide: number;
@@ -68,7 +68,7 @@ export const sawtooth = ({
         ),
       );
       const object = new THREE.Group();
-      const shell = workshop.solid(roof, { colour });
+      const shell = workshop.solid(roof, { colour, rough: 1 });
       const glass = workshop.solid(joined(panes), { colour: pane, glow });
       object.add(shell, glass);
       return {
@@ -85,7 +85,7 @@ export const windows = ({
   rows = 1,
   gap,
   pane,
-  colour = COLOURS.amber,
+  colour = COLOURS.cream,
   glow,
 }: {
   readonly columns: number;

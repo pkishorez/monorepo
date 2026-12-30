@@ -1,6 +1,6 @@
 import { between, lightTheme, type Theme } from '@kestack/film-toolkit';
 import * as THREE from 'three';
-import { AT_NIGHT } from './palette.ts';
+import { AIR, AT_NIGHT } from './palette.ts';
 
 type Air = Pick<
   Theme,
@@ -12,12 +12,12 @@ const DARKNESS = [0, 0.05, 0.4, 0.55, 0.85, 1] as const;
 
 const STUDIO: readonly Air[] = [
   {
-    back: '#e6edf4',
+    back: AIR.day,
     ground: '#f3f6f9',
     zenith: '#d3e0ec',
     cloud: '#ffffff',
     key: [0.92, 0.88, 0.83],
-    sky: 0.98,
+    sky: 1.03,
     tint: [0.95, 0.99, 1.06],
     fall: 0,
     lamp: { turn: -48, up: 46 },
@@ -34,7 +34,7 @@ const STUDIO: readonly Air[] = [
     lamp: { turn: 60, up: 26 },
   },
   {
-    back: '#9fb0c4',
+    back: '#8fa3c0',
     ground: '#b3c1d1',
     zenith: '#8296ae',
     cloud: '#c5d0dd',
@@ -45,7 +45,7 @@ const STUDIO: readonly Air[] = [
     lamp: { turn: 80, up: 16 },
   },
   {
-    back: '#9fb0c4',
+    back: '#8fa3c0',
     ground: '#b3c1d1',
     zenith: '#8296ae',
     cloud: '#c5d0dd',
@@ -67,7 +67,7 @@ const STUDIO: readonly Air[] = [
     lamp: { turn: -40, up: 28 },
   },
   {
-    back: '#1b2431',
+    back: AIR.night,
     ground: '#2b3747',
     zenith: '#111823',
     cloud: '#4a586c',

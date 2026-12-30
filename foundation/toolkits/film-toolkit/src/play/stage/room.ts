@@ -5,7 +5,7 @@ import type { Score } from '../../film/index.ts';
 import { clamp } from '../../time/index.ts';
 import { darkTheme, lightTheme, type Theme } from '../../theme/index.ts';
 import { FINE, type Light, SMALL, SOLID } from './light.ts';
-import { LAMPS, NEAREST, SOFTLY } from './shader.ts';
+import { calmShader, LAMPS, NEAREST, SOFTLY } from './shader.ts';
 
 const STUDIO = {
   toKey: new THREE.Vector3(-0.66, 1, 0.42).normalize(),
@@ -23,7 +23,7 @@ const MIRRORS = 4;
 
 const MANY = 12;
 const SHARED = { looks: 24, taps: 14, glances: 2 };
-const LIVE = { looks: 24, taps: 28, glances: 4 };
+const LIVE = { looks: 12, taps: 12, glances: 2 };
 const FAINT = { looks: 6, taps: 4, glances: 1 };
 const TILES = 2;
 
@@ -46,7 +46,7 @@ const QUAD = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(posit
 
 export const makeRoom = (
   gl: THREE.WebGLRenderer,
-  { room, ground: floor, heavens, wear: dress, blank, fronts }: Light,
+  { room, lights, ground: floor, heavens, wear: dress, blank, fronts }: Light,
   first: { readonly width: number; readonly height: number },
   {
     sideBySide,
@@ -91,18 +91,33 @@ export const makeRoom = (
   heaven.renderOrder = -1;
   heaven.frustumCulled = false;
   scene.add(heaven);
-  const mirror = new THREE.WebGLRenderTarget(half / 2, height / 2, {
-    type: THREE.HalfFloatType,
-    samples: 4,
-  });
+  const [mirrorShare, mirrorSamples] = live ? [3, 0] : [2, 4];
+  const mirror = new THREE.WebGLRenderTarget(
+    half / mirrorShare,
+    height / mirrorShare,
+    { type: THREE.HalfFloatType, samples: mirrorSamples },
+  );
   const below = new THREE.PerspectiveCamera();
   below.up.set(0, -1, 0);
   if (!live) below.layers.enable(SMALL);
-  const soft = new THREE.WebGLRenderTarget(half / 2, height / 2, {
-    type: THREE.FloatType,
-    minFilter: THREE.NearestFilter,
-    magFilter: THREE.NearestFilter,
-  });
+  const softTarget = (depthBuffer: boolean) =>
+    new THREE.WebGLRenderTarget(half / 2, height / 2, {
+      type: THREE.FloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer,
+    });
+  const rough = softTarget(true);
+  const soft = softTarget(false);
+  const calm = new FullScreenQuad(
+    new THREE.ShaderMaterial({
+      uniforms: { uSoft: { value: rough.texture } },
+      vertexShader: QUAD,
+      fragmentShader: calmShader,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
 
   const square = (
     size: number,
@@ -128,7 +143,7 @@ export const makeRoom = (
     );
     fronts[i] = from.z;
     if (onWall) from.set(from.x, from.z, from.y);
-    room.uFrom.value[i]?.copy(from);
+    lights.uFrom.value[i]?.copy(from);
     const camera = new THREE.OrthographicCamera();
     camera.layers.set(SOLID);
     return { camera, from };
@@ -248,7 +263,7 @@ export const makeRoom = (
     for (let n = 0; n < tiles; n += 1) {
       const i = (nextTile + n * 5) % LAMPS;
       const lit = sky[i];
-      const sum = room.uSky.value[i];
+      const sum = lights.uSky.value[i];
       if (!lit || !sum) continue;
       point(lit.camera, lit.from, at, reach, sum);
       room.uTile.value = i;
@@ -293,9 +308,11 @@ export const makeRoom = (
     if (live) {
       room.uSoft.value = blank;
       room.uPass.value = SOFTLY;
-      gl.setRenderTarget(soft);
+      gl.setRenderTarget(rough);
       gl.setClearColor(NOTHING, 1);
       gl.render(scene, eye);
+      gl.setRenderTarget(soft);
+      calm.render(gl);
       room.uSoft.value = soft.texture;
       room.uSoftens.value = 1;
     }
@@ -371,6 +388,12 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb * uShare, uShare); ${
   return {
     scene,
     wear,
+    compile: async () => {
+      gl.setRenderTarget(shade);
+      await gl.compileAsync(scene, eye);
+      gl.setRenderTarget(null);
+      await gl.compileAsync(scene, eye);
+    },
     snap: (shot: Shot, jumped: boolean) =>
       live && !jumped
         ? exposePart(shot, null, STILL, 0, true, true, TILES)
@@ -383,7 +406,8 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb * uShare, uShare); ${
       [width, height] = [wide, tall];
       half = sideBySide ? width / 2 : width;
       eye.aspect = half / height;
-      mirror.setSize(half / 2, height / 2);
+      mirror.setSize(half / mirrorShare, height / mirrorShare);
+      rough.setSize(half / 2, height / 2);
       soft.setSize(half / 2, height / 2);
       moment.setSize(width, height);
       sum.setSize(width, height);
@@ -427,8 +451,9 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb * uShare, uShare); ${
       room.uSpin.value = 0;
     },
     dispose: () => {
-      for (const target of [shade, dome, mirror, soft, moment, sum])
+      for (const target of [shade, dome, mirror, rough, soft, moment, sum])
         target.dispose();
+      calm.dispose();
       add.dispose();
       develop.dispose();
     },

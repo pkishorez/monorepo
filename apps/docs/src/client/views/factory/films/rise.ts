@@ -1,9 +1,9 @@
-import { custom, film } from '@kestack/film-toolkit';
+import { custom, film, slab } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
   brick,
-  COLOURS,
   ease,
+  INK,
   lightAt,
   MINE,
   mix,
@@ -13,6 +13,7 @@ import {
   type Put,
   sawtooth,
   setUp,
+  type Shape,
   type Size,
   type Story,
   tallOf,
@@ -23,6 +24,11 @@ import {
 import { openHeavens } from './heavens.ts';
 import { lightStreets } from './lamps.ts';
 import { BEGINS, growWorld, LAND } from './world.ts';
+
+export const DOTS = {
+  wide: { across: 0.8, y: 3.7 },
+  tall: { across: 1.7, y: 3.7 },
+} as const;
 
 const FLOOR = 0.9;
 const GIANT = 1.5;
@@ -51,11 +57,6 @@ const slide = (t: number, from: number, side: number) => {
   };
 };
 
-const lower = (t: number, from: number, lasts: number) => ({
-  y: (1 - ease(t, from, from + lasts)) * 15,
-  scale: t > from ? 1 : 0,
-});
-
 const base = (t: number): Size => {
   const u = ease(t, 0.3, 0.66);
   return [mix(15.4, 16.4, u), FLOOR, mix(2.6, 7.6, u)];
@@ -67,7 +68,7 @@ const scanned = (y: number) => (t: number) =>
     ? 0.5 * Math.exp(-(((scanAt(t) - y) / 0.9) ** 2)) * ease(t, 5.4, 5.5)
     : 0;
 
-const words = (put: Put, now: Now) => {
+const words = (put: Put, now: Now, shape: Shape) => {
   const opening = { text: 'FACTORY', wide: 13.6, y: FLOOR };
   const title = (
     text: string,
@@ -81,8 +82,8 @@ const words = (put: Put, now: Now) => {
   });
   const lift = (t: number) => {
     const step = t % 1;
-    const high = t < 1 || (t > 5 && t < 6) ? 0.4 : 1;
-    return t < 6
+    const high = t > 6 ? 2.5 : t < 1 || t > 5 ? 0.4 : 1;
+    return t < 7
       ? high * ease(step, 0.1, 0.34) * (1 - ease(step, 0.74, 0.92))
       : 0;
   };
@@ -90,6 +91,7 @@ const words = (put: Put, now: Now) => {
     'title',
     titles(
       now,
+      DOTS[shape],
       [
         {
           colour: MINE.word,
@@ -110,15 +112,15 @@ const words = (put: Put, now: Now) => {
         title('PLATFORMS', MINE, ROOF_AT),
         title('DEVTOOLS', MINE, ROOF_AT),
         {
-          colour: COLOURS.dark,
-          atNight: COLOURS.moonlight,
+          colour: INK,
+          atNight: MINE.pale,
           lines: [
             {
               text: 'kestack',
               wide: 9,
               most: 1.7,
               deep: 0.5,
-              y: ROOF_AT,
+              y: ROOF_AT + 0.26,
               z: 2.15,
             },
           ],
@@ -136,12 +138,11 @@ const factory = (put: Put, now: Now) => {
     brick({
       size: [15.4, FLOOR, 2.6],
       sizeAt: base,
-      colour: OTHERS.soft,
+      colour: OTHERS.strong,
       glow: scanned(FLOOR / 2),
       label: {
         text: 'Effect',
         tall: 0.42,
-        colour: COLOURS.dark,
         seen: (t) => pop(t, 1.15, 1.4),
       },
     }),
@@ -159,9 +160,9 @@ const factory = (put: Put, now: Now) => {
         giant,
         brick({
           size: [WIDE, GIANT, DEEP],
-          colour: COLOURS.clay,
+          colour: OTHERS.soft,
           glow: scanned(FLOOR + GIANT / 2),
-          label: { text: giant, tall: 0.34, colour: COLOURS.dark },
+          label: { text: giant, tall: 0.31 },
         }),
         (t) => {
           const come = arrive(t, 1.26, i);
@@ -178,7 +179,6 @@ const factory = (put: Put, now: Now) => {
         label: {
           text: tool,
           tall: 0.52,
-          colour: COLOURS.dark,
           middle: tall - TOOL / 2,
         },
       }),
@@ -195,12 +195,11 @@ const factory = (put: Put, now: Now) => {
       platform,
       brick({
         size: [3.5, HALL, DEEP],
-        colour: COLOURS.clay,
+        colour: MINE.pale,
         glow: scanned(HALL_AT + HALL / 2),
         label: {
           text: platform,
           tall: 0.48,
-          colour: COLOURS.dark,
           middle: HALL - 0.68,
         },
       }),
@@ -212,7 +211,7 @@ const factory = (put: Put, now: Now) => {
         columns: 3,
         gap: [0.95, 1],
         pane: [0.72, 0.92],
-        colour: COLOURS.glass,
+        colour: MINE.glass,
         glow: (t) => 0.2 + mix(0.05, 0.25, now.night) * ease(t, 6.5, 6.9),
       }),
       (t) => {
@@ -227,7 +226,7 @@ const factory = (put: Put, now: Now) => {
         rows: 2,
         gap: [0.95, 1.15],
         pane: [0.72, 0.92],
-        colour: COLOURS.glass,
+        colour: MINE.glass,
         glow: () => mix(0.05, 0.25, now.night),
       }),
       (t) => ({
@@ -247,7 +246,6 @@ const factory = (put: Put, now: Now) => {
       label: {
         text: 'Kabuki',
         tall: 0.52,
-        colour: COLOURS.dark,
         seen: (t) => pop(t, 4.12, 4.38),
       },
     }),
@@ -292,8 +290,24 @@ const factory = (put: Put, now: Now) => {
     }),
     (t) => ({
       y: scanAt(t) - 0.12,
-      scale: t > 5.28 ? mix(1.12, 1, ease(t, 5.28, 5.42)) : 0,
+      scale: ease(t, 5.12, 5.42) * (1 - ease(t, 6.04, 6.24)),
     }),
+  );
+  put(
+    'roof deck',
+    custom({
+      size: [15.2, 0.26, 6.6],
+      build: (workshop) => ({
+        object: workshop.solid(slab([15.2, 0.26, 6.6], { corner: 0.4 }), {
+          colour: MINE.strong,
+          rough: 1,
+        }),
+      }),
+    }),
+    (t) => {
+      const come = slide(t, 6.28, -1);
+      return { ...come, y: ROOF_AT + come.y };
+    },
   );
   put(
     'roof',
@@ -303,12 +317,12 @@ const factory = (put: Put, now: Now) => {
       tall: 1.9,
       colour: MINE.strong,
       teeth: 4,
-      glass: MINE.soft,
+      glass: MINE.skylight,
       glow: () => 0,
     }),
     (t) => {
-      const down = lower(t, 6.3, 0.46);
-      return { ...down, z: -0.7, y: ROOF_AT + down.y, turn: 180 };
+      const come = slide(t, 6.28, -1);
+      return { ...come, z: -0.7, y: ROOF_AT + 0.2 + come.y, turn: 180 };
     },
   );
 };
@@ -330,22 +344,22 @@ export const rise: Story = {
           });
         };
         openHeavens(put, now, shape);
-        words(raised, now);
+        words(raised, now, shape);
         factory(raised, now);
         growWorld(put, now, shape);
         lightStreets(put, now, shape);
         const [turn, lens] = [22, 24];
         look([
-          { at: 0, y: 2.4, turn, tilt: 13, wide: 23, tall: 18.6, lens },
-          { at: 1, y: 2.4, turn, tilt: 13, wide: 25, tall: 20, lens },
-          { at: 2, y: 2.9, turn, tilt: 13, wide: 26, tall: 20.2, lens },
-          { at: 3, y: 3.5, turn, tilt: 13, wide: 27, tall: 20.4, lens },
-          { at: 4, y: 4, turn, tilt: 13, wide: 28, tall: 20.6, lens },
-          { at: 5, y: 5, turn, tilt: 13, wide: 30.5, tall: 21, lens },
-          { at: 6, y: 5, turn, tilt: 13, wide: 31, tall: 21.4, lens },
-          { at: 7, y: 5.2, turn, tilt: 12.5, wide: 32, tall: 22, lens },
-          { at: 8, y: 7.4, turn, tilt: 9.5, wide: 55, tall: 46, lens },
-          { at: 9, y: 7.8, turn, tilt: 9, wide: 60, tall: 48, lens },
+          { at: 0, y: 2.4, turn, tilt: 13, wide: 23, tall: 17, lens },
+          { at: 1, y: 2.4, turn, tilt: 13, wide: 25, tall: 18, lens },
+          { at: 2, y: 2.9, turn, tilt: 13, wide: 26, tall: 18.2, lens },
+          { at: 3, y: 3.5, turn, tilt: 13, wide: 27, tall: 18.4, lens },
+          { at: 4, y: 4, turn, tilt: 13, wide: 28, tall: 18.6, lens },
+          { at: 5, y: 5, turn, tilt: 13, wide: 30.5, tall: 19, lens },
+          { at: 6, y: 5, turn, tilt: 13, wide: 31, tall: 19.2, lens },
+          { at: 7, y: 5.2, turn, tilt: 12.5, wide: 32, tall: 19.6, lens },
+          { at: 8, y: 7.4, turn, tilt: 9.5, wide: 55, tall: 43, lens },
+          { at: 9, y: 17, turn, tilt: 9, wide: 60, tall: 46, lens },
         ]);
       },
       { shape },

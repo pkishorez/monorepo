@@ -30,7 +30,7 @@ const SKY = {
     near: {
       middle: -7.8,
       half: 18.5,
-      top: 5.6,
+      top: 6.2,
       drop: 2.6,
       z: -17,
       sun: -0.6,
@@ -78,6 +78,8 @@ const SKY = {
 >;
 
 const GONE = 2;
+const SNOW = 34;
+const LOOK = (22 * Math.PI) / 180;
 
 const craters = () => {
   const shapes = new THREE.Group();
@@ -120,9 +122,9 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
     star({
       radius: 1.7,
       reach: 8,
-      top: COLOURS.softAmber,
-      bottom: COLOURS.amber,
-      shine: COLOURS.softAmber,
+      top: COLOURS.softCream,
+      bottom: COLOURS.cream,
+      shine: COLOURS.softCream,
       shown: 0.5,
     }),
     orbit(({ sun }) => mix(sun, GONE, ease(now.night, 0, 0.62))),
@@ -187,41 +189,53 @@ export const openHeavens = (put: Put, now: Now, shape: Shape) => {
     () => ({ scale: now.night > 0.5 ? 1 : 0 }),
   );
 
-  const flakes = Array.from({ length: 420 }, () => ({
-    x: (roll() - 0.5) * 64,
-    y: roll() * 34,
-    z: (roll() - 0.5) * 60,
-    size: 0.5 + roll() * 0.8,
-    pace: 0.7 + roll() * 0.7,
-    beat: roll() * 6,
+  const sheets = [0.8, 1.15, 1.5].map((pace, i) => ({
+    pace,
+    late: i * 2.1,
+    flakes: Array.from({ length: 130 }, () => {
+      const [side, front] = [(roll() - 0.5) * 66, mix(-34, 6, roll())];
+      return {
+        x: side * Math.cos(LOOK) + front * Math.sin(LOOK),
+        y: roll() * SNOW,
+        z: front * Math.cos(LOOK) - side * Math.sin(LOOK),
+        size: 0.5 + roll() * 0.8,
+      };
+    }),
   }));
   put(
     'snow',
     custom({
       size: [1, 1, 1],
       build: (workshop) => {
-        const mesh = workshop.many(
-          new THREE.IcosahedronGeometry(0.075, 1),
-          flakes.length,
-          { colour: '#fffffe', glow: () => 0.75, small: true },
-        );
-        const spot = new THREE.Object3D();
         const object = new THREE.Group();
-        object.add(mesh);
+        const spot = new THREE.Matrix4();
+        const falls = sheets.map(({ pace, late, flakes }) => {
+          const mesh = workshop.many(
+            new THREE.OctahedronGeometry(0.06, 1),
+            flakes.length * 2,
+            { colour: '#fffffe', glow: () => 0.75, small: true },
+          );
+          flakes.forEach(({ x, y, z, size }, i) => {
+            for (const copy of [0, 1])
+              mesh.setMatrixAt(
+                i * 2 + copy,
+                spot
+                  .makeScale(size, size, size)
+                  .setPosition(x, y + copy * SNOW, z),
+              );
+          });
+          object.add(mesh);
+          return { mesh, pace, late };
+        });
         return {
           object,
           frame: () => {
-            flakes.forEach(({ x, y, z, size, pace, beat }, i) => {
-              spot.position.set(
-                x + Math.sin(now.clock * 0.5 + beat) * 0.7,
-                (((y - now.clock * pace) % 34) + 34) % 34,
-                z,
+            for (const { mesh, pace, late } of falls)
+              mesh.position.set(
+                Math.sin(now.clock * 0.4 + late) * 0.9,
+                -((now.clock * pace + late * 5) % SNOW),
+                Math.cos(now.clock * 0.3 + late) * 0.6,
               );
-              spot.scale.setScalar(size);
-              spot.updateMatrix();
-              mesh.setMatrixAt(i, spot.matrix);
-            });
-            mesh.instanceMatrix.needsUpdate = true;
           },
         };
       },

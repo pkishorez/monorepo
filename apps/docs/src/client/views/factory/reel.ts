@@ -1,5 +1,5 @@
 import { makeStage, type Stage, writeScore } from '@kestack/film-toolkit';
-import { rise as story } from './films/rise.ts';
+import { DOTS, rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/world.ts';
 import { WORLD } from './scenes.ts';
@@ -10,7 +10,9 @@ const MOST = 1_700_000;
 const SLOW = 20;
 const TRIES = 40;
 const LEAST = 0.5;
-const DUSK = 3.8;
+const DUSK = 2.8;
+const ARRIVES = 2;
+const DOTS_AT = 0.35;
 
 export type Spot = readonly [number, number];
 
@@ -20,22 +22,33 @@ export interface Reel {
   readonly pace: (milliseconds: number) => void;
   readonly fit: () => void;
   readonly isNight: () => boolean;
-  readonly isTurning: () => boolean;
+  readonly isMoving: () => boolean;
+  readonly isArriving: () => boolean;
+  readonly dots: () => { readonly at: Spot; readonly across: number };
+  readonly arrive: () => void;
   readonly dispose: () => void;
 }
 
 const isDark = () =>
   getComputedStyle(document.documentElement).colorScheme.includes('dark');
 
-export const openReel = (host: HTMLElement, still: boolean): Reel => {
+export const openReel = async (
+  host: HTMLElement,
+  { still, from }: { readonly still: boolean; readonly from: number },
+): Promise<Reel> => {
   let less = 1;
   let wanted = isDark() ? 1 : 0;
-  let last = 0;
+  let last = from;
   let worn = '';
   let paces: number[] = [];
   let before: number | undefined;
   let isSettled = false;
-  const now: Now = { clock: 0, night: wanted };
+  const now: Now = {
+    clock: 0,
+    night: wanted,
+    arrival: still || from > 0 ? 1 : 0,
+  };
+  let isArriving = false;
   const tour = makeTour();
 
   const measure = () => {
@@ -69,6 +82,7 @@ export const openReel = (host: HTMLElement, still: boolean): Reel => {
   const draw = (t: number, seconds: number) => {
     last = t;
     now.clock += seconds;
+    if (isArriving) now.arrival = Math.min(1, now.arrival + seconds / ARRIVES);
     const left = wanted - now.night;
     now.night = still
       ? wanted
@@ -82,6 +96,7 @@ export const openReel = (host: HTMLElement, still: boolean): Reel => {
   };
   const close = (old: Stage) => {
     old.dispose();
+    old.canvas.remove();
     old.canvas
       .getContext('webgl2')
       ?.getExtension('WEBGL_lose_context')
@@ -105,6 +120,14 @@ export const openReel = (host: HTMLElement, still: boolean): Reel => {
 
   let shape = shapeNow();
   let stage = build(shape);
+  try {
+    await stage.settle(from);
+  } catch (problem) {
+    close(stage);
+    throw problem;
+  }
+  wanted = isDark() ? 1 : 0;
+  now.night = wanted;
   if (!still) draw(WORLD, 0);
   host.replaceChildren(stage.canvas);
 
@@ -123,7 +146,18 @@ export const openReel = (host: HTMLElement, still: boolean): Reel => {
       HOMES.map(({ x, z, tall }) => stage.where([x, LAND + tall + RIDGE, z])),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
     isNight: () => now.night > 0.5,
-    isTurning: () => now.night !== wanted,
+    isMoving: () => now.night !== wanted || (isArriving && now.arrival < 1),
+    isArriving: () => isArriving && now.arrival < 1,
+    dots: () => {
+      const { across, y } = DOTS[shape];
+      const [at, right] = [0, across].map((x) =>
+        stage.where([x, y, DOTS_AT]),
+      ) as [Spot, Spot];
+      return { at, across: right[0] - at[0] };
+    },
+    arrive: () => {
+      isArriving = true;
+    },
     pace: (milliseconds) => {
       if (isSettled) return;
       paces.push(milliseconds);

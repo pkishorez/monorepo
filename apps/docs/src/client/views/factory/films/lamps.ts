@@ -47,7 +47,7 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
         build: (workshop) => ({
           object: workshop.solid(post(), {
             colour: COLOURS.steel,
-            rough: 0.35,
+            rough: 1,
           }),
         }),
       }),

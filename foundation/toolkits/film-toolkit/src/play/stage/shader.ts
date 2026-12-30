@@ -29,10 +29,16 @@ varying vec3 vAt, vLook, vOwn;
 varying vec2 vUv;
 uniform int uPass, uPrint, uTile, uLooks, uTaps, uGlances, uSoftens;
 uniform sampler2D uShade, uDome, uMap;
-uniform mat4 uLamp, uSky[${LAMPS}];
-uniform vec3 uFrom[${LAMPS}], uTint[${LAMPS}], uAcross, uToKey, uKey, uBack, uColour;
-uniform vec4 uPool, uHalo[${HALOS}];
-uniform vec3 uHaloColour[${HALOS}];
+layout(std140) uniform Lights {
+  mat4 uSky[${LAMPS}];
+  vec3 uFrom[${LAMPS}];
+  vec3 uTint[${LAMPS}];
+  vec4 uHalo[${HALOS}];
+  vec3 uHaloColour[${HALOS}];
+};
+uniform mat4 uLamp;
+uniform vec3 uAcross, uToKey, uKey, uBack, uColour;
+uniform vec4 uPool;
 uniform float uReach, uRough, uGround, uGlow, uSeen, uShown, uFall, uSkyGain, uRim, uSheen, uWater, uTime, uHaze, uUnit, uSpin;
 uniform sampler2D uMirror, uSoft;
 uniform mat4 uMirrored;
@@ -43,11 +49,17 @@ const float PI = 3.14159265;
 #define DOWN -.05
 
 float noise(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+float fourByFour(vec2 p) {
+  ivec2 q = ivec2(p) & 3;
+  int a = q.x ^ q.y;
+  return float((a & 1) * 8 + (q.y & 1) * 4 + (a & 2) + (q.y >> 1)) / 16.;
+}
+float spinAt(vec2 p) { return uPass == ${SOFTLY} ? fourByFour(p) : noise(p); }
 vec3 linear(vec3 c) { return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
 
 // far things throw softer shade, so first look how far away the thing in the way is
 float shade(vec3 p, vec3 n) {
-  float spin = noise(gl_FragCoord.xy) * 2.4 + uSpin * 2.4;
+  float spin = spinAt(gl_FragCoord.xy) * 6.283 + uSpin * 2.4;
   vec3 q = (uLamp * vec4(p + n * max(.03 * uUnit, uReach * .0036), 1.)).xyz;
   vec2 uv = q.xy * .5 + .5;
   float k = .65 * uUnit / uReach, near = .012, hits = .02, lit = 0.;
@@ -73,7 +85,7 @@ float shade(vec3 p, vec3 n) {
 // the sky is small soft lamps, each with its own picture of what it can see;
 // what hides a lamp throws back a little of its own colour
 vec4 sky(vec3 p, vec3 n) {
-  float spin = noise(gl_FragCoord.yx + 17.) * 6.283 + uSpin * 1.7;
+  float spin = spinAt(gl_FragCoord.yx + 17.) * 6.283 + uSpin * 1.7;
   vec3 sum = vec3(0.), at = p + n * max(.05 * uUnit, uReach * .0065);
   float open = 0., all = 0., wide = min(.013 * uReach, .4 * uUnit);
   for (int i = 0; i < ${LAMPS}; i++) {
@@ -205,6 +217,24 @@ void main() {
   gl_FragColor = vec4(c, alpha);
   #include <colorspace_fragment>
   gl_FragColor.rgb += (noise(gl_FragCoord.xy) - .5) / 255.;
+}`;
+
+export const calmShader = /* glsl */ `
+uniform sampler2D uSoft;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy), most = textureSize(uSoft, 0) - 1;
+  vec4 own = texelFetch(uSoft, at, 0);
+  float away = floor(abs(own.a)), bright = dot(own.rgb, vec3(.333)), lit = 0., all = 0.;
+  vec3 sum = vec3(0.);
+  for (int i = 0; i < 16; i++) {
+    vec4 d = texelFetch(uSoft, clamp(at + ivec2(i % 4, i / 4) - 1, ivec2(0), most), 0);
+    float off = (floor(abs(d.a)) - away) / 8., other = (dot(d.rgb, vec3(.333)) - bright) * 5.;
+    float w = d.a * own.a < 0. ? 0. : 1. / (1. + off * off + other * other * other * other);
+    sum += d.rgb * w;
+    lit += fract(abs(d.a)) * w;
+    all += w;
+  }
+  gl_FragColor = all > 0. ? vec4(sum / all, (away + min(lit / all, .98)) * (own.a < 0. ? -1. : 1.)) : own;
 }`;
 
 export const heavenVertexShader = /* glsl */ `

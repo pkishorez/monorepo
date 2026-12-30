@@ -11,8 +11,9 @@ import { Mark } from '@kestack/brand/react';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { Theme } from '../shared/index.ts';
-import { MINE, OTHERS } from './shared/index.ts';
+import { AIR, MINE, OTHERS } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
@@ -71,11 +72,11 @@ function Word({
     at + 0.3 + late,
   ];
   const opacity = useTransform(time, stops, [0, 1, 1, 0]);
-  const y = useTransform(time, stops, [44, 0, 0, -30]);
+  const y = useTransform(time, stops, [18, 0, 0, -14]);
   const scale = useTransform(
     time,
-    [at - 0.34 + late, at - 0.18 + late, at - 0.1 + late],
-    [0.5, 1.12, 1],
+    [at - 0.34 + late, at - 0.12 + late],
+    [0.94, 1],
   );
   return (
     <motion.span
@@ -105,12 +106,12 @@ function Caption({
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col items-center gap-3 text-center text-foreground"
+      className="flex flex-col items-center gap-3 text-center text-foreground transition-colors duration-500 short:gap-1"
     >
       {by && (
         <motion.p
           style={{ opacity }}
-          className="flex items-center gap-2 text-label text-muted-foreground will-change-[opacity]"
+          className="flex items-center gap-2 text-label will-change-[opacity]"
         >
           <span
             style={{ background: strong }}
@@ -120,7 +121,7 @@ function Caption({
         </motion.p>
       )}
       {line && (
-        <p className="font-loud text-[2.5rem] leading-[1.08] text-balance md:text-6xl">
+        <p className="font-loud text-[2.5rem] leading-[1.08] text-balance md:text-6xl short:text-2xl">
           {line.split(' ').map((word, order) => (
             <Fragment key={word}>
               <Word at={at} order={order} time={time}>
@@ -133,12 +134,20 @@ function Caption({
       {at === 0 && (
         <motion.p
           style={{ opacity }}
-          className="text-lede text-muted-foreground will-change-[opacity]"
+          className="text-lede will-change-[opacity]"
         >
           Scroll to build it
         </motion.p>
       )}
     </div>
+  );
+}
+
+function DocsButton() {
+  return (
+    <Button render={<a href={DOCS} target="_blank" rel="noreferrer" />}>
+      Explore the documentation
+    </Button>
   );
 }
 
@@ -149,29 +158,27 @@ function Ending({
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
 }) {
-  const dim = useTransform(time, [WORLD + 0.3, LAST - 0.15], [0, 1]);
+  const dim = useTransform(time, [WORLD + 0.3, LAST - 0.15], [0, 0.66]);
   const opacity = useTransform(time, [LAST - 0.45, LAST - 0.1], [0, 1]);
   const y = useTransform(time, [LAST - 0.45, LAST], [48, 0]);
   return (
     <div
       data-ui-theme="dark"
-      className="pointer-events-none fixed inset-0 grid place-items-center px-6 text-foreground"
+      className="pointer-events-none fixed inset-x-0 top-0 grid h-svh place-items-center px-6 text-foreground"
     >
       <motion.div
-        style={{ opacity: dim }}
-        className="absolute inset-0 bg-black/45"
+        style={{ opacity: dim, background: AIR.night }}
+        className="absolute inset-x-0 top-0 h-lvh"
       />
       <motion.div
         style={{ opacity, y }}
-        className="relative flex flex-col items-center gap-8 text-center"
+        className="relative flex flex-col items-center gap-8 pb-[26svh] text-center"
       >
         <h2 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl">
           {SCENES[LAST]?.name}
         </h2>
         <div inert={!isShown} className="pointer-events-auto">
-          <Button render={<a href={DOCS} target="_blank" rel="noreferrer" />}>
-            Explore the documentation
-          </Button>
+          <DocsButton />
         </div>
       </motion.div>
     </div>
@@ -180,9 +187,11 @@ function Ending({
 
 function Town({
   labels,
+  isPlaced,
   isShown,
   time,
 }: {
+  readonly isPlaced: boolean;
   readonly labels: RefObject<HTMLUListElement | null>;
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
@@ -193,7 +202,11 @@ function Town({
     [0, 1, 1, 0],
   );
   return (
-    <motion.nav aria-label="My apps" style={{ opacity }}>
+    <motion.nav
+      aria-label="My apps"
+      style={{ opacity }}
+      className={isPlaced ? undefined : 'invisible'}
+    >
       <ul ref={labels} inert={!isShown}>
         {HOMES.map(({ name, folder }) => (
           <li key={name} className="fixed top-0 left-0">
@@ -229,7 +242,7 @@ function Rail({
   return (
     <nav
       aria-label="Scenes"
-      className="fixed top-1/2 right-1 z-10 -translate-y-1/2 md:right-5"
+      className="fixed top-[50svh] right-1 z-10 -translate-y-1/2 max-md:hidden md:right-5 short:hidden"
     >
       <ol>
         {scenes.map(({ name }, i) => (
@@ -256,35 +269,64 @@ function Rail({
   );
 }
 
+function Plain() {
+  return (
+    <main
+      style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
+      className="grid h-svh place-items-center px-6 text-foreground"
+    >
+      <Header />
+      <div className="flex flex-col items-center gap-8 text-center">
+        <h1 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl">
+          {SCENES[0]?.name}
+        </h1>
+        <DocsButton />
+      </div>
+    </main>
+  );
+}
+
 function FactoryPage() {
   const still = useReducedMotion() ?? false;
   const labels = useRef<HTMLUListElement>(null);
-  const { scheme } = Theme.useTheme();
-  const {
-    host,
-    time,
-    go,
-    isNight = scheme === 'dark',
-  } = useReel(still, labels);
+  const { host, dots, stage, time, go, isNight } = useReel(still, labels);
   const [current, setCurrent] = useState(0);
   useMotionValueEvent(time, 'change', (t) => {
     setCurrent(Math.round(t));
   });
+  if (stage === 'failed') return <Plain />;
   const isDimmed = current === LAST;
   const scene = SCENES[current];
+  const theme = isNight === undefined ? undefined : isNight ? 'dark' : 'light';
   return (
     <div
-      data-ui-theme={isNight ? 'dark' : 'light'}
-      className="isolate text-foreground"
-      style={{ height: `${(LAST * SCREENS + 1) * 100}lvh` }}
+      data-ui-theme={theme}
+      className="isolate text-foreground transition-colors duration-500"
+      style={{ height: `${(LAST * SCREENS + 1) * 100}svh` }}
     >
+      <div
+        style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
+        className="fixed inset-x-0 top-0 -z-20 h-lvh"
+      />
       <div
         ref={host}
         role="img"
-        aria-label="As you scroll, the parts of kestack come together into a factory, and a green world grows around it."
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-500 ease-out data-shown:opacity-100"
+        aria-label="As you scroll, the parts of kestack come together into a factory, and a snowy town grows around it."
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-300 ease-out data-shown:opacity-100"
       />
-      <main className="pointer-events-none fixed inset-x-0 bottom-10 mx-auto max-w-5xl px-8 md:px-12 md:bottom-12">
+      <div className="pointer-events-none fixed inset-x-0 top-0 grid h-svh place-items-center">
+        <div
+          ref={dots}
+          data-gone={stage === 'open' || undefined}
+          style={{
+            color: `light-dark(${MINE.word}, ${MINE.wordAtNight})`,
+          }}
+          className="-translate-y-12 transition-[opacity,transform,visibility] duration-300 ease-out data-gone:invisible data-gone:opacity-0"
+        >
+          <Spinner className="block size-20" label="Loading the factory" />
+        </div>
+      </div>
+      <main className="pointer-events-none fixed inset-x-0 top-0 mx-auto flex h-svh max-w-5xl flex-col justify-end px-8 pb-10 md:px-12 md:pb-12 short:pb-4">
         {SCENES.slice(0, LAST).map(({ name, line }, i) =>
           i === 0 ? (
             <h1 key={name} className="sr-only">
@@ -301,11 +343,16 @@ function FactoryPage() {
           <Caption key={current} scene={scene} at={current} time={time} />
         )}
       </main>
-      <Town labels={labels} isShown={current === WORLD} time={time} />
+      <Town
+        labels={labels}
+        isPlaced={stage === 'open'}
+        isShown={current === WORLD}
+        time={time}
+      />
       <Ending isShown={isDimmed} time={time} />
       <div
-        data-ui-theme={isDimmed || isNight ? 'dark' : 'light'}
-        className="text-foreground"
+        data-ui-theme={isDimmed ? 'dark' : theme}
+        className="text-foreground transition-colors duration-500"
       >
         <Header />
         <Rail scenes={SCENES} current={current} onGo={go} />

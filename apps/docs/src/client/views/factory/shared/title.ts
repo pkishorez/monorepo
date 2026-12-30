@@ -1,11 +1,12 @@
 import { custom, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
-import { CAPITAL, type Drop, liquid, widthOf } from './liquid.ts';
+import { CAPITAL, DISC, type Drop, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
 import { ease, mix, span } from './time.ts';
 
 const MORPHS = [0.3, 0.76] as const;
-const STAGGER = 0.35;
+const STAGGER = 0.25;
+const BEAD = 0.74;
 
 export interface Line {
   readonly text: string;
@@ -26,6 +27,50 @@ export interface Title {
 export const tallOf = ({ text, wide, most = 9 }: Line) => {
   const total = [...text].reduce((sum, one) => sum + widthOf(one), 0);
   return Math.min((wide / total) * CAPITAL, most);
+};
+
+const APART = 0.597 / 2;
+
+export interface Dots {
+  readonly across: number;
+  readonly y: number;
+}
+
+const arriving = (
+  { lines }: Title,
+  { across, y }: Dots,
+  part: number,
+): readonly Drop[] => {
+  const small = across / CAPITAL;
+  return lines.flatMap((line) => {
+    const em = tallOf(line) / CAPITAL;
+    const letters = [...line.text];
+    const long = letters.reduce((sum, one) => sum + widthOf(one), 0) * em;
+    let left = (line.x ?? 0) - long / 2;
+    return letters.flatMap((one, j): readonly Drop[] => {
+      const wide = widthOf(one) * em;
+      left += wide;
+      const x = left - wide / 2;
+      const away = Math.abs((j + 0.5) / letters.length - 0.5);
+      const late = 0.12 * (1 - away * 2);
+      const out = ease(part, late, 0.52 + late);
+      const u = ease(part, 0.42 + late, 0.88 + late);
+      return one === ' '
+        ? []
+        : [
+            {
+              from: DISC,
+              to: one,
+              u,
+              em: mix(mix(small, em * BEAD, out), em, u),
+              x: mix(Math.sign(x || 1) * across * APART, x, out),
+              y:
+                mix(y - across / 2, line.y, out) +
+                (em * CAPITAL * (1 - BEAD) * out * (1 - u)) / 2,
+            },
+          ];
+    });
+  });
 };
 
 const GONE: Line = { text: '', wide: 1, y: 0 };
@@ -67,8 +112,8 @@ const flowLine = (from: Line, to: Line, all: number): readonly Drop[] => {
         : mix(widthOf(a) * first, widthOf(b) * second, u),
     );
     return {
-      from: a.trim() || b,
-      to: b.trim() || a,
+      from: a.trim() || DISC,
+      to: b.trim() || DISC,
       u,
       em: whole * seen * (1 - 0.14 * Math.sin(u * Math.PI)),
       y: isGoing
@@ -83,7 +128,7 @@ const flowLine = (from: Line, to: Line, all: number): readonly Drop[] => {
   return drops.flatMap((drop, j) => {
     const wide = wides[j] ?? 0;
     left += wide;
-    return drop.em < 0.06 || !drop.from.trim()
+    return drop.em < 0.22 || (drop.from === DISC && drop.to === DISC)
       ? []
       : [{ ...drop, x: left - wide / 2 }];
   });
@@ -91,6 +136,7 @@ const flowLine = (from: Line, to: Line, all: number): readonly Drop[] => {
 
 export const titles = (
   now: Now,
+  dots: Dots,
   all: readonly Title[],
   glow: (t: number) => number,
 ) => {
@@ -99,7 +145,7 @@ export const titles = (
     build: (workshop) => {
       const { shape, flow } = liquid({ step: 0.056, columns: 272, rows: 148 });
       const mesh = workshop.solid(shape, {
-        rough: 0.95,
+        rough: 1,
         glow: (t) => 0.12 + glow(t),
       });
       mesh.frustumCulled = false;
@@ -107,7 +153,7 @@ export const titles = (
         .uColour as { readonly value: THREE.Color };
       const inkOf = ({ colour: day, atNight }: Title) =>
         new THREE.Color(day).lerp(new THREE.Color(atNight), now.night);
-      let shown = -1;
+      let shown = Number.NaN;
       return {
         object: mesh,
         frame: (t) => {
@@ -116,9 +162,16 @@ export const titles = (
           if (!from || !to) return;
           const part = span(t, i + MORPHS[0], i + MORPHS[1]);
           const u = ease(part, 0, 1);
-          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.42, 0.62));
-          if (i + part === shown) return;
-          shown = i + part;
+          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.43, 0.57));
+          const isArriving = now.arrival < 1 && i + part === 0;
+          const step = isArriving ? now.arrival - 1 : i + part;
+          if (step === shown) return;
+          shown = step;
+          if (isArriving)
+            return flow(
+              arriving(from, dots, now.arrival),
+              from.lines[0]?.deep ?? 0.7,
+            );
           flow(
             from.lines.flatMap((line, k) =>
               flowLine(line, to.lines[k] ?? GONE, part),
