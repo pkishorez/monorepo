@@ -1,6 +1,6 @@
 import type { Shot } from '@kestack/film-toolkit';
 import { LAST, LEAVES, TURNS, WORLD } from '../scenes.ts';
-import { ease, mix } from '../shared/index.ts';
+import { ease } from '../shared/index.ts';
 
 const ROUND = 64;
 
@@ -25,7 +25,6 @@ export const makeTour = () => {
       turn,
       tilt: shot.tilt + 8 * behind + 3 * near,
       wide: shot.wide * (1 - 0.42 * near),
-      lens: mix(shot.lens, 34, leaving),
       x: shot.x + Math.sin(side) * 5 * near,
       z: shot.z + Math.cos(side) * 5 * near,
     };

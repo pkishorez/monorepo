@@ -7,6 +7,7 @@ import {
   type Now,
   type Put,
   type Shape,
+  viewOf,
 } from '../shared/index.ts';
 
 const LAYERS = [0.4, 0.47, 0.54, 0.61, 0.68, 0.76, 0.84, 0.93, 1.03, 1.2, 1.4];
@@ -47,16 +48,14 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
           },
         );
         const spot = new THREE.Matrix4();
-        const seen = { across: 0.35, up: 0.22, far: 48 };
+        let seen = { across: 0.35, up: 0.22, far: 48 };
         const last = { turn: 0, tilt: 0 };
         const moved = { turn: 0, tilt: 0 };
         const way = new THREE.Vector3();
         mesh.onBeforeRender = (_, __, eye) => {
           mesh.matrixWorld.copy(eye.matrixWorld);
           if (!(eye instanceof THREE.PerspectiveCamera)) return;
-          seen.up = Math.tan(THREE.MathUtils.degToRad(eye.fov) / 2);
-          seen.across = seen.up * eye.aspect;
-          seen.far = eye.position.length();
+          seen = viewOf(eye);
           eye.getWorldDirection(way);
           const turn = Math.atan2(-way.x, -way.z);
           const tilt = Math.asin(-way.y);

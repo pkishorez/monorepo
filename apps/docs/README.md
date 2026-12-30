@@ -28,12 +28,12 @@ The look is a white winter model: matte like foam board, with snow falling. Only
 the factory is warm, and all of it is one family: sand is what others made;
 orange, apricot and white are what we made; brown is its words and windows. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
-everything around it. The ball is white in both, and the big words are brown by
+everything around it. The ball has the colour of the big words it becomes: brown by
 day and cream at night.
 
 One number says how dark it is, from 0 to 1: `night`, eased by `darken` in
 `reel.ts`. Everything follows it: the light (`shared/light.ts`), the sun and moon
-(`films/heavens.ts`), the lamps, and the page's own colours, which `.dusk` in
+(`films/sky.ts`), the lamps, and the page's own colours, which `.dusk` in
 `styles.css` mixes from `--night`. Nothing has a fade of its own, web-platform's
 included (`fades: false`). Halfway, `SafariBars` in `factory.view.tsx` makes iOS
 Safari recolour its bars.
@@ -54,8 +54,10 @@ Effect grows under it, and it stretches into the letters.
 
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
-moon and the clouds are hung with `facing`, so they stay in view as it turns,
-and rise out of sight when the camera looks down on the city.
+moon and the clouds (`films/sky.ts`) are placed by `hang`: at a spot in the
+picture, far behind everything, not on the stage. So they are in every scene, the
+city's too, and keep their size as the camera moves. A full turn carries each
+cloud once across the sky. A name tag fades while the factory hides its house.
 
 The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
 the scroll position is the time.

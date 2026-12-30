@@ -131,7 +131,8 @@ export default film('A town', write, {
 });
 ```
 
-- `haze` lets far things fade into the sky, and `lamp: { turn, up }` says where
+- `haze` lets far things fade into the sky, all but a paint with `hazed: false`,
+  such as a cloud, and `lamp: { turn, up }` says where
   the light comes from.
 - `daylight` changes the theme while the film plays.
 - A stop of `camera.fly` may have `blur`, how wide the lens is open, and

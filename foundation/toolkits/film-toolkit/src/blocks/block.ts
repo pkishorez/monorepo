@@ -9,6 +9,7 @@ export interface Paint {
   readonly lamp?: boolean;
   readonly small?: boolean;
   readonly shades?: boolean;
+  readonly hazed?: boolean;
   readonly print?: { readonly as: 'ink' | 'page'; readonly map: THREE.Texture };
 }
 

@@ -72,16 +72,19 @@ export const useReel = (
     const place = ({ homes }: Reel) => {
       const kept: { left: number; top: number; half: number }[] = [];
       homes()
-        .map(([x, y], i) => ({
+        .map(({ at: [x, y], seen }, i) => ({
           x,
           y,
+          seen,
           label: labels.current?.children[i],
           size: sizes[i],
           i,
         }))
         .toSorted((a, b) => b.y - a.y)
-        .forEach(({ x, y, label, size, i }) => {
+        .forEach(({ x, y, seen, label, size, i }) => {
           if (!(label instanceof HTMLElement) || !size) return;
+          label.style.opacity = `${seen}`;
+          label.style.visibility = seen < 0.1 ? 'hidden' : '';
           const { half, high } = size;
           const left = Math.min(
             across - half - EDGE,
@@ -90,11 +93,12 @@ export const useReel = (
           let top = y * deep;
           for (const one of kept)
             if (
+              seen > 0 &&
               Math.abs(one.left - left) < one.half + half + GAP &&
               Math.abs(one.top - top) < high
             )
               top = one.top - high;
-          kept.push({ left, top, half });
+          if (seen > 0) kept.push({ left, top, half });
           const lift = y * deep - top;
           const lifted = lifts[i] ?? lift;
           lifts[i] = lifted + (lift - lifted) * FOLLOWS;

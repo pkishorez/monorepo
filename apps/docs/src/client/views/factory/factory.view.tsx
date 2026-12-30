@@ -15,7 +15,7 @@ import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { Theme } from '../shared/index.ts';
-import { AIR, BALL, MINE, OTHERS } from './shared/index.ts';
+import { AIR, MINE, OTHERS, WORD } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
@@ -362,7 +362,7 @@ function FactoryPage() {
           ref={dots}
           data-gone={stage === 'open' || undefined}
           style={{
-            color: BALL,
+            color: `light-dark(${WORD.day}, ${WORD.night})`,
           }}
           className="-translate-y-12 drop-shadow-[0_2px_5px_rgb(43_66_107/0.45)] transition-[opacity,transform,visibility] duration-300 ease-out data-gone:invisible data-gone:opacity-0"
         >

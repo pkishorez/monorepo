@@ -105,7 +105,10 @@ export const makeLight = () => {
       : isHex(name)
         ? (worn.paints?.[name] ?? name)
         : worn.colours[name];
-  const cover = (name: Name, { rough = 0.5, lamp, glow, print }: Paint) => {
+  const cover = (
+    name: Name,
+    { rough = 0.5, lamp, glow, print, hazed = true }: Paint,
+  ) => {
     const ink = print?.as === 'ink';
     const colour = new THREE.Color(hexNow(name));
     painted.push({ colour, name });
@@ -119,6 +122,7 @@ export const makeLight = () => {
       polygonOffsetUnits: -2,
       uniforms: {
         ...room,
+        ...(hazed ? {} : { uHaze: { value: 0 } }),
         uColour: { value: colour },
         uRough: { value: rough },
         uGround: { value: name === 'ground' ? 1 : 0 },

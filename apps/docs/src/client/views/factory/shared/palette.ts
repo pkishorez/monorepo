@@ -14,13 +14,11 @@ export const COLOURS = {
 } as const;
 
 export const SUN = {
-  top: '#ffd58f',
-  bottom: '#f79a55',
-  gleam: '#fffaf0',
-  shine: '#ffd9a3',
+  heart: '#fffdf0',
+  body: '#ffee9e',
+  edge: '#ffd257',
+  shine: '#ffe08a',
 } as const;
-
-export const BALL = '#ffffff' as const;
 
 export const WORD = { day: '#57433b', night: '#f6eadd' } as const;
 

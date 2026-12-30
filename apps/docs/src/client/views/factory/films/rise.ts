@@ -1,7 +1,6 @@
 import { custom, film, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
-  BALL,
   brick,
   DISC,
   ease,
@@ -25,7 +24,7 @@ import {
   turnAt,
   WORD,
 } from '../shared/index.ts';
-import { openHeavens } from './heavens.ts';
+import { openSky } from './sky.ts';
 import { letItSnow } from './snow.ts';
 import { lightStreets } from './lamps.ts';
 import { growCity } from './city/city.ts';
@@ -118,8 +117,8 @@ const words = (put: Put, now: Now, shape: Shape) => {
       DOTS[shape],
       [
         {
-          colour: BALL,
-          atNight: BALL,
+          colour: WORD.day,
+          atNight: WORD.night,
           rests: slabTop,
           lines: [
             {
@@ -154,9 +153,7 @@ const words = (put: Put, now: Now, shape: Shape) => {
           ],
         },
       ],
-      (t) =>
-        0.15 * now.night * ease(t, 6.8, 7) -
-        mix(0.26, 0.12, now.night) * (1 - ease(t, 0.1, 0.6)),
+      (t) => 0.15 * now.night * ease(t, 6.8, 7),
     ),
     () => ({}),
   );
@@ -367,7 +364,7 @@ export const rise: Story = {
             };
           });
         };
-        openHeavens(put, now, shape);
+        openSky(put, now, shape);
         letItSnow(put, now, shape);
         words(raised, now, shape);
         factory(raised, now);
@@ -451,19 +448,19 @@ export const rise: Story = {
             at: 8,
             y: 5,
             turn: turnAt(8),
-            tilt: 22,
-            wide: 78,
-            tall: 50,
-            lens,
+            tilt: 13,
+            wide: 98,
+            tall: 56,
+            lens: 40,
           },
           {
             at: 9,
             y: 21,
             turn: turnAt(8) + 6,
-            tilt: 19,
-            wide: 88,
-            tall: 58,
-            lens,
+            tilt: 13,
+            wide: 98,
+            tall: 60,
+            lens: 40,
           },
         ]);
       },

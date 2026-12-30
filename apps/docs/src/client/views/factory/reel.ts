@@ -3,7 +3,7 @@ import { DOTS, rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/city/plan.ts';
 import { WORLD } from './scenes.ts';
-import { clamp, framed, type Now, type Shape } from './shared/index.ts';
+import { clamp, ease, framed, type Now, type Shape } from './shared/index.ts';
 import { HOMES, RIDGE } from './town.ts';
 
 const MOST = 1_700_000;
@@ -16,12 +16,13 @@ const NEARLY = 0.002;
 const ARRIVES = 1.35;
 const DOTS_AT = 0.35;
 const SETTLED = 0.14;
+const FACTORY = { long: 17.5, deep: 7.8 };
 
 export type Spot = readonly [number, number];
 
 export interface Reel {
   readonly draw: (t: number, seconds: number) => void;
-  readonly homes: () => readonly Spot[];
+  readonly homes: () => readonly { readonly at: Spot; readonly seen: number }[];
   readonly pace: (milliseconds: number) => void;
   readonly fit: () => void;
   readonly night: () => number;
@@ -35,6 +36,17 @@ export interface Reel {
 const isDark = () =>
   getComputedStyle(document.documentElement).colorScheme.includes('dark');
 
+const seenAt = (
+  home: { readonly x: number; readonly z: number },
+  turn: number,
+) => {
+  const [across, deep] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
+  const isBehind = home.x * Math.sin(turn) + home.z * Math.cos(turn) < 0;
+  const side = Math.abs(home.x * Math.cos(turn) - home.z * Math.sin(turn));
+  const hides = (across * FACTORY.long + deep * FACTORY.deep) / 2;
+  return isBehind ? ease(side, hides, hides + 5) : 1;
+};
+
 export const openReel = async (
   host: HTMLElement,
   { still, from }: { readonly still: boolean; readonly from: number },
@@ -43,6 +55,7 @@ export const openReel = async (
   let wanted = isDark() ? 1 : 0;
   let aim = wanted;
   let speed = 0;
+  let turn = 0;
   let last = from;
   let worn = '';
   let paces: number[] = [];
@@ -114,9 +127,11 @@ export const openReel = async (
       worn = wears;
       stage.wear(story.light(t, now.night));
     }
-    stage.draw(t, (shot) =>
-      framed(still ? shot : tour(shot, t, seconds), shape, size),
-    );
+    stage.draw(t, (flown) => {
+      const shot = still ? flown : tour(flown, t, seconds);
+      turn = (shot.turn * Math.PI) / 180;
+      return framed(shot, shape, size);
+    });
   };
   const close = (old: Stage) => {
     old.dispose();
@@ -167,7 +182,10 @@ export const openReel = async (
   return {
     draw,
     homes: () =>
-      HOMES.map(({ x, z, tall }) => stage.where([x, LAND + tall + RIDGE, z])),
+      HOMES.map(({ x, z, tall }) => ({
+        at: stage.where([x, LAND + tall + RIDGE, z]),
+        seen: seenAt({ x, z }, turn),
+      })),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
     night: () => now.night,
     isMoving: () => now.night !== wanted || (!still && last < SETTLED),

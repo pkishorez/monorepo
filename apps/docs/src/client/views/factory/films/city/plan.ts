@@ -78,7 +78,10 @@ export const planCity = () => {
   const buildings = lots
     .filter((lot) => !lot.isGreen && !isHome(lot))
     .map(({ x, z, turn }): Building => {
-      const most = Math.min(TALLEST, 3.2 + (farOf({ x, z }) - 18) * 0.16);
+      const most = Math.min(
+        TALLEST,
+        3.9 + Math.max(0, farOf({ x, z }) - 42) * 0.14,
+      );
       const tall = 3 + roll() ** 1.6 * Math.max(0.8, most - 3);
       const kind = tall < 5.4 && roll() < 0.75 ? 'house' : 'block';
       const [wide, deep] =
