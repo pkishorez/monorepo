@@ -1,0 +1,39 @@
+{
+  "name": "@kestack/film-toolkit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Short 3D films written as code: blocks, moves, a camera and a voice, played live, scrubbed, and saved as a video.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "foundation/toolkits/film-toolkit"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "mediabunny": "catalog:",
+    "shiki": "catalog:",
+    "three": "catalog:"
+  },
+  "devDependencies": {
+    "@kestack/monoverse": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/three": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

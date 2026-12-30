@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "covers": ["src"],
+  "folders": {
+    "src/blocks": {
+      "for": "*",
+      "why": "Moves need a block's size and softness, and the stage builds it."
+    },
+    "src/moves": {
+      "for": "*",
+      "why": "A film moves blocks, and the camera looks at where they are."
+    },
+    "src/camera": {
+      "for": "*",
+      "why": "A film moves the camera, and the stage draws what it sees."
+    },
+    "src/theme": {
+      "for": "*",
+      "why": "Blocks name a colour, and the stage wears a theme."
+    },
+    "src/time": {
+      "for": "*",
+      "why": "Moves, the camera and the voice take turns on one clock."
+    },
+    "src/film": {
+      "for": "*",
+      "why": "The stage draws a Score and the player plays one, and neither writes one."
+    }
+  }
+}

@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "include": ["**/*.ts", "**/*.tsx"],
   "compilerOptions": {
-    "types": ["vite/client", "node", "@cloudflare/workers-types", "mdx"],
+    "types": ["vite/client", "node"],
     "target": "ES2022",
     "allowJs": true,
     "forceConsistentCasingInFileNames": true,

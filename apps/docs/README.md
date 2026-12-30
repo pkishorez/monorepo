@@ -1,114 +1,42 @@
 # docs
 
-The docs for every ke stack package, a kabuki start app published at docs.kishore.app.
+The kestack website, being rebuilt from nothing: pictures first, as few words as possible.
 
 ## Big picture
 
-A kabuki start app: every page is an Actor,
-drawn by one Cloudflare Worker and hydrated in the browser. The home page
-tells the stack as one scroll story over a WebGL particle field that takes a
-shape for each stop: the monorepo, kabuki, std-toolkit, then what is
-coming, the shapes alternating sides, with a comet that follows the scroll
-and a rail that counts the stops. Each package with docs, kabuki and
-std-toolkit, has a landing page told the same way, and its docs under
-`/<package>/<slug>`, with one shared sidebar, "On this page" and pager.
-The site's words are in [CONTEXT.md](./CONTEXT.md). How the app is built, part
-by part, is in [docs/story.md](./docs/story.md), and how the particle field
-works is in [docs/field.md](./docs/field.md).
+A Kabuki Start app on `@kestack/web-platform`, drawn at the build as static
+pages. For now it is one page, `/`, that tells one story as you scroll: the
+parts of kestack stack up into a factory, and a green world grows around it.
+The story is in `src/client/views/factory/films/rise.ts`, the world in
+`world.ts` beside it, and the words under it in `scenes.ts`. Each house is one
+of the apps in this repo: `town.ts` lists them. At the end of the page the
+camera flies around the island by itself, in `films/tour.ts`.
 
-The table of contents is TypeScript, in `src/content`: the
-packages, and each one's sections and pages. Only written pages are in it. A page's slug
-is its URL and is checked by the router, so a URL not in the table of
-contents is a 404. A page's words are MDX, in its package's `articles` folder
-under `src/client/views`, with its pictures and its live app beside it. kabuki's pages are grouped by its four
-Parts, core, react, routing and start, and every example on them is one of
-three: a `Picture`, a `Live` app with the devtools a click away, or code that
-`Run`s into a console. std-toolkit's are grouped by its five Parts,
-Evolving schema, Entities, StdTable, Adapters and Sync, and add a fourth:
-a `LiveTable`, a real table on the Memory adapter that keeps nothing.
-How to write one is in [docs/authoring.md](./docs/authoring.md). The
-full-screen demo, Opening an app, is at `/kabuki/demos/opening-an-app`, and
-the sidebar opens it in a new tab; its drawing words are in
-[`src/client/views/kabuki/demos/opening-an-app/CONTEXT.md`](./src/client/views/kabuki/demos/opening-an-app/CONTEXT.md).
+The big words flow from one into the next: `shared/title.ts` says which letter
+becomes which, and `shared/liquid.ts` shapes them.
 
-MDX is compiled at build time by `@mdx-js/rollup`, with Shiki colouring the
-code and `mdx/remark-docs.ts` giving headings their ids and including demo
-files into code blocks. The UI uses `@kestack/web-platform`. The
-infrastructure is declared with Alchemy in `alchemy.run.ts` and `src/infra`.
+The look is a white winter model: matte like foam board, with snow falling. The
+colours are in `shared/palette.ts`, and `AT_NIGHT` there holds what each of them
+turns into after dark. Switching the theme lets the sun set and the moon rise:
+`shared/light.ts` holds the light of each hour in between, and
+`films/heavens.ts` and `films/lamps.ts` what is seen of it.
+
+The letters that stand in the picture are `shared/google-sans.json`: outlines of
+Google Sans for only the letters used. A title with a new letter needs that file
+made again.
+
+The film is a pure function of time, drawn with `@kestack/film-toolkit`, and
+the scroll position is the time.
+
+The PWA is off while the page changes often. It must come back before this
+ships: visitors of the old site still have its Service Worker.
 
 ## Usage
 
-### Find your way around
-
-```
-mdx/            the build step every page's MDX goes through
-src/
-  routes.ts     every URL of the site, its Metadata and its redirects
-  app.tsx       the Routes joined to their Views, in the layout and the Web Platform's Document
-  static.server.ts  every doc and example path, so the build draws each page
-  content/      the packages, each one's table of contents, and each page's Metadata
-  client/       the Views: drawn at the build, then run by the browser
-    views/
-      home/         the home page
-      kabuki/       a package: its landing/, its articles/ and its demos/
-      std-toolkit/  the same, and so is web-platform/
-      field/        the particle field behind the home and landing pages, and the Stops its stories are told in
-      shared/       the header, sidebar, theme, how MDX is drawn; examples/ holds Picture, Live, Run and Files
-  infra/        the Worker and its domain, declared with Alchemy
-docs/           the app's story, how the field works, and how to write a page
-```
-
-### Add a docs page
-
-Follow [docs/authoring.md](./docs/authoring.md): add it to the table of
-contents, write its MDX in its own folder, and register it.
-
-### Run locally
-
-`pnpm dev` first builds the workspace packages the docs app depends on, so the
-demos import their current `dist` output. It then starts the plain Vite dev
-server through Portless: no Cloudflare account, credentials or Alchemy state
-are involved, because the Worker uses no Cloudflare bindings. Alchemy is only for deploys. Production
-`docs.kishore.app` maps to local `https://docs.kishore.computer`.
-`portless.json` supplies the name `docs.kishore`, using the shared Portless
-proxy configuration. In a Git worktree, Portless adds the worktree prefix to
-the hostname. Use the URL printed at startup. Portless must configure local
-hostname resolution and trust its local TLS CA, and it passes the port to
-Vite.
-
 ```bash
 pnpm --filter docs dev     # dev server
-pnpm --filter docs lint    # vp check, tsc and monoverse lint
-pnpm --filter docs test    # the demo's stories, and every link between pages
+pnpm --filter docs build   # static pages, in apps/docs/dist
+pnpm --filter docs lint
 ```
 
-### Build
-
-```bash
-pnpm --filter docs build   # build -> apps/docs/dist
-```
-
-### Deploy
-
-Deploys go through Alchemy (`alchemy.run.ts`). Deployed stages (`prod`,
-`staging`, `demo`, `pr<N>`) refuse to reconcile unless `ALLOW_DEPLOY=true`, so a stray
-local `alchemy deploy` cannot touch them.
-
-The `.github/workflows/release.yml` workflow calls `deploy.yml`. Pushes to `main` deploy
-`staging` at `docs.kestack.dev`. Pull requests deploy `pr<N>` previews at
-`pr<N>-docs.kestack.dev` and destroy them when the PR closes. Production, at
-`docs.kishore.app`, ships with a release: see
-[docs/ci.md](../../docs/ci.md#staging-and-production).
-
-First-time setup, once per Cloudflare account:
-
-1. Have Cloudflare credentials in the environment (`CLOUDFLARE_API_TOKEN`,
-   `CLOUDFLARE_ACCOUNT_ID`) for the account that owns the `kishore.app` and
-   `kestack.dev` zones.
-2. Run the first deploy. It creates the Worker and the state store, and uploads the assets.
-3. The custom domain is declared by the Web Platform's `Site`
-   (`@kestack/web-platform/app/alchemy`) in `src/infra/website.ts`, so the
-   deploy binds it. Cloudflare provisions the DNS record and TLS cert because
-   both zones already exist in the account. No dashboard steps.
-4. Verify in a browser once DNS and TLS propagate (usually under a minute):
-   - `https://docs.kishore.app/` (landing page)
+How it is deployed is in [docs/ci.md](../../docs/ci.md#staging-and-production).

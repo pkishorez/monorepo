@@ -1,81 +1,29 @@
-import type { ReactNode } from 'react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
-import type { SiteRoute } from './routes.ts';
-import { Layout, Theme } from './client/views/shared/index.ts';
-import { HomeView } from './client/views/home/index.ts';
-import {
-  DemoView,
-  KabukiDocView,
-  KabukiView,
-  SnakeRecordView,
-  StageDemoView,
-  TodosDemoView,
-} from './client/views/kabuki/index.ts';
-import {
-  StdToolkitDocView,
-  StdToolkitView,
-} from './client/views/std-toolkit/index.ts';
-import {
-  ExampleView,
-  WebPlatformDocView,
-  WebPlatformView,
-} from './client/views/web-platform/index.ts';
-import { NotFound } from './client/views/not-found/index.ts';
+import { Frame, Theme } from './client/views/shared/index.ts';
+import { FactoryView } from './client/views/factory/index.ts';
 import './client/styles.css';
 
-const fillsTheScreen = (route: SiteRoute | null) =>
-  (route?._tag === 'WebPlatform' && route.child?._tag === 'Example') ||
-  (route?._tag === 'Kabuki' &&
-    route.child !== null &&
-    route.child._tag !== 'Doc');
-
-const DocsLayout = ({ children }: { readonly children: ReactNode }) => {
-  const { route } = Router.useRouter<typeof routes>();
-  return fillsTheScreen(route) ? children : <Layout>{children}</Layout>;
-};
+const NotFound = () => (
+  <main className="grid flex-1 place-items-center text-lede">
+    Nothing here.
+  </main>
+);
 
 export const App = Router.mount(routes, {
-  layout: DocsLayout,
+  layout: Frame,
   notFound: NotFound,
   routes: {
-    Home: { view: HomeView },
-    Kabuki: {
-      view: KabukiView,
-      routes: {
-        Doc: { view: KabukiDocView, props: ({ params }) => params },
-        Demo: { view: DemoView },
-        TodosDemo: { view: TodosDemoView },
-        StageDemo: { view: StageDemoView },
-        SnakeRecord: { view: SnakeRecordView },
-      },
-    },
-    StdToolkit: {
-      view: StdToolkitView,
-      routes: {
-        Doc: { view: StdToolkitDocView, props: ({ params }) => params },
-      },
-    },
-    WebPlatform: {
-      view: WebPlatformView,
-      routes: {
-        Doc: { view: WebPlatformDocView, props: ({ params }) => params },
-        Example: { view: ExampleView, props: ({ params }) => params },
-      },
-    },
+    Factory: { view: FactoryView },
   },
 });
 
 export default Start.app({
   routed: App,
   name: 'docs',
-  loading: (
-    <main className="flex min-h-dvh items-center justify-center font-mono text-sm text-muted-foreground">
-      ke stack
-    </main>
-  ),
+  loading: null,
   ...document({
     theme: Theme,
     prompts: { update: 'reload', install: 'off' },

@@ -1,43 +1,22 @@
+@import '@fontsource/google-sans/700.css';
 @import '@kestack/web-platform/ui/styles.css';
-@import '@kestack/devtools-kabuki/styles.css';
 
-:root {
-  --field-accent: rgb(209 64 31);
-  --field-grid: oklch(0.35 0 0 / 0.5);
-  --field-light: oklch(1 0 0);
-  --field-grain: 0;
-  --field-label: color-mix(in oklab, var(--field-light) 85%, transparent);
-
-  @variant dark {
-    --field-label: color-mix(in oklab, var(--background) 80%, transparent);
-    --field-accent: rgb(255 120 82);
-    --field-grid: oklch(1 0 0 / 0.06);
-    --field-light: oklch(1 0 0 / 0.025);
-    --field-grain: 0;
-  }
+[data-ui-theme] {
+  --primary: #f3f6fa;
+  --primary-foreground: #2c3746;
 }
 
 @layer base {
+  html {
+    overscroll-behavior-y: none;
+  }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
-
-  html:has([data-sticky-theme-switch]) {
-    scroll-padding-top: 5rem;
-  }
 }
 
-@layer components {
-  .shiki {
-    background-color: color-mix(
-      in oklab,
-      var(--color-muted) 40%,
-      transparent
-    ) !important;
-  }
-  .shiki span {
-    @variant dark {
-      color: var(--shiki-dark) !important;
-    }
-  }
+@utility font-loud {
+  font-family: 'Google Sans', var(--font-sans);
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }

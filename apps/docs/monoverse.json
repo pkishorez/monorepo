@@ -2,33 +2,9 @@
   "$schema": "../../devtools/monoverse/schema.json",
   "covers": ["src"],
   "folders": {
-    "src/**/shared": {
+    "src/client/views/shared": {
       "for": "*",
-      "why": "What the folders beside it share."
-    },
-    "src/client/views/field": {
-      "for": "*",
-      "why": "The particles behind the home page and three landing pages are one drawing that changes shape, and belong to none of them."
-    },
-    "src/content": {
-      "for": "*",
-      "why": "The routes, the static build and the views all start from the list of articles and packages."
-    },
-    "src/routes.ts": {
-      "for": "*",
-      "why": "Every view links to a place on the site, and the URL tree is the one list of those places."
+      "why": "The page frame and the theme, used by every view."
     }
-  },
-  "exceptions": [
-    {
-      "from": "**/*.test.ts",
-      "to": "*",
-      "why": "A test reaches into what it tests."
-    },
-    {
-      "from": "src/client/views/kabuki/demos/opening-an-app/screens",
-      "to": "src/client/views/kabuki/demos/opening-an-app/story/index.ts",
-      "why": "An article shows readers the files of this demo, with story beside app.tsx. Below screens it would pass the rules and be harder to read."
-    }
-  ]
+  }
 }

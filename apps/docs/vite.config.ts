@@ -1,46 +1,15 @@
-import { basename } from 'node:path';
-import mdx from '@mdx-js/rollup';
-import rehypeShiki from '@shikijs/rehype';
 import { app } from '@kestack/web-platform/app/vite';
 import { defineConfig } from 'vite';
-import remarkGfm from 'remark-gfm';
-import { remarkDocs } from './mdx/remark-docs.ts';
 
 export default defineConfig({
   server: {
     allowedHosts: ['.docs.kishore.computer', '.ts.net'],
   },
   plugins: [
-    {
-      enforce: 'pre',
-      ...mdx({
-        remarkPlugins: [remarkGfm, remarkDocs],
-        rehypePlugins: [
-          [
-            rehypeShiki,
-            {
-              themes: { light: 'github-light', dark: 'github-dark' },
-              defaultColor: 'light',
-              langs: ['sh', 'ts', 'tsx'],
-              parseMetaString: (meta: string) => {
-                const file = meta.match(/file=(\S+)/)?.[1];
-                return file
-                  ? {
-                      'data-file': basename(file),
-                      'data-path': file.replace(/^\.\//, ''),
-                    }
-                  : {};
-              },
-            },
-          ],
-        ],
-      }),
-    },
     app({
-      name: 'ke stack',
+      name: 'kestack',
       site: 'https://docs.kishore.app',
-      pwa: { preset: 'content' },
-      react: { include: /\.(mdx|tsx|ts)$/ },
+      pwa: false,
     }),
   ],
 });
