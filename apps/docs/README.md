@@ -9,7 +9,7 @@ pages. For now it is one page, `/`, that tells one story as you scroll: the
 parts of kestack stack up into a factory, and a city spreads
 out from it to the horizon.
 The story is in `src/client/views/factory/films/rise.ts`, the city in
-`films/city/`, and the words under it in `scenes.ts`. The houses with an apricot
+`films/city/`, and the words under it in `scenes.ts`. The houses with an orange
 roof and a name are the apps in this repo: `town.ts` lists them. Once the city
 stands, the camera turns around the factory by itself, in `films/tour.ts`.
 
@@ -24,9 +24,11 @@ The big words flow into each other: the word glides as one while a wave runs
 through it, and each letter softens and becomes the next without ever stopping.
 `flowing` in `shared/title.ts` moves them, and `shared/liquid.ts` shapes them.
 
-The look is a white winter model: matte like foam board, with snow falling. Only
-the factory is warm, and all of it is one family: sand is what others made;
-orange, apricot and white are what we made; brown is its words and windows. After dark only the light changes, never a colour: the factory
+The look is a white winter model: matte like foam board, with snow falling. The
+factory is one warm family: sand is what others made;
+orange, apricot and white are what we made; brown is its words and windows.
+The city wears softer shades of the same warmth, with sage green (`TOWN` in
+`shared/palette.ts`), so the factory stays the strongest colour. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
 everything around it. The ball has the colour of the big words it becomes: brown by
 day and cream at night.

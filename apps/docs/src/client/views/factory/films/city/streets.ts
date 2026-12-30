@@ -12,6 +12,7 @@ import {
   type Put,
   span,
   type Thing,
+  TOWN,
 } from '../../shared/index.ts';
 import { BEGINS, farOf, grown, grownAt, PITCH, PLATE } from './plan.ts';
 
@@ -22,11 +23,7 @@ const SLOTS = 8;
 const LONG = SLOTS * PITCH;
 const MARKED = 95;
 const PAINTS = [
-  '#ffffff',
-  '#ffffff',
-  COLOURS.softIce,
-  COLOURS.ice,
-  COLOURS.steel,
+  ...TOWN.cars,
   OTHERS.soft,
   MINE.strong,
 ] as const satisfies readonly Hex[];

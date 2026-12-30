@@ -1,23 +1,15 @@
 import * as THREE from 'three';
 import {
-  COLOURS,
   flat,
   lump,
   type Now,
   type Put,
   type Thing,
+  TOWN,
 } from '../../shared/index.ts';
 import { type City, CLOSE, farOf } from './plan.ts';
 import { spread } from './spread.ts';
 
-const GREENS = [
-  COLOURS.frost,
-  '#b4c9c6',
-  '#c9d8d7',
-  '#a8c0bd',
-  '#dde7e8',
-] as const;
-const PINES = [COLOURS.frost, '#8aa8a4', '#b4c9c6'] as const;
 const YARD = 9.8;
 
 const crown = (fine: number) =>
@@ -62,12 +54,16 @@ export const plantGreens = (
       if (roll() < 0.22) continue;
       const spot = near(x + i * 1.9, z + j * 1.9, 1.2);
       if (isWood)
-        pines.push({ ...spot, size: 1.1 + roll() * 0.7, colour: pick(PINES) });
+        pines.push({
+          ...spot,
+          size: 1.1 + roll() * 0.7,
+          colour: pick(TOWN.pines),
+        });
       else
         trees.push({
           ...spot,
           size: 1 + roll() * 0.6,
-          colour: pick(GREENS),
+          colour: pick(TOWN.trees),
         });
     }
   }
@@ -76,7 +72,7 @@ export const plantGreens = (
       trees.push({
         ...near(side * YARD, z, 0.8),
         size: 1.1 + roll() * 0.3,
-        colour: pick(GREENS),
+        colour: pick(TOWN.trees),
       });
 
   const sway = ({ x, z }: Thing) => Math.sin(now.clock * 1.1 + x + z) * 0.025;
@@ -104,7 +100,7 @@ export const plantGreens = (
             x: block.x + x,
             z: block.z + z,
             size: 0.7 + roll() * 0.6,
-            colour: pick(GREENS),
+            colour: pick(TOWN.trees),
           };
         }),
       ),

@@ -1,16 +1,18 @@
 export const AIR = { day: '#e6edf4', night: '#1b2431' } as const;
 
 export const COLOURS = {
-  clay: '#f7f9fb',
-  grey: '#dde4eb',
   steel: '#8d9bab',
-  glass: '#b7c6d6',
   moonlight: '#f3f6ff',
-  ice: '#a9bfd6',
-  softIce: '#d5e1ed',
-  frost: '#9db8b4',
   snow: '#f1f5f9',
   flake: '#a6c3df',
+} as const;
+
+export const TOWN = {
+  walls: ['#fbf4ea', '#f6e6d8', '#f3ead6', '#eef0e4'],
+  roofs: ['#e3a58c', '#e9c793', '#a9bfa0', '#c9a992', '#dcb8a6'],
+  trees: ['#a3bd97', '#b9cda9', '#8fae88', '#c9d8b8', '#aac39d'],
+  pines: ['#7fa081', '#93b18f', '#6f9276'],
+  cars: ['#ffffff', '#fbf4ea', '#e3a58c', '#e9c793', '#a9bfa0'],
 } as const;
 
 export const SUN = {
@@ -39,13 +41,7 @@ export const MINE = {
 
 export const AT_NIGHT = {
   '#ffffff': '#8494aa',
-  [COLOURS.clay]: '#66758b',
-  [COLOURS.grey]: '#3d495b',
   [COLOURS.steel]: '#4a5668',
-  [COLOURS.glass]: '#cfdff2',
-  [COLOURS.ice]: '#3f5a7a',
-  [COLOURS.softIce]: '#4f6580',
-  [COLOURS.frost]: '#5b7580',
   [COLOURS.snow]: '#75859b',
   [COLOURS.flake]: '#ffffff',
 } as const;

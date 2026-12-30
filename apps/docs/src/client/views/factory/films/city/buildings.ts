@@ -95,7 +95,7 @@ export const raiseBuildings = (
   });
   stand('app roofs', {
     shape: gable(),
-    colour: MINE.soft,
+    colour: MINE.strong,
     things: buildings
       .filter(({ name }) => name)
       .map((one) => ({ ...one, y: one.tall, size: sizeOf(one, 1) })),

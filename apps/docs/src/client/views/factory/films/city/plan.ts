@@ -1,5 +1,5 @@
 import type { Hex } from '@kestack/film-toolkit';
-import { dice, MINE, COLOURS, pop, type Thing } from '../../shared/index.ts';
+import { dice, MINE, pop, TOWN, type Thing } from '../../shared/index.ts';
 import { HOMES } from '../../town.ts';
 
 export const BEGINS = 7.12;
@@ -30,13 +30,6 @@ export interface Building extends Spot {
   readonly lit: Hex;
 }
 
-const WALLS = [COLOURS.clay, '#eaeff4', '#f3f1ee', '#e2e9f1'] as const;
-const ROOFS = [
-  COLOURS.ice,
-  COLOURS.steel,
-  COLOURS.softIce,
-  COLOURS.grey,
-] as const;
 const LIT = ['#ffffff', '#ffffff', '#b9c4d2', '#8f9cad'] as const;
 
 export const farOf = ({ x, z }: Spot) => Math.hypot(x, z);
@@ -94,8 +87,8 @@ export const planCity = () => {
         wide,
         deep,
         tall,
-        wall: pick(WALLS),
-        roof: pick(ROOFS),
+        wall: pick(TOWN.walls),
+        roof: pick(TOWN.roofs),
         lit: pick(LIT),
       };
     });
@@ -109,7 +102,7 @@ export const planCity = () => {
     wide: 4.8,
     deep: 4.2,
     wall: MINE.pale,
-    roof: MINE.soft,
+    roof: MINE.strong,
     lit: '#ffffff',
   }));
   return { roll, pick, blocks, greens, buildings: [...homes, ...buildings] };
