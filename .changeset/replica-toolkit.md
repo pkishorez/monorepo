@@ -10,6 +10,7 @@
 
 **Minor**
 
+- `Replica.preference` keeps one value a person chose on this device, such as a switch in Settings. It takes a `schema` and a `default`, is read as the plain value, and upgrades old values when its schema is an evolving one.
 - `@kestack/replica-toolkit/rpc` serves Replica storage through an RPC group you already have. Every call of `ReplicaRpc.group` may fail, so whoever answers it can refuse any of them.
 - A Single has `effect.latest(args)`: it fetches again, waits for the answer and gives it.
 - `Sync.oldToNew` can be given `subscribe` alone, for a backend whose stream begins with every row after `after`.

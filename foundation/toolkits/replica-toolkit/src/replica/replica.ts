@@ -1,4 +1,5 @@
-import type { Schema } from 'effect';
+import { eq } from '@tanstack/db';
+import { Schema } from 'effect';
 import type {
   ReplicaSyncError,
   Requiring,
@@ -6,6 +7,7 @@ import type {
 } from '../contract/index.js';
 import { root } from './group.js';
 import { kabuki } from './kabuki.js';
+import { makePreference } from './preferences/index.js';
 import {
   ReplicaResult,
   makeQuery,
@@ -51,9 +53,38 @@ const results = <A, E>(schema: Codec<A>, error: Codec<E> | undefined) => ({
   error: ReplicaResult.errorFrom(error),
 });
 
+const collection = makeCollection(kabuki);
+
+const query = makeQuery({ ...kabuki, reads });
+
+const Preferences = collection('preferences', {
+  schema: Schema.Struct({ name: Schema.String, value: Schema.Unknown }),
+  id: 'name',
+});
+
+const Preference = query('Preference', {
+  requires: { preferences: Preferences },
+  args: Schema.Struct({ name: Schema.String }),
+  query:
+    ({ name }, { preferences }) =>
+    (q) =>
+      q
+        .from({ kept: preferences.at() })
+        .where(({ kept }) => eq(kept.name, name))
+        .findOne(),
+});
+
+const preference = makePreference({
+  services: Preferences.services,
+  layer: Preferences.layer,
+  kept: (name) => Preference.effect.stream({ name }),
+  keep: (kept) => Preferences.effect.upsert([kept]),
+  command: kabuki.command,
+});
+
 export const makeReplica = (needs: ReplicaNeeds) => ({
   root,
-  collection: makeCollection(kabuki),
+  collection,
   single: makeSingle({
     ...kabuki,
     results,
@@ -61,7 +92,8 @@ export const makeReplica = (needs: ReplicaNeeds) => ({
     settled,
     memoryTable: needs.memoryTable,
   }),
-  query: makeQuery({ ...kabuki, reads }),
+  query,
+  preference,
   mutation: makeMutation({ ...kabuki, writes }),
   transactions: makeTransactions(kabuki),
   value,

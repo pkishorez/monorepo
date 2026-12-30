@@ -5,6 +5,7 @@ export { Partition, RetryAfter, Sync } from './tables/index.js';
 export { ReplicaMutationError } from './write/index.js';
 export type { Group } from './group.js';
 export type { Inspect } from './inspect.js';
+export type { PreferenceDef, PreferenceOptions } from './preferences/index.js';
 export type { QueryDef, QueryOptions, QueryRow } from './read/index.js';
 export type { ReplicaNeeds } from './replica.js';
 export type {

@@ -15,7 +15,7 @@ export {
   Sync,
 } from './replica/index.js';
 
-/** Everything an app defines: `root`, `collection`, `single`, `query`, `mutation`, `transactions`, plus `value` and `requires`. */
+/** Everything an app defines: `root`, `collection`, `single`, `query`, `preference`, `mutation`, `transactions`, plus `value` and `requires`. */
 export const Replica = makeReplica({ memoryTable: mapTable });
 
 export type {
@@ -41,6 +41,8 @@ export type {
   OptimisticHandles,
   PartitionDef,
   Phase,
+  PreferenceDef,
+  PreferenceOptions,
   QueryDef,
   QueryOptions,
   QueryRow,

@@ -31,6 +31,12 @@ plain API call. A Collection with one row per args key, so it shares
 everything a Collection has, and is read with `.data` / `.read` itself.
 _Avoid_: query (that is a Query), resource, singleton
 
+**Preference**:
+One value a person chose on this device, such as a switch in Settings, with
+a default until they do. It has no backend and belongs to no Group, and is
+read as the plain value. Defined with `Replica.preference`.
+_Avoid_: setting (that may live on a backend), flag, option
+
 **Partition**:
 A slice of a Collection named by the fields it pins (`Partition.by`), or the
 whole of it (`Partition.all`), each with its own sync and saved state. A

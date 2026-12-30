@@ -47,6 +47,7 @@ pnpm add @kestack/replica-toolkit
 | `Replica.collection`   | Defines a Collection: many rows, its sync, partitions and gate, as a Service with a Layer.      |
 | `Replica.single`       | Defines a Single: one value per key, fetched or synced, with `staleTime` and `.data` / `.read`. |
 | `Replica.query`        | Defines a named live query over Collections and Singles, read with `.data` / `.read`.           |
+| `Replica.preference`   | Defines one value a person chose on this device, with its default, read with `.data` / `.read`. |
 | `Replica.mutation`     | Defines a mutation: optimistic writes, the backend call, and the confirmed rows.                |
 | `Replica.transactions` | Lists the pending and failed transactions of several mutations as one typed read.               |
 | `Replica.value`        | Strips the `$` fields (`$sync`, `$account`, …) from a row.                                      |

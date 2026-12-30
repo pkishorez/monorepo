@@ -37,9 +37,9 @@
 | `Replica.requires(…)` | the Services those definitions need     | Shape `requires`           |
 
 Verbs are the same everywhere: `refresh`, `loadOlder`, `prefetch`, `run`,
-`retry`, `dismiss`, `keep`, `clear`, `upsert`, `update`, `remove`.
+`retry`, `dismiss`, `keep`, `clear`, `upsert`, `update`, `remove`, `set`.
 
-A thing with no args, such as `Replica.transactions` or `inspect`, reads
+A thing with no args, such as `Replica.transactions`, a preference or `inspect`, reads
 with `X.read()`: there is no args function to give.
 
 ---
@@ -395,6 +395,45 @@ A Single's value must be an object: its row is the value's fields.
 
 A Single needs no `Replica.query` to be read: it has `.data` and `.read`
 itself (section 6).
+
+### Preferences — one value a person chose, on this device
+
+A choice such as a switch in Settings belongs to the device and has no
+backend. `Replica.preference` keeps one, by its name:
+
+```ts
+export const Haptics = Replica.preference('haptics', {
+  schema: Schema.Boolean,
+  default: true,
+});
+```
+
+A read gives the plain value, never a `ReplicaResult`: the default until it
+is set, and the default when what is kept no longer fits the Schema. That
+old value stays on disk until the next `set` writes over it.
+
+```ts
+data: {
+  haptics: Haptics.data;
+} // Shape
+data: {
+  haptics: Haptics.read();
+} // Build
+{
+  command: Haptics.set(false);
+} // in an Update
+
+Haptics.effect.stream; // the value now, then each change
+Haptics.effect.snapshot; // the value once
+Haptics.effect.set(false);
+```
+
+To change what a preference holds and keep what people chose, make it a
+`ValueESchema` from `@kestack/std-toolkit/eschema` and pass its
+`.build().schema`: an older value is upgraded as it is read.
+
+Preferences belong to no Group, so clearing an account leaves them, and
+every one shares a single Layer.
 
 ---
 
@@ -789,6 +828,7 @@ foundation/toolkits/replica-toolkit/
     │   ├── inspect.ts             #   Group.inspect
     │   ├── read/                  #   Replica.query: live query and joins, ReplicaResult, observe
     │   ├── write/                 #   Replica.mutation and Replica.transactions, optimistic
+    │   ├── preferences/           #   Replica.preference: one value a person chose, on this device
     │   └── tables/
     │       ├── collection.ts      #     Replica.collection: .at / .group / .cachedOnly, local writes
     │       ├── single.ts          #     Replica.single: one row per key, fetch / staleTime / refetchOnFocus
