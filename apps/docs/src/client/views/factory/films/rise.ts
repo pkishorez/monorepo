@@ -303,7 +303,7 @@ const factory = (put: Put, now: Now) => {
     [LONG + 0.3, DEVTOOLS, DEEP + 0.3],
   );
   const roof: Size = [LONG + 0.9, ROOF, DEEP + 0.7];
-  const { sizeAt, pose } = growing(roof, 6.22);
+  const { sizeAt, pose } = growing(roof, 6.36);
   put(
     'roof',
     custom({
@@ -335,9 +335,9 @@ const factory = (put: Put, now: Now) => {
       glow: () => 0.4,
     }),
     (t) => ({
-      y: ROOF_AT + ROOF - 0.05 - (TEETH + 0.1) * (1 - pop(t, 6.52, 6.82, 0.6)),
+      y: ROOF_AT + ROOF - 0.05 - (TEETH + 0.1) * (1 - pop(t, 6.62, 6.9, 0.6)),
       turn: 180,
-      scale: t > 6.52 ? 1 : 0,
+      scale: t > 6.62 ? 1 : 0,
     }),
   );
 };
