@@ -107,7 +107,7 @@ export const useReel = (
       const seconds = Math.min(0.1, past / 1000);
       const isArriving = reel?.isArriving() ?? false;
       behind = isArriving ? BEHIND : Math.max(0, behind - seconds * CATCHES);
-      const isEmpty = !still && target() < 0.5 && (reel?.isFalling() ?? true);
+      const isEmpty = !still && (reel?.isFalling() ?? target() < 0.5);
       const to = isEmpty
         ? EMPTY
         : isArriving
