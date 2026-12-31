@@ -1,5 +1,6 @@
 import { Effect, type Layer, Schema } from 'effect';
-import { StdTable, type StdTableService } from '@kestack/std-toolkit/db';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import { StdTable, type StdTableService } from '@kestack/std-toolkit/table';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import { AccountSchema, type Snapshot } from '../accounts/index.js';
 
@@ -19,10 +20,13 @@ const accounts = definition
 /**
  * Where a Browser remembers the Accounts last signed in, without tokens.
  *
- * Bind it to a StdTable adapter (IDB keeps them across reloads) and pass the
- * binding's Layer as `cache`.
+ * Set it up on a StdTable adapter (IDB keeps them across reloads) with
+ * `browserAccountsMigrations`, and pass the adapter's Layer as `cache`.
  */
 export const browserAccountsTable = StdTable.make(definition, { accounts });
+
+/** What the adapter's `setup` needs to bring `browserAccountsTable` up to date. */
+export const browserAccountsMigrations = Migrations.make(browserAccountsTable);
 
 export type CacheStorage = Layer.Layer<
   StdTableService<typeof browserAccountsTable.meta.logicalName>

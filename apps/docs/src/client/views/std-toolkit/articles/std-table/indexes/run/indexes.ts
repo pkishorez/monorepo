@@ -1,6 +1,6 @@
 import { Console, Effect, Layer, Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 // Task at v2: it has a priority.
@@ -92,4 +92,4 @@ export const program = Effect.gen(function* () {
     beginsWith: { boardId: 'work', title: '' },
   });
   yield* Console.log('high, on work', ...found(highOnWork));
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

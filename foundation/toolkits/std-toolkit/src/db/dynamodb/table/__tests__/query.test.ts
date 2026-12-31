@@ -303,7 +303,7 @@ describe('DynamoDB runtime query', () => {
       await Effect.runPromise(
         readStoredSnapshot(makeTableContract(client, table, 'people')),
       );
-      expect(queries).toHaveLength(2);
+      expect(queries).toHaveLength(1);
       for (const query of queries) expect(query.ConsistentRead).toBe(true);
       expect(gets.map(({ ConsistentRead }) => ConsistentRead)).toEqual([true]);
     });

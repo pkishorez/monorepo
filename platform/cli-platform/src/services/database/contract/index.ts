@@ -1,6 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Scope } from 'effect';
-import type { SQLiteDriver } from '@kestack/std-toolkit/db/sqlite';
+import type { SQLiteDriver } from '@kestack/std-toolkit/sqlite';
 
 export class DatabaseFailed extends Data.TaggedError('DatabaseFailed')<{
   readonly name: string;

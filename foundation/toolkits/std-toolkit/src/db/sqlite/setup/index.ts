@@ -1,5 +1,5 @@
 export {
   ensureSQLiteTable,
   reconcileSQLiteTable,
-  setUpSQLiteTable,
+  openSQLiteTable,
 } from './setup.js';

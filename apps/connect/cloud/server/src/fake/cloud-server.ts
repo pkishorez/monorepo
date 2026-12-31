@@ -12,7 +12,7 @@ import type { AppManifest } from '@kestack/connect-contracts/connect';
 import { memoryBucket, publish, writeLatest } from '@kestack/connect-releases';
 import { Fake } from '@kestack/kabuki/fake';
 import { Net } from '@kestack/rpc-toolkit/rpc/fake';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { cloudHandler } from '../api/index.ts';
 import { connectTable } from '../db/index.ts';
 import { servicesLayer } from '../services/index.ts';
@@ -88,7 +88,7 @@ export const cloudServer = ({
       const clock = { now: 0 };
       const bucket = memoryBucket(() => new Date(clock.now));
       const services = servicesLayer({
-        table: Memory.bind(connectTable).layer,
+        table: Memory.layer(connectTable),
         bucket,
         production: null,
         site,

@@ -222,7 +222,10 @@ const inspectSQLiteTopology = (
           ownerStatement.parameters,
         );
         const owner = ownerRows.at(0)?.tbl_name;
-        if (owner !== undefined)
+        if (
+          owner !== undefined &&
+          String(owner).toLowerCase() !== tableName.toLowerCase()
+        )
           return yield* Effect.fail(
             new Error(
               `SQLite index "${expected.name}" belongs to table "${String(owner)}"`,

@@ -22,7 +22,7 @@ export const portlessTunnelLayer = (local: string, under: string) => {
     open: Effect.acquireRelease(portless('alias', name, port), () =>
       Effect.ignore(portless('alias', '--remove', name)),
     ).pipe(
-      Effect.andThen(portless('get', name)),
+      Effect.andThen(portless('get', '--no-worktree', name)),
       Effect.map((address) => ({ address, closed: Effect.never })),
     ),
   });

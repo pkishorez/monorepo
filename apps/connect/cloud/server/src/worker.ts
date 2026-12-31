@@ -1,7 +1,7 @@
 import { Guard } from '@kestack/auth-toolkit/server';
 import { publicBucket } from '@kestack/connect-releases';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeD1SQLite } from '@kestack/std-toolkit/db/sqlite/d1';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { D1SQLite } from '@kestack/std-toolkit/sqlite/d1';
 import { cloudHandler } from './api/index.ts';
 import { connectTable } from './db/index.ts';
 import { servicesLayer } from './services/index.ts';
@@ -9,6 +9,7 @@ import { servicesLayer } from './services/index.ts';
 interface Env {
   readonly AUTH_URL: string;
   readonly DB: D1Database;
+  readonly TABLE: string;
   readonly PRODUCTION_URL?: string;
   readonly RELEASES: R2Bucket;
 }
@@ -30,10 +31,10 @@ const handlerFor = (site: string, env: Env) => {
   )
     return handlerCache.answer;
   const services = servicesLayer({
-    table: SQLite.bind(connectTable, {
-      database: makeD1SQLite({ database: env.DB }),
-      mode: 'persistent',
-    }).layer,
+    table: SQLite.layer(connectTable, {
+      database: D1SQLite.database({ database: env.DB }),
+      tableName: env.TABLE,
+    }),
     bucket: env.RELEASES,
     production:
       env.PRODUCTION_URL === undefined

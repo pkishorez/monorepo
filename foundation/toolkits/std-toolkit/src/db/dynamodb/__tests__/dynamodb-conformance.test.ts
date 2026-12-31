@@ -1,3 +1,4 @@
+import { Migrations } from '../../migrations/index.js';
 import { Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import {
@@ -21,17 +22,17 @@ if (endpoint !== undefined) {
     makeLayer: () => {
       const config = {
         tableName: `portable-conformance-${process.pid}-${++tableNumber}`,
-        region: 'local',
-        endpoint,
-        credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+        database: DynamoDB.database({
+          region: 'local',
+          endpoint,
+          credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+        }),
       };
       return Layer.unwrap(
-        DynamoDB.createTable(conformanceTable, config).pipe(
-          Effect.as(
-            DynamoDB.bind(conformanceTable, { ...config, mode: 'disposable' })
-              .layer,
-          ),
-        ),
+        DynamoDB.setup(Migrations.make(conformanceTable), {
+          ...config,
+          mode: 'disposable',
+        }).pipe(Effect.as(DynamoDB.layer(conformanceTable, config))),
       );
     },
   });

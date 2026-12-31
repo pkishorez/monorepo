@@ -48,16 +48,15 @@ export const snapshotHash = (
     const order = JSON.stringify(localIndexOrder);
     const found = byOrder.get(order);
     if (found !== undefined) return found;
-    const {
-      snapshot: record,
-      entities,
-      versions,
-    } = splitTableSnapshot(snapshot, 'persistent', localIndexOrder);
+    const { snapshot: record, versions } = splitTableSnapshot(
+      snapshot,
+      'persistent',
+      localIndexOrder,
+    );
     const table = { ...record, mode: null, hash: null };
     const hash = sha256(
       canonical({
         snapshot: table,
-        entities,
         versions,
       } as unknown as JsonValue),
     );

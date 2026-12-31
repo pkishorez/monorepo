@@ -1,5 +1,5 @@
 import type { Effect } from 'effect';
-import type { StdTable, StdTableService } from '@kestack/std-toolkit/db';
+import type { StdTable, StdTableService } from '@kestack/std-toolkit/table';
 
 export type Action<Name extends string> = {
   readonly label: string;

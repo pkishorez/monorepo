@@ -196,20 +196,22 @@ way, and close a socket whose person signed out or changed.
 
 ### `@kestack/auth-toolkit/client/browser`
 
-| Export                 | What it does                                                                                                                                                                                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `browser`              | `Accounts` over the Auth Worker's cookie, plus the signing of every guarded call; `returnTo` says where a sign-in that names none comes back to, `maxAccounts` how many it may hold, `sheet` the system's sign-in sheet a native app signs in through. |
-| `makeCache`            | The remembering `browser` does with its `cache`, for a client over another Auth Worker, as the Sign-in fake's.                                                                                                                                         |
-| `browserAccountsTable` | The StdTable the optional `cache` remembers the Accounts last signed in in, without tokens, so `state` starts `Checking { last }`; forgotten only by a sign-out asked here or a signed-out answer to that first check.                                 |
-| `rememberedAccounts`   | The Accounts that `cache` remembers as last signed in, without tokens; none when it remembers none. Provide it the same Layer of `browserAccountsTable`.                                                                                               |
+| Export                      | What it does                                                                                                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `browser`                   | `Accounts` over the Auth Worker's cookie, plus the signing of every guarded call; `returnTo` says where a sign-in that names none comes back to, `maxAccounts` how many it may hold, `sheet` the system's sign-in sheet a native app signs in through. |
+| `makeCache`                 | The remembering `browser` does with its `cache`, for a client over another Auth Worker, as the Sign-in fake's.                                                                                                                                         |
+| `browserAccountsTable`      | The StdTable the optional `cache` remembers the Accounts last signed in in, without tokens, so `state` starts `Checking { last }`; forgotten only by a sign-out asked here or a signed-out answer to that first check.                                 |
+| `browserAccountsMigrations` | That table with the steps from its older versions: what a database's `setup` takes, run before the first `browser`.                                                                                                                                    |
+| `rememberedAccounts`        | The Accounts that `cache` remembers as last signed in, without tokens; none when it remembers none. Provide it the same Layer of `browserAccountsTable`.                                                                                               |
 
 ### `@kestack/auth-toolkit/client/device`
 
-| Export                | What it does                                                                                                                                        |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device`              | `Accounts` over stored Sign-in tokens, signing in by Device Login, or through `sheet` where one is available, and every guarded call with a bearer. |
-| `deviceAccountsTable` | The StdTable the Sign-in Store keeps each Account and its token in.                                                                                 |
-| `DeviceSignIn`        | The Active Account's Sign-in on this Device, with its token: now, and each time any program on the Device changes it.                               |
+| Export                     | What it does                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device`                   | `Accounts` over stored Sign-in tokens, signing in by Device Login, or through `sheet` where one is available, and every guarded call with a bearer. |
+| `deviceAccountsTable`      | The StdTable the Sign-in Store keeps each Account and its token in.                                                                                 |
+| `deviceAccountsMigrations` | That table with the steps from its older versions: what a database's `setup` takes, run before the first `device`.                                  |
+| `DeviceSignIn`             | The Active Account's Sign-in on this Device, with its token: now, and each time any program on the Device changes it.                               |
 
 ### `@kestack/auth-toolkit/fake`
 
@@ -305,21 +307,21 @@ import { client } from '@kestack/rpc-toolkit/rpc/http';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import {
   device,
+  deviceAccountsMigrations,
   deviceAccountsTable,
 } from '@kestack/auth-toolkit/client/device';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { NodeSQLite } from '@kestack/std-toolkit/sqlite/node';
 
-const database = makeNodeSQLite({ path: `${homedir()}/.acme/auth.db` });
-const signIns = SQLite.bind(deviceAccountsTable, {
-  database,
-  mode: 'persistent',
-});
+const at = {
+  database: NodeSQLite.database({ path: `${homedir()}/.acme/auth.db` }),
+  tableName: 'auth-device-accounts',
+};
 const accounts = device({
   url: 'https://auth.example.com',
   app: 'acme-cli',
   version: '1.4.0',
-  storage: signIns.layer,
+  storage: SQLite.layer(deviceAccountsTable, at),
 });
 
 const login = Effect.flatMap(Accounts, (accounts) =>
@@ -334,7 +336,9 @@ const whoAmI = Effect.gen(function* () {
   Effect.provide(client(Api, { url: 'https://api.example.com/rpc' })),
 );
 
-await Effect.runPromise(signIns.setup);
+await Effect.runPromise(
+  SQLite.setup(deviceAccountsMigrations, { ...at, mode: 'persistent' }),
+);
 await Effect.runPromise(
   Effect.andThen(login, whoAmI).pipe(Effect.provide(accounts)),
 );

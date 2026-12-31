@@ -1,10 +1,11 @@
 import type { WebSocket } from '@alchemy.run/cloudflare';
-import { StdTable, type DatabaseError } from '@kestack/std-toolkit/db';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import { StdTable, type DatabaseError } from '@kestack/std-toolkit/table';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
 import {
-  makeDurableObjectSQLite,
+  DurableObjectSQLite,
   type DurableObjectSQLiteStorage,
-} from '@kestack/std-toolkit/db/sqlite/durable-object';
+} from '@kestack/std-toolkit/sqlite/durable-object';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Effect, Option, Schema, Stream } from 'effect';
 
@@ -86,15 +87,20 @@ const box = (value: unknown) => (value === undefined ? null : { value });
 export const makeStreamStore = Effect.fnUntraced(function* (
   storage: DurableObjectSQLiteStorage,
 ) {
-  const bound = SQLite.bind(table, {
-    database: makeDurableObjectSQLite({ storage }),
+  const at = {
+    database: DurableObjectSQLite.database({ storage }),
     tableName: table.meta.logicalName,
-    mode: 'disposable',
-  });
-  yield* Effect.orDie(bound.setup);
+  };
+  yield* Effect.orDie(
+    SQLite.setup(Migrations.make(table), {
+      ...at,
+      mode: 'disposable',
+    }),
+  );
+  const tableLayer = SQLite.layer(table, at);
 
   const run = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-    effect.pipe(Effect.provide(bound.layer), Effect.orDie) as Effect.Effect<A>;
+    effect.pipe(Effect.provide(tableLayer), Effect.orDie) as Effect.Effect<A>;
 
   const streamsOf = (clientId: string) =>
     Effect.gen(function* () {

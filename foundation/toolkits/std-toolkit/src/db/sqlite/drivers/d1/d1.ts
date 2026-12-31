@@ -55,7 +55,7 @@ const sqliteRow = (row: Record<string, unknown>): SQLiteRow =>
     ]),
   );
 
-export const makeD1SQLite = <Statement extends D1Statement<Statement>>(
+const openDatabase = <Statement extends D1Statement<Statement>>(
   configuration: D1SQLiteConfig<Statement>,
 ): SQLiteDriver => {
   const database = configuration.database;
@@ -121,3 +121,5 @@ export const makeD1SQLite = <Statement extends D1Statement<Statement>>(
       }),
   };
 };
+
+export const D1SQLite = { database: openDatabase } as const;

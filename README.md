@@ -71,14 +71,18 @@ These keep their own names and versions.
 is a published package containing a set of composable modules for
 database-agnostic single-table design:
 
-| Entry point                        | Purpose                                                                                |
-| ---------------------------------- | -------------------------------------------------------------------------------------- |
-| `@kestack/std-toolkit/core`        | Shared entity, metadata, broadcasting, and error primitives.                           |
-| `@kestack/std-toolkit/eschema`     | Versioned, self-migrating schemas built on Effect Schema, including the `eschema` CLI. |
-| `@kestack/std-toolkit/db`          | Portable Table and Entity definitions and operations.                                  |
-| `@kestack/std-toolkit/db/dynamodb` | DynamoDB binding, setup, expressions, and native operations.                           |
-| `@kestack/std-toolkit/db/sqlite`   | SQLite binding and setup, with separate runtime driver entrypoints.                    |
-| `@kestack/std-toolkit/db/idb`      | IndexedDB binding and explicit Store setup.                                            |
+| Entry point                       | Purpose                                                                                |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| `@kestack/std-toolkit/core`       | Shared entity, metadata, broadcasting, and error primitives.                           |
+| `@kestack/std-toolkit/eschema`    | Versioned, self-migrating schemas built on Effect Schema, including the `eschema` CLI. |
+| `@kestack/std-toolkit/table`      | Portable Table and Entity definitions and operations.                                  |
+| `@kestack/std-toolkit/migrations` | A table's versions and the steps between them.                                         |
+| `@kestack/std-toolkit/dynamodb`   | DynamoDB: open it, set a table up, and run on it.                                      |
+| `@kestack/std-toolkit/sqlite`     | SQLite, the same way, with an entry point for each driver.                             |
+| `@kestack/std-toolkit/idb`        | IndexedDB, the same way.                                                               |
+| `@kestack/std-toolkit/memory`     | A table in memory, for tests.                                                          |
+| `@kestack/std-toolkit/alchemy`    | Sets a D1 or DynamoDB table up at deploy.                                              |
+| `@kestack/std-toolkit/testing`    | Fails a test when a schema or table change would lose data.                            |
 
 See the [std-toolkit README](./foundation/toolkits/std-toolkit/README.md) for installation and
 entry-point documentation.

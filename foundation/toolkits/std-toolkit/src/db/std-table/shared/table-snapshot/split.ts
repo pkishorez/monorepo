@@ -1,7 +1,6 @@
 import { Effect } from 'effect';
 import { TableSnapshot } from '../../../../snapshot/index.js';
 import type {
-  SnapshotEntityValue,
   SnapshotValue,
   SnapshotVersionValue,
 } from '../definition/index.js';
@@ -9,7 +8,6 @@ import type { TableMode } from './refusal.js';
 
 export interface SnapshotValues {
   readonly snapshot: SnapshotValue;
-  readonly entities: readonly SnapshotEntityValue[];
   readonly versions: readonly SnapshotVersionValue[];
 }
 
@@ -68,8 +66,8 @@ export const splitTableSnapshot = (
     ),
     globalSecondaryIndexes: snapshot.topology.globalSecondaryIndexes,
     hash: null,
+    entities: snapshot.entities,
   },
-  entities: snapshot.entities,
   versions: snapshot.schemas.flatMap((schema) =>
     schema.versions.map((version, position) => ({
       id: versionId(schema.identity, version.version),
@@ -124,16 +122,19 @@ export const joinTableSnapshot = (
   values: SnapshotValues,
 ): Effect.Effect<StoredTableSnapshot, SnapshotUnreadable> =>
   Effect.try({
-    try: (): TableSnapshot => ({
-      logicalName: values.snapshot.logicalName,
-      topology: {
-        primary: values.snapshot.primary,
-        localSecondaryIndexes: byName(values.snapshot.localSecondaryIndexes),
-        globalSecondaryIndexes: byName(values.snapshot.globalSecondaryIndexes),
-      },
-      entities: byName(values.entities),
-      schemas: joinSchemas(values.versions),
-    }),
+    try: (): TableSnapshot => {
+      const { snapshot } = values;
+      return {
+        logicalName: snapshot.logicalName,
+        topology: {
+          primary: snapshot.primary,
+          localSecondaryIndexes: byName(snapshot.localSecondaryIndexes),
+          globalSecondaryIndexes: byName(snapshot.globalSecondaryIndexes),
+        },
+        entities: byName(snapshot.entities),
+        schemas: joinSchemas(values.versions),
+      };
+    },
     catch: (cause) =>
       cause instanceof SnapshotUnreadable
         ? cause

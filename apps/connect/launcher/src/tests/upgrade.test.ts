@@ -37,7 +37,7 @@ import { readBuilt } from '@kestack/connect-releases/built';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { client as overHttp } from '@kestack/rpc-toolkit/rpc/http';
 import { client as overWebSocket } from '@kestack/rpc-toolkit/rpc/websocket';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { runLauncher } from '../launcher/index.ts';
 import { connectProcessLayer } from '../launcher/services/connect-process/real/index.ts';
 import { cloudLayer } from '../services/cloud/real/index.ts';
@@ -112,7 +112,7 @@ const runCloud = (bucket: ReturnType<typeof memoryBucket>) =>
           site: cloud,
           guardFor: (callers, address) => fakeGuard({ callers, address }),
           services: servicesLayer({
-            table: Memory.bind(connectTable).layer,
+            table: Memory.layer(connectTable),
             bucket,
             production:
               PRODUCTION === undefined ? null : publicBucket(PRODUCTION),

@@ -40,8 +40,8 @@ const personSchema = EntityESchema.make('Person', 'personId', {
 describe('IndexedDB setup', () => {
   it('shares one database runtime across stores and upgrades missing indexes', async () => {
     const databaseName = `sharing-${crypto.randomUUID()}`;
-    const database = IDB.database({ databaseName });
-    const sharedDatabase = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
+    const sharedDatabase = IDB.database({ name: databaseName });
     expect(sharedDatabase).toBe(database);
     const people = StdTable.define('people').primary('pk', 'sk').build();
     const orders = StdTable.define('orders').primary('pk', 'sk').build();
@@ -67,7 +67,7 @@ describe('IndexedDB setup', () => {
   it('leaves a deleted database deleted when a table is read after', async () => {
     const factory = new IDBFactory();
     const databaseName = 'deleted';
-    const database = IDB.database({ databaseName, indexedDB: factory });
+    const database = IDB.database({ name: databaseName, indexedDB: factory });
     const people = StdTable.define('people').primary('pk', 'sk').build();
     await Effect.runPromise(setup(people, database));
     const table = makeTableContract(database, people, people.logicalName);
@@ -85,7 +85,7 @@ describe('IndexedDB setup', () => {
   it('makes no database once its setup is interrupted', async () => {
     const factory = new IDBFactory();
     const database = IDB.database({
-      databaseName: 'interrupted',
+      name: 'interrupted',
       indexedDB: factory,
     });
     const people = StdTable.define('people').primary('pk', 'sk').build();
@@ -101,7 +101,7 @@ describe('IndexedDB setup', () => {
 
   it('keeps the version stable when setup is unchanged and bumps once for a new index', async () => {
     const database = IDB.database({
-      databaseName: `versioning-${crypto.randomUUID()}`,
+      name: `versioning-${crypto.randomUUID()}`,
     });
     const base = StdTable.define('records').primary('pk', 'sk').build();
     await Effect.runPromise(setup(base, database));
@@ -127,7 +127,7 @@ describe('IndexedDB setup', () => {
 
   it('does not backfill current records when an index is added', async () => {
     const database = IDB.database({
-      databaseName: `backfill-${crypto.randomUUID()}`,
+      name: `backfill-${crypto.randomUUID()}`,
     });
     const base = StdTable.define('records').primary('pk', 'sk').build();
     base.entity(personSchema).primary().build();
@@ -173,7 +173,7 @@ describe('IndexedDB setup', () => {
 
   it('indexes an LSI on the stored partition property for a renamed primary key', async () => {
     const database = IDB.database({
-      databaseName: `renamed-primary-${crypto.randomUUID()}`,
+      name: `renamed-primary-${crypto.randomUUID()}`,
     });
     const table = StdTable.define('records')
       .primary('PK', 'SK')
@@ -189,7 +189,7 @@ describe('IndexedDB setup', () => {
       .index('LSI1', 'byLabel', { sk: ['label'] })
       .build();
     const records = StdTable.make(table, { people });
-    const layer = IDB.bind(records, { mode: 'disposable', database }).layer;
+    const layer = IDB.layer(records, { database, tableName: 'records' });
     await Effect.runPromise(setup(table, database));
 
     const connection = await database.open();
@@ -227,7 +227,7 @@ describe('IndexedDB setup', () => {
       },
     } as unknown as IDBFactory;
     const database = IDB.database({
-      databaseName: `unavailable-${crypto.randomUUID()}`,
+      name: `unavailable-${crypto.randomUUID()}`,
       indexedDB,
     });
 
@@ -252,7 +252,7 @@ describe('IndexedDB setup', () => {
       },
     } as IDBFactory;
     const database = IDB.database({
-      databaseName: `retry-${crypto.randomUUID()}`,
+      name: `retry-${crypto.randomUUID()}`,
       indexedDB: flakyFactory,
     });
 
@@ -266,7 +266,7 @@ describe('IndexedDB setup', () => {
     Reflect.deleteProperty(globalThis, 'indexedDB');
     try {
       const database = IDB.database({
-        databaseName: `ssr-${crypto.randomUUID()}`,
+        name: `ssr-${crypto.randomUUID()}`,
       });
       const result = await Effect.runPromise(
         database.setup('records', []).pipe(Effect.result),
@@ -282,7 +282,7 @@ describe('IndexedDB setup', () => {
 
   it('closes a cached connection when another tab changes the version', async () => {
     const databaseName = `versionchange-${crypto.randomUUID()}`;
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
     await Effect.runPromise(database.setup('records', []));
     const initial = await database.open();
 
@@ -298,7 +298,7 @@ describe('IndexedDB setup', () => {
 
   it('runs an operation again when a version change closes its connection', async () => {
     const databaseName = `closed-${crypto.randomUUID()}`;
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
     const people = StdTable.define('people').primary('pk', 'sk').build();
     await Effect.runPromise(setup(people, database));
     const closed = await database.open();
@@ -331,7 +331,7 @@ describe('IndexedDB setup', () => {
 
   it('waits out a connection that blocks an upgrade for a moment', async () => {
     const databaseName = `blocked-${crypto.randomUUID()}`;
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
     await Effect.runPromise(database.setup('records', []));
     const other = await openDatabase(indexedDB, databaseName);
     setTimeout(() => other.close(), 50);
@@ -343,11 +343,11 @@ describe('IndexedDB setup', () => {
   it('rechecks topology when two tabs race different upgrades', async () => {
     const databaseName = `race-${crypto.randomUUID()}`;
     const firstTab = IDB.database({
-      databaseName,
+      name: databaseName,
       indexedDB: isolatedFactory(indexedDB),
     });
     const secondTab = IDB.database({
-      databaseName,
+      name: databaseName,
       indexedDB: isolatedFactory(indexedDB),
     });
 
@@ -382,7 +382,7 @@ describe('IndexedDB setup', () => {
       },
     } as IDBFactory;
     const database = IDB.database({
-      databaseName,
+      name: databaseName,
       indexedDB: racingFactory,
     });
 
@@ -396,7 +396,7 @@ describe('IndexedDB setup', () => {
 
   it('rejects the internal entity index name', async () => {
     const database = IDB.database({
-      databaseName: `reserved-${crypto.randomUUID()}`,
+      name: `reserved-${crypto.randomUUID()}`,
     });
     const result = await Effect.runPromise(
       database
@@ -420,7 +420,7 @@ describe('IndexedDB setup', () => {
     });
     seeded.close();
     const table = StdTable.define('records').primary('pk', 'sk').build();
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
 
     const result = await Effect.runPromise(
       setup(table, database).pipe(Effect.result),
@@ -450,7 +450,7 @@ describe('IndexedDB setup', () => {
     });
     seeded.close();
     const table = StdTable.define('records').primary('pk', 'sk').build();
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
 
     await Effect.runPromise(setup(table, database));
 
@@ -479,7 +479,7 @@ describe('IndexedDB setup', () => {
     });
     seeded.close();
     const table = StdTable.define('records').primary('pk', 'sk').build();
-    const database = IDB.database({ databaseName });
+    const database = IDB.database({ name: databaseName });
 
     const result = await Effect.runPromise(
       setup(table, database).pipe(Effect.result),
@@ -495,7 +495,7 @@ describe('IndexedDB setup', () => {
 
   it('removes matching entity items through the physical entity cursor', async () => {
     const database = IDB.database({
-      databaseName: `cursor-${crypto.randomUUID()}`,
+      name: `cursor-${crypto.randomUUID()}`,
     });
     await Effect.runPromise(database.setup('records', []));
     const runtime = makeTableContract(

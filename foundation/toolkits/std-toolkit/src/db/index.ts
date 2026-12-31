@@ -1,15 +1,14 @@
+export { checkTable, loadSteps, setUpTable } from './migrations/index.js';
 export {
   SetupRefused,
+  splitVersionedName,
   StdTable,
   StdTableService,
-  assertEntitiesComplete,
-  checkTableSnapshot,
-  decodeStoredSnapshot,
-  planTableSnapshot,
-  readForCheck,
 } from './std-table/index.js';
 export type {
-  StdTableMeta,
-  StoredSnapshot,
-  TableMode,
-} from './std-table/index.js';
+  CheckedVersion,
+  Migrations,
+  PhysicalTable,
+  SetupFailure,
+} from './migrations/index.js';
+export type { StdTableMeta, TableMode } from './std-table/index.js';

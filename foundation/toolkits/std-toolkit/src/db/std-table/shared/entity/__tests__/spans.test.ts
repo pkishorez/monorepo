@@ -60,7 +60,7 @@ const attributesOf = (span: Tracer.NativeSpan) =>
 describe('StdTable spans', () => {
   it('records insert and getAndUpdate on a keyed entity', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.bind(board).layer;
+    const layer = Memory.layer(board);
 
     await run(
       Effect.gen(function* () {
@@ -89,7 +89,7 @@ describe('StdTable spans', () => {
 
   it('records every keyed entity operation with its key fields', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.bind(board).layer;
+    const layer = Memory.layer(board);
     const key = { taskId: 't1', board: 'b1' };
 
     await run(
@@ -124,7 +124,7 @@ describe('StdTable spans', () => {
 
   it('records single entity operations', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.bind(board).layer;
+    const layer = Memory.layer(board);
 
     await run(
       Effect.gen(function* () {
@@ -149,7 +149,7 @@ describe('StdTable spans', () => {
 
   it('records table operations', async () => {
     const { spans, tracer } = recording();
-    const layer = Memory.bind(board).layer;
+    const layer = Memory.layer(board);
 
     await run(
       Effect.gen(function* () {

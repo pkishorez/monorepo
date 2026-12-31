@@ -1,6 +1,6 @@
 import { Console, Effect, Layer, Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -85,4 +85,4 @@ export const program = Effect.gen(function* () {
   const again = yield* inclusive(first.at(-1)!.meta._u);
   yield* Console.log('with >=, the next page repeats', short(again));
   return 'caught up: the cursor is the newest _u read';
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

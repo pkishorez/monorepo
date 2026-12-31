@@ -1,6 +1,6 @@
 import { Console, Effect, Layer, Stream } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { app } from '../components/app.ts';
 
 export const program = Effect.gen(function* () {
@@ -28,4 +28,4 @@ export const program = Effect.gen(function* () {
     '>=': null,
   });
   yield* Console.log(work.items.map((item) => item.value));
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(app).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(app))));

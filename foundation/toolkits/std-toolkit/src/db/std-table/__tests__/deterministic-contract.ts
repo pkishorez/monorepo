@@ -105,6 +105,7 @@ export const makeDeterministicContract = <Name extends string>(
               throw checkFailed(requests.length, index, request.condition);
             if (request.kind === 'put')
               pending.set(target(request.item), request.item);
+            if (request.kind === 'delete') pending.delete(target(request.key));
           }
           items.clear();
           for (const [key, item] of pending) items.set(key, item);

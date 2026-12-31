@@ -67,7 +67,7 @@ page, so each page adds to what the last one built.
 - The table is `StdTable.define('board').primary('pk', 'sk').build()`. Task
   is defined on it with `.primary({ pk: ['boardId'] })`, then the page makes
   it: `const board = StdTable.make(table, { tasks })`, and every call reads
-  `board.tasks.insert(…)`. An adapter binds `board`: `Memory.bind(board)`.
+  `board.tasks.insert(…)`. A database runs `board` through a Layer: `Memory.layer(board)`.
   The board people use is `'work'`.
 - Example titles: 'Plan the week', 'Water the plants', 'Call home'.
 

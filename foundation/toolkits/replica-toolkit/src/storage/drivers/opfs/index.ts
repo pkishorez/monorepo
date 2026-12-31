@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { SQLitePool } from '@kestack/std-toolkit/db/sqlite/opfs';
+import type { SQLitePool } from '@kestack/std-toolkit/sqlite/opfs';
 import type {
   StorageDriver,
   StoredRow,

@@ -14,6 +14,7 @@ import {
 import { readBuilt } from '@kestack/connect-releases/built';
 import type { Offer, WritableBucket } from '@kestack/connect-releases';
 import { D1, providers } from '@kestack/std-toolkit/alchemy';
+import { Migrations } from '@kestack/std-toolkit/migrations';
 import { State, backend, where } from '@kestack/web-platform/app/alchemy';
 
 const CONNECT = {
@@ -121,11 +122,15 @@ export const CloudWorker = Cloudflare.Worker(
     const isProd = at.stage === 'prod';
     const database = yield* Database.pipe(RemovalPolicy.protect(isProd));
     const releases = yield* Releases.pipe(RemovalPolicy.protect(isProd));
-    yield* D1.table('ConnectTable', {
-      table: connectTable,
-      database,
-      mode: 'persistent',
-    });
+    const table = yield* D1.setup(
+      'ConnectTable',
+      Migrations.make(connectTable),
+      {
+        database,
+        tableName: 'connect',
+        mode: 'persistent',
+      },
+    );
     const authUrl = at.dev
       ? yield* Config.String('AUTH_URL')
       : isProd
@@ -163,6 +168,7 @@ export const CloudWorker = Cloudflare.Worker(
       env: {
         AUTH_URL: authUrl,
         DB: database,
+        TABLE: table.tableName,
         RELEASES: releases,
         ...(at.dev || isProd ? {} : { PRODUCTION_URL: PRODUCTION }),
       },

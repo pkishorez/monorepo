@@ -19,7 +19,7 @@ const item = (sk: string, indexSort?: string): StoredItem => ({
 
 const makeRuntime = async (indexed = false, factory?: IDBFactory) => {
   const database = IDB.database({
-    databaseName: `pagination-${crypto.randomUUID()}`,
+    name: `pagination-${crypto.randomUUID()}`,
     ...(factory === undefined ? {} : { indexedDB: factory }),
   });
   await Effect.runPromise(

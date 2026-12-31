@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 // Task, given a second version: v2 adds a priority, and says what tasks

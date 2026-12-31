@@ -39,7 +39,7 @@ describe('StdTable.make', () => {
           todo: yield* App.entities.todos.get({ listId: 'l1', todoId: 't1' }),
           settings: yield* App.entities.settings.get(),
         };
-      }).pipe(Effect.provide(Memory.bind(App).layer)),
+      }).pipe(Effect.provide(Memory.layer(App))),
     );
 
     expect(read.todo?.value.title).toBe('Milk');
@@ -57,7 +57,6 @@ describe('StdTable.make', () => {
 
     expect(App.meta.entities.map(({ name }) => name)).toEqual([
       '__snapshot',
-      '__snapshot_entity',
       '__snapshot_version',
       'Todo',
       'Note',
@@ -144,7 +143,7 @@ describe('StdTable.make', () => {
           (yield* App.entities.transact.get({ id: '3' }))?.value.label,
           (yield* App.entities.entities.get({ id: '4' }))?.value.label,
         ];
-      }).pipe(Effect.provide(Memory.bind(App).layer)),
+      }).pipe(Effect.provide(Memory.layer(App))),
     );
 
     expect(values).toEqual(['scan', 'snapshot', 'transact', 'entities']);
@@ -159,7 +158,7 @@ describe('StdTable.make', () => {
     );
   });
 
-  it('makes setup throw for an entity defined after make', async () => {
+  it('makes a Layer throw for an entity defined after make', () => {
     const table = define('late');
     const todos = table
       .entity(Todo)
@@ -168,12 +167,12 @@ describe('StdTable.make', () => {
     const App = StdTable.make(table, { todos });
     table.entity(Note).primary().build();
 
-    await expect(Effect.runPromise(Memory.bind(App).setup)).rejects.toThrow(
+    expect(() => Memory.layer(App)).toThrow(
       'StdTable "late": "Note" is defined on the table but not passed to StdTable.make',
     );
   });
 
-  it('checks a copy of a StdTable at setup as well', async () => {
+  it('checks a copy of a StdTable as well', () => {
     const table = define('copied');
     const todos = table
       .entity(Todo)
@@ -182,8 +181,8 @@ describe('StdTable.make', () => {
     const App = StdTable.make(table, { todos });
     table.entity(Note).primary().build();
 
-    await expect(
-      Effect.runPromise(Memory.bind({ ...App }).setup),
-    ).rejects.toThrow('"Note" is defined on the table');
+    expect(() => Memory.layer({ ...App })).toThrow(
+      '"Note" is defined on the table',
+    );
   });
 });

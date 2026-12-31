@@ -13,6 +13,7 @@ import {
   watchTabs,
 } from '../accounts/index.js';
 import {
+  browserAccountsMigrations,
   browserAccountsTable,
   type CacheStorage,
   makeCache,
@@ -21,6 +22,7 @@ import {
 import { makeCookieSource } from './cookie-source.js';
 
 export {
+  browserAccountsMigrations,
   browserAccountsTable,
   type CacheStorage,
   type SignInSheet,

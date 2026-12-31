@@ -1,5 +1,6 @@
 export {
   browser,
+  browserAccountsMigrations,
   browserAccountsTable,
   makeCache,
   rememberedAccounts,

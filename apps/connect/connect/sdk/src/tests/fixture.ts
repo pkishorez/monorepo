@@ -9,7 +9,7 @@ import { Context, Effect, Layer, Schedule, Schema } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { RpcClient } from 'effect/rpc';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { APP_PATH, defineAppContract, single } from '../app-contract/index.ts';
 import { AppData, appHandlersLayer } from '../server/index.ts';

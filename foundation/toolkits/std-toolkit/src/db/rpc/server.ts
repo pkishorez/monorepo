@@ -1,38 +1,46 @@
 import { Context, Effect, Layer } from 'effect';
 import type { Scope } from 'effect';
-import { StdTableService, OperationFailure } from '../std-table/index.js';
 import type {
-  TableStorage,
   PhysicalTable,
-  StdTableContract,
-  ContractFailure,
   StorageTable,
+  TableStorage,
+} from '../migrations/index.js';
+import {
+  OperationFailure,
+  SnapshotEntities,
+  splitVersionedName,
+  StdTableService,
+  type ContractFailure,
+  type SetupRefused,
+  type StdTableContract,
 } from '../std-table/index.js';
 import { group } from './group.js';
 import type { Failure } from './group.js';
 
 const refused = () =>
   new OperationFailure({ cause: 'No access to this table' });
-const reply = <A>(op: Effect.Effect<A, ContractFailure>) =>
+
+const reply = <A>(op: Effect.Effect<A, ContractFailure | SetupRefused>) =>
   Effect.mapError(op, (error): Failure =>
     error._tag === 'ConditionFailure' ? error : { _tag: 'OperationFailure' },
   );
 
 interface Prepared {
   readonly name: string;
+  readonly version: number;
   readonly contract: StdTableContract;
 }
 
 /** Serves one table whose setup and migrations belong to the host. */
 export const prepared = <Name extends string>(
   table: StorageTable<Name>,
-  binding: { readonly layer: Layer.Layer<StdTableService<Name>> },
+  layer: Layer.Layer<StdTableService<Name>>,
 ) =>
-  Effect.map(Layer.build(binding.layer), (context): Prepared => {
-    const name = table.meta.logicalName;
+  Effect.map(Layer.build(layer), (context): Prepared => {
+    const { logicalName } = table.meta;
     return {
-      name,
-      contract: Context.get(context, StdTableService(name)).contract,
+      ...splitVersionedName(logicalName),
+      contract: Context.get(context, StdTableService(logicalName)).contract,
     };
   });
 
@@ -48,7 +56,9 @@ export const handlers = (
       const tables = new Map<string, PhysicalTable>();
       const dynamic = <A>(
         name: string,
-        run: (table: PhysicalTable) => Effect.Effect<A, ContractFailure>,
+        run: (
+          table: PhysicalTable,
+        ) => Effect.Effect<A, ContractFailure | SetupRefused>,
       ) => {
         const table = tables.get(name);
         return table ? run(table) : Effect.fail(refused());
@@ -69,7 +79,8 @@ export const handlers = (
         'StdTable.Open': (layout) => {
           if ('contract' in host)
             return reply(
-              host.name === layout.logicalName
+              host.name === layout.logicalName &&
+                host.version === (layout.version ?? 1)
                 ? Effect.succeed('prepared' as const)
                 : Effect.fail(refused()),
             );
@@ -82,8 +93,15 @@ export const handlers = (
         },
         'StdTable.Reconcile': ({ name }) =>
           reply(dynamic(name, (t) => t.reconcile)),
-        'StdTable.Wipe': ({ name, expected }) =>
-          reply(dynamic(name, (t) => t.wipe(expected ?? undefined))),
+        'StdTable.Wipe': ({ name, entity, expected }) =>
+          reply(
+            dynamic(name, (t) =>
+              t.wipe({
+                entity: entity ?? SnapshotEntities.snapshot.name,
+                updated: expected ?? undefined,
+              }),
+            ),
+          ),
         'StdTable.GetItem': (req) =>
           use(req, (t) =>
             t.getItem(

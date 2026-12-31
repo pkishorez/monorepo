@@ -16,6 +16,22 @@ const KeyDerivationFields = {
   sk: Schema.Array(Schema.String),
 };
 
+const EntityRecord = Schema.Struct({
+  name: Schema.String,
+  kind: Schema.Literals(['keyed', 'single']),
+  schema: Schema.String,
+  idField: Schema.NullOr(Schema.String),
+  primary: Schema.Struct(KeyDerivationFields),
+  accessPatterns: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      kind: Schema.Literals(['primary', 'lsi', 'gsi']),
+      index: Schema.optionalKey(Schema.String),
+      ...KeyDerivationFields,
+    }),
+  ),
+});
+
 const Shape = ESchema.fromType<SnapshotType>();
 
 export const SnapshotRecord = ESchema.make('__snapshot', {
@@ -24,31 +40,9 @@ export const SnapshotRecord = ESchema.make('__snapshot', {
   primary: Schema.Struct({ pk: Schema.String, sk: Schema.String }),
   localSecondaryIndexes: Schema.Array(IndexRecord),
   globalSecondaryIndexes: Schema.Array(IndexRecord),
-})
-  .evolve('v2', { hash: Schema.NullOr(Schema.String) }, (v1) => ({
-    ...v1,
-    hash: null,
-  }))
-  .build();
-
-export const SnapshotEntityRecord = EntityESchema.make(
-  '__snapshot_entity',
-  'name',
-  {
-    kind: Schema.Literals(['keyed', 'single']),
-    schema: Schema.String,
-    idField: Schema.NullOr(Schema.String),
-    primary: Schema.Struct(KeyDerivationFields),
-    accessPatterns: Schema.Array(
-      Schema.Struct({
-        name: Schema.String,
-        kind: Schema.Literals(['primary', 'lsi', 'gsi']),
-        index: Schema.optionalKey(Schema.String),
-        ...KeyDerivationFields,
-      }),
-    ),
-  },
-).build();
+  hash: Schema.NullOr(Schema.String),
+  entities: Schema.Array(EntityRecord),
+}).build();
 
 export const SnapshotVersionRecord = EntityESchema.make(
   '__snapshot_version',
@@ -64,16 +58,11 @@ export const SnapshotVersionRecord = EntityESchema.make(
 ).build();
 
 export type SnapshotValue = typeof SnapshotRecord.Type;
-export type SnapshotEntityValue = typeof SnapshotEntityRecord.Type;
+export type SnapshotEntityValue = typeof EntityRecord.Type;
 export type SnapshotVersionValue = typeof SnapshotVersionRecord.Type;
 
 export const SnapshotEntities = {
   snapshot: { name: SnapshotRecord.name, schema: SnapshotRecord },
-  entity: {
-    name: SnapshotEntityRecord.name,
-    schema: SnapshotEntityRecord,
-    primary: { pk: [], sk: [SnapshotEntityRecord.idField] },
-  },
   version: {
     name: SnapshotVersionRecord.name,
     schema: SnapshotVersionRecord,

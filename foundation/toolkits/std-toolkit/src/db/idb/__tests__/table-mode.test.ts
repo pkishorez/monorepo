@@ -1,7 +1,8 @@
+import { Migrations } from '../../migrations/index.js';
 import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { Effect, Exit, Schema } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { TableSnapshot } from '../../../snapshot/index.js';
 import { StdTable } from '../../std-table/table/index.js';
@@ -13,7 +14,6 @@ import { joinTableSnapshot } from '../../std-table/shared/table-snapshot/split.j
 import { IDB, type IDBConnection } from '../index.js';
 import {
   SetupRefused,
-  type BackfillChoice,
   type TableMode,
 } from '../../std-table/shared/table-snapshot/index.js';
 import { makeTableContract } from '../table/index.js';
@@ -64,11 +64,11 @@ const tasksAndNotes = () => {
 };
 
 const connect = (factory: IDBFactory) =>
-  IDB.database({ databaseName: 'app', indexedDB: factory });
+  IDB.database({ name: 'app', indexedDB: factory });
 
 const tab = (factory: IDBFactory) =>
   IDB.database({
-    databaseName: 'app',
+    name: 'app',
     indexedDB: {
       open: factory.open.bind(factory),
       deleteDatabase: factory.deleteDatabase.bind(factory),
@@ -77,25 +77,16 @@ const tab = (factory: IDBFactory) =>
     },
   });
 
-const config = (
-  database: IDBConnection,
-  mode: TableMode,
-  onBackfill?: BackfillChoice,
-) => ({
+const config = (database: IDBConnection, mode: TableMode) => ({
   database,
+  tableName: 'tasks',
   mode,
-  ...(onBackfill === undefined ? {} : { onBackfill }),
 });
 
-const setup = (
-  factory: IDBFactory,
-  table: Tasks,
-  mode: TableMode,
-  onBackfill?: BackfillChoice,
-) =>
+const setup = (factory: IDBFactory, table: Tasks, mode: TableMode) =>
   Effect.runPromise(
     Effect.exit(
-      IDB.bind(table, config(connect(factory), mode, onBackfill)).setup,
+      IDB.setup(Migrations.make(table), config(connect(factory), mode)),
     ),
   );
 
@@ -107,19 +98,15 @@ const insertTask = (
   title = 'Write',
 ) =>
   Effect.runPromise(
-    table.entities.tasks
-      .insert({ taskId, title })
-      .pipe(
-        Effect.provide(IDB.bind(table, config(connect(factory), mode)).layer),
+    IDB.setup(Migrations.make(table), config(connect(factory), mode)).pipe(
+      Effect.andThen(table.entities.tasks.insert({ taskId, title })),
+      Effect.provide(
+        IDB.layer(table, { database: connect(factory), tableName: 'tasks' }),
       ),
+    ),
   );
 
-const titles = (
-  factory: IDBFactory,
-  table: Tasks,
-  mode: TableMode,
-  taskIds = ['t1'],
-) =>
+const titles = (factory: IDBFactory, table: Tasks, taskIds = ['t1']) =>
   Effect.runPromise(
     Effect.forEach(taskIds, (taskId) =>
       table.entities.tasks.get({ taskId }),
@@ -127,7 +114,9 @@ const titles = (
       Effect.map((found) =>
         found.flatMap((each) => (each === null ? [] : [each.value.title])),
       ),
-      Effect.provide(IDB.bind(table, config(connect(factory), mode)).layer),
+      Effect.provide(
+        IDB.layer(table, { database: connect(factory), tableName: 'tasks' }),
+      ),
     ),
   );
 
@@ -138,7 +127,7 @@ const byTitle = (factory: IDBFactory, table: ReturnType<typeof indexedTasks>) =>
       .pipe(
         Effect.map(({ items }) => items.length),
         Effect.provide(
-          IDB.bind(table, config(connect(factory), 'persistent')).layer,
+          IDB.layer(table, config(connect(factory), 'persistent')),
         ),
       ),
   );
@@ -164,9 +153,8 @@ const stored = (factory: IDBFactory) =>
 
 const forgetSnapshot = (factory: IDBFactory) =>
   Effect.runPromise(
-    Effect.forEach(
-      ['__snapshot', '__snapshot_entity', '__snapshot_version'],
-      (entity) => internalContract(factory).hardDeleteEntityItems(entity),
+    Effect.forEach(['__snapshot', '__snapshot_version'], (entity) =>
+      internalContract(factory).hardDeleteEntityItems(entity),
     ),
   );
 
@@ -233,7 +221,7 @@ describe('a persistent IndexedDB store', () => {
     expect(Exit.isSuccess(await setup(factory, after, 'persistent'))).toBe(
       true,
     );
-    expect(await titles(factory, after, 'persistent')).toEqual(['Write']);
+    expect(await titles(factory, after)).toEqual(['Write']);
     expect(
       (await stored(factory))?.snapshot.entities.map(({ name }) => name),
     ).toContain('Note');
@@ -266,14 +254,14 @@ describe('a persistent IndexedDB store', () => {
     expect(await everything(factory)).toEqual(recorded);
   });
 
-  it('reindexes stored rows for a change that needs a backfill, even when asked to wipe', async () => {
+  it('reindexes stored rows for a change that needs a backfill', async () => {
     const factory = new IDBFactory();
     await insertTask(factory, tasks(), 'persistent');
 
     const after = indexedTasks();
-    expect(
-      Exit.isSuccess(await setup(factory, after, 'persistent', 'wipe')),
-    ).toBe(true);
+    expect(Exit.isSuccess(await setup(factory, after, 'persistent'))).toBe(
+      true,
+    );
     expect(await byTitle(factory, after)).toBe(1);
   });
 
@@ -284,7 +272,7 @@ describe('a persistent IndexedDB store', () => {
     await forgetSnapshot(factory);
 
     expect(Exit.isSuccess(await setup(factory, code, 'persistent'))).toBe(true);
-    expect(await titles(factory, code, 'persistent')).toEqual(['Write']);
+    expect(await titles(factory, code)).toEqual(['Write']);
     expect((await stored(factory))?.mode).toBe('persistent');
   });
 });
@@ -298,12 +286,12 @@ describe('a disposable IndexedDB store', () => {
     expect(Exit.isSuccess(await setup(factory, after, 'disposable'))).toBe(
       true,
     );
-    expect(await titles(factory, after, 'disposable')).toEqual([]);
+    expect(await titles(factory, after)).toEqual([]);
     await insertTask(factory, after, 'disposable', 't2', 'ok');
-    expect(await titles(factory, after, 'disposable', ['t2'])).toEqual(['ok']);
+    expect(await titles(factory, after, ['t2'])).toEqual(['ok']);
   });
 
-  it('reindexes by default for a change that needs a backfill', async () => {
+  it('reindexes for a change that needs a backfill', async () => {
     const factory = new IDBFactory();
     await insertTask(factory, tasks(), 'disposable');
 
@@ -314,23 +302,6 @@ describe('a disposable IndexedDB store', () => {
     expect(await byTitle(factory, after)).toBe(1);
   });
 
-  it('is wiped for a change that needs a backfill when it chooses to be', async () => {
-    const factory = new IDBFactory();
-    await insertTask(factory, tasks(), 'disposable');
-
-    const after = indexedTasks();
-    expect(
-      Exit.isSuccess(await setup(factory, after, 'disposable', 'wipe')),
-    ).toBe(true);
-    expect(await titles(factory, after, 'disposable')).toEqual([]);
-    expect(
-      TableSnapshot.diff(
-        (await stored(factory))!.snapshot,
-        TableSnapshot.capture(after),
-      ),
-    ).toEqual([]);
-  });
-
   it('is wiped when it has rows but no snapshot', async () => {
     const factory = new IDBFactory();
     const code = tasks();
@@ -338,7 +309,7 @@ describe('a disposable IndexedDB store', () => {
     await forgetSnapshot(factory);
 
     expect(Exit.isSuccess(await setup(factory, code, 'disposable'))).toBe(true);
-    expect(await titles(factory, code, 'disposable')).toEqual([]);
+    expect(await titles(factory, code)).toEqual([]);
     expect((await stored(factory))?.mode).toBe('disposable');
   });
 
@@ -348,11 +319,14 @@ describe('a disposable IndexedDB store', () => {
     await insertTask(factory, before, 'disposable');
 
     await setup(factory, tasks(), 'disposable');
-    expect(await titles(factory, before, 'disposable')).toEqual(['Write']);
+    expect(await titles(factory, before)).toEqual(['Write']);
   });
 });
 
-describe('IndexedDB setups that race', () => {
+describe('IndexedDB setups that race, in a browser without Web Locks', () => {
+  beforeEach(() => void vi.stubGlobal('navigator', {}));
+  afterEach(() => void vi.unstubAllGlobals());
+
   it('both set up one store, from two tabs at once, which records one snapshot', async () => {
     const factory = new IDBFactory();
     const code = tasks();
@@ -360,7 +334,9 @@ describe('IndexedDB setups that race', () => {
     const exits = await Promise.all(
       [tab(factory), tab(factory)].map((database) =>
         Effect.runPromise(
-          Effect.exit(IDB.bind(code, config(database, 'persistent')).setup),
+          Effect.exit(
+            IDB.setup(Migrations.make(code), config(database, 'persistent')),
+          ),
         ),
       ),
     );
@@ -381,7 +357,7 @@ describe('IndexedDB setups that race', () => {
     await insertTask(factory, before, 'disposable');
 
     const connection = connect(factory);
-    const snapshotReads = 3;
+    const snapshotReads = 4;
     const theWipe = snapshotReads + 1;
     let uses = 0;
     let raced = false;
@@ -399,13 +375,16 @@ describe('IndexedDB setups that race', () => {
 
     const exit = await Effect.runPromise(
       Effect.exit(
-        IDB.bind(tasks(TaskEdited), config(racing, 'disposable')).setup,
+        IDB.setup(
+          Migrations.make(tasks(TaskEdited)),
+          config(racing, 'disposable'),
+        ),
       ),
     );
 
     expect(raced).toBe(true);
     expect(refusal(exit)?.reason).toBe('mode-change');
-    expect(await titles(factory, before, 'persistent', ['t1', 't2'])).toEqual([
+    expect(await titles(factory, before, ['t1', 't2'])).toEqual([
       'Write',
       'Write',
     ]);
@@ -418,7 +397,7 @@ describe('IndexedDB setups that race', () => {
 
     const after = indexedTasks();
     const connection = connect(factory);
-    const snapshotReads = 3;
+    const snapshotReads = 4;
     const backfillScan = 1;
     const theReindex = snapshotReads + backfillScan + 1;
     let uses = 0;
@@ -433,8 +412,7 @@ describe('IndexedDB setups that race', () => {
               .getAndUpdate({ taskId: 't1' }, { title: 'Write' })
               .pipe(
                 Effect.provide(
-                  IDB.bind(before, config(connect(factory), 'persistent'))
-                    .layer,
+                  IDB.layer(before, config(connect(factory), 'persistent')),
                 ),
               ),
           );
@@ -446,11 +424,22 @@ describe('IndexedDB setups that race', () => {
     expect(
       Exit.isSuccess(
         await Effect.runPromise(
-          Effect.exit(IDB.bind(after, config(racing, 'persistent')).setup),
+          Effect.exit(
+            IDB.setup(Migrations.make(after), config(racing, 'persistent')),
+          ),
         ),
       ),
     ).toBe(true);
     expect(rewritten).toBe(true);
     expect(await byTitle(factory, after)).toBe(1);
   });
+});
+
+it('fails, and never dies, when the browser refuses the lock between tabs', async () => {
+  vi.stubGlobal('navigator', {
+    locks: { request: () => Promise.reject(new Error('SecurityError')) },
+  });
+  const exit = await setup(new IDBFactory(), tasks(), 'persistent');
+  vi.unstubAllGlobals();
+  expect(String(failureOf(exit))).toMatch(/OperationFailure/);
 });

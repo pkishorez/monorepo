@@ -4,9 +4,9 @@ The SQLite adapter. Mirrors the single-table topology defined in [[db]] — **pa
 
 ## Language
 
-**SQLite binding**:
-The result of `SQLite.bind` (`SQLiteBinding`): the SQLite implementation of the shared [[db]] **StdTable contract** on one physical table, with its `layer` and its `setup`. Its optional physical table name defaults to the StdTable's logical name, and its **Table mode** is required; the **partition key** is the PRIMARY KEY column (TEXT), and the **sort key** is the RANGE column (TEXT).
-_Avoid_: SQLite Table runtime, SQLite adapter table, `SQLite.make`, and `SQLite.setup` (retired terms).
+**SQLite table**:
+One physical table that holds a StdTable, named by `tableName`. The **partition key** is a TEXT column and the **sort key** another, together the PRIMARY KEY.
+_Avoid_: SQLite binding (retired term).
 
 **SQLite row**:
 The adapter's **native item**: the physical representation of a **stored item**. The configured primary and secondary key attributes are `TEXT` columns; `_e`, `_u`, and `_d` are top-level metadata columns, as is `_v`; and `data` holds the encoded value. Secondary columns use the attribute names declared by `IndexDefinition` without adapter-specific renaming.
@@ -22,11 +22,11 @@ The range operators for querying within an **item collection** — `<`, `<=`, `>
 Primary, LSI, and GSI access patterns observe the latest committed SQLite state.
 
 **driver**:
-The platform binding implementing the `SQLiteDriver` interface beneath this adapter. Drivers target Node, better-sqlite3, Bun, Cloudflare Durable Objects, Cloudflare D1, or a **Pool** file in a browser.
+The piece implementing the `SQLiteDriver` interface beneath this adapter. Drivers target Node, better-sqlite3, Bun, Cloudflare Durable Objects, Cloudflare D1, or a **Pool** file in a browser.
 _Avoid_: adapter, backend, database runtime.
 
 **SQLite stored snapshot**:
-The [[db]] **Stored snapshot** of a SQLite physical table, kept as rows of that table, like any entity's. SQLite has no backfill, so a **Disposable table** is dropped and recreated on any change its rows cannot take, including one that needs a backfill. SQLite cannot change a primary key in place: a table found under another primary key is dropped and recreated only when the check wipes it, and otherwise refused before any item is written. The `_std_contract` table that held it before is moved into it by the `2026-11-stored-contract` [[db]] **Migration** on the table's next setup, and dropped once empty; the name stays reserved.
+The [[db]] **Stored snapshot** of a SQLite physical table, kept as rows of that table, like any entity's. A **Disposable table** is dropped and recreated on a change its rows cannot take. SQLite cannot change a primary key in place: a table found under another primary key is dropped and recreated only when the check wipes it, and otherwise refused before any item is written.
 _Avoid_: Contract table (retired term), metadata table, schema version table.
 
 **Pool**:
@@ -36,9 +36,5 @@ _Avoid_: OPFS database, worker pool.
 **Leader**:
 The tab of an origin that holds the **Pool**'s Web Lock (`std-toolkit/sqlite/<name>`). Only it runs the worker. Every other tab sends each ask to it over a BroadcastChannel, and sends again what is unanswered when a new Leader starts. A transaction is one ask, so it never spans two Leaders.
 _Avoid_: primary tab, owner, host.
-
-**Setup on first use**:
-`setup: 'onFirstUse'` in `SQLiteConfig`: the layer runs the table's setup once, before its first `run`, `all` or `transaction`, and again after a setup that failed. For a place with no start-up moment, such as a browser.
-_Avoid_: lazy setup, auto-migrate.
 
 SQLite driver failures are normalized into the shared [[db]] `DatabaseError` as an `OperationFailed` reason whose `cause` retains the driver error.

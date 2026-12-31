@@ -3,41 +3,40 @@ import {
   StdTable,
   StdTableService,
   type TableDefinition,
-} from '@kestack/std-toolkit/db';
-import type { DynamoDBConfig } from '@kestack/std-toolkit/db/dynamodb';
-import type { IDBConfig } from '@kestack/std-toolkit/db/idb';
-import { Memory, type MemoryBinding } from '@kestack/std-toolkit/db/memory';
-import type { RpcConfig } from '@kestack/std-toolkit/db/rpc';
-import type { SQLiteConfig } from '@kestack/std-toolkit/db/sqlite';
+} from '@kestack/std-toolkit/table';
+import type { DynamoDBConfig } from '@kestack/std-toolkit/dynamodb';
+import type { IDBConfig } from '@kestack/std-toolkit/idb';
+import { Memory } from '@kestack/std-toolkit/memory';
+import type { RpcConfig } from '@kestack/std-toolkit/rpc';
+import type { SQLiteConfig } from '@kestack/std-toolkit/sqlite';
 import type {
   BetterSQLite3Config,
   BetterSQLite3Driver,
-} from '@kestack/std-toolkit/db/sqlite/better-sqlite3';
+} from '@kestack/std-toolkit/sqlite/better-sqlite3';
 import type {
   BunSQLiteConfig,
   BunSQLiteDriver,
-} from '@kestack/std-toolkit/db/sqlite/bun';
+} from '@kestack/std-toolkit/sqlite/bun';
 import type {
   DurableObjectSQLiteConfig,
   DurableObjectSQLiteDriver,
-} from '@kestack/std-toolkit/db/sqlite/durable-object';
+} from '@kestack/std-toolkit/sqlite/durable-object';
 import type {
   NodeSQLiteConfig,
   NodeSQLiteDriver,
-} from '@kestack/std-toolkit/db/sqlite/node';
+} from '@kestack/std-toolkit/sqlite/node';
 
 const definition: TableDefinition<'people'> = StdTable.define('people')
   .primary('pk', 'sk')
   .build();
 const people = StdTable.make(definition, {});
-const memory: MemoryBinding<'people'> = Memory.bind(people);
 const stored = StdTable.storedSnapshot(people);
 const peopleKey: Context.Key<
   StdTableService<'people'>,
   StdTableService<'people'>
 > = StdTableService(people.meta.logicalName);
 const bound: Layer.Layer<Context.Service.Identifier<typeof peopleKey>> =
-  memory.layer;
+  Memory.layer(people);
 
 type PackageEntrypoints =
   | BetterSQLite3Config
@@ -53,4 +52,4 @@ type PackageEntrypoints =
   | RpcConfig
   | SQLiteConfig;
 
-export { bound, definition, memory, stored, type PackageEntrypoints };
+export { bound, definition, stored, type PackageEntrypoints };

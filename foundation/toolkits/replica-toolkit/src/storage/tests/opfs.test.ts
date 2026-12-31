@@ -1,4 +1,4 @@
-import { testOrigin } from '@kestack/std-toolkit/db/sqlite/opfs/testing';
+import { testOrigin } from '@kestack/std-toolkit/sqlite/opfs/testing';
 import { Effect } from 'effect';
 import { describe, expect } from 'vitest';
 import { ReplicaOpfs } from '../opfs.js';

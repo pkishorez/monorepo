@@ -2,7 +2,7 @@ import { Cause, Effect, Exit, Fiber, Queue, Ref, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { server } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { ConnectServerForAppServer, SETUP_PATH } from '../../connect/index.ts';
 import type { Setup } from '../../connect/index.ts';
 import {
@@ -61,7 +61,10 @@ const started = Effect.gen(function* () {
       connect: { url, pass: PASS },
       listen: listenOn,
       disk,
-      bindTable: (table) => Memory.bind(table),
+      bindTable: (table) => ({
+        layer: Memory.layer(table),
+        setup: Effect.void,
+      }),
     }),
   );
   const at = `http://127.0.0.1:${port}`;

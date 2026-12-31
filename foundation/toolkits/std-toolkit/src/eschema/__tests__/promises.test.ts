@@ -4,7 +4,7 @@ import {
   ValueESchema,
   findOutdatedVersion,
 } from '@kestack/std-toolkit/eschema';
-import { expectUpgradable } from '@kestack/std-toolkit/eschema/testing';
+import { expectUpgradable } from '@kestack/std-toolkit/testing';
 import { Effect, Schema } from 'effect';
 import { describe } from 'vitest';
 import { check, promise } from '../../core/__tests__/promise.ts';

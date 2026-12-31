@@ -15,6 +15,7 @@ const assertName = (kind: string, name: string): void => {
 };
 
 const reservedAttributes = new Set(['_e', '_v', '_u', '_d', 'data']);
+const reservedForPrimary = new Set(['pk', 'sk']);
 const reservedIndexSlots = new Set(['_entity']);
 
 const assertAttributeName = (kind: string, name: string): void => {
@@ -90,6 +91,13 @@ export const addIndex = (
   ) {
     throw new Error('A Table can define at most 20 GSI slots');
   }
+  const primaryName = introducedAttributes.find((name) =>
+    reservedForPrimary.has(name),
+  );
+  if (primaryName !== undefined)
+    throw new Error(
+      `Index "${index.name}" key attribute "${primaryName}" is reserved for the primary key`,
+    );
   const target =
     index.kind === 'lsi'
       ? topology.localSecondaryIndexes

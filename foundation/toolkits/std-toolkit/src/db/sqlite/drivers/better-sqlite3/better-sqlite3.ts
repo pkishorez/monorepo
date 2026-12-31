@@ -12,7 +12,7 @@ export type BetterSQLite3Config =
 
 export type BetterSQLite3Driver = SQLiteDriver;
 
-export const makeBetterSQLite3 = (
+const openDatabase = (
   configuration: BetterSQLite3Config,
 ): BetterSQLite3Driver => {
   const owned = configuration.database === undefined;
@@ -51,3 +51,5 @@ export const makeBetterSQLite3 = (
     ...(owned ? { close: () => database.close() } : {}),
   };
 };
+
+export const BetterSQLite3 = { database: openDatabase } as const;

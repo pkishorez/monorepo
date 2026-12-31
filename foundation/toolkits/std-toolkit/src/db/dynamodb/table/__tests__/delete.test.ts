@@ -57,7 +57,10 @@ describe('DynamoDB runtime deletion', () => {
         makeTableContract(client, table, 'people').hardDeleteAllItems(),
       ),
     ).toBe(2);
-    expect(scans[0]).toEqual({ TableName: 'people' });
+    expect(scans[0]).toEqual({
+      TableName: 'people',
+      ConsistentRead: true,
+    });
   });
 
   it('keeps the internal entities, which describe the table itself', async () => {

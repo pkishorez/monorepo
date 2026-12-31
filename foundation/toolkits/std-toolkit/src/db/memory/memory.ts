@@ -1,42 +1,31 @@
-import { Effect, type Layer } from 'effect';
+import type { Layer } from 'effect';
 import {
+  assertEntitiesComplete,
   contractLayer,
-  type StoredItem,
   type StdTableService,
+  type StoredItem,
+  type TableDefinition,
 } from '../std-table/index.js';
-import type { TableDefinition } from '../std-table/index.js';
-import { assertEntitiesComplete } from '../std-table/index.js';
 import { makeTableContract } from './table/index.js';
 
-type TableSource<Name extends string> = Pick<
-  TableDefinition<Name>,
-  'logicalName' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
->;
-
-export interface MemoryBinding<Name extends string> {
-  /** Every layer built from this binding shares one table's items. */
-  readonly layer: Layer.Layer<StdTableService<Name>>;
-  /** A Memory table has nothing to create: setup only checks the StdTable holds every entity. */
-  readonly setup: Effect.Effect<void>;
-}
-
-export const memoryLayer = <Name extends string>(
-  table: TableSource<Name>,
-): Layer.Layer<StdTableService<Name>> => {
-  const items = new Map<string, StoredItem>();
-  return contractLayer(table.logicalName, makeTableContract(table, items));
-};
+export const makeMemoryContract = (
+  table: Parameters<typeof makeTableContract>[0],
+) => makeTableContract(table, new Map<string, StoredItem>());
 
 /**
- * Binds a StdTable to one in-process table.
+ * Keeps a table in this process, ready to use: there is nothing to set up.
  *
- * The table lives as long as the binding: bind again for an empty one.
+ * Every Effect given this one Layer shares its rows. Call it again for an
+ * empty table.
  */
-const bind = <Name extends string>(table: {
-  readonly meta: TableSource<Name> & { readonly entities: readonly object[] };
-}): MemoryBinding<Name> => ({
-  layer: memoryLayer(table.meta),
-  setup: Effect.sync(() => assertEntitiesComplete(table)),
-});
+const layer = <Name extends string>(table: {
+  readonly meta: Pick<
+    TableDefinition<Name>,
+    'logicalName' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
+  > & { readonly entities: readonly object[] };
+}): Layer.Layer<StdTableService<Name>> => {
+  assertEntitiesComplete(table);
+  return contractLayer(table.meta.logicalName, makeMemoryContract(table.meta));
+};
 
-export const Memory = { bind } as const;
+export const Memory = { layer } as const;

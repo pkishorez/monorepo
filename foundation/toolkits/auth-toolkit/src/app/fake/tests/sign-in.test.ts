@@ -1,6 +1,6 @@
 import { Effect, Exit, Fiber, Layer, type Scope, Stream } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { describe, expect, it } from 'vitest';
 import {
   Accounts,
@@ -306,7 +306,7 @@ describe('the Sign-in fake', () => {
   });
 
   it('with a cache, starts Checking the Account last kept, then answers', async () => {
-    const cache = Memory.bind(browserAccountsTable).layer;
+    const cache = Memory.layer(browserAccountsTable);
     await run((world) => signedInAs(world, 'ada'), { cache });
     const [first, settled] = await run(
       () =>

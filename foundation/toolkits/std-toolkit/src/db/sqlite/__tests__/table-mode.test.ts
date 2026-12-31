@@ -1,3 +1,4 @@
+import { Migrations } from '../../migrations/index.js';
 import { Effect, Exit, Schema } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
@@ -7,7 +8,7 @@ import {
   SetupRefused,
   type TableMode,
 } from '../../std-table/shared/table-snapshot/index.js';
-import { makeNodeSQLite } from '../drivers/node/index.js';
+import { NodeSQLite } from '../drivers/node/index.js';
 import { SQLite } from '../index.js';
 import { inMemoryDrivers } from './drivers.js';
 
@@ -34,23 +35,83 @@ const tasks = (schema = TaskV1, indexed = false) => {
 
 type Tasks = ReturnType<typeof tasks>;
 
+const indexedDefinition = () =>
+  StdTable.define('tasks')
+    .primary('pk', 'sk')
+    .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+    .build();
+
+const indexedTasks = () => {
+  const table = indexedDefinition();
+  return StdTable.make(table, {
+    tasks: table
+      .entity(TaskV1)
+      .primary()
+      .index('GSI1', 'byTitle', { pk: ['title'], sk: ['taskId'] })
+      .build(),
+  });
+};
+
+const upperCaseTasks = () => {
+  const table = indexedDefinition();
+  const schema = EntityESchema.make('Task', 'taskId', { title: Schema.String })
+    .evolve('v2', { title: Schema.String }, (previous) => ({
+      ...previous,
+      title: previous.title.toUpperCase(),
+    }))
+    .build();
+  return StdTable.make(table, {
+    tasks: table
+      .entity(schema)
+      .primary()
+      .index('GSI1', 'byTitle', { pk: ['title'], sk: ['taskId'] })
+      .build(),
+  });
+};
+
 const setup = (
   database: SQLiteDriver,
-  table: Parameters<typeof SQLite.bind>[0],
+  table: Parameters<typeof Migrations.make<'tasks'>>[0],
   mode: TableMode,
 ) =>
-  Effect.runPromise(Effect.exit(SQLite.bind(table, { database, mode }).setup));
+  Effect.runPromise(
+    Effect.exit(
+      SQLite.setup(Migrations.make(table), {
+        database,
+        tableName: 'tasks',
+        mode,
+      }),
+    ),
+  );
 
 const layer = (
   database: SQLiteDriver,
-  table: Parameters<typeof SQLite.bind>[0],
-) => SQLite.bind(table, { database, mode: 'persistent' }).layer;
+  table: Parameters<typeof Migrations.make<'tasks'>>[0],
+) => SQLite.layer(table, { database, tableName: 'tasks' });
 
-const insertTask = (database: SQLiteDriver, table: Tasks, taskId = 't1') =>
+const insertTask = (
+  database: SQLiteDriver,
+  table: Tasks | ReturnType<typeof indexedTasks>,
+  taskId = 't1',
+) =>
   Effect.runPromise(
     table.entities.tasks
       .insert({ taskId, title: 'Write' })
       .pipe(Effect.provide(layer(database, table))),
+  );
+
+const titled = (
+  database: SQLiteDriver,
+  table: ReturnType<typeof indexedTasks> | ReturnType<typeof upperCaseTasks>,
+  title: string,
+) =>
+  Effect.runPromise(
+    (table as ReturnType<typeof indexedTasks>).entities.tasks
+      .query('byTitle', { pk: { title }, '>': { taskId: '' } })
+      .pipe(
+        Effect.map(({ items }) => items.map(({ value }) => value.taskId)),
+        Effect.provide(layer(database, table)),
+      ),
   );
 
 const query = (database: SQLiteDriver, sql: string) =>
@@ -88,7 +149,7 @@ const failureOf = (exit: Exit.Exit<void, unknown>) =>
 const refusal = (exit: Exit.Exit<void, unknown>) =>
   failureOf(exit) as SetupRefused | undefined;
 
-const makeDriver = () => makeNodeSQLite({ path: ':memory:' });
+const makeDriver = () => NodeSQLite.database({ path: ':memory:' });
 
 describe('SQLite setup', () => {
   describe('a persistent table', () => {
@@ -101,7 +162,7 @@ describe('SQLite setup', () => {
       const items = await snapshotItems(database);
       expect(items.filter(({ _e }) => _e === '__snapshot')).toHaveLength(1);
       expect(items.map(({ _e }) => _e)).toEqual(
-        expect.arrayContaining(['__snapshot_entity', '__snapshot_version']),
+        expect.arrayContaining(['__snapshot', '__snapshot_version']),
       );
       const listed = await query(database, 'PRAGMA index_list("tasks")');
       expect(listed.map(({ name }) => name)).toContain('idx_tasks_GSI1');
@@ -161,7 +222,7 @@ describe('SQLite setup', () => {
       expect(await everything(database)).toEqual(recorded);
     });
 
-    it('accepts an additive change that needs a backfill, adding its index columns and keeping every row', async () => {
+    it('finds rows from before an index through it', async () => {
       const database = makeDriver();
       const table = StdTable.define('tasks').primary('pk', 'sk').build();
       const before = StdTable.make(table, {
@@ -174,7 +235,7 @@ describe('SQLite setup', () => {
           .pipe(Effect.provide(layer(database, before))),
       );
 
-      const exit = await setup(database, tasks(TaskV1, true), 'persistent');
+      const exit = await setup(database, indexedTasks(), 'persistent');
 
       expect(Exit.isSuccess(exit)).toBe(true);
       expect(await rowCount(database)).toBe(1);
@@ -182,9 +243,51 @@ describe('SQLite setup', () => {
       expect(columns.map(({ name }) => name)).toEqual(
         expect.arrayContaining(['GSI1PK', 'GSI1SK']),
       );
+      expect(await titled(database, indexedTasks(), 'Write')).toEqual(['t1']);
       const recorded = await everything(database);
-      await setup(database, tasks(TaskV1, true), 'persistent');
+      await setup(database, indexedTasks(), 'persistent');
       expect(await everything(database)).toEqual(recorded);
+    });
+
+    it('finds rows through an index whose field a new version changed', async () => {
+      const database = makeDriver();
+      const before = indexedTasks();
+      await setup(database, before, 'persistent');
+      await insertTask(database, before);
+
+      const after = upperCaseTasks();
+      await setup(database, after, 'persistent');
+
+      expect(await titled(database, after, 'WRITE')).toEqual(['t1']);
+      expect(await titled(database, after, 'Write')).toEqual([]);
+    });
+
+    it('keeps its old snapshot when a reindex fails, and reindexes on the next setup', async () => {
+      const database = makeDriver();
+      const before = tasks();
+      await setup(database, before, 'persistent');
+      await insertTask(database, before, 't1');
+      await insertTask(database, before, 't2');
+      const items = await snapshotItems(database);
+      let writes = 0;
+      const failing: SQLiteDriver = {
+        ...database,
+        run: (sql, parameters) =>
+          /^(INSERT|UPDATE)/i.test(sql.trim()) && ++writes === 2
+            ? Effect.fail(new Error('disk full'))
+            : database.run(sql, parameters),
+      };
+      const after = indexedTasks();
+
+      expect(Exit.isFailure(await setup(failing, after, 'persistent'))).toBe(
+        true,
+      );
+      expect(await snapshotItems(database)).toEqual(items);
+
+      expect(Exit.isSuccess(await setup(database, after, 'persistent'))).toBe(
+        true,
+      );
+      expect(await titled(database, after, 'Write')).toEqual(['t1', 't2']);
     });
 
     it('keeps the rows of a table that has no snapshot', async () => {
@@ -248,29 +351,16 @@ describe('SQLite setup', () => {
 
       const exit = await Effect.runPromise(
         Effect.exit(
-          SQLite.bind(tasks(TaskEdited), {
+          SQLite.setup(Migrations.make(tasks(TaskEdited)), {
             database,
             mode: 'disposable',
             tableName: 'TASKS',
-          }).setup,
+          }),
         ),
       );
 
       expect(refusal(exit)?.reason).toBe('mode-change');
       expect(await rowCount(database)).toBe(1);
-    });
-
-    it('reserves the name of the retired contract table', async () => {
-      const exit = await Effect.runPromise(
-        Effect.exit(
-          SQLite.bind(tasks(), {
-            database: makeDriver(),
-            mode: 'persistent',
-            tableName: '_STD_contract',
-          }).setup,
-        ),
-      );
-      expect(Exit.isFailure(exit)).toBe(true);
     });
   });
 
@@ -300,7 +390,7 @@ describe('SQLite setup', () => {
       expect(await rowCount(database)).toBe(1);
     });
 
-    it('is wiped by a change that needs a backfill, since SQLite has none', async () => {
+    it('keeps its rows for a change that needs a backfill', async () => {
       const database = makeDriver();
       const before = tasks();
       await setup(database, before, 'disposable');
@@ -311,7 +401,7 @@ describe('SQLite setup', () => {
           await setup(database, tasks(TaskV1, true), 'disposable'),
         ),
       ).toBe(true);
-      expect(await rowCount(database)).toBe(0);
+      expect(await rowCount(database)).toBe(1);
     });
 
     it('is wiped when it has rows but no snapshot', async () => {
@@ -396,10 +486,11 @@ describe.each(inMemoryDrivers)('setups that race on %s', (_, makeDriver) => {
       Effect.all(
         [1, 2].map(() =>
           Effect.exit(
-            SQLite.bind(tasks(), {
+            SQLite.setup(Migrations.make(tasks()), {
               database: racing,
+              tableName: 'tasks',
               mode: 'persistent',
-            }).setup,
+            }),
           ),
         ),
         { concurrency: 'unbounded' },
@@ -439,10 +530,11 @@ describe.each(inMemoryDrivers)('setups that race on %s', (_, makeDriver) => {
 
     const exit = await Effect.runPromise(
       Effect.exit(
-        SQLite.bind(tasks(TaskEdited), {
+        SQLite.setup(Migrations.make(tasks(TaskEdited)), {
           database: racing,
+          tableName: 'tasks',
           mode: 'disposable',
-        }).setup,
+        }),
       ),
     );
 

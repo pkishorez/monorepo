@@ -29,51 +29,48 @@ const read = Effect.flatMap(
 
 describe('Memory adapter table', () => {
   it('keeps state when its layer is provided more than once', async () => {
-    const memory = Memory.bind(table);
+    const memory = Memory.layer(table);
 
-    await Effect.runPromise(write('first').pipe(Effect.provide(memory.layer)));
-    const stored = await Effect.runPromise(
-      read.pipe(Effect.provide(memory.layer)),
-    );
+    await Effect.runPromise(write('first').pipe(Effect.provide(memory)));
+    const stored = await Effect.runPromise(read.pipe(Effect.provide(memory)));
 
     expect(stored?.meta._u).toBe('first');
   });
 
-  it('isolates state between Memory.bind calls', async () => {
-    const first = Memory.bind(table);
-    const second = Memory.bind(table);
+  it('isolates state between Memory.layer calls', async () => {
+    const first = Memory.layer(table);
+    const second = Memory.layer(table);
 
-    await Effect.runPromise(write('first').pipe(Effect.provide(first.layer)));
+    await Effect.runPromise(write('first').pipe(Effect.provide(first)));
 
     expect(
-      (await Effect.runPromise(read.pipe(Effect.provide(first.layer))))?.meta
-        ._u,
+      (await Effect.runPromise(read.pipe(Effect.provide(first))))?.meta._u,
     ).toBe('first');
     expect(
-      await Effect.runPromise(read.pipe(Effect.provide(second.layer))),
+      await Effect.runPromise(read.pipe(Effect.provide(second))),
     ).toBeNull();
   });
 
   it('uses a nested layer only inside the nested scope', async () => {
-    const outer = Memory.bind(table);
-    const inner = Memory.bind(table);
-    await Effect.runPromise(write('outer').pipe(Effect.provide(outer.layer)));
-    await Effect.runPromise(write('inner').pipe(Effect.provide(inner.layer)));
+    const outer = Memory.layer(table);
+    const inner = Memory.layer(table);
+    await Effect.runPromise(write('outer').pipe(Effect.provide(outer)));
+    await Effect.runPromise(write('inner').pipe(Effect.provide(inner)));
 
     const result = await Effect.runPromise(
       Effect.gen(function* () {
         const before = yield* read;
-        const nested = yield* read.pipe(Effect.provide(inner.layer));
+        const nested = yield* read.pipe(Effect.provide(inner));
         const after = yield* read;
         return [before?.meta._u, nested?.meta._u, after?.meta._u];
-      }).pipe(Effect.provide(outer.layer)),
+      }).pipe(Effect.provide(outer)),
     );
 
     expect(result).toEqual(['outer', 'inner', 'outer']);
   });
 
   it('copies values at the write and read boundaries', async () => {
-    const memory = Memory.bind(table);
+    const memory = Memory.layer(table);
     const original = item('original') as {
       data: { nested: { value: string } };
     } & StoredItem;
@@ -82,16 +79,16 @@ describe('Memory adapter table', () => {
     await Effect.runPromise(
       Effect.flatMap(service, ({ contract }) =>
         contract.writeItem({ item: original }),
-      ).pipe(Effect.provide(memory.layer)),
+      ).pipe(Effect.provide(memory)),
     );
     original.data.nested.value = 'mutated-after-write';
 
     const firstRead = (await Effect.runPromise(
-      read.pipe(Effect.provide(memory.layer)),
+      read.pipe(Effect.provide(memory)),
     )) as typeof original;
     firstRead.data.nested.value = 'mutated-after-read';
     const secondRead = (await Effect.runPromise(
-      read.pipe(Effect.provide(memory.layer)),
+      read.pipe(Effect.provide(memory)),
     )) as typeof original;
 
     expect(secondRead.data.nested.value).toBe('original');

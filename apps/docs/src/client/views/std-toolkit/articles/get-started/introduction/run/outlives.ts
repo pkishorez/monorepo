@@ -1,5 +1,5 @@
 import { Console, Effect, Layer } from 'effect';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { release1, release2 } from '../components/releases.ts';
 
 export const program = Effect.gen(function* () {
@@ -17,4 +17,4 @@ export const program = Effect.gen(function* () {
     taskId: 't1',
   });
   yield* Console.log('release 2 read', read);
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(release2).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(release2))));

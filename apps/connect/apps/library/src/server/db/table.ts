@@ -1,4 +1,4 @@
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { Video } from '../rpc/library/contract/index.ts';
 
 const table = StdTable.define('library')

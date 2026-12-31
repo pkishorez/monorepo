@@ -4,12 +4,12 @@ The Memory adapter. It realizes the shared [[db]] **StdTable contract** as ephem
 
 ## Language
 
-**Memory binding**:
-The result of `Memory.bind` (`MemoryBinding`): one isolated, immediately usable in-memory table for a shared [[db]] **StdTable**. Its state belongs to the binding, so every layer built from it shares the state while another `Memory.bind` starts empty.
-_Avoid_: Memory adapter table and `Memory.make` (retired terms), InMemoryTable, test database, global memory store.
+**Memory table**:
+What `Memory.layer` makes: one isolated, immediately usable in-memory table for a shared [[db]] **StdTable**. Its state belongs to the Layer it gives back, so everything given that Layer shares the state while another `Memory.layer` starts empty.
+_Avoid_: Memory binding (retired term).
 
 **Memory lifetime**:
-The lifetime of a **Memory binding** within one JavaScript runtime. Its state is never persisted and becomes unreachable with the binding; Effect layer construction does not reset or recreate it. Nothing outlives it, so a Memory table has no [[db]] **Table mode**, and its `setup` creates nothing: it only checks that the StdTable holds every entity defined on its table.
+The lifetime of a **Memory table** within one JavaScript runtime. Its state is never persisted and becomes unreachable with its Layer; building that Layer again does not reset it. Nothing outlives it, so it has no [[db]] **Table mode** and no setup.
 _Avoid_: Session, process-global database, layer lifetime.
 
 **Memory read consistency**:

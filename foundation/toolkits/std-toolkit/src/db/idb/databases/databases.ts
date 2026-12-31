@@ -58,9 +58,9 @@ const deleteDatabase = (factory: IDBFactory, name: string) =>
 
 const catalogOf = (options: IDBUnderOptions): Catalog<IDBConnection> => ({
   kind: 'IndexedDB',
-  connect: (databaseName) =>
+  connect: (name) =>
     makeIDBDatabase({
-      databaseName,
+      name,
       ...(options.indexedDB && { indexedDB: options.indexedDB }),
     }),
   names: Effect.gen(function* () {

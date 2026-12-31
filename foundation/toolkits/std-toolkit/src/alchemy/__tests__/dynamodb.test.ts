@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import * as Output from 'alchemy/Output';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { Migrations } from '../../db/migrations/index.js';
 import { StdTable } from '../../db/std-table/table/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 
@@ -28,6 +29,7 @@ vi.mock('alchemy', async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
     Resource: () => resource,
+    Action: () => resource,
   };
 });
 import { DynamoDB } from '../dynamodb/index.js';
@@ -38,7 +40,7 @@ beforeEach(() => {
   declared.length = 0;
 });
 
-it('checks the snapshot before the table and records it after', async () => {
+it('checks before the table, and sets it up after', async () => {
   const stdTable = StdTable.make(
     StdTable.define('tasks')
       .primary('pk', 'sk')
@@ -50,8 +52,7 @@ it('checks the snapshot before the table and records it after', async () => {
   );
 
   await Effect.runPromise(
-    DynamoDB.table('Tasks', {
-      table: stdTable,
+    DynamoDB.setup('Tasks', Migrations.make(stdTable), {
       tableName: 'tasks-prod',
       mode: 'persistent',
     }) as Effect.Effect<unknown>,
@@ -60,23 +61,32 @@ it('checks the snapshot before the table and records it after', async () => {
   const snapshot = Effect.runSync(
     TableSnapshot.serialize(TableSnapshot.capture(stdTable)),
   );
-  const props = {
-    mode: 'persistent',
+  const version = {
+    version: 1,
     snapshot,
     localIndexOrder: ['byAlternate', 'byEarlier'],
   };
-  const [check, dynamoTable, record] = declared;
+  const [check, dynamoTable, setup] = declared;
   expect(declared.map(({ id }) => id)).toEqual([
     'TasksSnapshotCheck',
     'Tasks',
-    'TasksSnapshotRecord',
+    'TasksSetup',
   ]);
-  expect(check!.props).toEqual({ ...props, tableName: 'tasks-prod' });
+  expect(check!.props).toEqual({
+    ...version,
+    mode: 'persistent',
+    older: [],
+    tableName: 'tasks-prod',
+  });
   expect(upstream(dynamoTable!.props.tableName)).toEqual([
     'TasksSnapshotCheck',
   ]);
-  expect(record!.props).toEqual({ ...props, tableName: expect.anything() });
-  expect(upstream(record!.props.tableName)).toEqual(['Tasks']);
+  expect(setup!.props).toEqual({
+    mode: 'persistent',
+    versions: [version],
+    tableName: expect.anything(),
+  });
+  expect(upstream(setup!.props.tableName)).toEqual(['Tasks']);
 });
 
 it("projects the table's topology onto Alchemy's table", async () => {
@@ -90,8 +100,7 @@ it("projects the table's topology onto Alchemy's table", async () => {
   );
 
   await Effect.runPromise(
-    DynamoDB.table('Tasks', {
-      table: stdTable,
+    DynamoDB.setup('Tasks', Migrations.make(stdTable), {
       tableName: 'tasks-prod',
       mode: 'disposable',
     }) as Effect.Effect<unknown>,

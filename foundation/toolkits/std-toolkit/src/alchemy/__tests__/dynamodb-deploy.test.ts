@@ -1,8 +1,10 @@
-import { Effect, Layer, Redacted, Schema } from 'effect';
+import { Effect, Layer, Redacted, Schema, Stream } from 'effect';
 import { AWSEnvironment } from '@alchemy.run/aws';
 import type { ProviderService } from 'alchemy/Provider';
 import { describe, expect, it } from 'vitest';
 import { DynamoDB as DynamoDBAdapter } from '../../db/dynamodb/index.js';
+import { ensureDynamoTable } from '../../db/dynamodb/setup/index.js';
+import { Migrations } from '../../db/migrations/index.js';
 import { StdTable } from '../../db/std-table/table/index.js';
 import {
   StdTableService,
@@ -14,14 +16,13 @@ import {
   type TableMode,
 } from '../../db/std-table/shared/table-snapshot/index.js';
 import { EntityESchema } from '../../eschema/entity-eschema/index.js';
-import { snapshotProps } from '../dynamodb/dynamodb.js';
 import {
-  SnapshotCheck,
-  SnapshotCheckProvider,
-  SnapshotRecord,
-  SnapshotRecordProvider,
-  type TableSnapshotProps,
-} from '../dynamodb/snapshot.js';
+  TableCheck,
+  TableCheckProvider,
+  type TableCheckProps,
+} from '../dynamodb/check.js';
+import { setUpDeployedTable } from '../dynamodb/dynamodb.js';
+import { versionsOf } from '../shared/input/index.js';
 
 const endpoint = process.env.DYNAMODB_LOCAL_ENDPOINT;
 const required = process.env.REQUIRE_DYNAMODB_LOCAL === 'true';
@@ -83,21 +84,13 @@ const environment = Layer.succeed(
   }),
 );
 
-const providers = Effect.gen(function* () {
-  return {
-    check: yield* SnapshotCheck.Provider,
-    record: yield* SnapshotRecord.Provider,
-  };
-}).pipe(
-  Effect.provide(
-    Layer.mergeAll(SnapshotCheckProvider(), SnapshotRecordProvider()),
-  ),
-);
+const provider = TableCheck.Provider.pipe(
+  Effect.provide(TableCheckProvider()),
+) as Effect.Effect<ProviderService<TableCheck>>;
 
 interface Stage {
-  check?: TableSnapshotProps;
+  check?: TableCheckProps;
   tableTouched: number;
-  record?: TableSnapshotProps;
 }
 
 const newStage = (): Stage => ({ tableTouched: 0 });
@@ -105,61 +98,84 @@ const newStage = (): Stage => ({ tableTouched: 0 });
 let tableNumber = 0;
 const newTableName = () => `dynamodb-deploy-${process.pid}-${++tableNumber}`;
 
-const configFor = (tableName: string) => ({
-  tableName,
+const database = DynamoDBAdapter.database({
   region: 'local',
-  endpoint: endpoint!,
+  endpoint: endpoint ?? '',
   credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
 });
 
-const apply = (
-  stage: Stage,
-  key: 'check' | 'record',
-  news: TableSnapshotProps,
-) =>
+type Code = Migrations['table'];
+
+const alchemyTable = (code: Code, tableName: string) =>
   Effect.gen(function* () {
-    const provider = (yield* providers)[key] as ProviderService<SnapshotCheck>;
-    const olds = stage[key];
-    if (olds !== undefined) {
-      const diff = yield* provider.diff!({ olds, news } as never);
-      if (diff?.action === 'noop') return;
+    yield* ensureDynamoTable(database.client, code.meta, tableName);
+    const live = yield* DynamoDBAdapter.describeTable({ database, tableName });
+    const { AttributeDefinitions, GlobalSecondaryIndexes = [] } =
+      DynamoDBAdapter.getTableDefinition(code);
+    for (const index of GlobalSecondaryIndexes) {
+      if (
+        live!.globalSecondaryIndexes.some(
+          ({ name }) => name === index.IndexName,
+        )
+      )
+        continue;
+      yield* database.client.updateTable({
+        TableName: tableName,
+        AttributeDefinitions,
+        GlobalSecondaryIndexUpdates: [{ Create: index }],
+      } as never);
+      yield* ensureDynamoTable(database.client, code.meta, tableName);
     }
-    yield* provider.reconcile({
-      id: key,
-      fqn: key,
-      instanceId: key,
-      news,
-      olds,
-      output: olds,
-      session: undefined as never,
-      bindings: [],
-    });
-    stage[key] = news;
   });
 
-const deploy = (
+const deployMigrations = (
   stage: Stage,
-  code: ReturnType<typeof tasks>,
+  migrations: Migrations,
   options: {
     readonly tableName: string;
     readonly mode?: TableMode;
+    readonly parts?: number;
     readonly stopAfterTable?: boolean;
   },
 ) =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const props = yield* snapshotProps({
-        table: code,
-        tableName: options.tableName,
-        mode: options.mode ?? 'persistent',
+      const { tableName, mode = 'persistent', parts } = options;
+      const versions = yield* versionsOf(migrations);
+      const news: TableCheckProps = {
+        tableName,
+        mode,
+        ...versions.at(-1)!,
+        older: versions.slice(0, -1),
+      };
+      const olds = stage.check;
+      yield* (yield* provider).reconcile({
+        id: 'check',
+        fqn: 'check',
+        instanceId: 'check',
+        news,
+        olds,
+        output: olds,
+        session: undefined as never,
+        bindings: [],
       });
-      yield* apply(stage, 'check', props);
+      stage.check = news;
       stage.tableTouched++;
-      yield* DynamoDBAdapter.createTable(code, configFor(options.tableName));
+      yield* alchemyTable(migrations.table, tableName);
       if (options.stopAfterTable === true) return;
-      yield* apply(stage, 'record', props);
-    }).pipe(Effect.provide(environment)),
+      yield* setUpDeployedTable(migrations, {
+        tableName,
+        mode,
+        ...(parts === undefined ? {} : { parts }),
+      });
+    }).pipe(Effect.provide(environment)) as Effect.Effect<void, unknown>,
   );
+
+const deploy = (
+  stage: Stage,
+  code: ReturnType<typeof tasks>,
+  options: Parameters<typeof deployMigrations>[2],
+) => deployMigrations(stage, Migrations.make(code), options);
 
 const refusal = (promise: Promise<unknown>) =>
   promise.then(
@@ -173,12 +189,7 @@ const contract = (tableName: string) =>
   Effect.gen(function* () {
     return (yield* StdTableService('tasks')).contract;
   }).pipe(
-    Effect.provide(
-      DynamoDBAdapter.bind(tasks(), {
-        ...configFor(tableName),
-        mode: 'persistent',
-      }).layer,
-    ),
+    Effect.provide(DynamoDBAdapter.layer(tasks(), { database, tableName })),
   );
 
 const storedItems = (tableName: string) =>
@@ -188,7 +199,7 @@ const storedItems = (tableName: string) =>
 
 const versions = (stored: StoredSnapshot) =>
   Object.fromEntries(
-    [stored.snapshot, ...stored.entities, ...stored.versions]
+    [stored.snapshot, ...stored.versions]
       .filter((item) => item !== null)
       .map((item) => [item.sk, item.meta._u]),
   );
@@ -203,11 +214,9 @@ const rewrite = (
       Effect.flatMap((table) =>
         readStoredSnapshot(table).pipe(
           Effect.flatMap((stored) => {
-            const item = [
-              stored.snapshot,
-              ...stored.entities,
-              ...stored.versions,
-            ].find((each) => each?.sk === sk)!;
+            const item = [stored.snapshot, ...stored.versions].find(
+              (each) => each?.sk === sk,
+            )!;
             return table.writeItem({
               item: { ...item, data: data(item.data) },
               condition: { kind: 'updated', value: item.meta._u },
@@ -226,14 +235,11 @@ const storedVersionIds = async (tableName: string) =>
 const insertTask = (tableName: string) => {
   const code = tasks();
   return Effect.runPromise(
-    code.entities.tasks.insert({ taskId: 't1', title: 'kept' }).pipe(
-      Effect.provide(
-        DynamoDBAdapter.bind(code, {
-          ...configFor(tableName),
-          mode: 'persistent',
-        }).layer,
+    code.entities.tasks
+      .insert({ taskId: 't1', title: 'kept' })
+      .pipe(
+        Effect.provide(DynamoDBAdapter.layer(code, { database, tableName })),
       ),
-    ),
   );
 };
 
@@ -247,7 +253,7 @@ const countTasks = (tableName: string) =>
     ),
   );
 
-describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
+describe.skipIf(endpoint === undefined)('DynamoDB.setup at deploy', () => {
   it('records the first snapshot once the new table exists', async () => {
     const tableName = newTableName();
     const stage = newStage();
@@ -365,18 +371,32 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
 
   it('refuses a new order of the local secondary indexes, kept in __snapshot', async () => {
     const tableName = newTableName();
-    await deploy(newStage(), tasks({ localIndexes: ['LSI1', 'LSI2'] }), {
+    const stage = newStage();
+    await deploy(stage, tasks({ localIndexes: ['LSI1', 'LSI2'] }), {
       tableName,
     });
     expect((await storedItems(tableName)).snapshot?.data).toMatchObject({
       localSecondaryIndexes: [{ name: 'LSI1' }, { name: 'LSI2' }],
     });
     const refused = await refusal(
-      deploy(newStage(), tasks({ localIndexes: ['LSI2', 'LSI1'] }), {
+      deploy(stage, tasks({ localIndexes: ['LSI2', 'LSI1'] }), {
         tableName,
       }),
     );
     expect(refused).toMatchObject({ reason: 'replaces-table' });
+  });
+
+  it('refuses a new order of the local secondary indexes when Alchemy lost its state', async () => {
+    const tableName = newTableName();
+    await deploy(newStage(), tasks({ localIndexes: ['LSI1', 'LSI2'] }), {
+      tableName,
+    });
+    const stage = newStage();
+    const refused = await refusal(
+      deploy(stage, tasks({ localIndexes: ['LSI2', 'LSI1'] }), { tableName }),
+    );
+    expect(refused).toMatchObject({ reason: 'replaces-table' });
+    expect(stage.tableTouched).toBe(0);
   });
 
   it('refuses a new physical name under the same resource', async () => {
@@ -413,27 +433,21 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
     expect(refused).toMatchObject({ reason: 'mode-change' });
   });
 
-  it('keeps the rows of a table that had none recorded, in either mode', async () => {
-    for (const mode of ['persistent', 'disposable'] as const) {
-      const tableName = newTableName();
-      await Effect.runPromise(
-        DynamoDBAdapter.createTable(tasks(), configFor(tableName)),
-      );
-      await insertTask(tableName);
-      await deploy(newStage(), tasks(), { tableName, mode });
-      expect(await countTasks(tableName)).toBe(1);
-      expect((await storedItems(tableName)).snapshot?.data).toMatchObject({
-        mode,
-      });
-    }
+  it('keeps the rows of a table that had no snapshot', async () => {
+    const tableName = newTableName();
+    await Effect.runPromise(alchemyTable(tasks(), tableName));
+    await insertTask(tableName);
+    await deploy(newStage(), tasks(), { tableName });
+    expect(await countTasks(tableName)).toBe(1);
+    expect((await storedItems(tableName)).snapshot?.data).toMatchObject({
+      mode: 'persistent',
+    });
   });
 
   describe('a table that exists with no snapshot and no Alchemy state', () => {
     const existing = async (from: Release) => {
       const tableName = newTableName();
-      await Effect.runPromise(
-        DynamoDBAdapter.createTable(tasks(from), configFor(tableName)),
-      );
+      await Effect.runPromise(alchemyTable(tasks(from), tableName));
       await insertTask(tableName);
       return tableName;
     };
@@ -482,6 +496,83 @@ describe.skipIf(endpoint === undefined)('DynamoDB.table at deploy', () => {
       expect((await storedItems(tableName)).snapshot?.data).toMatchObject({
         localSecondaryIndexes: [{ name: 'LSI1' }, { name: 'LSI2' }],
       });
+    });
+  });
+
+  describe('a table with an older version', () => {
+    const first = tasks();
+    const next = () => {
+      const table = StdTable.define('tasks', 'v2')
+        .primary('pk', 'sk')
+        .gsi('GSI1', 'GSI1PK', 'GSI1SK')
+        .build();
+      const App = StdTable.make(table, {
+        todos: table
+          .entity(
+            EntityESchema.make('Todo', 'id', { text: Schema.String }).build(),
+          )
+          .primary()
+          .index('GSI1', 'byText', { pk: ['text'] })
+          .build(),
+      });
+      return {
+        App,
+        migrations: Migrations.make(App, {
+          v1: async () => ({
+            default: Migrations.step(first, App, {
+              tasks: ({ value }) => ({
+                todos: { id: value.taskId, text: value.title },
+              }),
+            }),
+          }),
+        }),
+      };
+    };
+
+    it('moves every row in parallel parts, onto an index the deploy adds', async () => {
+      const tableName = newTableName();
+      const stage = newStage();
+      await deploy(stage, first, { tableName });
+      const v1Layer = DynamoDBAdapter.layer(first, { database, tableName });
+      await Effect.runPromise(
+        Effect.forEach(
+          Array.from({ length: 450 }, (_, at) => at),
+          (at) =>
+            first.entities.tasks.insert({ taskId: `t${at}`, title: `T${at}` }),
+          { concurrency: 20, discard: true },
+        ).pipe(Effect.provide(v1Layer)),
+      );
+      const { App, migrations } = next();
+      await deployMigrations(stage, migrations, { tableName, parts: 4 });
+      const layer = DynamoDBAdapter.layer(App, { database, tableName });
+      const rows = await Effect.runPromise(
+        Stream.runCollect(StdTable.scan(App)).pipe(Effect.provide(layer)),
+      );
+      expect(rows).toHaveLength(450);
+      const byText = await Effect.runPromise(
+        App.entities.todos
+          .query('byText', { pk: { text: 'T7' }, '>=': null })
+          .pipe(Effect.provide(layer)),
+      );
+      expect(byText.items.map(({ value }) => value.id)).toEqual(['t7']);
+      const old = await Effect.runPromise(
+        first.entities.tasks
+          .get({ taskId: 't7' })
+          .pipe(Effect.provide(v1Layer)),
+      );
+      expect(old?.value.title).toBe('T7');
+    });
+
+    it('is refused before the table is touched when no step is left for it', async () => {
+      const tableName = newTableName();
+      const stage = newStage();
+      await deploy(stage, first, { tableName });
+      const touched = stage.tableTouched;
+      const refused = await refusal(
+        deployMigrations(stage, Migrations.make(next().App, {}), { tableName }),
+      );
+      expect(refused).toMatchObject({ reason: 'unsupported-version' });
+      expect(stage.tableTouched).toBe(touched);
     });
   });
 

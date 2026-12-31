@@ -1,5 +1,5 @@
 import { Effect, Schema, Stream } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 // Task at v2, the same in both releases: only the index is new.
@@ -37,7 +37,7 @@ const tasks = table
   .build();
 export const board = StdTable.make(table, { tasks });
 
-// The backfill: check every row, and repair the ones that drifted.
+// The reindex: check every row, and repair the ones that drifted.
 export const reindexAll = Stream.runForEach(StdTable.scan(board), (item) =>
   Effect.gen(function* () {
     const { drifted, currentForm } = yield* StdTable.drift(board, item);

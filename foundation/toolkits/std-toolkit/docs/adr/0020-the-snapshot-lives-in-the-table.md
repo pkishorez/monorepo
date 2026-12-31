@@ -1,5 +1,7 @@
 # The snapshot lives in the table, as three internal entities
 
+Amended by ADR 0021: a change that needs a backfill is reindexed by setup, and a breaking change has a way past it, a new table version.
+
 Every StdTable keeps its own snapshot as ordinary entities in its own physical table, and every check reads that and nothing else. This supersedes ADR 0012, ADR 0019's storage (the `_std_contract` table and store, the Deployed contract in Alchemy state, and DynamoDB keeping no stored contract) and its `DeployGuard.table`. ADR 0019's two table modes stay as they were.
 
 ## Decision

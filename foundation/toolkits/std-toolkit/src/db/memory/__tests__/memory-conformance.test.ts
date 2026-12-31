@@ -8,7 +8,7 @@ import { Memory } from '../index.js';
 
 const memory: PortableConformanceAdapter = {
   name: 'Memory',
-  makeLayer: () => Memory.bind(conformanceTable).layer,
+  makeLayer: () => Memory.layer(conformanceTable),
 };
 
 runStorageConformance(memory);

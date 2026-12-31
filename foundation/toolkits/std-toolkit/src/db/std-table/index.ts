@@ -1,5 +1,19 @@
-export { SnapshotEntities } from './shared/definition/index.js';
-export { DatabaseError } from './shared/entity/index.js';
+export {
+  SnapshotEntities,
+  splitVersionedName,
+} from './shared/definition/index.js';
+export {
+  DatabaseError,
+  deriveStorageKey,
+  encodeCompositeKey,
+  fromStored,
+  fromStoredSingle,
+  makeStoredItem,
+  singleKey,
+  toStored,
+  toStoredSingle,
+  valueReader,
+} from './shared/entity/index.js';
 export {
   ConditionFailure,
   INTERNAL_ENTITY_PREFIX,
@@ -16,16 +30,23 @@ export {
 export {
   SetupRefused,
   SnapshotUnreadable,
+  canonical,
   captureTable,
-  checkTableSnapshot,
+  decodeStoredItems,
   decodeStoredSnapshot,
-  planTableSnapshot,
-  readForCheck,
+  hasStoredItems,
+  isCurrent,
+  joinTableSnapshot,
+  readSnapshotRecord,
   readStoredSnapshot,
+  recordedSnapshot,
+  snapshotHash,
+  splitTableSnapshot,
+  storedMode,
+  tableHasRows,
   writeTableSnapshot,
 } from './shared/table-snapshot/index.js';
 export { StdTable, assertEntitiesComplete } from './table/index.js';
-export { prepareTable } from './storage.js';
 export type {
   AccessPatternDefinition,
   EntityDefinitionOf,
@@ -37,6 +58,8 @@ export type {
   SingleEntityDefinition,
   TableDefinition,
   TotalKeyPath,
+  SnapshotValue,
+  VersionedName,
 } from './shared/definition/index.js';
 export type {
   DatabaseErrorReason,
@@ -66,10 +89,10 @@ export type {
   StoredItem,
   StoredKey,
   TransactCheck,
+  TransactDelete,
   TransactItem,
 } from './shared/table-contract/index.js';
 export type {
-  BackfillChoice,
   SetupRefusedReason,
   StoredSnapshot,
   StoredTableSnapshot,
@@ -85,9 +108,3 @@ export type {
   StoredSnapshotReads,
   TableStream,
 } from './table/index.js';
-export type {
-  PhysicalTable,
-  TableStorage,
-  StorageTable,
-  TableLayout,
-} from './storage.js';

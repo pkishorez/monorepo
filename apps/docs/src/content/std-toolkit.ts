@@ -119,7 +119,7 @@ const TABLE = [
   },
   {
     title: 'Entities',
-    path: '@kestack/std-toolkit/db',
+    path: '@kestack/std-toolkit/table',
     groups: [
       {
         docs: [
@@ -161,7 +161,7 @@ const TABLE = [
   },
   {
     title: 'StdTable',
-    path: '@kestack/std-toolkit/db',
+    path: '@kestack/std-toolkit/table',
     groups: [
       {
         title: 'One table',
@@ -200,6 +200,12 @@ const TABLE = [
               'The shapes you shipped, frozen, so a breaking change fails a test.',
           },
           {
+            slug: 'migrations',
+            title: 'Migrations',
+            summary:
+              'A new version of the whole table, and the step that moves its rows.',
+          },
+          {
             slug: 'transactions',
             title: 'Transactions and scan',
             summary: 'Many writes as one, and every row at once.',
@@ -210,7 +216,7 @@ const TABLE = [
   },
   {
     title: 'Adapters',
-    path: '@kestack/std-toolkit/db/*',
+    path: '@kestack/std-toolkit/*',
     groups: [
       {
         docs: [

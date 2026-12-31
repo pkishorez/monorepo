@@ -1,6 +1,6 @@
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { ESchema, EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Effect, Fiber, Schema, Stream } from 'effect';
 import { describe } from 'vitest';
@@ -26,10 +26,10 @@ describe('a deleted task can be restored', () => {
     description:
       'Deletion is sync data: get and query return tombstones unless asked to exclude them, and restore brings the task back.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const live = yield* App.entities.tasks
         .insert({ ...key, title: 'Write the plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the task starts live', live.meta._d === false);
       return { db, live };
     }),
@@ -58,7 +58,7 @@ describe('a deleted task can be restored', () => {
           listedLive: listedLive.items.length,
           restored,
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: (output) =>
       Effect.gen(function* () {
         yield* check(
@@ -107,10 +107,10 @@ describe('a hard delete is for good', () => {
     description:
       'Unlike delete, danger.hardDelete leaves no tombstone, needs the explicit confirmation, and cannot be restored.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const stored = yield* App.entities.tasks
         .insert({ ...key, title: 'Write the plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the task exists', stored.meta._d === false);
       return { db, stored };
     }),
@@ -128,7 +128,7 @@ describe('a hard delete is for good', () => {
           }),
         );
         return { removed, after, restore };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ after, restore }) =>
       Effect.gen(function* () {
         yield* check(
@@ -164,10 +164,10 @@ describe('a refused check leaves the task alone', () => {
     description:
       'A `check` judges the value read at write time; a refusal fails with CheckRefused and the stored task keeps its update stamp.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const done = yield* App.entities.tasks
         .insert({ ...key, title: 'Write the plan', status: 'done' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the task is already done', done.value.status === 'done');
       return { db, done };
     }),
@@ -187,7 +187,7 @@ describe('a refused check leaves the task alone', () => {
           );
         const stored = yield* App.entities.tasks.get(key);
         return { reason, stored };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ reason, stored }, { done }) =>
       Effect.gen(function* () {
         yield* check(
@@ -223,10 +223,10 @@ describe('a task cannot move to another key', () => {
     description:
       'Fields in the key are immutable. Moving a task is a delete plus an insert, usually in one transact.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const stored = yield* App.entities.tasks
         .insert({ ...key, title: 'Write the plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'the task lives on the work board',
         stored.value.boardId === 'work',
@@ -249,7 +249,7 @@ describe('a task cannot move to another key', () => {
           taskId: 't1',
         });
         return { reason, onWork, onHome };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ reason, onWork, onHome }) =>
       Effect.gen(function* () {
         yield* check(
@@ -284,10 +284,10 @@ describe('an update changes only what it names', () => {
     title:
       'An update changes only the fields it names and moves the update stamp',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const before = yield* App.entities.tasks
         .insert({ ...key, title: 'Write the plan', status: 'open' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the task starts open', before.value.status === 'open');
       return { db, before };
     }),
@@ -304,7 +304,7 @@ describe('an update changes only what it names', () => {
         );
         const stored = yield* App.entities.tasks.get(key);
         return { updated, renamed, stored };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ updated, stored }, { before }) =>
       Effect.gen(function* () {
         yield* check(
@@ -345,10 +345,10 @@ describe('inserting twice keeps the first', () => {
       'Inserting a task that already exists is refused and the first one survives',
     description: 'An insert never overwrites; changing a task is an update.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const first = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Write the plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'the first task is stored',
         first.value.title === 'Write the plan',
@@ -370,7 +370,7 @@ describe('inserting twice keeps the first', () => {
           taskId: 't1',
         });
         return { reason, stored };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ reason, stored }, { first }) =>
       Effect.gen(function* () {
         yield* check(
@@ -405,10 +405,10 @@ describe('subscribers hear every saved change', () => {
     description:
       'With a Broadcaster provided, `subscribe({ boardId })` yields one Change Notice per committed write on that board.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const existing = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'one task exists before anyone listens',
         existing.meta._d === false,
@@ -451,7 +451,7 @@ describe('subscribers hear every saved change', () => {
             deleted: meta._d,
           })),
         };
-      }).pipe(Effect.provide(db.layer), Effect.provide(defaultBroadcaster)),
+      }).pipe(Effect.provide(db), Effect.provide(defaultBroadcaster)),
     verify: ({ notices }) =>
       Effect.gen(function* () {
         yield* check(
@@ -485,16 +485,16 @@ describe('a batch on stale settings does not commit', () => {
     description:
       '`tx.unchanged` asserts the record still has the stamp that was read; if another write landed, the whole batch fails as stale.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const counted = yield* App.entities.counter
         .set({ saves: 0 })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const seen = yield* App.entities.settings
         .set({ theme: 'dark' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const theirs = yield* App.entities.settings
         .set({ theme: 'light' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'the settings moved after our read',
         theirs.meta._u > seen.meta._u,
@@ -518,7 +518,7 @@ describe('a batch on stale settings does not commit', () => {
         );
         const count = yield* App.entities.counter.get();
         return { statuses: failure, count };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ statuses, count }, { counted }) =>
       Effect.gen(function* () {
         yield* check('the batch failed', statuses !== null);
@@ -548,9 +548,9 @@ describe('an unsaved record reads as its default', () => {
     description:
       'There is nothing to create first: get returns the default with an empty update stamp, and writes nothing.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('the table holds no rows', rows.length === 0);
       return { db, rows: rows.length };
@@ -560,7 +560,7 @@ describe('an unsaved record reads as its default', () => {
         const read = yield* App.entities.settings.get();
         const rows = yield* Stream.runCollect(StdTable.scan(App));
         return { read, rowsAfterRead: rows.length };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ read, rowsAfterRead }) =>
       Effect.gen(function* () {
         yield* check(
@@ -590,10 +590,10 @@ describe('an update merges into the current record', () => {
     description:
       'getAndUpdate reads the current value (the default when nothing is stored), merges the partial, and writes the result.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const before = yield* App.entities.settings
         .get()
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('nothing is stored yet', before.meta._u === '');
       return { db, before };
     }),
@@ -608,7 +608,7 @@ describe('an update merges into the current record', () => {
           }),
         );
         return { fromDefault, fromStored };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ fromDefault, fromStored }) =>
       Effect.gen(function* () {
         yield* check(
@@ -656,10 +656,10 @@ describe('old settings read in the new shape', () => {
     description:
       'A stored v1 record is migrated on read; the new default only applies when nothing is stored.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const saved = yield* LastRelease.entities.settings
         .set({ theme: 'dark' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'the last release stored v1 settings',
         saved.meta._v === 'v1',
@@ -673,7 +673,7 @@ describe('old settings read in the new shape', () => {
           fontSize: 18,
         });
         return { read, updated };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ read, updated }, { saved }) =>
       Effect.gen(function* () {
         yield* check(
@@ -709,10 +709,10 @@ describe('put saves the whole record', () => {
   promise({
     title: 'Set saves the whole record and get reads it back',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const before = yield* App.entities.settings
         .get()
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('settings start at the default', before.meta._u === '');
       return { db, before };
     }),
@@ -728,7 +728,7 @@ describe('put saves the whole record', () => {
         });
         const read = yield* App.entities.settings.get();
         return { first, second, read };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ first, second, read }) =>
       Effect.gen(function* () {
         yield* check(
@@ -764,10 +764,10 @@ describe('reset saves the default', () => {
     description:
       'A single entity is never deleted. Reset stores the default with a new update stamp, so get and the change notice agree.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const changed = yield* App.entities.settings
         .set({ theme: 'dark' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'settings were changed from the default',
         changed.value.theme === 'dark',
@@ -786,7 +786,7 @@ describe('reset saves the default', () => {
         const read = yield* App.entities.settings.get();
         const [notice] = yield* Fiber.join(listening);
         return { reset, read, notice };
-      }).pipe(Effect.provide(db.layer), Effect.provide(defaultBroadcaster)),
+      }).pipe(Effect.provide(db), Effect.provide(defaultBroadcaster)),
     verify: ({ reset, read, notice }, { changed }) =>
       Effect.gen(function* () {
         yield* check(

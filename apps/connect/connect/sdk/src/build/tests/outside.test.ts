@@ -44,7 +44,7 @@ export const Hello = defineAppContract({
   'app-server.ts': `
 import { Effect, Stream } from 'effect';
 import { appHandlersLayer, defineAppServer } from '@kestack/connect-sdk/server';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { Hello } from './contract.ts';
 
 export default defineAppServer({

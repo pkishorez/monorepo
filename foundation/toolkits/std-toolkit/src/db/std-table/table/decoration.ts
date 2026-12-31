@@ -92,7 +92,6 @@ const storedSnapshotReads = <Name extends string>(
       meta: snapshot.meta,
       get: snapshot.get,
     }),
-    entity: keyed(SnapshotEntities.entity.name),
     version: keyed(SnapshotEntities.version.name),
   }) as unknown as StoredSnapshotReads<Name>;
 };

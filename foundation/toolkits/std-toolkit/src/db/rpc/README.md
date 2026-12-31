@@ -1,4 +1,4 @@
-# @kestack/std-toolkit/db/rpc
+# @kestack/std-toolkit/rpc
 
 Use a StdTable through the RPC connection an application already has.
 
@@ -16,8 +16,8 @@ including hard deletes and stored snapshot records.
 ## Client-defined tables
 
 ```ts
-import { IDB } from '@kestack/std-toolkit/db/idb';
-import { StdTableRpc } from '@kestack/std-toolkit/db/rpc';
+import { IDB } from '@kestack/std-toolkit/idb';
+import { StdTableRpc } from '@kestack/std-toolkit/rpc';
 
 const api = calls.merge(StdTableRpc.group);
 const handlers = StdTableRpc.handlers(IDB.storage({ database }));
@@ -25,29 +25,37 @@ const handlers = StdTableRpc.handlers(IDB.storage({ database }));
 
 Give each owner a dedicated IndexedDB database and build the handlers
 per connection. The client chooses logical table names within that database.
-It sends index descriptions, runs the snapshot check and reindexes using
-its own entity code. The host manages physical stores and indexes.
+It sends index descriptions, and checks the snapshot, reindexes and
+migrates using its own entity code. The host manages physical stores and indexes.
 
 ## A table the host already manages
 
 ```ts
-const binding = SQLite.bind(table, { database, mode: 'persistent' });
-yield * binding.setup;
-const handlers = StdTableRpc.handlers(StdTableRpc.prepared(table, binding));
+const prepared = Effect.gen(function* () {
+  const at = { database, tableName: 'people' };
+  yield* SQLite.setup(migrations, { ...at, mode: 'persistent' });
+  return StdTableRpc.handlers(
+    StdTableRpc.prepared(table, SQLite.layer(table, at)),
+  );
+});
 ```
 
 The host prepares the table and owns its migrations. Both sides must agree
 on the table definition. The host accepts only that logical table name.
-The same approach works with Memory, IndexedDB and DynamoDB bindings.
+The same approach works with Memory, IndexedDB and DynamoDB.
 
 ## Client
 
 ```ts
-const binding = StdTableRpc.bind(table, { client, mode: 'persistent' });
-yield * insert.pipe(Effect.provide(binding.layer));
+const program = Effect.gen(function* () {
+  const at = { client, tableName: 'people' };
+  yield* StdTableRpc.setup(migrations, { ...at, mode: 'persistent' });
+  yield* insert.pipe(Effect.provide(StdTableRpc.layer(table, at)));
+});
 ```
 
-Building the Layer opens the table. Run `binding.setup` separately to check
-setup early. For client-defined tables, `mode` and `onBackfill` follow the
-[IndexedDB rules](../idb/README.md). Prepared tables follow the host's mode.
-Rebuild the binding when the connection changes.
+Run `setup` once for a client-defined table, under the rules of
+[IndexedDB](../idb/README.md). It does nothing where the host prepares the
+table. Two clients that migrate one table at once do not mix: the second is
+refused with `already-running`. Build the Layer again when the connection
+changes.

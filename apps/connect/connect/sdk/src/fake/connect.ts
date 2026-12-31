@@ -17,7 +17,7 @@ import { net, netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
 import { server as portServer } from '@kestack/rpc-toolkit/rpc/message-port';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import {
   APP_UI_REVISION,
   AppUpdate,
@@ -200,7 +200,10 @@ const connectFake = <Parts extends AppParts, Name extends string>(
           let screens = 0;
 
           for (const { computerId, address } of fakeComputers) {
-            const table = Memory.bind(definition.table);
+            const table = {
+              layer: Memory.layer(definition.table),
+              setup: Effect.void,
+            };
             const start = Effect.gen(function* () {
               const key = `${computerId}-${++starts}`;
               yield* serveApp(

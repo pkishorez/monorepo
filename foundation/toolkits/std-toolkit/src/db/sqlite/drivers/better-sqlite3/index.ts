@@ -1,4 +1,4 @@
-export { makeBetterSQLite3 } from './better-sqlite3.js';
+export { BetterSQLite3 } from './better-sqlite3.js';
 export type {
   BetterSQLite3Config,
   BetterSQLite3Driver,

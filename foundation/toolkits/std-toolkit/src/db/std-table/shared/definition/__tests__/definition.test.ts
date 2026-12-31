@@ -137,11 +137,6 @@ describe('portable Table definition', () => {
         },
         { name: '__snapshot', kind: 'single' },
         {
-          name: '__snapshot_entity',
-          kind: 'keyed',
-          primary: { pk: [], sk: ['name'] },
-        },
-        {
           name: '__snapshot_version',
           kind: 'keyed',
           primary: { pk: [], sk: ['id'] },
@@ -153,7 +148,6 @@ describe('portable Table definition', () => {
       'Person',
       'Settings',
       '__snapshot',
-      '__snapshot_entity',
       '__snapshot_version',
     ]);
     expect('adapter' in snapshot).toBe(false);
@@ -217,6 +211,11 @@ describe('portable Table definition', () => {
     expect(() =>
       Table.define('people').primary('pk', 'sk').gsi('GSI1', 'pk', 'GSI1SK'),
     ).toThrow('Index "GSI1" key attribute "pk" is already used');
+    expect(() =>
+      Table.define('people').primary('part', 'sort').gsi('GSI1', 'gpk', 'sk'),
+    ).toThrow(
+      'Index "GSI1" key attribute "sk" is reserved for the primary key',
+    );
     expect(() =>
       Table.define('people')
         .primary('pk', 'sk')

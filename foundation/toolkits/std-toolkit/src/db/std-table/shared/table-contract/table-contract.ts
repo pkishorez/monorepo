@@ -81,7 +81,14 @@ export interface TransactCheck {
   readonly condition: ItemCondition;
 }
 
-export type TransactItem = TransactPut | TransactCheck;
+/** Removes the row itself, unlike a put that marks it deleted. */
+export interface TransactDelete {
+  readonly kind: 'delete';
+  readonly key: StoredKey;
+  readonly condition?: undefined;
+}
+
+export type TransactItem = TransactPut | TransactCheck | TransactDelete;
 
 export const transactItemKey = (item: TransactItem): StoredKey =>
   item.kind === 'put' ? item.item : item.key;
@@ -154,6 +161,7 @@ export interface ScanRequest {
   readonly startAfter?: StoredKey;
   readonly segment?: number;
   readonly totalSegments?: number;
+  readonly consistent?: boolean;
 }
 
 export interface ScanResult {

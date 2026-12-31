@@ -1,5 +1,5 @@
 import { Layer } from 'effect';
-import type { SQLitePool } from '@kestack/std-toolkit/db/sqlite/opfs';
+import type { SQLitePool } from '@kestack/std-toolkit/sqlite/opfs';
 import { ReplicaStorage } from '../contract/index.js';
 import { opfsDriver } from './drivers/opfs/index.js';
 import { makeStorage, scopeOf } from './tables/index.js';
@@ -16,7 +16,7 @@ const layer = (options: OpfsOptions): Layer.Layer<ReplicaStorage> =>
 
 /**
  * Storage in one OPFS SQLite file per prefix, in a pool from
- * `@kestack/std-toolkit/db/sqlite/opfs`, with an index for each of a table's
+ * `@kestack/std-toolkit/sqlite/opfs`, with an index for each of a table's
  * indexes: `ReplicaOpfs.layer({ prefix: 'connect', pool })`.
  */
 export const ReplicaOpfs = { layer } as const;

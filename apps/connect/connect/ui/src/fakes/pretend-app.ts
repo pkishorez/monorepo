@@ -15,8 +15,8 @@ import {
 import type { AppServerGiven } from '@kestack/connect-sdk/server';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 const pretendApp = (id: string, name: string, icon: string) => ({
@@ -143,7 +143,10 @@ export const runPretendApp =
             Layer.provide(Layer.succeedContext(onNet)),
           ),
         disk: fakeDisk(),
-        bindTable: (bound) => Memory.bind(bound),
+        bindTable: (bound) => ({
+          layer: Memory.layer(bound),
+          setup: Effect.void,
+        }),
         cardPage: { uri: `ui://${name}/pretend.html`, html: name },
       };
       return name === 'todos'

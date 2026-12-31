@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { connectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { assistantDataOn } from '../shared/index.ts';
@@ -63,9 +63,7 @@ export const assistantData = Fake.make({
       }),
     ).pipe(
       Layer.provide(
-        Layer.suspend(() =>
-          assistantDataOn(Memory.bind(connectServerTable).layer),
-        ),
+        Layer.suspend(() => assistantDataOn(Memory.layer(connectServerTable))),
       ),
     ),
 });

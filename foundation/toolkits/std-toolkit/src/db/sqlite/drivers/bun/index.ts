@@ -1,4 +1,4 @@
-export { makeBunSQLite } from './bun.js';
+export { BunSQLite } from './bun.js';
 export type {
   BunSQLiteConfig,
   BunSQLiteDatabase,

@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import {
   disk,
   freePort,
@@ -60,7 +60,14 @@ const served = Effect.gen(function* () {
   const port = yield* freePort;
   yield* serveApp(
     app,
-    { listen: listenOn, disk, bindTable: (table) => Memory.bind(table) },
+    {
+      listen: listenOn,
+      disk,
+      bindTable: (table) => ({
+        layer: Memory.layer(table),
+        setup: Effect.void,
+      }),
+    },
     { port, key: KEY, dataFolder },
   );
   return { url: `http://127.0.0.1:${port}`, key: KEY };

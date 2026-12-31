@@ -4,41 +4,40 @@
     "types": ["node"],
     "target": "ESNext",
     "paths": {
-      "@kestack/std-toolkit/alchemy": ["./src/alchemy/index.ts"],
       "@kestack/std-toolkit/core": ["./src/core/index.ts"],
       "@kestack/std-toolkit/eschema": ["./src/eschema/public.ts"],
-      "@kestack/std-toolkit/eschema/testing": [
-        "./src/eschema/testing/index.ts"
-      ],
-      "@kestack/std-toolkit/snapshot": ["./src/snapshot/index.ts"],
-      "@kestack/std-toolkit/snapshot/vitest": ["./src/snapshot/vitest.ts"],
-      "@kestack/std-toolkit/db": ["./src/db/public.ts"],
-      "@kestack/std-toolkit/db/dynamodb": ["./src/db/dynamodb/index.ts"],
-      "@kestack/std-toolkit/db/idb": ["./src/db/idb/index.ts"],
-      "@kestack/std-toolkit/db/memory": ["./src/db/memory/index.ts"],
-      "@kestack/std-toolkit/db/rpc": ["./src/db/rpc/index.ts"],
-      "@kestack/std-toolkit/db/sqlite": ["./src/db/sqlite/index.ts"],
-      "@kestack/std-toolkit/db/sqlite/better-sqlite3": [
+      "@kestack/std-toolkit/table": ["./src/db/public.ts"],
+      "@kestack/std-toolkit/migrations": ["./src/db/migrations/public.ts"],
+      "@kestack/std-toolkit/dynamodb": ["./src/db/dynamodb/public.ts"],
+      "@kestack/std-toolkit/idb": ["./src/db/idb/index.ts"],
+      "@kestack/std-toolkit/memory": ["./src/db/memory/public.ts"],
+      "@kestack/std-toolkit/rpc": ["./src/db/rpc/index.ts"],
+      "@kestack/std-toolkit/sqlite": ["./src/db/sqlite/index.ts"],
+      "@kestack/std-toolkit/sqlite/better-sqlite3": [
         "./src/db/sqlite/drivers/better-sqlite3/index.ts"
       ],
-      "@kestack/std-toolkit/db/sqlite/bun": [
+      "@kestack/std-toolkit/sqlite/bun": [
         "./src/db/sqlite/drivers/bun/index.ts"
       ],
-      "@kestack/std-toolkit/db/sqlite/d1": [
-        "./src/db/sqlite/drivers/d1/index.ts"
-      ],
-      "@kestack/std-toolkit/db/sqlite/durable-object": [
+      "@kestack/std-toolkit/sqlite/d1": ["./src/db/sqlite/drivers/d1/index.ts"],
+      "@kestack/std-toolkit/sqlite/durable-object": [
         "./src/db/sqlite/drivers/durable-object/index.ts"
       ],
-      "@kestack/std-toolkit/db/sqlite/node": [
+      "@kestack/std-toolkit/sqlite/node": [
         "./src/db/sqlite/drivers/node/index.ts"
       ],
-      "@kestack/std-toolkit/db/sqlite/opfs": [
+      "@kestack/std-toolkit/sqlite/opfs": [
         "./src/db/sqlite/drivers/opfs/index.ts"
       ],
-      "@kestack/std-toolkit/db/sqlite/opfs/testing": [
+      "@kestack/std-toolkit/sqlite/opfs/testing": [
         "./src/db/sqlite/drivers/opfs/testing.ts"
-      ]
+      ],
+      "@kestack/std-toolkit/sqlite/opfs/worker": [
+        "./src/db/sqlite/drivers/opfs/worker.ts"
+      ],
+      "@kestack/std-toolkit/snapshot": ["./src/snapshot/index.ts"],
+      "@kestack/std-toolkit/testing": ["./src/testing/index.ts"],
+      "@kestack/std-toolkit/alchemy": ["./src/alchemy/index.ts"]
     },
     "rootDir": "."
   },

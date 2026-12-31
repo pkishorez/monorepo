@@ -10,7 +10,7 @@ const State = Schema.Struct({
 
 const nodeSQLite = Effect.promise(() => import('node:sqlite'));
 const nodeDriver = Effect.promise(
-  () => import('@kestack/std-toolkit/db/sqlite/node'),
+  () => import('@kestack/std-toolkit/sqlite/node'),
 );
 
 const opening = (opens: boolean, description: string) =>
@@ -51,7 +51,9 @@ export const database = Fake.make({
                 ...now,
                 files: [...files.keys()],
               }));
-              return (yield* nodeDriver).makeNodeSQLite({ database: file });
+              return (yield* nodeDriver).NodeSQLite.database({
+                database: file,
+              });
             }),
         }),
       ),

@@ -1,5 +1,5 @@
 import { Effect, Stream } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { lab } from '../../../live-table/index.ts';
 import { app } from './app.ts';
 

@@ -1,13 +1,15 @@
+import { Migrations } from '../../migrations/index.js';
 import BetterSqlite3 from 'better-sqlite3';
-import { Effect, Schema } from 'effect';
+import { Effect, Schema, type Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema } from '../../../eschema/entity-eschema/index.js';
 import { StdTable } from '../../std-table/table/index.js';
+import type { StdTableService } from '../../std-table/shared/table-contract/index.js';
 import {
-  makeDurableObjectSQLite,
+  DurableObjectSQLite,
   type DurableObjectSQLiteStorage,
 } from '../drivers/durable-object/index.js';
-import { SQLite, type SQLiteBinding } from '../index.js';
+import { SQLite } from '../index.js';
 import { fakeDurableObjectStorage } from './drivers.js';
 
 const tasks = (title: Schema.Codec<string, string> = Schema.String) => {
@@ -26,17 +28,21 @@ interface State {
 
 class TasksObject {
   private readonly code: ReturnType<typeof tasks>;
-  private readonly table: SQLiteBinding<'tasks'>;
+  private readonly layer: Layer.Layer<StdTableService<'tasks'>>;
   readonly ready: Promise<void>;
 
   constructor(state: State, code: ReturnType<typeof tasks>) {
     this.code = code;
-    this.table = SQLite.bind(code, {
-      database: makeDurableObjectSQLite({ storage: state.storage }),
-      mode: 'persistent',
-    });
+    const database = DurableObjectSQLite.database({ storage: state.storage });
+    this.layer = SQLite.layer(code, { database, tableName: 'tasks' });
     this.ready = state.blockConcurrencyWhile(() =>
-      Effect.runPromise(this.table.setup),
+      Effect.runPromise(
+        SQLite.setup(Migrations.make(code), {
+          database,
+          tableName: 'tasks',
+          mode: 'persistent',
+        }),
+      ),
     );
   }
 
@@ -45,7 +51,7 @@ class TasksObject {
     await Effect.runPromise(
       this.code.entities.tasks
         .insert({ taskId, title: 'Write' })
-        .pipe(Effect.provide(this.table.layer)),
+        .pipe(Effect.provide(this.layer)),
     );
   }
 }

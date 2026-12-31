@@ -1,6 +1,6 @@
 import { Effect, Exit, Layer, Schedule, Stream } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { bearer, Unauthenticated } from '../../guard/index.js';
 import {
   AccountLimitReached,
@@ -26,6 +26,7 @@ import {
 import { hostname } from './host.js';
 import { processTerminal, type Show, showIn } from './show.js';
 import {
+  deviceAccountsMigrations,
   deviceAccountsTable,
   makeSignInStore,
   type SignInStorage,
@@ -33,7 +34,7 @@ import {
   type Stored,
 } from './sign-in-store.js';
 
-export { deviceAccountsTable };
+export { deviceAccountsMigrations, deviceAccountsTable };
 
 const LOOK_AGAIN = '2 seconds';
 
@@ -359,7 +360,7 @@ export const device = ({
     Layer.provide(
       Layer.mergeAll(
         FetchHttpClient.layer,
-        storage ?? Memory.bind(deviceAccountsTable).layer,
+        storage ?? Memory.layer(deviceAccountsTable),
       ),
     ),
   );

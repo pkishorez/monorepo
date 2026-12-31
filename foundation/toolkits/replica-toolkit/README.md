@@ -183,8 +183,8 @@ An app picks one storage Layer, with a prefix, and provides it under every
 definition's Layer. Lifted from [usage.md](usage.md).
 
 ```ts
-import SQLiteWorker from '@kestack/std-toolkit/db/sqlite/opfs/worker?worker&inline';
-import { OpfsSQLite } from '@kestack/std-toolkit/db/sqlite/opfs';
+import SQLiteWorker from '@kestack/std-toolkit/sqlite/opfs/worker?worker&inline';
+import { OpfsSQLite } from '@kestack/std-toolkit/sqlite/opfs';
 import { ReplicaOpfs } from '@kestack/replica-toolkit/opfs';
 
 const pool = OpfsSQLite.pool({

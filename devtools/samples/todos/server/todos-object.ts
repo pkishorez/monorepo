@@ -7,8 +7,9 @@ import { serve as serveHttp } from '@kestack/auth-toolkit/server/http-api';
 import { serve as serveRpc } from '@kestack/auth-toolkit/server/rpc/http';
 import { serve as serveLive } from '@kestack/auth-toolkit/server/rpc/websocket/durable-object';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeDurableObjectSQLite } from '@kestack/std-toolkit/db/sqlite/durable-object';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { DurableObjectSQLite } from '@kestack/std-toolkit/sqlite/durable-object';
 import { address } from '../../shared/address.ts';
 import { answeredBy } from '../../shared/answered-by.ts';
 import {
@@ -55,14 +56,20 @@ export const todosObjectLayer = TodosObject.make(
     });
 
     return Effect.gen(function* () {
-      const table = SQLite.bind(todosTable, {
-        database: makeDurableObjectSQLite({ storage: state.raw.storage }),
-        mode: 'persistent',
-      });
-      yield* Effect.orDie(table.setup);
+      const at = {
+        database: DurableObjectSQLite.database({ storage: state.raw.storage }),
+        tableName: 'todos',
+      };
+      yield* Effect.orDie(
+        SQLite.setup(Migrations.make(todosTable), {
+          ...at,
+          mode: 'persistent',
+        }),
+      );
+      const tableLayer = SQLite.layer(todosTable, at);
       const services = Layer.succeedContext(
         yield* Effect.orDie(
-          Layer.build(Layer.merge(table.layer, defaultBroadcaster)),
+          Layer.build(Layer.merge(tableLayer, defaultBroadcaster)),
         ),
       );
       const rpcs = Layer.provide(rpcHandlers, services);

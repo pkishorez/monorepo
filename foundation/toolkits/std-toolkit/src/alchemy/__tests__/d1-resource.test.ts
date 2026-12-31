@@ -1,189 +1,194 @@
-import { Effect, Schema } from 'effect';
+import { Effect, Exit, Schema } from 'effect';
 import { literal } from 'alchemy/Output';
 import type * as Cloudflare from '@alchemy.run/cloudflare';
-import { expect, it, vi } from 'vitest';
+import type { D1Database } from '@cloudflare/workers-types';
+import { Miniflare } from 'miniflare';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { Migrations } from '../../db/migrations/index.js';
 import { StdTable } from '../../db/std-table/table/index.js';
 import { EntityESchema } from '../../eschema/entity-eschema/index.js';
-import { makeNodeSQLite } from '../../db/sqlite/drivers/node/index.js';
-import { TableSnapshot } from '../../snapshot/index.js';
-import type { TableSource } from '../../snapshot/capture/index.js';
+
+interface Declared {
+  readonly id: string;
+  readonly input: Record<string, unknown>;
+  readonly run: (input: object) => Effect.Effect<unknown, unknown>;
+}
+
+const d1 = vi.hoisted(() => ({ raw: undefined as unknown }));
 
 vi.mock('alchemy', async (importOriginal) => {
-  const actual = await importOriginal<object>();
   const { Effect } = await import('effect');
   return {
-    ...actual,
-    Resource: () => (id: string, props: unknown) =>
-      Effect.succeed({ LogicalId: id, Props: props }),
+    ...(await importOriginal<object>()),
+    Action: (_: string, run: unknown) => (id: string, input: unknown) =>
+      Effect.succeed({ id, input, run }),
   };
 });
-import { D1, setUpD1Table } from '../d1/d1.js';
-
-const stored = (table: TableSource) =>
-  Effect.runSync(TableSnapshot.serialize(TableSnapshot.capture(table)));
-
-it.each(['persistent', 'disposable'] as const)(
-  'declares a %s table with its snapshot and no deploy guard',
-  async (mode) => {
-    const table = StdTable.make(
-      StdTable.define('tasks').primary('pk', 'sk').build(),
-      {},
-    );
-    const databaseId = literal('db-1');
-    const database = { databaseId } as unknown as Cloudflare.D1.Database;
-
-    const resource = (await Effect.runPromise(
-      D1.table('TasksV2', {
-        table,
-        database,
-        tableName: 'physical-tasks',
-        mode,
-      }) as Effect.Effect<unknown>,
-    )) as { LogicalId: string; Props: Record<string, unknown> };
-
-    expect(resource.LogicalId).toBe('TasksV2');
-    expect(resource.Props).toEqual({
-      databaseId,
-      tableName: 'physical-tasks',
-      mode,
-      snapshot: stored(table),
-      localIndexOrder: [],
-    });
-  },
-);
-
-it('names the physical table after the StdTable by default', async () => {
-  const table = StdTable.make(
-    StdTable.define('prefs').primary('pk', 'sk').build(),
-    {},
-  );
-  const database = {
-    databaseId: literal('db-1'),
-  } as unknown as Cloudflare.D1.Database;
-
-  const resource = (await Effect.runPromise(
-    D1.table('Prefs', {
-      table,
-      database,
-      mode: 'disposable',
-    }) as Effect.Effect<unknown>,
-  )) as { Props: Record<string, unknown> };
-
-  expect(resource.Props).toMatchObject({ tableName: 'prefs' });
+vi.mock('@alchemy.run/cloudflare', async () => {
+  const { Effect, Layer } = await import('effect');
+  return {
+    D1: {
+      QueryDatabase: () =>
+        Effect.sync(() => ({ raw: Effect.sync(() => d1.raw) })),
+      QueryDatabaseLocal: Layer.empty,
+    },
+  };
 });
+import { D1 } from '../d1/index.js';
 
-it('creates the table and indexes from the snapshot', async () => {
-  const table = StdTable.make(
-    StdTable.define('tasks').primary('pk', 'sk').build(),
-    {},
-  );
-  const driver = makeNodeSQLite({ path: ':memory:' });
-  try {
-    await Effect.runPromise(
-      setUpD1Table(
-        {
-          databaseId: 'db-1',
-          mode: 'persistent',
-          tableName: 'physical-tasks',
-          snapshot: stored(table),
-          localIndexOrder: [],
+let miniflare: Miniflare;
+let binding: D1Database;
+
+beforeAll(async () => {
+  miniflare = new Miniflare({
+    workers: [
+      {
+        config: {
+          name: 'd1-deploy-tests',
+          compatibilityDate: '2026-07-30',
+          manifest: {
+            mainModule: 'index.mjs',
+            modules: {
+              'index.mjs': { type: 'esm', contents: 'export default {}' },
+            },
+          },
+          env: { DB: { type: 'd1', id: 'DB' } },
         },
-        Effect.succeed(driver),
-      ),
-    );
-    const columns = await Effect.runPromise(
-      driver.all('PRAGMA table_info("physical-tasks")'),
-    );
-    expect(columns.some((column) => column.name === 'pk')).toBe(true);
-  } finally {
-    driver.close?.();
-  }
+      },
+    ],
+  });
+  binding = await miniflare.getD1Database('DB');
+  d1.raw = binding;
+}, 30_000);
+
+afterAll(async () => {
+  await miniflare?.dispose();
 });
 
-it('refuses a persistent table a breaking change at deploy, against the snapshot it keeps', async () => {
-  const tasks = (title: Schema.Codec<string, string>) => {
-    const table = StdTable.define('tasks').primary('pk', 'sk').build();
-    const task = table
+const database = {
+  databaseId: literal('db-1'),
+} as unknown as Cloudflare.D1.Database;
+
+const tasks = (title: Schema.Codec<string, string> = Schema.String) => {
+  const table = StdTable.define('tasks')
+    .primary('pk', 'sk')
+    .lsi('LSI2', 'LSI2SK')
+    .lsi('LSI1', 'LSI1SK')
+    .build();
+  return StdTable.make(table, {
+    tasks: table
       .entity(EntityESchema.make('Task', 'taskId', { title }).build())
       .primary()
-      .build();
-    return StdTable.make(table, { tasks: task });
-  };
-  const props = (table: TableSource) => ({
-    databaseId: 'db-1',
-    mode: 'persistent' as const,
-    tableName: 'tasks',
-    snapshot: stored(table),
-    localIndexOrder: [],
-  });
-  const driver = makeNodeSQLite({ path: ':memory:' });
-  try {
-    await Effect.runPromise(
-      setUpD1Table(props(tasks(Schema.String)), Effect.succeed(driver)),
-    );
-    const recorded = await Effect.runPromise(
-      driver.all("SELECT count(*) AS n FROM tasks WHERE _e = '__snapshot'"),
-    );
-    expect(recorded).toEqual([{ n: 1 }]);
-
-    const result = await Effect.runPromise(
-      setUpD1Table(
-        props(tasks(Schema.String.check(Schema.isMaxLength(3)))),
-        Effect.succeed(driver),
-      ).pipe(Effect.result),
-    );
-    expect(result).toMatchObject({
-      _tag: 'Failure',
-      failure: { _tag: 'SetupRefused', reason: 'breaking' },
-    });
-  } finally {
-    driver.close?.();
-  }
-});
-
-it('keeps the local secondary indexes in declared order in __snapshot', async () => {
-  const table = StdTable.make(
-    StdTable.define('tasks')
-      .primary('pk', 'sk')
-      .lsi('LSI2', 'LSI2SK')
-      .lsi('LSI1', 'LSI1SK')
       .build(),
-    {},
-  );
-  const database = {
-    databaseId: literal('db-1'),
-  } as unknown as Cloudflare.D1.Database;
-  const resource = (await Effect.runPromise(
-    D1.table('Tasks', { table, database, mode: 'persistent' }) as Effect.Effect<
-      unknown,
-      never
-    >,
-  )) as { Props: Parameters<typeof setUpD1Table>[0] };
-  expect(resource.Props.localIndexOrder).toEqual(['LSI2', 'LSI1']);
+  });
+};
 
-  const driver = makeNodeSQLite({ path: ':memory:' });
-  try {
-    await Effect.runPromise(
-      setUpD1Table(
-        { ...resource.Props, databaseId: 'db-1' },
-        Effect.succeed(driver),
-      ),
-    );
-    const [row] = await Effect.runPromise(
-      driver.all("SELECT * FROM tasks WHERE _e = '__snapshot'"),
-    );
-    const data = Object.values(row!).find(
-      (value) =>
-        typeof value === 'string' && value.includes('localSecondaryIndexes'),
-    ) as string;
-    expect(
-      (
-        JSON.parse(data) as {
-          localSecondaryIndexes: readonly { name: string }[];
-        }
-      ).localSecondaryIndexes.map(({ name }) => name),
-    ).toEqual(['LSI2', 'LSI1']);
-  } finally {
-    driver.close?.();
-  }
+const second = () => {
+  const table = StdTable.define('tasks', 'v2')
+    .primary('pk', 'sk')
+    .lsi('LSI2', 'LSI2SK')
+    .lsi('LSI1', 'LSI1SK')
+    .build();
+  return StdTable.make(table, {
+    todos: table
+      .entity(EntityESchema.make('Todo', 'id', { text: Schema.String }).build())
+      .primary()
+      .build(),
+  });
+};
+
+const declare = (
+  migrations: Migrations,
+  options: Partial<Parameters<typeof D1.setup>[2]> = {},
+) =>
+  Effect.runPromise(
+    D1.setup('Tasks', migrations, {
+      database,
+      tableName: 'tasks',
+      mode: 'persistent',
+      ...options,
+    }) as unknown as Effect.Effect<Declared>,
+  );
+
+const deploy = async (
+  migrations: Migrations,
+  options?: Parameters<typeof declare>[1],
+) => {
+  const { input, run } = await declare(migrations, options);
+  return Effect.runPromise(Effect.exit(run({ ...input, databaseId: 'db-1' })));
+};
+
+const rows = async (table: string, entity: string) =>
+  (
+    await binding
+      .prepare(`SELECT * FROM "${table}" WHERE _e = ?`)
+      .bind(entity)
+      .all()
+  ).results;
+
+it('declares the setup under the id it is given', async () => {
+  const { id, input } = await declare(Migrations.make(tasks()));
+  expect(id).toBe('TasksSetup');
+  expect(input).toMatchObject({
+    databaseId: database.databaseId,
+    tableName: 'tasks',
+    mode: 'persistent',
+    versions: [{ version: 1, localIndexOrder: ['LSI2', 'LSI1'] }],
+  });
 });
+
+it('makes the table, then refuses a breaking change with nothing changed', async () => {
+  const options = { tableName: 'refused' };
+  expect(Exit.isSuccess(await deploy(Migrations.make(tasks()), options))).toBe(
+    true,
+  );
+  const before = await rows('refused', '__snapshot');
+  expect(before).toHaveLength(1);
+
+  const exit = await deploy(
+    Migrations.make(tasks(Schema.String.check(Schema.isMaxLength(3)))),
+    options,
+  );
+  expect(String(Exit.isFailure(exit) && exit.cause)).toMatch(/SetupRefused/);
+  expect(await rows('refused', '__snapshot')).toEqual(before);
+});
+
+it('moves the rows of an older version in D1, and names each one it can start from', async () => {
+  const options = { tableName: 'moved' };
+  const first = tasks();
+  await deploy(Migrations.make(first), options);
+  const { SQLite } = await import('../../db/sqlite/index.js');
+  const { D1SQLite } = await import('../../db/sqlite/drivers/d1/index.js');
+  const config = {
+    ...options,
+    database: D1SQLite.database({ database: binding }),
+  };
+  await Effect.runPromise(
+    Effect.forEach(
+      Array.from({ length: 60 }, (_, at) => at),
+      (at) =>
+        first.entities.tasks.insert({ taskId: `t${at}`, title: `Task ${at}` }),
+    ).pipe(Effect.provide(SQLite.layer(first, config))),
+  );
+
+  const App = second();
+  const migrations = Migrations.make(App, {
+    v1: async () => ({
+      default: Migrations.step(first, App, {
+        tasks: ({ value }) => ({
+          todos: { id: value.taskId, text: value.title },
+        }),
+      }),
+    }),
+  });
+  const { input } = await declare(migrations, options);
+  expect(input.versions).toMatchObject([{ version: 1 }, { version: 2 }]);
+  expect(Exit.isSuccess(await deploy(migrations, options))).toBe(true);
+  expect(await rows('moved', '__v2#Todo')).toHaveLength(60);
+  const found = await Effect.runPromise(
+    App.entities.todos
+      .get({ id: 't59' })
+      .pipe(Effect.provide(SQLite.layer(App, config))),
+  );
+  expect(found?.value.text).toBe('Task 59');
+}, 30_000);

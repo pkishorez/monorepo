@@ -1,6 +1,6 @@
 import { Console, Effect, Layer, Stream } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { board, lastRelease, reindexAll } from '../components/tasks.ts';
 
 const high = board.entities.tasks
@@ -35,4 +35,4 @@ export const program = Effect.gen(function* () {
 
   yield* reindexAll;
   yield* Console.log('byPriority, after', yield* high);
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

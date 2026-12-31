@@ -62,8 +62,8 @@ Chosen once at boot, with a `prefix`. Definitions never name it, so real,
 fake, dev and test modes run the same code on separate storage.
 
 ```ts
-import SQLiteWorker from '@kestack/std-toolkit/db/sqlite/opfs/worker?worker&inline';
-import { OpfsSQLite } from '@kestack/std-toolkit/db/sqlite/opfs';
+import SQLiteWorker from '@kestack/std-toolkit/sqlite/opfs/worker?worker&inline';
+import { OpfsSQLite } from '@kestack/std-toolkit/sqlite/opfs';
 import { ReplicaOpfs } from '@kestack/replica-toolkit/opfs';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';

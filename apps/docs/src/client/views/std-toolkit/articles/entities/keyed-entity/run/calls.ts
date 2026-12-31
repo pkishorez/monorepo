@@ -1,5 +1,5 @@
 import { Console, Effect, Layer } from 'effect';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { board } from '../../board/board.ts';
 
 const t1 = { boardId: 'work', taskId: 't1' };
@@ -38,4 +38,4 @@ export const program = Effect.gen(function* () {
 
   // delete: leaves a tombstone, marked _d.
   yield* Console.log('delete t1', yield* board.entities.tasks.delete(t1));
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

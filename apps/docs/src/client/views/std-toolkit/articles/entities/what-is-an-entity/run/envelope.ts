@@ -1,5 +1,5 @@
 import { Console, Effect, Layer } from 'effect';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { board } from '../../board/board.ts';
 
 const t1 = { boardId: 'work', taskId: 't1' };
@@ -25,5 +25,5 @@ export const program = Effect.gen(function* () {
   return yield* board.entities.tasks.get(t1);
 }).pipe(
   // A fresh table in memory on every run. The Adapters Part explains this.
-  Effect.provide(Layer.suspend(() => Memory.bind(board).layer)),
+  Effect.provide(Layer.suspend(() => Memory.layer(board))),
 );

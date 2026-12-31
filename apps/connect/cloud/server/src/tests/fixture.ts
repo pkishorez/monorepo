@@ -2,7 +2,7 @@ import { Effect } from 'effect';
 import type { Layer } from 'effect';
 import { memoryBucket, publish, writeLatest } from '@kestack/connect-releases';
 import type { Bucket, Built } from '@kestack/connect-releases';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { connectTable } from '../db/index.ts';
 import { servicesLayer } from '../services/index.ts';
 
@@ -38,7 +38,7 @@ export const built = (connect: string, ...apps: Built['apps']) =>
 export const freshCloud = (production: Bucket | null = null) => {
   const bucket = memoryBucket();
   const services = servicesLayer({
-    table: Memory.bind(connectTable).layer,
+    table: Memory.layer(connectTable),
     bucket,
     production,
     site: SITE,

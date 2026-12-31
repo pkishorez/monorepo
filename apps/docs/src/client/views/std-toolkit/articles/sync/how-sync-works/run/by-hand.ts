@@ -1,6 +1,6 @@
 import { Console, Effect, Layer, Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 // Release 1 saved tasks with a title. Today's release adds a priority.
@@ -102,4 +102,4 @@ export const program = Effect.gen(function* () {
 
   yield* Console.log('an old copy of t1 turns up from another tab');
   return keep(before);
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

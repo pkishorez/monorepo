@@ -67,6 +67,9 @@ import driftAndReindex, {
 import tableMode, {
   headings as tableModeHeadings,
 } from './std-table/table-mode/table-mode.mdx';
+import migrations, {
+  headings as migrationsHeadings,
+} from './std-table/migrations/migrations.mdx';
 import snapshot, {
   headings as snapshotHeadings,
 } from './std-table/snapshot/snapshot.mdx';
@@ -130,6 +133,7 @@ export const STD_TOOLKIT: Record<Slug, Page> = {
   indexes: page(indexes, indexesHeadings),
   'drift-and-reindex': page(driftAndReindex, driftAndReindexHeadings),
   'table-mode': page(tableMode, tableModeHeadings),
+  migrations: page(migrations, migrationsHeadings),
   snapshot: page(snapshot, snapshotHeadings),
   transactions: page(transactions, transactionsHeadings),
   'what-is-an-adapter': page(whatIsAnAdapter, whatIsAnAdapterHeadings),

@@ -10,7 +10,7 @@ import { encodeCompositeKey } from '../../shared/entity/key/index.js';
 import { StdTableService } from '../../shared/table-contract/index.js';
 import { SnapshotEntities } from '../../shared/definition/index.js';
 import { TableSnapshot } from '../../../../snapshot/index.js';
-import { checkTableSnapshot } from '../../shared/table-snapshot/index.js';
+import { checkTableSnapshot } from '../../../migrations/prepare/check.js';
 import {
   foreign,
   makeHarness,

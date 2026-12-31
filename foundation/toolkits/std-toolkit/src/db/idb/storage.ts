@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
-import { Migrations } from '../migrations/index.js';
-import { OperationFailure, type TableStorage } from '../std-table/index.js';
+import type { TableStorage } from '../migrations/index.js';
+import { OperationFailure } from '../std-table/index.js';
 import {
   ensureIDBStore,
   reconcileIDBStore,
@@ -20,8 +20,7 @@ export const storage = ({
   open: (layout) =>
     Effect.gen(function* () {
       const storeName = layout.logicalName;
-      const upgrades = yield* Migrations.idb({ storeName });
-      yield* ensureIDBStore(database, layout, storeName, upgrades).pipe(
+      yield* ensureIDBStore(database, layout, storeName).pipe(
         Effect.mapError(failure),
       );
       return {
@@ -34,8 +33,7 @@ export const storage = ({
         reconcile: reconcileIDBStore(database, layout, storeName).pipe(
           Effect.mapError(failure),
         ),
-        wipe: (expected: string | undefined) =>
-          wipeStore(database, storeName, expected),
+        wipe: (guard) => wipeStore(database, storeName, guard),
       };
     }),
 });

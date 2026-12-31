@@ -3,7 +3,7 @@ import { RpcClient } from 'effect/rpc';
 import { describe, expect, it } from 'vitest';
 import { Actor, Runtime } from '@kestack/kabuki';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { disk, freePort, listenOn, notesTable } from '../../tests/fixture.ts';
 import {
   APP_PATH,
@@ -94,7 +94,10 @@ describe('handlers that hold a Kabuki Runtime', () => {
               {
                 listen: listenOn,
                 disk,
-                bindTable: (table) => Memory.bind(table),
+                bindTable: (table) => ({
+                  layer: Memory.layer(table),
+                  setup: Effect.void,
+                }),
               },
               { port, key: 'the-key', dataFolder: '/tmp' },
             );

@@ -100,15 +100,16 @@ files. That is why a copy of a Backend's data can be kept here.
   Opening therefore waits three seconds before it gives up. Only a tab that never
   lets go makes it fail.
 - **Another tab may have made the change already.** So changes are made one at a
-  time, each only while the open database still needs it.
+  time, each only while the open database still needs it. A whole setup runs in
+  one tab at a time too, under a Web Lock, where the browser has them.
 - **A delete can be blocked** by a tab that runs an older build. It then fails
   instead of waiting, and the browser still deletes the database once that tab
   lets go.
 
 ## Memory
 
-A table lives as long as its binding. Every layer made from one binding shares
-the same rows. Bind again for an empty table.
+A table lives as long as its layer, and everything given that layer shares its
+rows. Call `Memory.layer` again for an empty table.
 
 ## Many databases in one app
 

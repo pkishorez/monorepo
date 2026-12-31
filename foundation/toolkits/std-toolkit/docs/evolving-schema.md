@@ -211,7 +211,7 @@ sharp edges worth knowing before you rely on it.
   legacy cases — a throw inside a migration fails the whole decode with an
   `ESchemaError`.
 - **Test that every version upgrades.** `expectUpgradable(Task)` from
-  `@kestack/std-toolkit/eschema/testing` generates rows each version could
+  `@kestack/std-toolkit/testing` generates rows each version could
   have stored, for the schema and every ESchema it nests, and reads each one at
   the latest version. It fails when a migration throws, returns a value the
   latest version refuses, or changes the id, and when a saved value does not
@@ -252,44 +252,34 @@ send again. A disposable table may become persistent; a persistent table never
 becomes disposable.
 
 The baseline is the **Stored snapshot**: the table snapshot the data was last
-set up under, kept inside the table itself as three internal entities
-(`__snapshot`, `__snapshot_entity`, `__snapshot_version`). One check diffs the
+set up under, kept inside the table itself as two internal entities
+(`__snapshot`, `__snapshot_version`). One check diffs the
 current snapshot against it:
 
 - On a persistent table, a `breaking` or `unverifiable` change fails with
-  `SetupRefused` and changes nothing. A `requires-backfill` change passes with
-  a warning; IndexedDB reindexes the stored rows.
-- On a disposable table, a change the rows cannot take wipes the table. For a
-  change that needs a backfill, IndexedDB reindexes or wipes as `onBackfill`
-  says; the other adapters wipe.
+  `SetupRefused` and changes nothing. A `requires-backfill` change reindexes
+  the stored rows.
+- On a disposable table, a change the rows cannot take wipes the table.
 
 Because each table keeps its own snapshot, a browser or Durable Object that
 skipped releases is compared from where its data actually is, and nothing is
 lost with Alchemy state.
 
-The check runs where no request pays for it. `D1.table` and `DynamoDB.table`
-run it at deploy, so a breaking change fails the deploy before anything
-ships. A SQLite binding's `setup` runs it at process start for a SQLite file
-and in a Durable Object's constructor; IndexedDB runs it when the database
-opens. A binding's layer never runs it. A
-Durable Object or IndexedDB table meets the change only after the code is
-live, so for them the per-table test in CI is the earlier check.
+The check is part of `setup`, which runs where no request pays for it: at deploy for
+D1 and DynamoDB, so a breaking change fails the deploy before anything ships; at
+process start for a SQLite file; in a Durable Object's constructor; and as a web
+app starts for IndexedDB. A layer never runs it. A Durable Object or IndexedDB
+table meets the change only after the code is live, so for them the per-table test
+in CI is the earlier check.
 
-Nothing replaces or wipes a DynamoDB table: in either mode, a breaking
-change, or any index change other than adding a global secondary index,
-fails the deploy, and the way past it is a new `DynamoDB.table` resource,
-with its own id and table name: renaming the table under the same resource
-would make Alchemy replace it and delete the old one, so that is refused too.
+Nothing replaces or wipes a DynamoDB table, in either mode. Any index change other
+than adding a global secondary index fails the deploy, and so does renaming the
+table under the same Alchemy id: Alchemy would replace the table and delete the old
+one.
 
-When a release changes how std-toolkit itself stores data, the code that
-moves the old layout to the new one is a migration in `src/db/migrations/`, one
-folder per release, run on the next setup or deploy. Tables from before the
-Stored snapshot are moved this way: SQLite files, D1 and Durable Objects
-carry their old contract over, and IndexedDB disposable stores are wiped
-once.
-
-The only way past a persistent table's refusal is honest about the data: a new
-physical table name, leaving the old data in place. There is no override.
+There is no override for a persistent table's refusal. Undo the edit and add a
+version to the shape, or give the whole table a new version and a step that says
+what its rows become: see the [skill](../SKILL.md#5-a-new-version-of-the-table).
 
 Every edge case above is a test in
 [`src/eschema/__tests__/promises.test.ts`](../src/eschema/__tests__/promises.test.ts),

@@ -1,33 +1,34 @@
-import { Effect } from 'effect';
 import * as DynamoDBResource from '@alchemy.run/aws/DynamoDB';
+import { Action } from 'alchemy';
+import { Effect } from 'effect';
 import {
+  checkParts,
   DynamoDB as DynamoDBAdapter,
+  openDynamoTable,
   type DynamoTableTopology,
 } from '../../db/dynamodb/index.js';
-import { assertEntitiesComplete, type StdTableMeta } from '../../db/index.js';
-import type { TableMode } from '../../db/index.js';
-import { TableSnapshot } from '../../snapshot/index.js';
-import {
-  SnapshotCheck,
-  SnapshotRecord,
-  type TableSnapshotProps,
-} from './snapshot.js';
+import { setUpTable, type Migrations, type TableMode } from '../../db/index.js';
+import { versionsOf, type SerializedVersion } from '../shared/input/index.js';
+import { TableCheck } from './check.js';
+import { awsDatabase } from './database.js';
 
-interface DynamoTable {
-  readonly meta: Pick<
-    StdTableMeta,
-    | 'logicalName'
-    | 'primary'
-    | 'localSecondaryIndexes'
-    | 'globalSecondaryIndexes'
-    | 'entities'
-  >;
+export interface DynamoDBSetupConfig {
+  /** The physical table's name. */
+  readonly tableName: string;
+  /** Required: whether this table's data must survive every schema change. */
+  readonly mode: TableMode;
+  /**
+   * How many readers a migration splits the table over.
+   *
+   * Defaults to 1. Raise it for a table of many GB.
+   */
+  readonly parts?: number;
 }
 
-interface DynamoDBTableOptions {
-  readonly table: DynamoTable;
+interface DynamoDBSetupInput {
   readonly tableName: string;
   readonly mode: TableMode;
+  readonly versions: readonly SerializedVersion[];
 }
 
 const tableProps = (topology: DynamoTableTopology, tableName: string) => {
@@ -88,41 +89,62 @@ const tableProps = (topology: DynamoTableTopology, tableName: string) => {
   };
 };
 
-export const snapshotProps = (options: DynamoDBTableOptions) =>
-  TableSnapshot.serialize(TableSnapshot.capture(options.table)).pipe(
-    Effect.orDie,
-    Effect.map((snapshot): TableSnapshotProps => ({
-      tableName: options.tableName,
-      mode: options.mode,
-      snapshot,
-      localIndexOrder: Object.keys(options.table.meta.localSecondaryIndexes),
-    })),
-  );
-
-/**
- * Creates or updates the DynamoDB table, checked against the snapshot the
- * table keeps.
- *
- * It never replaces or wipes the table: a breaking change, a new physical
- * name, or an index change other than adding a global secondary index fails
- * the deploy. The way past is a new `DynamoDB.table` resource, with its own id
- * and table name.
- */
-const table = (id: string, options: DynamoDBTableOptions) =>
+export const setUpDeployedTable = (
+  migrations: Migrations,
+  config: {
+    readonly tableName: string;
+    readonly mode: TableMode;
+    readonly parts?: number;
+  },
+) =>
   Effect.gen(function* () {
-    assertEntitiesComplete(options.table);
-    const topology = DynamoDBAdapter.getTableDefinition(options.table);
-    const props = yield* snapshotProps(options);
-    const check = yield* SnapshotCheck(`${id}SnapshotCheck`, props);
-    const dynamoTable = yield* DynamoDBResource.Table(id, {
-      ...tableProps(topology, options.tableName),
-      tableName: check.tableName,
-    });
-    yield* SnapshotRecord(`${id}SnapshotRecord`, {
-      ...props,
-      tableName: dynamoTable.tableName,
-    });
-    return dynamoTable;
+    const { client } = yield* awsDatabase;
+    const physical = yield* openDynamoTable(client, migrations.table, config);
+    yield* setUpTable(migrations, physical, config);
   });
 
-export const DynamoDB = { table } as const;
+/**
+ * Creates or updates a DynamoDB table at deploy.
+ *
+ * It moves an older version up through the migrations, and reindexes. It never
+ * replaces or wipes one. `id` is Alchemy's name for the table: under another one Alchemy makes a new
+ * table and deletes the old. Give what reads the table the `tableName` it
+ * gives back: that deploys only once the table is ready.
+ */
+const setup = (
+  id: string,
+  migrations: Migrations,
+  config: DynamoDBSetupConfig,
+) =>
+  Effect.gen(function* () {
+    const { meta } = migrations.table;
+    const { tableName, mode, parts } = config;
+    yield* Effect.orDie(checkParts(parts ?? 1));
+    const versions = yield* versionsOf(migrations);
+    const check = yield* TableCheck(`${id}SnapshotCheck`, {
+      tableName,
+      mode,
+      ...versions.at(-1)!,
+      older: versions.slice(0, -1),
+    });
+    const table = yield* DynamoDBResource.Table(id, {
+      ...tableProps(DynamoDBAdapter.getTableDefinition({ meta }), tableName),
+      tableName: check.tableName,
+    });
+    const run = Action(
+      'StdToolkit.DynamoDB.Setup',
+      (input: DynamoDBSetupInput) =>
+        setUpDeployedTable(migrations, {
+          ...input,
+          ...(parts === undefined ? {} : { parts }),
+        }).pipe(Effect.as({ tableName: input.tableName })),
+    );
+    const done = yield* run(`${id}Setup`, {
+      tableName: table.tableName,
+      mode,
+      versions,
+    });
+    return { table, tableName: done.tableName };
+  });
+
+export const DynamoDB = { setup } as const;
