@@ -27,6 +27,7 @@
 
 - `native` adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, where it replaced them.
 - A Claude setup with `defaults: 'none'` no longer has Claude in Chrome.
+- Words that stream in are saved, and so shown, every 200 ms, where it was every second.
 - An interrupted `ask` cancels its Run. A Codex start that hangs can be interrupted, and `cancel` works from `Started` on.
 - `Codex.watch` shows a session as `ready` before its Run says `Ended`, so a reader that looks right after a Run no longer finds it `running`.
 - A Codex Agent's `status` fails with why when Codex is there and does not start, where it said it was not installed.

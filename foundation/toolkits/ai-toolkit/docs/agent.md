@@ -163,7 +163,7 @@ session at rest.
 
 A harness streams a few letters at a time. The Agent joins them per agent and
 `block`, the harness's own id of the text being written, and saves one `text`
-at 200 characters, after a second, or before that agent's next record, so text
+at 200 characters, after 200 ms, or before that agent's next record, so text
 never moves past the tool call it came before. All else is saved as it came.
 Live and replay are the same: the app stores a record, then sends that record.
 

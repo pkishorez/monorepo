@@ -49,7 +49,7 @@ import {
 
 const SAVED_AT = 200;
 
-const SAVED_AFTER = '1 second';
+const SAVED_AFTER = '200 millis';
 
 const START_WAIT = '30 seconds';
 

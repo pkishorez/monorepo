@@ -96,7 +96,7 @@ const recordings: ReadonlyArray<Recording> = [
   streamed('streamed', ['ap', 'ple'], 'apple'),
   streamed('many', [words(20), words(20), words(20)], words(60)),
   streamed('drift', ['ab'], 'apple'),
-  streamed('slow', ['first ', 'second'], 'first second', { 1: 2500 }),
+  streamed('slow', ['first ', 'second'], 'first second', { 1: 500 }),
 ];
 
 const agent = Effect.provide(
@@ -191,7 +191,7 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(agent),
   );
 
-  it.effect('text is saved after a second', () =>
+  it.effect('text is saved a moment after it began', () =>
     Effect.gen(function* () {
       const { service, log } = yield* listening;
       const started = yield* service.start(input('slow'));
