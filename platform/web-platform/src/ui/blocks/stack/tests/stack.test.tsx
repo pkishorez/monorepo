@@ -84,6 +84,12 @@ afterEach(() => {
 });
 
 describe('Stack', () => {
+  it('clips what lies past its edge, so focus can never scroll it aside', () => {
+    expect(
+      get('[data-slot="stack"]')?.classList.contains('overflow-clip'),
+    ).toBe(true);
+  });
+
   it('keeps the screen under the opened one, out of reach', async () => {
     await press('#open');
     expect(get('#open')!.closest('[inert]')).not.toBeNull();
