@@ -6,6 +6,8 @@ import {
   PlayIcon,
   RotateCcwIcon,
   PlusIcon,
+  Volume2Icon,
+  VolumeXIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
@@ -64,6 +66,21 @@ function Widen({ props, send }: Self) {
         <Maximize2Icon aria-hidden />
       </Button>
     )
+  );
+}
+
+function Sound({ model, send }: Self) {
+  const { hasSound } = model;
+  return (
+    <Button
+      variant="quiet"
+      size="icon"
+      aria-label="Sounds"
+      aria-pressed={hasSound}
+      onClick={() => send({ _tag: 'SoundTurned', isOn: !hasSound })}
+    >
+      {hasSound ? <Volume2Icon aria-hidden /> : <VolumeXIcon aria-hidden />}
+    </Button>
   );
 }
 
@@ -140,6 +157,7 @@ function Top({
         {flowName(self)}
       </h2>
       <Said said={flowSaid(self)} />
+      <Sound {...self} />
       {children}
     </div>
   );

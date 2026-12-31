@@ -6,17 +6,20 @@ import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
 import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts';
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
-import { pointer } from '../page/pointer.ts';
+import { acting } from '../acting/acting.ts';
+import { hasSound, keepSound } from '../acting/sounds.ts';
 
 type FlowCalls = Pick<
   KabukiSessionCalls,
-  'flows' | 'playFlow' | 'setFlowSpeed'
+  'flows' | 'playFlow' | 'setFlowSpeed' | 'flowSound' | 'setFlowSound'
 >;
 
 export const withoutFlows = (reason: string): FlowCalls => ({
   flows: () => Effect.succeed({ flows: [], openings: [], steps: [] }),
   playFlow: () => Stream.fail(new FlowRefused({ reason })),
   setFlowSpeed: () => Effect.void,
+  flowSound: () => Effect.succeed(false),
+  setFlowSound: () => Effect.void,
 });
 
 const makeStage = (app: AppRuntime, world: FakeWorld) => ({
@@ -57,7 +60,9 @@ export const flowCalls = (
               });
             yield* runtimeOf(app);
             const onTouch =
-              speed === 'instant' ? () => {} : yield* pointer(stage.clock);
+              speed === 'instant'
+                ? () => Effect.void
+                : yield* acting(stage.clock);
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
@@ -71,5 +76,7 @@ export const flowCalls = (
         ),
       ),
     setFlowSpeed: ({ speed }) => Effect.sync(() => stage.clock.setSpeed(speed)),
+    flowSound: () => Effect.sync(hasSound),
+    setFlowSound: ({ isOn }) => Effect.sync(() => keepSound(isOn)),
   };
 };

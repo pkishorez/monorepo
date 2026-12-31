@@ -5,6 +5,7 @@ import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
 import { controlOf, fakesOf } from './fakes/fakes.ts';
+import { soundWakes } from './acting/sounds.ts';
 import { flowCalls } from './fakes/flows.ts';
 import { markOf } from './page/mark.ts';
 import { pickOn } from './page/pick.ts';
@@ -29,18 +30,21 @@ export const inPage = (
   world?: FakeWorld,
   link: LinkCalls = unlinked,
 ): Layer.Layer<KabukiSession> =>
-  Layer.succeed(KabukiSession)({
-    ...appCalls(app),
+  Layer.merge(
+    world === undefined ? Layer.empty : Layer.effectDiscard(soundWakes),
+    Layer.succeed(KabukiSession)({
+      ...appCalls(app),
 
-    mark: (asked) => markOf(app, asked),
+      mark: (asked) => markOf(app, asked),
 
-    pick: () => pickOn(app),
+      pick: () => pickOn(app),
 
-    world: () => fakesOf(world),
+      world: () => fakesOf(world),
 
-    control: (asked) => controlOf(world, asked),
+      control: (asked) => controlOf(world, asked),
 
-    ...flowCalls(app, world),
+      ...flowCalls(app, world),
 
-    ...link,
-  });
+      ...link,
+    }),
+  );

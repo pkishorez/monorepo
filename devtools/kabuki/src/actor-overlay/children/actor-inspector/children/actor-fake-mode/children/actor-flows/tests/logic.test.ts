@@ -107,6 +107,28 @@ const offered = (s: Steps<typeof Flows>) =>
 const marks = (s: Steps<typeof Flows>) =>
   partRows(seen(s)).map(({ mark }) => mark);
 
+const playing = (s: Steps<typeof Flows>) =>
+  s.running.map(({ name }) => name).filter((name) => name !== 'sound');
+
+describe('Sounds', () => {
+  it('are off until turned on, and as they were kept once known', () =>
+    story((s) => {
+      expect(s.model.hasSound).toBe(false);
+      s.send({ _tag: 'SoundTurned', isOn: true });
+      expect(s.model.hasSound).toBe(true);
+      expect(s.running).toContainEqual({
+        kind: 'command',
+        name: 'keepSound',
+        args: { isOn: true },
+      });
+      s.resolve('keepSound', undefined).send({
+        _tag: 'SoundKnown',
+        isOn: false,
+      });
+      expect(s.model.hasSound).toBe(false);
+    }));
+});
+
 describe('Putting a flow together', () => {
   it('goes on only with what may happen there', () =>
     story((s) => {
@@ -274,7 +296,7 @@ describe('Playing', () => {
         .emitted(marked(2));
       expect(s.state).toMatchObject({ from: 2, isPaused: true });
       s.send({ _tag: 'Resumed' }).send({ _tag: 'Paused' });
-      expect(s.running.map(({ name }) => name)).toEqual(['story']);
+      expect(playing(s)).toEqual(['story']);
       expect(s.state).toMatchObject({ from: 2, at: null, isPaused: true });
     }));
 
@@ -287,7 +309,7 @@ describe('Playing', () => {
         .resolve('setSpeed', undefined)
         .send({ _tag: 'SpeedPicked', speed: 3 })
         .send({ _tag: 'SpeedPicked', speed: 'instant' });
-      expect(s.running.map(({ name }) => name)).toEqual(['story']);
+      expect(playing(s)).toEqual(['story']);
       s.send({ _tag: 'Resumed' });
       expect(s.running).toContainEqual({
         kind: 'command',

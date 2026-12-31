@@ -72,10 +72,14 @@ What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md).
 - **Play** opens the app anew on fresh Fakes and plays it, at **Instant** or 0.5
   to 3 times as fast as it would really be. It then shows
   a timeline, with only the step it is at open, and what that does.
-- **A cursor shows what it touches**: it glides to a button and presses it, and a
-  ripple spreads inside the button. On a field it goes away while the words are typed, with
-  the field lit around its edge, and is back when they are done. What a Fake does, such
+- **A cursor shows what it touches**: it glides to a button, goes down on it and
+  springs back up, and the button sinks under it with a ripple inside. What is out of
+  sight is scrolled to first. On a field it goes away while the words are typed
+  at a person's pace, with the field lit around its edge, and is back when they are done. What a Fake does, such
   as the phone's back, has none. It stands still while paused, and Instant has none.
+- **Sounds**, the speaker on an open flow, makes its clicks and typing heard. It is off
+  until turned on, and kept on this device. An iPhone set to silent stays silent.
+  Turned on from another page, they are heard once the app's own page was tapped.
 - **The timeline** goes back and forth: tap any step, a part of the bar, or **Step
   back** and **Step forward**. The app is opened anew, gets to where that step begins
   at once, and plays on, or stands still when paused. **Pause** stops the app's time.

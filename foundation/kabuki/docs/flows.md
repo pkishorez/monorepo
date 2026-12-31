@@ -8,7 +8,7 @@ One Flow has two uses:
 
 - **Instant**, it is a test. Nothing waits in real time, and everything but the
   Fakes is real.
-- **At a speed**, from 0.5 to 3, a person watches it: each word is typed,
+- **At a speed**, from 0.5 to 3, a person watches it: each word is typed letter by letter,
   and there is a short rest before each Step, so each can be followed. How the app
   opens is shown for two seconds before the first.
 
@@ -167,8 +167,8 @@ sleep on it.
 - **A Flow holds no delay.** It says what happens, and waits for what it sees. To
   look longer, play it slower.
 - **The pace is set once, for each small thing**, so that it can be seen: the one
-  playing sets how words are typed, how long it takes to go to a button and
-  press it, and the rest before a Step, and a Fake how
+  playing sets the rest before a Step, whoever shows it how a person's hands go,
+  press and type, and a Fake how
   its words stream and how long its work takes, with `Effect.sleep`. No single wait
   is longer than 2 seconds.
 - **Instant, time stands still** but while a Step waits. It then goes on a
@@ -205,8 +205,10 @@ Flows by their keys, `{ assistant }`.
   come next in a story of its own. `kabuki_play_flow` plays one, a group, a story,
   or all.
 - **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
-  `Flow.stage(app, world)` makes of an app in a browser. `onTouch` hears what each of a person's acts
-  goes to, presses and leaves, to draw it, and nothing at Instant. It gives a Report: each Step, when it began and ended, and the
+  `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
+  seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits
+  for what it gives back, so whoever shows the hands also sets their pace. It is told
+  nothing at Instant. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
 ## Where they live

@@ -35,6 +35,21 @@ export const playStory = (self: Self) => {
   );
 };
 
+export const readSound = (self: Self) =>
+  Effect.gen(function* () {
+    const session = yield* KabukiSession;
+    const isOn = yield* session.flowSound();
+    yield* self.send({ _tag: 'SoundKnown', isOn });
+  }).pipe(Effect.ignoreCause);
+
+export const keepSound = Command.make('keepSound', {
+  args: Schema.Struct({ isOn: Schema.Boolean }),
+  run: (asked) =>
+    Effect.flatMap(KabukiSession, (session) =>
+      session.setFlowSound(asked),
+    ).pipe(Effect.ignoreCause),
+});
+
 export const setSpeed = Command.make('setSpeed', {
   args: Schema.Struct({ speed: Schema.Number }),
   run: ({ speed }) =>

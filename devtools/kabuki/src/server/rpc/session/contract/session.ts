@@ -22,6 +22,7 @@ import {
   FlowAsked,
   FlowNews,
   FlowRefused,
+  FlowSoundAsked,
   FlowSpeedAsked,
   ListedFlows,
 } from './flows.ts';
@@ -74,6 +75,8 @@ export const KabukiSessionRpcs = RpcGroup.make(
     stream: true,
   }),
   Rpc.make('setFlowSpeed', { payload: FlowSpeedAsked }),
+  Rpc.make('flowSound', { success: Schema.Boolean }),
+  Rpc.make('setFlowSound', { payload: FlowSoundAsked }),
   Rpc.make('evaluate', { payload: EvaluateAsked, success: Evaluated }),
   Rpc.make('takeOver'),
   Rpc.make('rename', { payload: RenameAsked }),

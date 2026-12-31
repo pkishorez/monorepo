@@ -1,4 +1,4 @@
-import { Effect, Fiber } from 'effect';
+import { Duration, Effect, Fiber } from 'effect';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -122,32 +122,36 @@ describe('playing a Flow', () => {
     ]);
   });
 
-  it('tells what a person touches before it happens, when watched, and never at Instant', async () => {
+  it('waits for whoever shows each touch, when watched, and tells none at Instant', async () => {
     const told = async (speed: Speed) => {
       const all: Array<string> = [];
+      const stage = Flow.stage(app, world);
       const onTouch = ({ act, phase, element: { tagName } }: Touch) =>
-        all.push(
-          phase === 'Leaves'
-            ? `${act} ${phase}`
-            : `${act} ${phase} ${tagName}, holding “${element.querySelector('input')?.value}”`,
-        );
+        Effect.gen(function* () {
+          const holding = () => element.querySelector('input')?.value;
+          const before = holding();
+          yield* stage.clock.sleep(Duration.millis(200));
+          if (phase !== 'Leaves') expect(holding()).toBe(before);
+          all.push(`${act} ${phase} ${tagName}, holding “${before}”`);
+        });
       const { ok } = await Effect.runPromise(
-        Flow.play(Flow.stage(app, world), [start, asks('tea', 1)], {
-          speed,
-          onTouch,
-        }),
+        Flow.play(stage, [start, asks('tea', 1)], { speed, onTouch }),
       );
       expect(ok).toBe(true);
       return all;
     };
     expect(await told('instant')).toEqual([]);
-    expect(await told(20)).toEqual([
+    const watched = await told(20);
+    expect(watched.pop()).toMatch('Click Leaves BUTTON');
+    expect(watched).toEqual([
       'Type Goes INPUT, holding “”',
       'Type Presses INPUT, holding “”',
-      'Type Leaves',
+      'Type Types INPUT, holding “t”',
+      'Type Types INPUT, holding “te”',
+      'Type Types INPUT, holding “tea”',
+      'Type Leaves INPUT, holding “tea”',
       'Click Goes BUTTON, holding “tea”',
       'Click Presses BUTTON, holding “tea”',
-      'Click Leaves',
     ]);
   });
 

@@ -25,6 +25,7 @@ export const FlowsShape = Actor.define('Flows', {
   model: {
     story: Schema.Array(Schema.String),
     speed: FlowSpeed,
+    hasSound: Schema.Boolean,
     report: Schema.NullOr(FlowReport),
     refused: Schema.NullOr(Schema.String),
     isAdding: Schema.Boolean,
@@ -76,6 +77,11 @@ export const FlowsShape = Actor.define('Flows', {
       description:
         'How fast a flow plays: 1 as it would really be, 2 twice as fast, or instant, without any wait',
     }),
+    SoundTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Turn sounds on or off',
+      description:
+        'Whether clicks and typing are heard while a flow plays; kept on this device',
+    }),
     Played: Schema.Struct({}).annotate({
       title: 'Play the flow',
       description: 'Opens the app anew on fresh Fakes and plays the flow',
@@ -107,6 +113,7 @@ export const FlowsShape = Actor.define('Flows', {
       description:
         'Plays one flow, all of a group, or with null every one, at once, and marks each',
     }),
+    SoundKnown: { isOn: Schema.Boolean },
     Reached: { at: FlowAt },
     Ended: { report: FlowReport },
     Refused: { why: Schema.String },

@@ -75,6 +75,8 @@ const reaching = (
         ),
       ),
     setFlowSpeed: (asked) => on((client) => client.setFlowSpeed(asked)),
+    flowSound: () => on((client) => client.flowSound()),
+    setFlowSound: (asked) => on((client) => client.setFlowSound(asked)),
     evaluate: (asked) => on((client) => client.evaluate(asked)),
     takeOver: () => on((client) => client.takeOver()),
     rename: (asked) => on((client) => client.rename(asked)),

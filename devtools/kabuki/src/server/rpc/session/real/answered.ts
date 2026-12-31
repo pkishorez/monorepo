@@ -29,6 +29,8 @@ export const answered = KabukiSessionRpcs.toLayer(
           .playFlow(asked)
           .pipe(Stream.catchTag('RpcClientError', Stream.die)),
       setFlowSpeed: (asked) => Effect.orDie(session.setFlowSpeed(asked)),
+      flowSound: () => Effect.orDie(session.flowSound()),
+      setFlowSound: (asked) => Effect.orDie(session.setFlowSound(asked)),
       evaluate: (asked) => Effect.orDie(session.evaluate(asked)),
       takeOver: () => Effect.orDie(session.takeOver()),
       rename: (asked) => Effect.orDie(session.rename(asked)),

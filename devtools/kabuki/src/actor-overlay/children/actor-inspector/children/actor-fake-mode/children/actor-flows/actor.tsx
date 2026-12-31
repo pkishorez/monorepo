@@ -1,7 +1,7 @@
 import { Flow } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { check, playStory, setSpeed } from './effects.ts';
+import { check, keepSound, playStory, readSound, setSpeed } from './effects.ts';
 import { FlowsShape } from './shape.ts';
 import { canGoOnWith, isStep, markPlaying, flowStory } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -64,6 +64,7 @@ export const Flows = FlowsShape.build({
     model: {
       story: [],
       speed: 1,
+      hasSound: false,
       folds: {},
       results: {},
       ...FRESH,
@@ -76,6 +77,14 @@ export const Flows = FlowsShape.build({
     }),
     Spread: ({ isSpread }) => ({ model: { isSpread } }),
     Widened: () => ({ emit: { _tag: 'Widened' } }),
+    SoundKnown: ({ isOn }) => ({ model: { hasSound: isOn } }),
+    SoundTurned: ({ isOn }) => ({
+      model: { hasSound: isOn },
+      command: keepSound({ isOn }),
+    }),
+  },
+  workers: {
+    sound: { each: () => ['kept'], run: readSound },
   },
   states: {
     Idle: {

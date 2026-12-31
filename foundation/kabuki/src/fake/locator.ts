@@ -223,10 +223,12 @@ const isInView = (element: Element) => {
   return top >= 0 && bottom <= element.ownerDocument.defaultView!.innerHeight;
 };
 
-export const reachable = (
-  screen: ParentNode,
-  locator: Locator,
-): { readonly element: Element } | { readonly reason: string } => {
+export const isInSight = (element: Element): boolean =>
+  isInView(element) && covering(element) === undefined;
+
+type Found = { readonly element: Element } | { readonly reason: string };
+
+export const found = (screen: ParentNode, locator: Locator): Found => {
   const what = written(locator);
   const drawn = findAll(screen, locator).filter(isDrawn);
   const [element, ...others] = drawn.filter(
@@ -237,10 +239,17 @@ export const reachable = (
   if (others.length > 0)
     return { reason: `${others.length + 1} of ${what}: tell them apart` };
   if (disabled(element)) return { reason: `${what} is disabled` };
-  if (!isInView(element) || covering(element) !== undefined)
+  return { element };
+};
+
+export const reachable = (screen: ParentNode, locator: Locator): Found => {
+  const one = found(screen, locator);
+  if ('reason' in one) return one;
+  const { element } = one;
+  if (!isInSight(element))
     element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
   const over = covering(element);
-  return over === undefined ? { element } : { reason: `${what} ${over}` };
+  return over === undefined ? one : { reason: `${written(locator)} ${over}` };
 };
 
 const fire = (element: Element, event: Event) =>

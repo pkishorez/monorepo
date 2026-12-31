@@ -14,6 +14,7 @@ import type {
   FlowAsked,
   FlowNews,
   FlowRefused,
+  FlowSoundAsked,
   FlowSpeedAsked,
   HistoryAsked,
   InstanceNotFound,
@@ -71,6 +72,10 @@ export interface KabukiSessionCalls {
   readonly setFlowSpeed: (
     asked: FlowSpeedAsked,
   ) => Effect.Effect<void, Unreachable>;
+  readonly flowSound: () => Effect.Effect<boolean, Unreachable>;
+  readonly setFlowSound: (
+    asked: FlowSoundAsked,
+  ) => Effect.Effect<void, Unreachable>;
   readonly evaluate: (
     asked: EvaluateAsked,
   ) => Effect.Effect<Evaluated, Unreachable>;
@@ -109,6 +114,7 @@ export type {
   FlowRefused,
   FlowReport,
   FlowSpeed,
+  FlowSoundAsked,
   FlowSpeedAsked,
   From,
   HistoryAsked,

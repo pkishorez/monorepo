@@ -144,6 +144,8 @@ export const shopSession = (isOnFakes: boolean) =>
           ),
         ),
       setFlowSpeed: () => Effect.void,
+      flowSound: () => Effect.succeed(false),
+      setFlowSound: () => Effect.void,
       evaluate: () => Effect.never,
       takeOver: () => Effect.void,
       rename: () => Effect.void,

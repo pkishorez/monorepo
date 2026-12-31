@@ -19,6 +19,7 @@ const App = Schema.Struct({
   broken: Schema.Record(Schema.String, Schema.String),
   link: Link,
   stepsLet: Schema.Number,
+  hasSound: Schema.Boolean,
 });
 
 const BARE = { kind: 'struct', fields: [] } as const;
@@ -187,6 +188,7 @@ export const session = Fake.make({
     broken: {},
     link: named('notes'),
     stepsLet: 0,
+    hasSound: false,
   },
   controls: {
     Stepped: Fake.control(
@@ -269,6 +271,10 @@ export const session = Fake.make({
           ),
         ),
       setFlowSpeed: () => Effect.void,
+      flowSound: () =>
+        Effect.map(SubscriptionRef.get(state), ({ hasSound }) => hasSound),
+      setFlowSound: ({ isOn }) =>
+        SubscriptionRef.update(state, (app) => ({ ...app, hasSound: isOn })),
       evaluate: ({ code }) =>
         Effect.succeed(
           code.trimStart().startsWith('throw')

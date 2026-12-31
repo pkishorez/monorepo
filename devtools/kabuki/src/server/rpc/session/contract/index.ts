@@ -47,6 +47,7 @@ export {
   FlowRefused,
   FlowReport,
   FlowSpeed,
+  FlowSoundAsked,
   FlowSpeedAsked,
   ListedFlows,
 } from './flows.ts';

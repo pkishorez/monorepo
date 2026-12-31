@@ -89,6 +89,9 @@ export type FlowNews = typeof FlowNews.Type;
 export const FlowSpeedAsked = Schema.Struct({ speed: Schema.Number });
 export type FlowSpeedAsked = typeof FlowSpeedAsked.Type;
 
+export const FlowSoundAsked = Schema.Struct({ isOn: Schema.Boolean });
+export type FlowSoundAsked = typeof FlowSoundAsked.Type;
+
 export class FlowRefused extends Schema.TaggedError<FlowRefused>()(
   'FlowRefused',
   { reason: Schema.String },

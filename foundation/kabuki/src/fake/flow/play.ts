@@ -2,7 +2,15 @@ import { Duration, Effect, Fiber, Scheduler } from 'effect';
 import type { AnyActor, LiveInstance, Runtime } from '../../core/index.ts';
 import type { WorldClock } from '../clock.ts';
 import { instancesIn, isOf } from '../instances.ts';
-import { clickOn, failing, holdOn, reachable, typeInto } from '../locator.ts';
+import {
+  clickOn,
+  failing,
+  found,
+  holdOn,
+  isInSight,
+  reachable,
+  typeInto,
+} from '../locator.ts';
 import { changedOn, later, NO_SCREEN } from '../on-screen.ts';
 import { labelOf } from '../act.ts';
 import type { Act } from '../act.ts';
@@ -27,16 +35,15 @@ export interface Progress {
 }
 
 /**
- * What a person's act touches, told as it is watched.
+ * What a person's act touches, told as it is watched, and never at Instant.
  *
- * It is told as they go to it, press it and leave it, and never at Instant.
+ * They seek it when it is out of sight, go to it, press it, type each key into
+ * a field, and leave it. A key is told once it is typed.
  */
 export interface Touch {
   readonly act: 'Click' | 'Hold' | 'Type';
-  readonly phase: 'Goes' | 'Presses' | 'Leaves';
+  readonly phase: 'Seeks' | 'Goes' | 'Presses' | 'Types' | 'Leaves';
   readonly element: Element;
-  /** How long this phase takes, in milliseconds on the world's clock; 0 when it leaves. */
-  readonly takes: number;
 }
 
 export interface PlayedStep {
@@ -65,11 +72,8 @@ const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
 const LOOK = 300;
-const GO = 700;
-const PRESS = { Click: 200, Type: 200, Hold: 600 };
-const REST = 500;
+const REST = 850;
 const BEFORE_FIRST = 2_000;
-const KEY = 35;
 
 type Why = string | undefined;
 
@@ -78,7 +82,7 @@ interface Hands {
   readonly isInstant: boolean;
   readonly settle: Effect.Effect<void>;
   readonly screen: ParentNode | undefined;
-  readonly onTouch: (touch: Touch) => void;
+  readonly onTouch: (touch: Touch) => Effect.Effect<void>;
 }
 
 const hop = ({ clock, settle }: Hands, most: number) =>
@@ -141,6 +145,7 @@ const sync = (whyNot: () => Why) => Effect.sync(whyNot);
 const reached = (
   hands: Hands,
   locator: Parameters<typeof reachable>[1],
+  look = reachable,
 ): Effect.Effect<{ readonly element: Element } | { readonly why: string }> =>
   Effect.gen(function* () {
     const { screen } = hands;
@@ -149,21 +154,28 @@ const reached = (
     const why = yield* until(
       hands,
       sync(() => {
-        const found = reachable(screen, locator);
-        element = 'element' in found ? found.element : undefined;
-        return 'reason' in found ? found.reason : undefined;
+        const looked = look(screen, locator);
+        element = 'element' in looked ? looked.element : undefined;
+        return 'reason' in looked ? looked.reason : undefined;
       }),
     );
     return why === undefined ? { element: element! } : { why };
   });
 
-const typed = (hands: Hands, element: Element, text: string) =>
+const clicked = (act: 'Click' | 'Hold', element: Element) =>
+  Effect.sync((): Why => {
+    if (act === 'Hold') holdOn(element);
+    else clickOn(element);
+    return undefined;
+  });
+
+const typed = (element: Element, text: string, onKey: Effect.Effect<void>) =>
   Effect.gen(function* () {
-    if (hands.isInstant || text === '') return typeInto(element, text);
+    if (text === '') return typeInto(element, text);
     for (let length = 1; length <= text.length; length++) {
       const why = typeInto(element, text.slice(0, length));
       if (why !== undefined) return why;
-      yield* stay(hands, KEY);
+      yield* onKey;
     }
     return undefined;
   });
@@ -173,32 +185,32 @@ const touched = (
   act: Extract<Act, { readonly locator: unknown }>,
 ): Effect.Effect<Why> =>
   Effect.gen(function* () {
-    const does = (element: Element) => {
-      if (act._tag === 'Type') return typed(hands, element, act.text);
-      return Effect.sync((): Why => {
-        if (act._tag === 'Hold') holdOn(element);
-        else clickOn(element);
-        return undefined;
-      });
-    };
-    const found = yield* reached(hands, act.locator);
-    if ('why' in found) return found.why;
-    if (hands.isInstant) return yield* does(found.element);
-    const tell = (phase: Touch['phase'], element: Element, takes: number) =>
-      Effect.andThen(
-        Effect.sync(() =>
-          hands.onTouch({ act: act._tag, phase, element, takes }),
-        ),
-        takes === 0 ? Effect.void : stay(hands, takes),
-      );
-    yield* tell('Goes', found.element, GO);
+    const { isInstant, onTouch } = hands;
+    if (isInstant) {
+      const at = yield* reached(hands, act.locator);
+      if ('why' in at) return at.why;
+      return act._tag === 'Type'
+        ? typeInto(at.element, act.text)
+        : yield* clicked(act._tag, at.element);
+    }
+    const tell = (phase: Touch['phase'], element: Element) =>
+      onTouch({ act: act._tag, phase, element });
+    const sought = yield* reached(hands, act.locator, found);
+    if ('why' in sought) return sought.why;
+    if (!isInSight(sought.element)) yield* tell('Seeks', sought.element);
+    const to = yield* reached(hands, act.locator);
+    if ('why' in to) return to.why;
+    yield* tell('Goes', to.element);
     const there = yield* reached(hands, act.locator);
     if ('why' in there) return there.why;
-    yield* tell('Presses', there.element, PRESS[act._tag]);
+    yield* tell('Presses', there.element);
     const now = yield* reached(hands, act.locator);
     if ('why' in now) return now.why;
-    const why = yield* does(now.element);
-    yield* tell('Leaves', now.element, 0);
+    const { element } = now;
+    const why = yield* act._tag === 'Type'
+      ? typed(element, act.text, tell('Types', element))
+      : clicked(act._tag, element);
+    yield* tell('Leaves', element);
     return why;
   });
 
@@ -316,14 +328,14 @@ export const play = (
     speed = 'instant',
     from = 0,
     onProgress = () => Effect.void,
-    onTouch = () => {},
+    onTouch = () => Effect.void,
   }: {
     readonly speed?: Speed;
     /** The Step to begin at, where the opening is 0 and its first Step 1. */
     readonly from?: number;
     readonly onProgress?: (progress: Progress) => Effect.Effect<void>;
-    /** Hears what each of a person's acts touches, to show it. */
-    readonly onTouch?: (touch: Touch) => void;
+    /** Shows what each of a person's acts touches, for as long as it likes: the Flow waits for it. */
+    readonly onTouch?: (touch: Touch) => Effect.Effect<void>;
   } = {},
 ): Effect.Effect<FlowReport> =>
   Effect.gen(function* () {
