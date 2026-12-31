@@ -9,6 +9,7 @@ import {
 } from '../../../http/browsers/contract/index.js';
 import {
   InstanceRefused,
+  urlInDevTools,
   withoutToken,
 } from '../../../rpc/workbench/contract/index.js';
 import type { Addresses } from '../../addresses/contract/index.js';
@@ -39,13 +40,6 @@ const row = ({
     picture: picturePath(id),
     inspector: kind === 'Chrome' ? inspectorPath(id) : null,
   };
-};
-
-const urlOf = (address: string, id: string, token: string | null) => {
-  const url = new URL(address);
-  url.searchParams.set('kabuki-session', id);
-  url.searchParams.set('devtools', token ?? 'workbench');
-  return url.href;
 };
 
 const make = (token: string | null) =>
@@ -87,7 +81,7 @@ const make = (token: string | null) =>
           folder,
           number,
           kind,
-          url: urlOf(address, id, token),
+          url: urlInDevTools({ address, session: id, token }),
           port,
           scenario,
           profile:

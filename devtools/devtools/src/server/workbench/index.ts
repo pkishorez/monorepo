@@ -7,6 +7,7 @@ import { addressesLayer } from './services/addresses/real/index.js';
 import { browsersLayer } from './services/browsers/real/index.js';
 import { buildsLayer } from './services/builds/real/index.js';
 import { playwrightLayer } from './services/playwright/real/index.js';
+import { filmsLayer } from './services/films/real/index.js';
 import { foldersLayer } from './services/folders/real/index.js';
 import { instancesLayer } from './services/instances/real/index.js';
 import { playerLayer } from './services/player/real/index.js';
@@ -32,6 +33,7 @@ export const workbenchRoutes = ({
     scenarioRoutes,
   ).pipe(
     Layer.provide(scenariosLayer),
+    Layer.provide(filmsLayer({ token })),
     Layer.provide(stageLayer),
     Layer.provide(instancesLayer({ devtools, token })),
     Layer.provide(browsersLayer({ token })),

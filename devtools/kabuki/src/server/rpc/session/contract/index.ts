@@ -60,3 +60,5 @@ export {
   RenameAsked,
 } from './page.ts';
 export { KabukiSessionRpcs } from './session.ts';
+export { NOTES, NOTE_SHAPE } from './heard.ts';
+export type { FlowSound, Note } from './heard.ts';

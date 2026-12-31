@@ -5,10 +5,10 @@ import { madeOf } from '../page/mark.ts';
 import { GO, makeCursor } from './cursor.ts';
 import { makeHighlight } from './highlight.ts';
 import type { Styles } from './motion.ts';
+import type { FlowSound } from '../../../../server/rpc/session/contract/index.ts';
 import { DOWN, makePress } from './press.ts';
 import { makeRipple } from './ripple.ts';
 import { glideTo } from './scroll.ts';
-import { play } from './sounds.ts';
 
 const PRESS = { Click: 240, Type: 240, Hold: 600 };
 const KEY = { least: 62, more: 46, afterSpace: 34 };
@@ -123,8 +123,14 @@ const drawn = (clock: FlowStage['clock']) => {
   };
 };
 
+type OnSound = (sound: FlowSound, tune: number) => void;
+
 const acted =
-  (clock: FlowStage['clock'], page: ReturnType<typeof drawn>) =>
+  (
+    clock: FlowStage['clock'],
+    page: ReturnType<typeof drawn>,
+    onSound: OnSound,
+  ) =>
   (touch: Touch): Effect.Effect<void> => {
     const { act, phase, element } = touch;
     const wait = (millis: number) => clock.sleep(Duration.millis(millis));
@@ -138,17 +144,17 @@ const acted =
         return Effect.gen(function* () {
           yield* shown;
           yield* wait(DOWN);
-          play('down');
+          onSound('down', 1);
           yield* wait(PRESS[act] - DOWN);
           page.letsGo();
-          play('up');
+          onSound('up', 1);
           if (act === 'Type') yield* wait(BEFORE_TYPING);
         });
       case 'Types':
         return Effect.gen(function* () {
           yield* shown;
           const { tune, takes } = keyOf(element);
-          play('key', tune);
+          onSound('key', tune);
           yield* wait(takes);
         });
       case 'Leaves':
@@ -158,6 +164,7 @@ const acted =
 
 export const acting = (
   clock: FlowStage['clock'],
+  onSound: OnSound,
 ): Effect.Effect<(touch: Touch) => Effect.Effect<void>, never, Scope.Scope> =>
   typeof document === 'undefined'
     ? Effect.succeed(() => Effect.void)
@@ -166,5 +173,5 @@ export const acting = (
           Effect.sync(() => drawn(clock)),
           ({ stop }) => Effect.sync(stop),
         ),
-        (page) => acted(clock, page),
+        (page) => acted(clock, page, onSound),
       );

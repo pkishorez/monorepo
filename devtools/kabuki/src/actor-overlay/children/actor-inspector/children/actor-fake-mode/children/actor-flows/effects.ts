@@ -19,12 +19,16 @@ export const playStory = (self: Self) => {
     const session = yield* KabukiSession;
     yield* Stream.runForEach(
       session.playFlow({ story, speed: isPaused ? 0 : speed, from }),
-      (news) =>
-        self.send(
-          news._tag === 'At'
-            ? { _tag: 'Reached', at: news.at }
-            : { _tag: 'Ended', report: news.report },
-        ),
+      (news) => {
+        switch (news._tag) {
+          case 'At':
+            return self.send({ _tag: 'Reached', at: news.at });
+          case 'Ended':
+            return self.send({ _tag: 'Ended', report: news.report });
+          case 'Heard':
+            return Effect.void;
+        }
+      },
     );
   }).pipe(
     Effect.catchTags({

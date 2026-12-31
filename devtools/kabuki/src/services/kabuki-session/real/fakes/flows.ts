@@ -7,7 +7,7 @@ import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts'
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
 import { acting } from '../acting/acting.ts';
-import { hasSound, keepSound } from '../acting/sounds.ts';
+import { hasSound, keepSound, play } from '../acting/sounds.ts';
 
 type FlowCalls = Pick<
   KabukiSessionCalls,
@@ -62,7 +62,10 @@ export const flowCalls = (
             const onTouch =
               speed === 'instant'
                 ? () => Effect.void
-                : yield* acting(stage.clock);
+                : yield* acting(stage.clock, (sound, tune) => {
+                    play(sound, tune);
+                    Queue.offerUnsafe(queue, { _tag: 'Heard', sound, tune });
+                  });
             const report = yield* Flow.play(stage, path, {
               speed,
               from,

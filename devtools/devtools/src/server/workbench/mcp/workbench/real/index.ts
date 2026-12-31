@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { sep } from 'node:path';
-import { Effect, Layer } from 'effect';
+import { join, sep } from 'node:path';
+import { Effect, Layer, Option } from 'effect';
 import { McpServer } from 'effect/ai';
 import { KabukiSessions } from '@kestack/devtools-kabuki/devtools';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../../../rpc/workbench/contract/index.js';
 import type { Log } from '../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../services/browsers/contract/index.js';
+import { Films } from '../../../services/films/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { Scenarios } from '../../../services/scenarios/contract/index.js';
@@ -16,6 +17,7 @@ import { WorkbenchTools } from '../contract/index.js';
 import {
   printedApps,
   printedBrowser,
+  printedFilm,
   printedInstance,
   printedProject,
   printedScenario,
@@ -26,6 +28,7 @@ const LINES_OF_A_FAILURE = 40;
 const LONGEST_WAIT = 60;
 const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
+const LONGEST_FILMING = '45 seconds';
 const LONGEST_DIAL = '3 seconds';
 
 const lastLines = (log: string, count: number) =>
@@ -48,6 +51,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
       const projects = yield* Projects;
       const instances = yield* Instances;
       const browsers = yield* Browsers;
+      const films = yield* Films;
       const scenarios = yield* Scenarios;
       const kabukiSessions = yield* KabukiSessions;
 
@@ -73,6 +77,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             : Effect.succeed({
                 project: found.project,
                 worktree: found.worktree,
+                path: found.path,
               });
         });
 
@@ -259,6 +264,47 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             : refuse(
                 'This DevTools Server runs no code in pages (--no-evaluate).',
               ),
+        workbench_film: ({
+          folder,
+          instance: name,
+          flow = null,
+          story = null,
+          size,
+          sound = false,
+        }) =>
+          Effect.gen(function* () {
+            const place = yield* placeWith(folder);
+            const row = (yield* rowsIn(place)).find((one) => one.name === name);
+            if (row?.status !== 'Running' || row.address === null)
+              return yield* refuse(
+                `${name} is no web app that runs. Start it first.`,
+              );
+            const what = [name, flow ?? story?.join('-') ?? '', size]
+              .join('-')
+              .replaceAll(/[^\w-]+/g, '-')
+              .slice(0, 120);
+            const made = yield* films
+              .film({
+                address: row.address,
+                file: join(
+                  place.path,
+                  '.workbench/films',
+                  `${what}${sound ? '-sound' : ''}.mp4`,
+                ),
+                flow,
+                story,
+                size,
+                hasSound: sound,
+              })
+              .pipe(Effect.timeoutOption(LONGEST_FILMING));
+            return Option.match(made, {
+              onNone: () =>
+                'Still filming. Ask again, the same, to wait for it.',
+              onSome: printedFilm,
+            });
+          }).pipe(
+            Effect.catchTag('FilmFailed', ({ message }) => refuse(message)),
+          ),
         workbench_scenarios: ({ folder }) =>
           Effect.gen(function* () {
             const place = yield* placeWith(folder);
@@ -346,6 +392,7 @@ export const workbenchTools = (options: { readonly evaluate: boolean }) =>
       ],
       workbench_browser_log: asText,
       workbench_browser_run: asText,
+      workbench_film: asText,
       workbench_scenarios: asText,
       workbench_scenario_play: asText,
       workbench_scenario_stop: asText,

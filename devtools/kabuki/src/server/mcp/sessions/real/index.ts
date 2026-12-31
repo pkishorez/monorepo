@@ -64,3 +64,5 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     js_eval: text,
   },
 }).pipe(Layer.provide(handlers));
+
+export { flowsNamed, flowsText } from './fakes/flows.ts';

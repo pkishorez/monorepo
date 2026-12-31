@@ -246,6 +246,8 @@ workbench_browser_run   Playwright code run on a browser's page
 workbench_browser_screenshot  what a browser shows now, or at a phone's size
 workbench_browser_log   what its pages printed, and what failed
 workbench_browser_close a browser closed, its sign-in kept
+workbench_film          a video of one flow of an app on fakes, for a phone or a
+                        desktop, with or without its sounds
 workbench_scenarios     the Scenarios of a worktree, and how each last went
 workbench_scenario_play some, a Section's, a group's or all played, and how each went
 workbench_scenario_stop the one that plays, stopped
@@ -254,6 +256,10 @@ workbench_scenario_stop the one that plays, stopped
 - `folder` is any folder in the worktree, such as the one the agent works in.
 - `workbench_start` answers once each app answers at its address or failed, and
   reloads the browsers open on it.
+- `workbench_film` plays the flow in a browser of its own that nobody sees, frame by
+  frame, so the film is smooth however busy the computer is. It takes about 5 seconds
+  for each second of film, and needs [ffmpeg](https://ffmpeg.org):
+  `brew install ffmpeg`. Films are kept in `.workbench/films/`, the latest of each.
 
 ### Give an AI agent Kabuki over MCP
 

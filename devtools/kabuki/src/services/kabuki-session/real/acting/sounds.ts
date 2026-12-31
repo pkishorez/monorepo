@@ -1,22 +1,12 @@
 import { Effect } from 'effect';
 import type { Scope } from 'effect';
+import {
+  NOTES,
+  NOTE_SHAPE,
+} from '../../../../server/rpc/session/contract/index.ts';
+import type { FlowSound } from '../../../../server/rpc/session/contract/index.ts';
 
-interface Note {
-  readonly from: number;
-  readonly to: number;
-  readonly lasts: number;
-  readonly loud: number;
-}
-
-const NOTES = {
-  down: { from: 900, to: 560, lasts: 0.045, loud: 0.079 },
-  up: { from: 1150, to: 840, lasts: 0.04, loud: 0.036 },
-  key: { from: 560, to: 300, lasts: 0.045, loud: 0.03 },
-} satisfies Record<string, Note>;
-
-const RISE = 0.003;
-const FALL = 0.03;
-const SILENT = 0.0001;
+const { rise: RISE, fall: FALL, silent: SILENT } = NOTE_SHAPE;
 
 const KEPT_AT = 'kestack-devtools:flow-sound';
 
@@ -63,7 +53,7 @@ const wakesOnTouch = Effect.acquireRelease(
 export const soundWakes: Effect.Effect<void, never, Scope.Scope> =
   Effect.suspend(() => (canPlay() ? wakesOnTouch : Effect.void));
 
-export const play = (name: keyof typeof NOTES, tune = 1) => {
+export const play = (name: FlowSound, tune: number) => {
   if (!hasSound() || audioCache?.state !== 'running') return;
   const { from, to, lasts, loud } = NOTES[name];
   const start = audioCache.currentTime;

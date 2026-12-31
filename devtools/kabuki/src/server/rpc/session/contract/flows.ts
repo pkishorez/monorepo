@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { FlowSound } from './heard.ts';
 
 const Words = Schema.Array(Schema.String);
 
@@ -82,6 +83,7 @@ export type FlowAt = typeof FlowAt.Type;
 
 export const FlowNews = Schema.Union([
   Schema.TaggedStruct('At', { at: FlowAt }),
+  Schema.TaggedStruct('Heard', { sound: FlowSound, tune: Schema.Number }),
   Schema.TaggedStruct('Ended', { report: FlowReport }),
 ]);
 export type FlowNews = typeof FlowNews.Type;

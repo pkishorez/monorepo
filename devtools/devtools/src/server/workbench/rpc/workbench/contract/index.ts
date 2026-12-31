@@ -82,6 +82,17 @@ export const BROWSER_SIZE = {
   Safari: { width: 393, height: 659 },
 } satisfies Readonly<Record<BrowserKind, unknown>>;
 
+export const urlInDevTools = (asked: {
+  readonly address: string;
+  readonly session: string;
+  readonly token: string | null;
+}) => {
+  const url = new URL(asked.address);
+  url.searchParams.set('kabuki-session', asked.session);
+  url.searchParams.set('devtools', asked.token ?? 'workbench');
+  return url.href;
+};
+
 export const withoutToken = (text: string) =>
   text.replaceAll(/[?&]devtools=[^&#\s]*/g, '');
 
