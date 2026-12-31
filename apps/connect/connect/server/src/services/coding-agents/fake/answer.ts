@@ -10,6 +10,10 @@ const CONNECT = 'connect';
 
 const SKIPPED = 'skipped';
 
+const DONE = 'done';
+
+const REFUSED = 'refused';
+
 const PIECE_WORDS = 3;
 
 const PIECE_TAKES = '50 millis';
@@ -131,10 +135,11 @@ export const answerWith =
             );
           else {
             const args = part.args ?? {};
-            const { text } = yield* speaker.uses(
+            const { text, isError } = yield* speaker.uses(
               { server: CONNECT, tool: part.uses, args },
               used(asked, part.uses, args),
             );
+            lastAnswer = isError ? REFUSED : DONE;
             if (next === undefined)
               yield* spoken(speaker.says, [
                 part.uses.includes('_show_') ? 'Here you go.' : text,

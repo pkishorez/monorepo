@@ -79,6 +79,11 @@ const contract = defineAppContract({
     changes: Todo,
     mcp: { does: 'change', description: 'Marks a todo done or not done.' },
   }),
+  DeleteTodo: mutation({
+    input: { todoId: Schema.String },
+    changes: Todo,
+    mcp: { does: 'delete', description: 'Deletes a todo for good.' },
+  }),
 });
 
 const refused = (error: unknown) => new Refused({ why: String(error) });
@@ -101,6 +106,8 @@ const todosServer = defineAppServer({
       todos
         .getAndUpdate({ list: LIST, todoId }, { done })
         .pipe(Effect.mapError(refused)),
+    DeleteTodo: ({ todoId }) =>
+      todos.delete({ list: LIST, todoId }).pipe(Effect.mapError(refused)),
   }).pipe(
     Layer.provideMerge(
       Layer.effectDiscard(

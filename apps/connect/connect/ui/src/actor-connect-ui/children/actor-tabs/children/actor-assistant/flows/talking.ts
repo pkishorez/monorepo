@@ -1,6 +1,6 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { codingAgents } from '../../../../../../fakes/index.ts';
-import type { Ask, Lasting, Question } from './asks.ts';
+import type { Ask, Lasting, Offer, Question } from './asks.ts';
 import {
   AWAY,
   button,
@@ -15,6 +15,8 @@ import {
 import type { Chat } from './places.ts';
 
 const { label, text } = Locator;
+
+type Sees = ReadonlyArray<Locator | ReturnType<Locator['absent']>>;
 
 const SIGNED_IN = [facts.signedOut];
 
@@ -55,6 +57,46 @@ export const asks = (ask: Ask) =>
     needs: ask.needs ?? [],
     unless: [...AWAY, ...(ask.unless ?? SIGNED_IN)],
     gives: [facts.chat(ask), ...asked(ask, ask)],
+  });
+
+export const asksAndIsAsked = (
+  offer: Offer,
+  { see }: { readonly see: Sees },
+) => {
+  const { do: asking, to, needs, unless, gives } = asks(offer);
+  return chats.step(`Asks “${offer.prompt}”`, {
+    about: offer.about,
+    do: asking,
+    to,
+    see,
+    needs,
+    unless,
+    gives: [...gives, facts.offer(offer)],
+  });
+};
+
+export const decides = (
+  offer: Offer,
+  name: string,
+  {
+    do: deciding,
+    reply,
+    see,
+    gives = [],
+  }: {
+    readonly do: ReadonlyArray<Act>;
+    readonly reply: keyof Offer['replies'];
+    readonly see: Sees;
+    readonly gives?: ReadonlyArray<string>;
+  },
+) =>
+  inChat(offer).step(name, {
+    do: [...deciding, waitsFor(offer.replies[reply])],
+    see: [text(offer.ends).absent(), ...see],
+    needs: [facts.offer(offer)],
+    unless: AWAY,
+    gives,
+    ends: [facts.offer(offer)],
   });
 
 export const startsReading = (ask: Lasting) =>

@@ -1,17 +1,17 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { localApps, macbook } from '../../../../../../fakes/index.ts';
-import type { Ask } from './asks.ts';
+import { offers } from './asks.ts';
+import type { Ask, Offer } from './asks.ts';
 import {
   AWAY,
   button,
-  chats,
   facts,
   goesBack,
   inChat,
   onMacbook,
   press,
 } from './places.ts';
-import { asks, says } from './talking.ts';
+import { asksAndIsAsked, decides, says } from './talking.ts';
 
 const { text } = Locator;
 
@@ -26,29 +26,24 @@ const PULSE = {
 
 const FOLDER = '/Users/ada/.local/share/kestack/connect/sources/pulse';
 
-const waiting = 'a new App to say yes or no to';
+const pulseFor = (prompt: string) =>
+  offers({
+    prompt,
+    about: 'Claude offers a new App, and waits',
+    answer: [
+      { says: 'A small App for that, called Pulse.' },
+      { uses: 'add_app', args: { new: PULSE } },
+    ],
+    ends: CARD,
+    replies: {
+      done: 'Pulse runs. Rate your day whenever you like.',
+      refused: 'Then I leave it.',
+    },
+  });
 
-const offers = (
-  prompt: string,
-  after: string,
-): Ask & { readonly after: string } => ({
-  prompt,
-  about: 'Claude offers a new App, and waits',
-  answer: [
-    { says: 'A small App for that, called Pulse.' },
-    { uses: 'add_app', args: { new: PULSE } },
-    { says: after },
-  ],
-  ends: CARD,
-  after,
-});
+export const pulse = pulseFor('Make me an App for how my day went');
 
-export const pulse = offers(
-  'Make me an App for how my day went',
-  'Pulse runs. Rate your day whenever you like.',
-);
-
-export const noPulse = offers('Could an App keep my mood?', 'Then I leave it.');
+export const noPulse = pulseFor('Could an App keep my mood?');
 
 const reloads = (prompt: string, ends: string): Ask => ({
   prompt,
@@ -57,34 +52,22 @@ const reloads = (prompt: string, ends: string): Ask => ({
   ends,
 });
 
-export const asksFor = (ask: Ask) => {
-  const { to, needs, unless, gives, do: asking } = asks(ask);
-  return chats.step(`Asks “${ask.prompt}”`, {
-    about: ask.about,
-    do: asking,
-    to,
+export const asksForPulse = (offer: Offer) =>
+  asksAndIsAsked(offer, {
     see: [text(FOLDER), button('Add'), button('Not now')],
-    needs,
-    unless,
-    gives: [...gives, waiting],
   });
-};
 
-export const saysYes = inChat(pulse).step('Says yes to Pulse', {
-  do: [press('Add'), Act.waitFor(text(pulse.after))],
-  see: [text(CARD).absent(), button('Pulse')],
-  needs: [waiting],
-  unless: AWAY,
+export const saysYes = decides(pulse, 'Says yes to Pulse', {
+  do: [press('Add')],
+  reply: 'done',
+  see: [button('Pulse')],
   gives: [facts.pulse],
-  ends: [waiting],
 });
 
-export const saysNo = inChat(noPulse).step('Says not now', {
-  do: [press('Not now'), Act.waitFor(text(noPulse.after))],
-  see: [text(CARD).absent(), button('Pulse').absent()],
-  needs: [waiting],
-  unless: AWAY,
-  ends: [waiting],
+export const saysNo = decides(noPulse, 'Says not now', {
+  do: [press('Not now')],
+  reply: 'refused',
+  see: [button('Pulse').absent()],
 });
 
 const shownAs = (state: string) => [

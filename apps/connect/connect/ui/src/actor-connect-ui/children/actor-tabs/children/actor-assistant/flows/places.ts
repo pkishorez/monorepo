@@ -63,6 +63,7 @@ export const facts = {
   chat: ({ prompt }: Chat) => `the chat “${prompt}”`,
   busy: ({ prompt }: Chat) => `an answer under way in “${prompt}”`,
   question: ({ prompt }: Chat) => `a question in “${prompt}”`,
+  offer: ({ prompt }: Chat) => `something to say yes or no to in “${prompt}”`,
   noModel: ({ prompt }: Chat) => `no model for “${prompt}”`,
   said: (what: Chat, { prompt }: Chat) => `“${what.prompt}” in “${prompt}”`,
 };

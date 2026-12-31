@@ -17,8 +17,9 @@ import {
   whileSignedOut,
 } from './asks.ts';
 import { opensFolded, showsAll, ticksMilk } from './cards.ts';
+import { asksToDelete, deletes, keeps, keptMilk, noMilk } from './deletes.ts';
 import {
-  asksFor,
+  asksForPulse,
   breaksPulse,
   fixesPulse,
   noPulse,
@@ -26,7 +27,22 @@ import {
   saysNo,
   saysYes,
 } from './local-apps.ts';
+import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import { lisbon, manyChats, noChats } from './openings.ts';
+import {
+  asksToSchedule,
+  doesNotSchedule,
+  goesOn,
+  laterNews,
+  movesToTen,
+  news,
+  noNews,
+  pauses,
+  removes,
+  schedules,
+  schedulesLater,
+  undoesRemoval,
+} from './schedules.ts';
 import {
   addsAntigravity,
   addsCodex,
@@ -146,15 +162,62 @@ export const flows = Flow.group('Assistant', {
   'local-apps': Flow.group('Making an App', {
     made: Flow.make('Claude makes an App, breaks it, and fixes it', [
       noChats,
-      asksFor(pulse),
+      asksForPulse(pulse),
       saysYes,
       breaksPulse,
       fixesPulse,
     ]),
     'not-now': Flow.make('Claude offers an App, and you say not now', [
       noChats,
-      asksFor(noPulse),
+      asksForPulse(noPulse),
       saysNo,
+    ]),
+  }),
+
+  deletes: Flow.group('Deleting in an App', {
+    allowed: Flow.make('Claude asks to delete a todo, and you let it', [
+      noChats,
+      addsTodos,
+      asksToDelete(noMilk),
+      deletes,
+    ]),
+    kept: Flow.make('Claude asks to delete a todo, and you keep it', [
+      noChats,
+      addsTodos,
+      asksToDelete(keptMilk),
+      keeps,
+    ]),
+  }),
+
+  schedules: Flow.group('Doing it later', {
+    planned: Flow.make('You plan the news, then change it on its card', [
+      noChats,
+      asksToSchedule(news),
+      schedules,
+      pauses,
+      goesOn,
+      movesToTen,
+      removes,
+      undoesRemoval,
+    ]),
+    'another-time': Flow.make('Claude offers a time, and you pick another', [
+      noChats,
+      asksToSchedule(laterNews),
+      schedulesLater,
+    ]),
+    'not-planned': Flow.make('Claude offers to do it later, and you say no', [
+      noChats,
+      asksToSchedule(noNews),
+      doesNotSchedule,
+    ]),
+  }),
+
+  memories: Flow.group('Remembering', {
+    forgotten: Flow.make('Claude remembers, and you have it forgotten', [
+      noChats,
+      asks(oatMilk),
+      forgets,
+      remembersAgain,
     ]),
   }),
 

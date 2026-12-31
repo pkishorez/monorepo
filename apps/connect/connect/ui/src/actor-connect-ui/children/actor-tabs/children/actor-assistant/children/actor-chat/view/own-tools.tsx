@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { OwnCard } from '../shared/index.ts';
 import { AskToDelete } from './cards/ask-to-delete.tsx';
 import { AskToAdd } from './own-tools/local-apps.tsx';
@@ -8,7 +9,7 @@ import { AskToSchedule, Planned } from './own-tools/schedules.tsx';
 export function OwnToolCard({
   card,
   ...inChat
-}: InChat & { readonly card: OwnCard }) {
+}: InChat & { readonly card: OwnCard }): ReactElement {
   switch (card.kind) {
     case 'Planned':
       return <Planned {...inChat} card={card} />;
@@ -17,7 +18,7 @@ export function OwnToolCard({
   }
 }
 
-export function Ask({ ask, ...asking }: AskProps) {
+export function Ask({ ask, ...asking }: AskProps): ReactElement {
   switch (ask._tag) {
     case 'Delete':
       return <AskToDelete {...asking} ask={ask} />;

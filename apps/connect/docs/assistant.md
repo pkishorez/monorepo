@@ -112,6 +112,14 @@ A tool that waits for a yes calls the Assistant's `ask` with a question of its o
 one more case of `ChatAsk` in the contracts. When a tool needs more than its description to be
 used well, a line goes in the chat's `instructions.ts`.
 
+What keeps the parts together:
+
+- **Its name** goes in `OWN_TOOLS`, in the contracts. The chat does not build while it lacks
+  one of them, and a test fails when the server offers any others.
+- **Its card and its question** do not build until the chat draws them.
+- **Each button of them** needs a Flow, in the Assistant's `flows/`: nothing else presses it.
+  The agent there can say how its tool went, with `when: 'done'` and `when: 'refused'`.
+
 ## Cards
 
 An agent shows up to ten things of an App as cards, instead of writing them out. Pressing

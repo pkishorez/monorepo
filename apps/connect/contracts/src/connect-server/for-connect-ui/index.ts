@@ -36,6 +36,7 @@ export {
 } from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { LONGEST_MEMORY, MemoriesCalls, MemorySeen } from './memories.ts';
+export { OWN_TOOLS } from './own-tools.ts';
 export { Refused } from './refused.ts';
 export {
   ScheduleChange,
@@ -57,4 +58,5 @@ export {
 export type { AppAbout } from './local-apps.ts';
 export type { AppSeen, AppStatus, Build } from './apps.ts';
 export type { AppFound } from './folders.ts';
+export type { OwnToolName } from './own-tools.ts';
 export type { Repeat } from './when.ts';

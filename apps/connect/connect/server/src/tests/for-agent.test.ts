@@ -21,6 +21,7 @@ import {
   mcpRoute,
   offerTools,
 } from '@kestack/connect-contracts/mcp';
+import { OWN_TOOLS } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OfferedTool } from '@kestack/connect-contracts/mcp';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
@@ -270,21 +271,15 @@ const required = (tools: ReadonlyArray<McpSchema.Tool>, name: string) =>
 it('gives a chat the Apps of its own Computer, and its key opens no other chat', () =>
   asAgent({ computers: [here(['todos'])] }, ({ ask, names, tools }) =>
     Effect.gen(function* () {
-      expect([...(yield* names)].toSorted()).toEqual([
-        'add_app',
-        'forget',
-        'local_apps',
-        'reload_app',
-        'remember',
-        'reschedule',
-        'schedule',
-        'schedules',
-        'todos_add',
-        'todos_delete',
-        'todos_list',
-        'todos_show',
-        'unschedule',
-      ]);
+      expect([...(yield* names)].toSorted()).toEqual(
+        [
+          ...OWN_TOOLS,
+          'todos_add',
+          'todos_delete',
+          'todos_list',
+          'todos_show',
+        ].toSorted(),
+      );
       expect(required(yield* tools, 'todos_list')).toEqual([]);
       expect(yield* ask('todos_add', { title: 'Milk' })).toBe(
         'add on macbook {"title":"Milk"}',

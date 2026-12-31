@@ -16,6 +16,10 @@ export interface Lasting extends Ask {
   readonly begins: string;
 }
 
+export interface Offer extends Ask {
+  readonly replies: Readonly<Record<'done' | 'refused', string>>;
+}
+
 export interface Question<Choice extends string = never> extends Ask {
   readonly replies: Readonly<Record<Choice | 'skipped', string>>;
 }
@@ -211,3 +215,12 @@ const showsTodos = (prompt: string, count: number): Ask => ({
 export const twoTodos = showsTodos('What is on my list?', 2);
 
 export const tenTodos = showsTodos('Show me the whole list', 10);
+
+export const offers = (offer: Offer): Offer => ({
+  ...offer,
+  answer: [
+    ...offer.answer,
+    { says: offer.replies.done, when: 'done' },
+    { says: offer.replies.refused, when: 'refused' },
+  ],
+});
