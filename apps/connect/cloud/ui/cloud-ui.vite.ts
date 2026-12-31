@@ -2,7 +2,7 @@ import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
-import { defaultClientConditions, defineConfig } from 'vite';
+import { defaultClientConditions } from 'vite';
 import type { Plugin, UserConfig } from 'vite';
 import { pwa } from '@kestack/kabuki/pwa/vite';
 import { devtools, writeManifest } from '@kestack/web-platform/app/vite';
@@ -93,5 +93,3 @@ export const cloudUi = ({ reset }: CloudUi): UserConfig => ({
     ),
   ],
 });
-
-export default defineConfig(cloudUi({ reset: 0 }));
