@@ -1,5 +1,6 @@
 import { Schema } from 'effect';
 import { SessionSchema } from '@kestack/ai-toolkit/projection';
+import { AppAbout } from '@kestack/connect-contracts/connect';
 import {
   ChatAsk,
   ChatPrompt,
@@ -146,6 +147,16 @@ export const AssistantShape = Actor.define('Assistant', {
     mayPlan: {
       args: { ...OneChat, what: Schema.String, when: When },
       result: Schema.NullOr(When),
+      error: Refused,
+    },
+    mayAdd: {
+      args: {
+        ...OneChat,
+        app: AppAbout,
+        folder: Schema.String,
+        isNew: Schema.Boolean,
+      },
+      result: Schema.Boolean,
       error: Refused,
     },
     decide: {

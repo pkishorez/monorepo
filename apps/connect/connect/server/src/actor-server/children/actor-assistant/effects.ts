@@ -251,6 +251,21 @@ export const operations = {
       });
       return ask?._tag === 'Schedule' ? ask.when : null;
     }),
+  mayAdd: (self, { chatId, app, folder, isNew }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      const ask = yield* decided(self, {
+        chatId,
+        ask: {
+          _tag: 'AddApp',
+          askId: JSON.stringify(['add', folder]),
+          app,
+          folder,
+          isNew,
+        },
+      });
+      return ask !== null;
+    }),
   decide: (self, { chatId, askId, isYes, when }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);

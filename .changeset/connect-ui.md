@@ -6,6 +6,7 @@
 
 - The first release to production: Connect's screens, released with the Connect server they talk to and kept on the device, so they open offline.
 - Computers opens on your Computer: its Apps, its agents, and a way to bring another. With more than one it lists them. Pressing an App or an agent opens its settings, and removing one happens at once, with Undo.
+- A Computer lists its Local Apps apart: those that run, those that are stopped, and those whose code is there and not added. **Add a Local App** makes a new one with the Assistant, or takes one from a folder, and both show the same card first. Removing one never deletes its code.
 - Another Computer shows up by itself while you wait for it.
 - An agent's page says what is left of its usage, and signs in to Claude, Codex or Antigravity from any device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.

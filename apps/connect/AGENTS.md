@@ -319,8 +319,8 @@ How a chat is kept and run is in [docs/assistant.md](docs/assistant.md).
   on a Computer with no App.
 - **A chat lives on one Computer and stays with the agent it began with.** Making
   another Computer primary moves nothing.
-- **An agent does what the User could**, but for three things that wait for a yes: an App
-  switched off for its chat, a delete, and something to do later.
+- **An agent does what the User could**, but for four things that wait for a yes: an App
+  switched off for its chat, a delete, something to do later, and adding a Local App.
 - **What is scheduled is done once**: never lost, never twice, and late rather than not at
   all.
 - **An App says what is on its cards.** Connect draws them, unless the App draws its own, which
@@ -502,9 +502,13 @@ How they work is in [docs/apps.md](docs/apps.md#9-an-app-from-a-folder).
   Nothing watches the folder. One with no build that works is also tried when
   Connect starts.
 - **What works keeps running** while it builds, and when a build fails.
-- **Connect never changes the folder's code and never installs what it needs.**
-  That is for whoever writes the App. A folder that is not ready is shown with
+- **A new one is a copy of the SDK's starter, in `sources/<id>/`**, made only after the
+  User said yes, and linked to the SDK on the Computer.
+- **After that, Connect never changes the folder's code and never installs what it
+  needs.** That is for whoever writes the App. A folder that is not ready is shown with
   what is missing.
+- **Connect never deletes code.** One removed from `sources/` stays listed there as
+  Not added, and one from another folder leaves the list.
 - **A build that fails is never tried another way.** The first way that fits is
   the one used, and its own words are the error.
 
@@ -575,10 +579,11 @@ DevTools has its Flows. For all of Connect, run it as the
    Under the Computer, press **Add**, then Todos. Its tile is there at once, and its
    tab shows the App about a second later.
 
-To try a Local App, copy `package.json` and `src` of
-[Todos](apps/todos/README.md) to a folder outside the monorepo, with a link to its
-`node_modules`. Then **Add**, **From a folder**, and pick it. Change its code and press **Reload**, from
-the App's title. It needs the SDK's `dist/`, which `connect/cloud-server` builds.
+To try a Local App, ask the Assistant to make one. It needs a `connect-app` command in
+your terminal, which until the SDK is on npm is a link to
+[its file](connect/sdk/bin/connect-app.mjs) in this repo, and the SDK's `dist/`, which
+`connect/cloud-server` builds. With no agent, play the Scenario `make-an-app`, which
+writes one as an agent would.
 
 After a change, start again what builds it. Search for where a text comes from
 first: some of what the UI shows is said by the Connect server.

@@ -14,19 +14,21 @@ app they happen in, and the rules behind them are unit tests. Which test goes wh
 is in [AGENTS.md](../AGENTS.md#tests).
 
 They are being written again, one part of Connect after another. These are the ones
-for the page Connect opens in, told as four stories. Each is a Section, and a folder
+for the page Connect opens in, told as five stories. Each is a Section, and a folder
 in `src/`:
 
-| Story                        | Scenario                                | What it proves                                                                                              | Size          |
-| ---------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
-| **Getting in**               | `first-visit`, `first-visit-on-a-phone` | From signed out, through Google, to a first Computer; then Connect opens by itself, and reaches it.         | Laptop, phone |
-|                              | `follow-a-link`                         | A link opened signed out is where you are once signed in.                                                   | Both          |
-| **Coming back**              | `come-back`, `come-back-on-a-phone`     | A reload, a new visit and one with no network all open at once: no sign-in, nothing downloaded again.       | Laptop, phone |
-| **Accounts and signing out** | `two-accounts`                          | Switching loses nothing. Signing out takes that account's data, and only that, off the device.              | Laptop        |
-|                              | `signed-out-elsewhere`                  | Signed out in another tab, or from another device: this page follows, and nothing stays on it.              | Both          |
-| **Updates and repairs**      | `new-version`                           | A new page waits for the next visit. A broken one is never used.                                            | Laptop        |
-|                              | `rescue`                                | A broken version is stuck on both devices. The fix, with a higher `reset`, clears them once and opens.      | Both          |
-|                              | `damaged-file`                          | The device's copy of Connect is lost: it is fetched again. It is damaged: **Reset Connect** brings it back. | Laptop        |
+| Story                        | Scenario                                | What it proves                                                                                                  | Size          |
+| ---------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------- |
+| **Getting in**               | `first-visit`, `first-visit-on-a-phone` | From signed out, through Google, to a first Computer; then Connect opens by itself, and reaches it.             | Laptop, phone |
+|                              | `follow-a-link`                         | A link opened signed out is where you are once signed in.                                                       | Both          |
+| **Coming back**              | `come-back`, `come-back-on-a-phone`     | A reload, a new visit and one with no network all open at once: no sign-in, nothing downloaded again.           | Laptop, phone |
+| **Your Computer**            | `add-an-app`                            | An App added runs there, opens, survives a reload, and leaves when removed.                                     | Laptop        |
+|                              | `make-an-app`                           | An App written on the Computer is added, built, changed and removed. A mistake leaves the last good one in use. | Laptop        |
+| **Accounts and signing out** | `two-accounts`                          | Switching loses nothing. Signing out takes that account's data, and only that, off the device.                  | Laptop        |
+|                              | `signed-out-elsewhere`                  | Signed out in another tab, or from another device: this page follows, and nothing stays on it.                  | Both          |
+| **Updates and repairs**      | `new-version`                           | A new page waits for the next visit. A broken one is never used.                                                | Laptop        |
+|                              | `rescue`                                | A broken version is stuck on both devices. The fix, with a higher `reset`, clears them once and opens.          | Both          |
+|                              | `damaged-file`                          | The device's copy of Connect is lost: it is fetched again. It is damaged: **Reset Connect** brings it back.     | Laptop        |
 
 The ones before are in Git, to read for ideas:
 `git show 030e31725:apps/connect/scenarios/src/index.ts`.
@@ -35,6 +37,8 @@ They do not cover:
 
 - **A real iPhone.** The phone here is Safari's engine at an iPhone's size: its
   keyboard, its bars and how a gesture feels are tried by hand.
+- **A real agent.** What the Assistant does with an App is a Flow, and the tools it
+  has are tests of the Connect server.
 - **The real Google.** They use the fake one. Sign in once on staging before a
   production release.
 - **An update of Connect or an App**, which needs an older release to start from.

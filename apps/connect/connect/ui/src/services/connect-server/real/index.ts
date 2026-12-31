@@ -228,6 +228,13 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           ),
       },
       localApps: {
+        create: (at, app) =>
+          ask(at, TO_FINISH, (server) =>
+            server['LocalApps.Create']({ app }).pipe(
+              Effect.map(({ folder }) => folder),
+              Effect.catchTag('Refused', askRefused),
+            ),
+          ),
         made: (at) =>
           ask(at, TO_READ, (server) =>
             server['LocalApps.Get']().pipe(

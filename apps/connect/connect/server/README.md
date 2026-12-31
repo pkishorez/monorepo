@@ -23,13 +23,13 @@ src/
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
 │   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
-│   ├── for-agent/       /mcp/chats/<chat>, with that chat's key: the tools of its Apps, on every Computer
+│   ├── for-agent/       /mcp/chats/<chat>, with that chat's key: the tools of its Apps, on every Computer, and Connect's own
 │   ├── for-connect-ui/  /local-apps/<id>/<sha256>.mjs: a Local App's screens, by the SHA-256 of the build in use
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
 │   ├── folders/         lists folders, and says which hold an App
-│   ├── local-apps/      builds an App from its folder
+│   ├── local-apps/      lists what is in sources/, makes a new App there, and builds one from its folder
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
 │   ├── app-tools/       lists an App's tools, and calls one
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run

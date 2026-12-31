@@ -40,7 +40,7 @@ export const withAComputer = setup(
     await seeConnect(page);
     await signOut(page, person);
     await seeSignedOut(page);
-    return { ...apps, person };
+    return { ...apps, person, computer };
   },
 );
 

@@ -90,4 +90,9 @@ export const operations = {
       Effect.asVoid(self.send({ _tag: 'ReloadAsked', now })),
     ),
   stop: (self) => Effect.asVoid(self.send({ _tag: 'StopAsked' })),
+  built: (self) =>
+    Effect.map(
+      self.until(({ state }) => state._tag === 'Resting'),
+      ({ model }) => model.builds,
+    ),
 } satisfies OperationsOf<typeof LocalAppShape>;

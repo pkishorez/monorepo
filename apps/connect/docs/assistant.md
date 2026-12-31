@@ -64,9 +64,23 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
 - **An App that is still starting is waited for**, up to eight seconds, so an App just
   added is there for the first question.
 
+### Making an App
+
+An agent makes Apps as well as uses them, with three tools of Connect's own, for
+[Local Apps](apps.md#9-an-app-from-a-folder) on the Computer of the chat.
+
+| Tool         | What it does                                                                                    |
+| ------------ | ----------------------------------------------------------------------------------------------- |
+| `local_apps` | Lists them: where the code is, how each is, and what is wrong.                                  |
+| `add_app`    | Adds a new one, or one in a folder, once the User said yes. Answers when it runs.               |
+| `reload_app` | Builds one again after a change. Answers when it runs, or with the errors, which it then fixes. |
+
+It changes the code itself, with the file tools it has. Stopping and removing an App is the
+User's.
+
 ### What waits for the User
 
-Two things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
+Three things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
 agent's call stays open until the User answers on any device, and the chat is **Waiting**.
 
 - **Anything an App calls a delete.** The agent writes the question itself, in
@@ -74,6 +88,8 @@ agent's call stays open until the User answers on any device, and the chat is **
   asked once.
 - **Anything to be scheduled.** The User sees what and when, and may choose another time
   with the yes.
+- **Adding a Local App.** The card is the one **From a folder** ends in: its name, its folder and
+  its Computer. Nothing is written before the yes, and after a no there is no trace.
 
 An ask goes with the call that waits for it: when the chat is stopped, the agent stops
 waiting or Connect restarts, nothing was done.

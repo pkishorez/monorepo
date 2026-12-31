@@ -46,7 +46,16 @@ _Avoid_: plug-in, plugin, extension
 
 **Local App**:
 An App built from a folder on one Computer, for that Computer alone. It has an id, data, a tab and tools of its own, even when its name is another App's.
-_Avoid_: dev App, custom App, sideloaded
+It is **Not added** while its code lies in `sources/` and it is not one of the Computer's Apps.
+_Avoid_: dev App, custom App, sideloaded, your own App
+
+**`sources/`**:
+The folder Connect keeps for the code of new Local Apps, one folder each, beside `apps/`. The code of a Local App may also lie anywhere else.
+_Avoid_: workspace, projects
+
+**Starter**:
+The small App that works which every new Local App begins as. It comes with the SDK.
+_Avoid_: template, boilerplate
 
 **Build**:
 Making a Local App's three files from its folder, on its Computer. Its last good build is the one in use.

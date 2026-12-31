@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Effect, Layer, Stream } from 'effect';
@@ -29,6 +30,13 @@ const appIn = (folder: string) => {
 const NO_SDK =
   'The Connect SDK is not on this Computer yet: there is no connect-app command in a terminal';
 
+const sdkHere = Effect.flatMap(loginPath, (path) => {
+  const sdk = findSdk(path);
+  return sdk === null
+    ? Effect.fail(new NotMade({ message: NO_SDK }))
+    : Effect.succeed(sdk);
+});
+
 const notMade = ({ message }: { readonly message: string }) =>
   new NotMade({ message });
 
@@ -46,11 +54,19 @@ export const nodeLocalAppsLayer = (sources: string) =>
             onSuccess: ({ folders }) => folders,
           }),
         ),
+        placeFor: (id) =>
+          Effect.gen(function* () {
+            yield* sdkHere;
+            const place = join(yield* here, id);
+            return existsSync(place)
+              ? yield* new NotMade({
+                  message: `There is already something in ${place}`,
+                })
+              : place;
+          }),
         create: (app) =>
           Effect.gen(function* () {
-            const sdk = findSdk(yield* loginPath);
-            if (sdk === null) return yield* new NotMade({ message: NO_SDK });
-            return yield* createApp(yield* here, app, sdk);
+            return yield* createApp(yield* here, app, yield* sdkHere);
           }),
         build: ({ folder, into }) =>
           Stream.unwrap(

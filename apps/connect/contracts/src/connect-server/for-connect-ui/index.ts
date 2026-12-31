@@ -54,6 +54,7 @@ export {
   whenLine,
 } from './when.ts';
 
+export type { AppAbout } from './local-apps.ts';
 export type { AppSeen, AppStatus, Build } from './apps.ts';
 export type { AppFound } from './folders.ts';
 export type { Repeat } from './when.ts';

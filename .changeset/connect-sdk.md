@@ -11,6 +11,7 @@
 - An App on web-platform's components is felt on a phone with nothing to set: each press, change, swipe and toast is played as Connect's own. `Haptics` plays one more, by name or as a list of taps.
 - `AppTitle` is the App's title over the Computers it shows, with About and its updates. `Screen` fills the screen and answers Back, and `Updates` says whether the App is up to date.
 - An App's server can serve files from its data folder, in ranges, to its own UI, and the UI can keep them on the device.
-- An App can be used from its own folder, with nothing published: in Connect, **Add** and then **From a folder**. `connect.local` in its `package.json` says how to build one that is built another way.
+- It comes with a starter: a small App that keeps notes, which every new App made in Connect begins as.
+- An App can be used from its own folder, with nothing published: in Connect, **Add a Local App** and then **From a folder**. `connect.local` in its `package.json` says how to build one that is built another way.
 - `@kestack/connect-sdk/fake` runs an App on two Computers in the page, for its tests and Flows, and `fakeComputers` names them. `openAppServer` runs its real server in a test.
 - `defineAppServer` takes `migrations`, for an App whose table has more than one version. Each Computer moves its own data when the new App starts.

@@ -4,6 +4,7 @@ import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import {
+  AddAskedApp,
   AgentSeen,
   CardPage,
   ChangeChat,
@@ -17,6 +18,7 @@ import {
   When,
 } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
+import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
@@ -45,6 +47,7 @@ export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
   requires: [
+    Cloud,
     ConnectServer,
     CardFrames,
     ...Replica.requires(
@@ -53,6 +56,7 @@ export const ChatShape = Actor.define('Chat', {
       ChangeChat,
       UseApp,
       DecideAsk,
+      AddAskedApp,
     ),
   ],
   props: {
@@ -134,7 +138,7 @@ export const ChatShape = Actor.define('Chat', {
     }).annotate({
       title: 'Allow or refuse',
       description:
-        'Says yes or no to what the chat waits for: to delete something, or to schedule something, then perhaps at another time.',
+        'Says yes or no to what the chat waits for: to delete something, to add an App, or to schedule something, then perhaps at another time.',
     }),
     RenameAsked: Schema.Struct({ title: Title }).annotate({
       title: 'Rename this chat',

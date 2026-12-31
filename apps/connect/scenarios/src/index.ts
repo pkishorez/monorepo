@@ -9,6 +9,7 @@ import damagedFile from './updates/damaged-file.ts';
 import newVersion from './updates/new-version.ts';
 import rescue from './updates/rescue.ts';
 import addAnApp from './your-computer/add-an-app.ts';
+import makeAnApp from './your-computer/make-an-app.ts';
 
 export default {
   'getting-in': {
@@ -31,7 +32,7 @@ export default {
   'your-computer': {
     name: 'Your Computer',
     about: 'What runs on it, and what it is asked to run.',
-    scenarios: { 'add-an-app': addAnApp },
+    scenarios: { 'add-an-app': addAnApp, 'make-an-app': makeAnApp },
   },
   accounts: {
     name: 'Accounts and signing out',

@@ -1,5 +1,6 @@
 import { View } from '@kestack/kabuki/react';
 import {
+  AddAskedApp,
   ChangeChat,
   DecideAsk,
   MessagesOfChat,
@@ -109,15 +110,24 @@ export const Chat = ChatShape.build({
     },
     DecideAsked: ({ askId, isYes, when }, { props }) => {
       const at = there(props);
-      return at === null || !props.chat?.asks.some((ask) => ask.askId === askId)
-        ? {}
-        : {
-            model: { refused: null },
-            command: DecideAsk.run(
-              { ...at, chatId: props.chatId, askId, isYes, when },
-              CHANGED,
-            ),
-          };
+      const ask = props.chat?.asks.find((one) => one.askId === askId);
+      if (at === null || ask === undefined) return {};
+      const which = { ...at, chatId: props.chatId, askId };
+      return {
+        model: { refused: null },
+        command:
+          isYes && ask._tag === 'AddApp'
+            ? AddAskedApp.run(
+                {
+                  ...which,
+                  app: ask.app,
+                  folder: ask.folder,
+                  isNew: ask.isNew,
+                },
+                CHANGED,
+              )
+            : DecideAsk.run({ ...which, isYes, when }, CHANGED),
+      };
     },
     CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
     CardClosed: () => ({ model: { enlarged: null } }),

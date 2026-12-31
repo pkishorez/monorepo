@@ -19,3 +19,5 @@ export const LocalAppsCalls = RpcGroup.make(
   Rpc.make('Reload', { payload: OneApp, error: Refused }),
   Rpc.make('Stop', { payload: OneApp, error: Refused }),
 ).prefix('LocalApps.');
+
+export type { AppAbout };

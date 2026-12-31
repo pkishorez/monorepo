@@ -37,6 +37,7 @@ import {
   CONNECT,
   connectOnFakeNet,
   followSetup,
+  local,
   wanted,
 } from './connect.ts';
 import type { Started } from './connect.ts';
@@ -204,7 +205,12 @@ const asAgent = (
         apps: [wanted('todos')],
         agents: [CLAUDE],
         chats: [CHAT],
-        programs: { todos: appServer(done), stuck: () => Effect.never },
+        programs: {
+          todos: appServer(done),
+          pulse: appServer(done),
+          habits: appServer(done),
+          stuck: () => Effect.never,
+        },
       },
       (started) =>
         Effect.gen(function* () {
@@ -265,7 +271,10 @@ it('gives a chat the Apps of its own Computer, and its key opens no other chat',
   asAgent({ computers: [here(['todos'])] }, ({ ask, names, tools }) =>
     Effect.gen(function* () {
       expect([...(yield* names)].toSorted()).toEqual([
+        'add_app',
         'forget',
+        'local_apps',
+        'reload_app',
         'remember',
         'reschedule',
         'schedule',
@@ -287,6 +296,94 @@ it('gives a chat the Apps of its own Computer, and its key opens no other chat',
         askTools({ url: `${CONNECT}/mcp/chats/other`, key }),
       );
       expect(other._tag).toBe('Failure');
+    }),
+  ));
+
+const PULSE = {
+  id: 'pulse',
+  name: 'Pulse',
+  icon: 'activity',
+  description: 'How each day went',
+};
+
+const HABITS = '/Users/ada/local-apps/habits';
+
+const addsAsTheUi = ({ ui, wanted: apps, decide }: Asked) =>
+  ui['Chats.Watch']().pipe(
+    Stream.map(([chat]) => chat?.asks[0]),
+    Stream.filter((ask) => ask?._tag === 'AddApp'),
+    Stream.take(1),
+    Stream.runForEach((ask) =>
+      Effect.gen(function* () {
+        const { folder } = ask.isNew
+          ? yield* ui['LocalApps.Create']({ app: ask.app })
+          : ask;
+        yield* Ref.update(apps, (now) => [...now, local(ask.app.id, folder)]);
+        yield* ui['Cloud.Check']();
+        yield* decide(true);
+      }),
+    ),
+  );
+
+const localAppsNow = ({ ask }: Asked) =>
+  Effect.map(ask('local_apps'), (text) => JSON.parse(text).localApps);
+
+it('makes a new App only after a yes, and says when it runs', () =>
+  asAgent({ computers: [here(['todos'])] }, (asked) =>
+    Effect.gen(function* () {
+      const { ask, decide } = asked;
+      const [no] = yield* Effect.all(
+        [ask('add_app', { new: { ...PULSE, id: 'other' } }), decide(false)],
+        { concurrency: 2 },
+      );
+      expect(no).toContain('Failed: The User said no');
+      expect(yield* localAppsNow(asked)).toEqual([]);
+      const [made] = yield* Effect.all(
+        [ask('add_app', { new: PULSE }), addsAsTheUi(asked)],
+        { concurrency: 2 },
+      );
+      const running = {
+        folder: expect.stringMatching(/\/sources\/pulse$/),
+        app: 'pulse',
+        state: 'Running',
+        problem: null,
+      };
+      expect(JSON.parse(made)).toEqual(running);
+      expect(yield* localAppsNow(asked)).toEqual([running]);
+      expect(yield* ask('add_app', { new: PULSE })).toContain(
+        'There is already something in',
+      );
+    }),
+  ));
+
+it('says why a Local App no longer builds, and runs it again once it does', () =>
+  asAgent({ computers: [here(['todos'])] }, (asked) =>
+    Effect.gen(function* () {
+      const { ask, pressFolders } = asked;
+      const reload = ask('reload_app', { folder: HABITS });
+      expect(yield* reload).toContain('Add it first');
+      yield* Effect.all(
+        [ask('add_app', { folder: HABITS }), addsAsTheUi(asked)],
+        { concurrency: 2 },
+      );
+      yield* pressFolders('BreakBuilds');
+      expect(JSON.parse(yield* reload)).toMatchObject({
+        state: 'Build failed',
+        problem: expect.stringContaining('src/app-ui.tsx:12'),
+      });
+      yield* pressFolders('FixBuilds');
+      expect(JSON.parse(yield* reload)).toMatchObject({ state: 'Running' });
+    }),
+  ));
+
+it('asks about no folder that holds no App', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask }) =>
+    Effect.gen(function* () {
+      expect(yield* ask('add_app', {})).toContain('either new or folder');
+      const add = (name: string) =>
+        ask('add_app', { folder: `/Users/ada/local-apps/${name}` });
+      expect(yield* add('drafts')).toContain('There is no Connect App in');
+      expect(yield* add('recipes')).toContain('Run pnpm install in it first');
     }),
   ));
 

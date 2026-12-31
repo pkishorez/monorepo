@@ -22,6 +22,9 @@ const CARDS =
 const OWN =
   'The tools of `connect` with no App in their name are your own. When the User wants something done later or again and again, use `schedule`, never a timer, cron or a reminder of your own. When they tell you something to keep in mind in every chat, use `remember`. Change or stop either with your tools too. The User sees each as a card, so add at most one short sentence.';
 
+const LOCAL_APPS =
+  'The User can have Apps of their own, called Local Apps, from code on this computer. When they want a new App, or a change to a Local App, do it with `local_apps`, `add_app` and `reload_app`, and write its code yourself. Read the README.md in its folder first. After each change use `reload_app`, and go on until it runs. Then say in a line what it does now.';
+
 const ALONE =
   'This message was scheduled by the User and sent by itself, so nobody may be reading along. Do it now with what you know, ask nothing you can do without, and say in a line or two what you did. Do not schedule it again.';
 
@@ -47,6 +50,7 @@ export const instructionsFor = ({
     APPS,
     CARDS,
     OWN,
+    LOCAL_APPS,
     ...(isScheduled ? [ALONE] : []),
     ...(computers.length > 1 ? [SEVERAL] : []),
     ...(computers.length > 0

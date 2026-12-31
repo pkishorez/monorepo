@@ -5,6 +5,7 @@ import type {
   AgentChange,
   AgentKind,
   AgentsSeen,
+  AppAbout,
   AppsSeen,
   ChatMessage,
   ChatSeen,
@@ -196,6 +197,10 @@ export class ConnectServer extends Context.Service<
       readonly made: (
         at: Reach,
       ) => Effect.Effect<ReadonlyArray<FoundFolder>, ConnectServerUnreachable>;
+      readonly create: (
+        at: Reach,
+        app: AppAbout,
+      ) => Effect.Effect<string, AskRefused | ConnectServerUnreachable>;
       readonly reload: ChangeBuild;
       readonly stop: ChangeBuild;
     };

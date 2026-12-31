@@ -6,6 +6,7 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { When } from '../../../../../../../../../replica/index.ts';
 import type { YourApp } from '../../../../../../shared/index.ts';
+import { AppToAdd } from '../../../../../../view/shared/index.ts';
 import { WhenDrawer } from '../../../../view/shared/index.ts';
 import { nameOf } from '../../shared/index.ts';
 import type { Line } from '../../shared/index.ts';
@@ -22,11 +23,13 @@ export function Ask({
   ask,
   apps,
   uses,
+  computer,
   ...deciding
 }: Deciding & {
   readonly ask: Asked;
   readonly apps: ReadonlyArray<YourApp>;
   readonly uses: string;
+  readonly computer: string;
 }) {
   switch (ask._tag) {
     case 'Delete':
@@ -37,6 +40,8 @@ export function Ask({
           from={`From ${nameOf(apps, ask.app)}${ask.computer === null ? '' : ` on ${ask.computer}`}`}
         />
       );
+    case 'AddApp':
+      return <Add {...deciding} ask={ask} computer={computer} />;
     case 'Schedule':
       return <Plan {...deciding} ask={ask} uses={uses} />;
   }
@@ -73,6 +78,35 @@ function Delete({
           onClick={() => onDecide(false)}
         >
           Keep
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+function Add({
+  ask: { app, folder, isNew },
+  computer,
+  isOff,
+  onDecide,
+}: Deciding & {
+  readonly ask: Extract<Asked, { readonly _tag: 'AddApp' }>;
+  readonly computer: string;
+}) {
+  return (
+    <Card label="Add this App?">
+      <p className="text-label text-muted-foreground">Add this App?</p>
+      <AppToAdd app={app} folder={folder} isNew={isNew} computer={computer} />
+      <div className="flex gap-2">
+        <Button disabled={isOff} onClick={() => onDecide(true)}>
+          Add
+        </Button>
+        <Button
+          variant="quiet"
+          disabled={isOff}
+          onClick={() => onDecide(false)}
+        >
+          Not now
         </Button>
       </div>
     </Card>

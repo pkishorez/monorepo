@@ -54,6 +54,7 @@ export const onCard = ({ prompt }: Chat) =>
 
 export const facts = {
   todos: 'Todos on the Computer',
+  pulse: 'Pulse on the Computer',
   signedOut: 'a Claude that is signed out',
   codex: 'Codex for new chats',
   antigravity: 'Antigravity for new chats',

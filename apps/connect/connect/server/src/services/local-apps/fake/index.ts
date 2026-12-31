@@ -105,6 +105,17 @@ export const localApps = Fake.make({
   layer: (state) =>
     Layer.succeed(LocalApps)({
       made: Effect.map(SubscriptionRef.get(state), ({ made }) => made),
+      placeFor: (id) =>
+        Effect.gen(function* () {
+          const { made, hasSdk } = yield* SubscriptionRef.get(state);
+          if (!hasSdk) return yield* new NotMade({ message: NO_SDK });
+          const place = `${SOURCES}/${id}`;
+          return made.some(({ path }) => path === place)
+            ? yield* new NotMade({
+                message: `There is already something in ${place}`,
+              })
+            : place;
+        }),
       create: ({ id, name, icon, description }) =>
         Effect.gen(function* () {
           const { made, hasSdk } = yield* SubscriptionRef.get(state);

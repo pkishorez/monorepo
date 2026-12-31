@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
+import { AppAbout } from '../../../connect/app.ts';
 import { ChatSettings } from './chat-settings.ts';
 import { Refused } from './refused.ts';
 import { When } from './when.ts';
@@ -22,6 +23,12 @@ export const ChatAsk = Schema.TaggedUnion({
     app: Schema.String,
     computer: Schema.NullOr(Schema.String),
     question: Schema.String,
+  },
+  AddApp: {
+    ...AskId,
+    app: AppAbout,
+    folder: Schema.String,
+    isNew: Schema.Boolean,
   },
   Schedule: { ...AskId, what: Schema.String, when: When, first: Schema.String },
 });

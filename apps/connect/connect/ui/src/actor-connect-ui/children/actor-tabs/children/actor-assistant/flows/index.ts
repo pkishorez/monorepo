@@ -17,6 +17,15 @@ import {
   whileSignedOut,
 } from './asks.ts';
 import { opensFolded, showsAll, ticksMilk } from './cards.ts';
+import {
+  asksFor,
+  breaksPulse,
+  fixesPulse,
+  noPulse,
+  pulse,
+  saysNo,
+  saysYes,
+} from './local-apps.ts';
 import { lisbon, manyChats, noChats } from './openings.ts';
 import {
   addsAntigravity,
@@ -131,6 +140,21 @@ export const flows = Flow.group('Assistant', {
     'another-agent': Flow.make('Claude asks another agent', [
       noChats,
       asks(helper),
+    ]),
+  }),
+
+  'local-apps': Flow.group('Making an App', {
+    made: Flow.make('Claude makes an App, breaks it, and fixes it', [
+      noChats,
+      asksFor(pulse),
+      saysYes,
+      breaksPulse,
+      fixesPulse,
+    ]),
+    'not-now': Flow.make('Claude offers an App, and you say not now', [
+      noChats,
+      asksFor(noPulse),
+      saysNo,
     ]),
   }),
 

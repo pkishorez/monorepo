@@ -15,6 +15,7 @@ export class LocalApps extends Context.Service<
   LocalApps,
   {
     readonly made: Effect.Effect<ReadonlyArray<FoundFolder>, NotMade>;
+    readonly placeFor: (id: string) => Effect.Effect<string, NotMade>;
     readonly create: (app: AppAbout) => Effect.Effect<string, NotMade>;
     readonly build: (
       wanted: BuildWanted,

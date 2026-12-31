@@ -177,6 +177,7 @@ export function ChatLine({
         <Message from="reply">
           <Ask
             ask={line.ask}
+            computer={props.computer.name}
             apps={apps}
             uses={usesLine(
               agent,

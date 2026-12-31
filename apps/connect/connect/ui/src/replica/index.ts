@@ -648,6 +648,13 @@ export const UseApp = Replica.mutation('UseApp', {
     ).pipe(Effect.mapError(notDone)),
 });
 
+const withoutAsk =
+  (askId: string) =>
+  (chat: { asks: ReadonlyArray<{ askId: string }>; status: string }) => {
+    chat.asks = chat.asks.filter((ask) => ask.askId !== askId);
+    if (chat.asks.length === 0) chat.status = 'Working';
+  };
+
 export const DecideAsk = Replica.mutation('DecideAsk', {
   requires: { chats: Chats },
   args: Schema.Struct({
@@ -658,15 +665,43 @@ export const DecideAsk = Replica.mutation('DecideAsk', {
   }),
   error: NotDone,
   optimistic: ({ account, computer, chatId, askId }, { chats }) => {
-    chats.at({ account, computer }).update(chatId, (chat) => {
-      chat.asks = chat.asks.filter((ask) => ask.askId !== askId);
-      if (chat.asks.length === 0) chat.status = 'Working';
-    });
+    chats.at({ account, computer }).update(chatId, withoutAsk(askId));
   },
   run: ({ address, key, chatId, askId, isYes, when }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
       chats.decide({ address, key }, chatId, askId, isYes, when),
     ).pipe(Effect.mapError(notDone)),
+});
+
+export const AddAskedApp = Replica.mutation('AddAskedApp', {
+  requires: { chats: Chats, known: KnownComputers, there: LocalAppsMade },
+  args: Schema.Struct({
+    ...OneChat,
+    askId: Schema.String,
+    ...NewApp,
+    isNew: Schema.Boolean,
+  }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, askId }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, withoutAsk(askId));
+  },
+  run: ({ address, key, computer, chatId, askId, folder, app, isNew }) =>
+    Effect.gen(function* () {
+      const at = { address, key };
+      const server = yield* ConnectServer;
+      const { localApps } = yield* Cloud;
+      yield* localApps.add({
+        computerId: computer,
+        folder: isNew ? yield* server.localApps.create(at, app) : folder,
+        app,
+      });
+      yield* server.cloud.check(at);
+      yield* server.chats.decide(at, chatId, askId, true, null);
+    }).pipe(Effect.mapError(notDone)),
+  commit: (_, { account, address, key }, { known, there }) => {
+    known.at({ account }).refresh();
+    there.at({ at: { address, key } }).refresh();
+  },
 });
 
 export const RenameChat = Replica.mutation('RenameChat', {

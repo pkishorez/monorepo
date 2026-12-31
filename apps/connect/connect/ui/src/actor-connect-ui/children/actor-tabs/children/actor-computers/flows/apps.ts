@@ -120,6 +120,12 @@ export const addsPulse = computers.step('Adds Pulse', {
   gives: [facts.app(pulse)],
 });
 
+export const pulseIsHidden = computers.step('Sees no Pulse while away', {
+  about: 'Only the Computer knows what is made there',
+  do: [Act.waitFor(button('Add Pulse').absent())],
+  needs: [facts.made, facts.noLine],
+});
+
 export const removesPulse = computers.step('Removes Pulse', {
   about: 'Its code is still there, so it stays in the list',
   do: [

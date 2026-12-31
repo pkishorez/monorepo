@@ -70,6 +70,9 @@ const OWN_TOOLS = {
   unschedule: 'Remove something scheduled',
   remember: 'Remember something',
   forget: 'Forget something',
+  local_apps: 'Look at your Local Apps',
+  add_app: 'Add a Local App',
+  reload_app: 'Build a Local App',
 } as const;
 
 const isOwn = (tool: string): tool is keyof typeof OWN_TOOLS =>

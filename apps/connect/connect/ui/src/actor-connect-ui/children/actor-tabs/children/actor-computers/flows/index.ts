@@ -18,6 +18,7 @@ import {
   habits,
   looksAt,
   opens,
+  pulseIsHidden,
   removesAndUndoes,
   removesPulse,
   todos,
@@ -102,6 +103,17 @@ export const flows = Flow.group('Computers', {
         goesAway,
         comesBack,
       ]),
+      'away-with-an-app': Flow.make(
+        'The Computer goes away before its App is added',
+        [
+          oneComputer,
+          findsPulse,
+          goesAway,
+          pulseIsHidden,
+          comesBack,
+          addsPulse,
+        ],
+      ),
     }),
   }),
 

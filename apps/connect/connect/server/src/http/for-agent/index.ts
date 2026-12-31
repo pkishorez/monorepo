@@ -8,6 +8,7 @@ import type { Server } from '../../actor-server/index.ts';
 import { AppKeys } from '../../services/app-keys/contract/index.ts';
 import { offeredHere } from '../shared/index.ts';
 import { askingChat } from './asking-chat.ts';
+import { localAppTools } from './local-app-tools.ts';
 import { ownTools } from './own-tools.ts';
 import { callTool, listTools } from './tools.ts';
 
@@ -50,6 +51,7 @@ export const toolsForAgent = (server: LiveInstance<typeof Server>) =>
           owns: () => true,
         }),
         ownTools(server),
+        localAppTools(server),
         sayWhenToolsChange(offeredHere(server)),
       ),
     }).pipe(Layer.provide(onlyItsAgent)),

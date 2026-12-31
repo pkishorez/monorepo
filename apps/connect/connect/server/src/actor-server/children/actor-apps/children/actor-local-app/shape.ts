@@ -60,5 +60,6 @@ export const LocalAppShape = Actor.define('LocalApp', {
   operations: {
     reload: { result: Schema.Void },
     stop: { result: Schema.Void },
+    built: { result: Builds },
   },
 });

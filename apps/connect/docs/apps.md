@@ -237,9 +237,33 @@ Computer that has the folder builds it. Everything else about it is as told
 above.
 
 ```
-Add → From a folder → pick it → its name → Add and build
+Add a Local App → Make a new one → the Assistant asks what it is for ─┐
+                → From a folder  → pick it ───────────────────────────┴→ Add this App?
         change its code → Reload → the new one runs
 ```
+
+### Where its code lies
+
+- **A new one lies in `sources/<id>/`**, in the User's folder of Connect, beside `apps/`,
+  where the builds and the data are. It begins as the SDK's starter: a small App that works,
+  with a README for whoever changes it.
+- **Its `node_modules` are links to the SDK on the Computer**, found by the `connect-app`
+  command a terminal of the User's has. So nothing is installed, and with no such command the
+  agent is told that the SDK is missing.
+- **Any other folder will do too**, picked with **From a folder**. Its code stays there.
+
+A Computer's page lists its Local Apps apart from the others: every App added, and whatever
+else lies in `sources/`.
+
+| State                        | What it means                                             |
+| ---------------------------- | --------------------------------------------------------- |
+| **Running**, and how it goes | Added. It has a tab, and its tools are there for an AI.   |
+| **Stopped**                  | Added, and resting. **Start** runs it again.              |
+| **Not added**                | Only its code is there, in `sources/`. **Add** builds it. |
+
+Removing one never deletes its code: from `sources/` it is Not added again, and from
+elsewhere it leaves the list. While the Computer is away, only what was added shows, as only
+the Computer knows what is in `sources/`.
 
 ### What the folder says
 
@@ -295,6 +319,7 @@ while the App runs.
 - **Its screens come from its Computer**, at `/local-apps/<id>/<sha256>.mjs`, and
   are kept on the device. That address asks for no key: it answers only to the SHA-256
   of the build in use, which only whoever has the Computer's key hears.
+- **`LocalApps.Get` and `.Create` too**: what is in `sources/`, and making a new one there.
 - **`LocalApps.Reload` and `.Stop` go straight to the Computer**, and
   `Apps.Watch` says how the build goes. The App hears the same in
   `Release.Watch`, as `local`, and asks with `Release.Update` and `Release.StopBuild`.

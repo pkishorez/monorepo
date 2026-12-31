@@ -407,7 +407,7 @@ world.control('connect', 'GoAway', { computerId: 'ada-mini' });
 ### Build it
 
 An App keeps `connect` in its `package.json`: `id`, `name`, `icon` and
-`description`. In Connect, **Add** and **From a folder** build it on your own Computer
+`description`. In Connect, **Add a Local App** and **From a folder** build it on your own Computer
 and run it, with nothing published. An App built another way than below says how, in
 `local`; the rest is in
 [docs/apps.md](../../docs/apps.md#9-an-app-from-a-folder).
