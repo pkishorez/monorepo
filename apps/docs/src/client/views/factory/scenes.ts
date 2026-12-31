@@ -5,7 +5,10 @@ export interface Scene {
 }
 
 export const SCENES: readonly Scene[] = [
-  { name: 'My software factory', line: 'My software factory.' },
+  {
+    name: 'My software factory',
+    line: 'I make each piece once. Then I build whole apps from them.',
+  },
   { name: 'Effect', line: 'Everything stands on it.', by: 'others' },
   { name: 'Giants', line: 'Stand on their shoulders.', by: 'others' },
   { name: 'Toolkits', line: 'Hard things, made simple.', by: 'me' },
@@ -21,4 +24,3 @@ export const WORLD = SCENES.length - 2;
 export const LAST = SCENES.length - 1;
 export const TURNS = WORLD - 0.5;
 export const LEAVES = WORLD + 0.35;
-export const EMPTY = -0.4;

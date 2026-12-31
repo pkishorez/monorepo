@@ -1,5 +1,5 @@
 import { makeStage, type Stage, writeScore } from '@kestack/film-toolkit';
-import { DOTS, rise as story } from './films/rise.ts';
+import { rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/city/plan.ts';
 import { makeRipples } from './ripples.ts';
@@ -15,7 +15,6 @@ const DUSK = 1.6;
 const SOFTENS = 5;
 const NEARLY = 0.002;
 const ARRIVES = 1.35;
-const DOTS_AT = 0.35;
 const SETTLED = 0.14;
 const FACTORY = { long: 17.5, deep: 7.8 };
 
@@ -28,8 +27,6 @@ export interface Reel {
   readonly fit: () => void;
   readonly night: () => number;
   readonly isMoving: () => boolean;
-  readonly isArriving: () => boolean;
-  readonly dots: () => { readonly at: Spot; readonly across: number };
   readonly arrive: () => void;
   readonly tap: (x: number, y: number) => void;
   readonly dispose: () => void;
@@ -67,7 +64,6 @@ export const openReel = async (
     clock: 0,
     night: wanted,
     arrival: still || from > 0 ? 1 : 0,
-    bounced: 0,
   };
   let isArriving = false;
   const tour = makeTour();
@@ -124,7 +120,6 @@ export const openReel = async (
   const draw = (t: number, seconds: number) => {
     last = t;
     now.clock += seconds;
-    if (now.arrival === 1 && !still) now.bounced += seconds;
     if (isArriving) now.arrival = Math.min(1, now.arrival + seconds / ARRIVES);
     darken(seconds);
     const wears = `${now.night} ${t}`;
@@ -198,14 +193,6 @@ export const openReel = async (
       now.night !== wanted ||
       ripples.isMoving(now.clock) ||
       (!still && last < SETTLED),
-    isArriving: () => now.arrival < 1,
-    dots: () => {
-      const { across, y } = DOTS[shape];
-      const [at, right] = [0, across].map((x) =>
-        stage.where([x, y, DOTS_AT]),
-      ) as [Spot, Spot];
-      return { at, across: right[0] - at[0] };
-    },
     arrive: () => {
       isArriving = true;
     },

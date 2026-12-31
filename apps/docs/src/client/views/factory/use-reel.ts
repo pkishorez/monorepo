@@ -3,7 +3,7 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 import { type MotionValue, useMotionValue } from 'motion/react';
 import type { Reel } from './reel.ts';
-import { EMPTY, LAST, TURNS, WORLD } from './scenes.ts';
+import { LAST, TURNS, WORLD } from './scenes.ts';
 
 const CLOSE = 0.0004;
 const SOFT = 0.085;
@@ -11,9 +11,6 @@ const TOUCH = 0.09;
 const CALM = 12;
 const GAP = 6;
 const EDGE = 30;
-const DOT = 0.5234;
-const BEHIND = 0.4;
-const CATCHES = 0.5;
 const FOLLOWS = 0.08;
 
 const longOf = (host: HTMLElement | null) =>
@@ -26,7 +23,6 @@ export const useReel = (
   still: boolean,
   labels: RefObject<HTMLElement | null>,
 ): {
-  readonly dots: RefObject<HTMLDivElement | null>;
   readonly stage: 'loading' | 'open' | 'failed';
   readonly host: RefObject<HTMLDivElement | null>;
   readonly time: MotionValue<number>;
@@ -35,8 +31,7 @@ export const useReel = (
   readonly isNight: boolean | undefined;
 } => {
   const host = useRef<HTMLDivElement>(null);
-  const dots = useRef<HTMLDivElement>(null);
-  const time = useMotionValue(EMPTY);
+  const time = useMotionValue(0);
   const night = useMotionValue(0);
   const smooth = useRef<Lenis | null>(null);
   const [stage, setStage] = useState<'loading' | 'open' | 'failed'>('loading');
@@ -51,7 +46,6 @@ export const useReel = (
     let drawn = -1;
     let drawnAt = 0;
     let busy = 0;
-    let behind = 0;
     let long = longOf(host.current);
     let [across, deep] = [innerWidth, innerHeight];
     const lifts: number[] = [];
@@ -116,13 +110,9 @@ export const useReel = (
       const past = at - last;
       last = at;
       const seconds = Math.min(0.1, past / 1000);
-      const isArriving = reel?.isArriving() ?? false;
-      behind = isArriving ? BEHIND : Math.max(0, behind - seconds * CATCHES);
-      const isEmpty = reel ? isArriving : !still && target() < 0.5;
-      const to = isEmpty ? EMPTY : target();
+      const to = target();
       const now = time.get();
-      const slow = Math.max(late, behind);
-      const share = still || slow === 0 ? 1 : 1 - Math.exp(-seconds / slow);
+      const share = still || late === 0 ? 1 : 1 - Math.exp(-seconds / late);
       const next = Math.abs(to - now) < CLOSE ? to : now + (to - now) * share;
       time.set(next);
       if (!reel) return;
@@ -170,36 +160,12 @@ export const useReel = (
     };
     addEventListener('click', tapped);
 
-    const land = async ({ dots: spotOf }: Reel) => {
-      const box = dots.current;
-      if (!box) return;
-      const parts = box.getAnimations({ subtree: true });
-      await Promise.all(
-        parts.map((part) => {
-          const { currentIteration } = part.effect?.getComputedTiming() ?? {};
-          const next = (currentIteration ?? 0) + 1;
-          part.effect?.updateTiming({ iterations: next + (next % 2) });
-          return part.finished;
-        }),
-      ).catch(() => undefined);
-      const { left, top, width, height } = box.getBoundingClientRect();
-      const { at, across: big } = spotOf();
-      const tall = host.current?.offsetHeight ?? innerHeight;
-      const x = at[0] * innerWidth - left - width / 2;
-      const y = at[1] * tall - top - height / 2;
-      box.style.transform = `translate(${x}px, ${y}px) scale(${(big * innerWidth) / (width * DOT)})`;
-      await Promise.all(box.getAnimations().map((part) => part.finished)).catch(
-        () => undefined,
-      );
-    };
     const open = async () => {
       const { openReel } = await opening;
       if (closed || !host.current) return;
       const opened = await openReel(host.current, { still, from: target() });
       if (closed) return opened.dispose();
       opened.draw(target(), 0);
-      if (!still) await land(opened);
-      if (closed) return opened.dispose();
       night.set(opened.night());
       measure();
       place(opened);
@@ -233,5 +199,5 @@ export const useReel = (
     else scrollTo({ top, behavior: 'instant' });
   };
 
-  return { host, dots, stage, time, night, go, isNight };
+  return { host, stage, time, night, go, isNight };
 };

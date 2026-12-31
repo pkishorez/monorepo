@@ -2,7 +2,6 @@ import { custom, film, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
   brick,
-  DISC,
   ease,
   INK,
   lightAt,
@@ -15,7 +14,6 @@ import {
   sawtooth,
   screen,
   setUp,
-  type Shape,
   type Size,
   type Story,
   stretchy,
@@ -27,13 +25,9 @@ import {
 import { openSky } from './sky.ts';
 import { letItSnow } from './snow.ts';
 import { lightStreets } from './lamps.ts';
+import { openClearing } from './clearing/clearing.ts';
 import { growCity } from './city/city.ts';
 import { BEGINS, LAND } from './city/plan.ts';
-
-export const DOTS = {
-  wide: { across: 0.8, y: 3.7 },
-  tall: { across: 1.7, y: 3.7 },
-} as const;
 
 const FLOOR = 1.05;
 const GIANT = 1.75;
@@ -51,7 +45,6 @@ const DEVTOOLS = 1.4;
 const ROOF_AT = DEVTOOLS_AT + DEVTOOLS;
 const ROOF = 2.1;
 const TEETH = 1.7;
-const ROUND = 1.15;
 
 const PARTS = [
   { x: -1.5 * EACH, tool: 'RPC', giant: undefined, platform: 'Web' },
@@ -87,9 +80,7 @@ const growing = (
 };
 
 const SLAB: Size = [LONG + 1.7, FLOOR, 7.8];
-const slab = growing(SLAB, 0.06, [2.4, FLOOR, 2.4]);
-const slabTop = (t: number) =>
-  Math.max(0, slab.pose(t).y + slab.sizeAt(t)[1]) * slab.pose(t).scale;
+const slab = growing(SLAB, 0.2, [2.4, FLOOR, 2.4]);
 
 const scanAt = (t: number) => mix(FLOOR, DEVTOOLS_AT, ease(t, 5.2, 5.5));
 const scanned = (y: number) => (t: number) =>
@@ -100,7 +91,7 @@ const scanned = (y: number) => (t: number) =>
       (1 - ease(t, 5.5, 5.6))
     : 0;
 
-const words = (put: Put, now: Now, shape: Shape) => {
+const words = (put: Put, now: Now) => {
   const title = (
     text: string,
     y: number,
@@ -114,23 +105,7 @@ const words = (put: Put, now: Now, shape: Shape) => {
     'title',
     titles(
       now,
-      DOTS[shape],
       [
-        {
-          colour: WORD.day,
-          atNight: WORD.night,
-          rests: slabTop,
-          lines: [
-            {
-              text: DISC,
-              wide: 1,
-              most: ROUND * 2,
-              deep: ROUND * 2,
-              soft: ROUND,
-              y: 0,
-            },
-          ],
-        },
         title('Effect', FLOOR),
         title('Giants', FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
         title('Toolkits', KABUKI_AT),
@@ -366,7 +341,8 @@ export const rise: Story = {
         };
         openSky(put, now, shape);
         letItSnow(put, now, shape);
-        words(raised, now, shape);
+        openClearing(put, now, shape);
+        words(raised, now);
         factory(raised, now);
         growCity(put, now);
         lightStreets(put, now, shape);
@@ -374,10 +350,10 @@ export const rise: Story = {
         look([
           {
             at: 0,
-            y: 3.4,
+            y: shape === 'wide' ? 10.4 : 15.5,
             turn: turnAt(0),
-            tilt: 13,
-            wide: 33,
+            tilt: 4,
+            wide: 36,
             tall: 22,
             lens,
           },

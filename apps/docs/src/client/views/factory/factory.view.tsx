@@ -8,14 +8,14 @@ import {
   transform,
   useTransform,
 } from 'motion/react';
-import { MoonIcon, SunIcon } from 'lucide-react';
+import { ArrowDownIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { Mark } from '@kestack/brand/react';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { Theme } from '../shared/index.ts';
-import { AIR, MINE, OTHERS, WORD } from './shared/index.ts';
+import { AIR, MINE, OTHERS } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
@@ -159,15 +159,47 @@ function Caption({
           ))}
         </p>
       )}
-      {at === 0 && (
-        <motion.p
-          style={{ opacity }}
-          className="font-loud text-lede font-bold will-change-[opacity]"
-        >
-          Scroll to build it
-        </motion.p>
-      )}
     </div>
+  );
+}
+
+function Landing({
+  isReady,
+  time,
+}: {
+  readonly isReady: boolean;
+  readonly time: MotionValue<number>;
+}) {
+  const opacity = useTransform(time, [0.02, 0.22], [1, 0]);
+  const y = useTransform(time, [0, 0.24], [0, -72]);
+  const visibility = useTransform(time, (t) =>
+    t > 0.23 ? 'hidden' : 'visible',
+  );
+  return (
+    <motion.div
+      style={{ opacity, y, visibility }}
+      className="absolute inset-x-0 top-[21svh] flex flex-col items-center gap-4 px-6 text-center will-change-[transform,opacity] md:top-[min(19svh,35svh-9rem)] short:top-14 short:gap-2"
+    >
+      <h1 className="font-loud text-[3.25rem] leading-[1.02] text-balance md:text-[min(6rem,8vw,12svh)] short:text-4xl">
+        {SCENES[0]?.name}
+      </h1>
+      <p className="max-w-[34ch] text-lede font-medium text-balance md:max-w-none md:text-2xl short:text-control">
+        {SCENES[0]?.line}
+      </p>
+      <p className="flex h-8 items-center gap-2 font-loud text-control font-bold">
+        {isReady ? (
+          <>
+            Scroll to build it
+            <ArrowDownIcon
+              aria-hidden
+              className="size-4 motion-safe:animate-bounce"
+            />
+          </>
+        ) : (
+          <Spinner className="block size-8" label="Loading the factory" />
+        )}
+      </p>
+    </motion.div>
   );
 }
 
@@ -346,10 +378,7 @@ function SafariBars() {
 function FactoryPage() {
   const still = useReducedMotion() ?? false;
   const labels = useRef<HTMLUListElement>(null);
-  const { host, dots, stage, time, night, go, isNight } = useReel(
-    still,
-    labels,
-  );
+  const { host, stage, time, night, go, isNight } = useReel(still, labels);
   const dark = useTransform(() => Math.max(night.get(), dimAt(time.get())));
   const [current, setCurrent] = useState(0);
   useMotionValueEvent(time, 'change', (t) => {
@@ -375,37 +404,20 @@ function FactoryPage() {
       <div
         ref={host}
         role="img"
-        aria-label="As you scroll, the parts of kestack come together into a factory, and a snowy city spreads out around it."
-        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-300 ease-out data-shown:opacity-100"
+        aria-label="A snowy clearing in the woods, with a small workshop and a plot marked out. As you scroll, the parts of kestack come together into a factory, and a snowy city spreads out around it."
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-lvh w-full opacity-0 transition-opacity duration-700 ease-out data-shown:opacity-100"
       />
       <SafariBars key={theme} />
-      <div className="pointer-events-none fixed inset-x-0 top-0 grid h-svh place-items-center">
-        <div
-          ref={dots}
-          data-gone={stage === 'open' || undefined}
-          style={{
-            color: `light-dark(${WORD.day}, ${WORD.night})`,
-          }}
-          className="-translate-y-12 drop-shadow-[0_2px_5px_rgb(43_66_107/0.45)] transition-[opacity,transform,visibility] duration-300 ease-out data-gone:invisible data-gone:opacity-0"
-        >
-          <Spinner className="block size-20" label="Loading the factory" />
-        </div>
-      </div>
       <Mist time={time} />
       <main className="pointer-events-none fixed inset-x-0 top-0 mx-auto flex h-svh max-w-5xl flex-col justify-end px-8 pb-10 md:px-12 md:pb-12 short:pb-4">
-        {SCENES.slice(0, LAST).map(({ name, line }, i) =>
-          i === 0 ? (
-            <h1 key={name} className="sr-only">
-              {name}
-            </h1>
-          ) : (
-            <section key={name} className="sr-only">
-              <h2>{name}</h2>
-              <p>{line}</p>
-            </section>
-          ),
-        )}
-        {scene && current < LAST && (
+        <Landing isReady={stage === 'open'} time={time} />
+        {SCENES.slice(1, LAST).map(({ name, line }) => (
+          <section key={name} className="sr-only">
+            <h2>{name}</h2>
+            <p>{line}</p>
+          </section>
+        ))}
+        {scene && current > 0 && current < LAST && (
           <Caption key={current} scene={scene} at={current} time={time} />
         )}
       </main>

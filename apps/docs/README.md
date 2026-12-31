@@ -5,8 +5,8 @@ The kestack website, being rebuilt from nothing: pictures first, as few words as
 ## Big picture
 
 A Kabuki Start app on `@kestack/web-platform`, drawn at the build as static
-pages. For now it is one page, `/`, that tells one story as you scroll: the
-parts of kestack stack up into a factory, and a city spreads
+pages. For now it is one page, `/`, that tells one story as you scroll: in
+a snowy clearing, the parts of kestack stack up into a factory, and a city spreads
 out from it to the horizon.
 The story is in `src/client/views/factory/films/rise.ts`, the city in
 `films/city/`, and the words under it in `scenes.ts`. The houses with an orange
@@ -30,8 +30,7 @@ orange, apricot and white are what we made; brown is its words and windows.
 The city wears softer shades of the same warmth, with sage green (`TOWN` in
 `shared/palette.ts`), so the factory stays the strongest colour. After dark only the light changes, never a colour: the factory
 keeps its paint, and `AT_NIGHT` in `shared/palette.ts` holds the darker shade of
-everything around it. The ball has the colour of the big words it becomes: brown by
-day and cream at night.
+everything around it.
 
 One number says how dark it is, from 0 to 1: `night`, eased by `darken` in
 `reel.ts`. Everything follows it: the light (`shared/light.ts`), the sun and moon
@@ -59,11 +58,17 @@ The letters that stand in the picture are `shared/google-sans.json`: outlines of
 Google Sans Flex (weight 800, `ROND` 100) for only the letters used. A title with a new letter needs that file
 made again.
 
-The page opens on web-platform's `Spinner`, which is in the built HTML and needs
-no script. When the film is ready its two dots become one ball, which drops onto
-an empty snowfield, and the first words follow. `use-reel.ts` hands the dots over
-and `shared/title.ts` moves the ball. It bounces until the first scroll. Then
-Effect grows under it, and it stretches into the letters.
+The page opens on plain text, which is in the built HTML, so it shows before any
+script runs. web-platform's `Spinner` holds the place of "Scroll to build it" until
+the film is ready. Then the woods grow up behind the text (`arrival`, 0 to 1, in
+`reel.ts`).
+
+The film opens in a clearing in the snow, in `films/clearing/`: the woods and
+hills, a small workshop with a smoking chimney, a snowman, and a plot marked out
+with the blocks waiting on it. As you scroll, the text fades, the plot clears, Effect grows
+there and its name rises out of it. The clearing stays while the factory is built,
+and goes when the city grows. `plan.ts` there says when each thing comes and goes,
+and `landing.ts` lets some flakes settle on the ground.
 
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the

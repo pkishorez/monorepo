@@ -69,12 +69,14 @@ const post = (fine = 1) => {
 
 export const lightStreets = (put: Put, now: Now, shape: Shape) => {
   FIRST[shape].forEach(({ x, z, turn }, i) => {
-    const from = 0.46 + i * 0.08;
     const at = (t: number) => ({
       x,
       z,
       y: LAND * ease(t, BEGINS, BEGINS + 0.45),
-      scale: pop(t, from, from + 0.2, 1.2),
+      scale:
+        now.arrival === 1
+          ? 1
+          : Math.max(0, pop(now.arrival, 0.3 + i * 0.1, 0.8 + i * 0.1, 1.2)),
     });
     const on = () => ease(now.night, 0.4 + i * 0.05, 0.9 + i * 0.05);
     const side = (turn * Math.PI) / 180;
