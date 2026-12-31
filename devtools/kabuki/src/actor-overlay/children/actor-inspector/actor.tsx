@@ -15,7 +15,7 @@ import { isCard } from './shared/index.ts';
 import { InspectorShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
-export const Inspector = InspectorShape.build({
+const built = InspectorShape.build({
   init: (input) => ({
     model: { ...input, isSmall: input.floats, hasFakes: false },
   }),
@@ -61,6 +61,12 @@ export const Inspector = InspectorShape.build({
     console: Actor.child(Console),
   },
 });
+
+type Built = typeof built;
+
+export interface InspectorActor extends Built {}
+
+export const Inspector: InspectorActor = built;
 
 export const InspectorView = View.make(Inspector, (self) => (
   <Body

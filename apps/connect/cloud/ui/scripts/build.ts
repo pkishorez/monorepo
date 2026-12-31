@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { createBuilder, mergeConfig } from 'vite';
-import { cloudUi } from '../vite.config.ts';
+import { cloudUi } from '../cloud-ui.vite.ts';
 
 const builder = await createBuilder(
   mergeConfig(cloudUi({ reset: 0 }), {

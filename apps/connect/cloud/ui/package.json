@@ -11,7 +11,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./vite": "./vite.config.ts"
+    "./vite": "./cloud-ui.vite.ts"
   },
   "scripts": {
     "build": "TSX_TSCONFIG_PATH=../../../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' node scripts/build.ts",

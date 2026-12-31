@@ -4,7 +4,7 @@ import type { World } from '../scene.ts';
 import { slug } from '../slug.ts';
 import type { Act, ControlStep } from '../act.ts';
 
-interface Named {
+export interface Named {
   readonly name: string;
 }
 
