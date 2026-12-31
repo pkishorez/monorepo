@@ -15,8 +15,7 @@ export const flowsText = (listed: ListedFlows) =>
     : [
         `${lengthOf(Flow.under(listed, null).length)}; kabuki_play_flow takes the id of one or of a group`,
         ...listed.flows.map(
-          ({ id, name, about, depth }) =>
-            `${'  '.repeat(depth)}${id}  ${name}${about === null ? '' : `: ${about}`}`,
+          ({ id, name, depth }) => `${'  '.repeat(depth)}${id}  ${name}`,
         ),
       ].join('\n');
 
@@ -25,10 +24,14 @@ export const nextText = (listed: ListedFlows, story: ReadonlyArray<string>) => {
   return next.length === 0
     ? 'nothing may come next: a step of the story is not known, or it ends here'
     : next
-        .map(({ id, name, do: acts }) =>
-          [`${id}  ${name}`, ...acts.map(({ label }) => `  ${label}`)].join(
-            '\n',
-          ),
+        .map((one) =>
+          [
+            `${one.id}  ${one.name}`,
+            ...('about' in one && one.about !== null
+              ? [`  (${one.about})`]
+              : []),
+            ...one.do.map((act) => `  ${act}`),
+          ].join('\n'),
         )
         .join('\n');
 };

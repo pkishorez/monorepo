@@ -18,7 +18,7 @@ export const placeWithin = (
 
 const GAP = 8;
 
-const CARD = 'min(100%, 22rem)';
+const CARD = 'var(--card-width)';
 
 export const besideButton = ({ x, y }: Place) => {
   const above = `${y} * (100% - ${BUTTON}px)`;

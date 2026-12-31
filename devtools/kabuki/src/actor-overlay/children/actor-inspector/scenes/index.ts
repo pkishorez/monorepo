@@ -18,7 +18,7 @@ const tab = (name: string) => Locator.role('tab', { name });
 const shows = (name: string) => Step.click(tab(name));
 
 export const storied = [
-  scene('shows its stories on the card', {
+  scene('shows its flows on the card', {
     next: [scene.child('fakeMode', stories)],
   }),
 ];

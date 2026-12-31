@@ -15,8 +15,9 @@
 
 **Minor**
 
-- Over an app with Flows, DevTools opens as a small card to tell a story: pick how the app starts, then what happens next, from only what may, and play it at once or at 0.5 to 3 times its real speed. Ready flows are in groups, and one, a group or all are checked with one tap.
+- Over an app with Flows, DevTools opens as a small card with them, in groups: open one to see its steps, and play it at once or at 0.5 to 3 times its real speed. While it plays, the card is a small strip the app shows through, with the step it is at; it opens to a timeline, where a tap on any step goes there, back or ahead. **New flow** and **Add step** put one together from only what may happen next, and a group or all are run with one tap.
 - `KabukiSession` has `flows`, `playFlow` and `setFlowSpeed`, or fails with `FlowRefused`, and the MCP tools gain `kabuki_flows` and `kabuki_play_flow`. `flowTests(folder, world)`, from `/fake-tests`, makes a test of each Flow on a phone and on a desktop.
+- On a phone the card is as wide as the screen and is used with swipes: right goes back, down puts it away, left and right go from step to step as a flow plays, up shows all steps, and a finger along the bar goes to any of them. With a keyboard, Escape goes back.
 - DevTools stays above everything on the page, also a dialog or a popover the app opens after it.
 - Over an app without Flows, it opens as a small card with each Move the FakeWorld says can happen now: a flow, with gaps between its steps, shows how long it is, and its steps and where it is as it plays; an event happens at once. A flow plays step by step, at once, fast, as written or slowly, and a ring around the floating button fills as it goes. **Go to** takes the app to a Scene.
 - `KabukiSession` has `moves`, the Moves that can happen now, and `move`, which plays one and tells each step, or fails with `MoveRefused`.

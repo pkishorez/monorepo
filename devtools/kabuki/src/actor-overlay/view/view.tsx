@@ -1,5 +1,6 @@
 import { bindPersistentLayer } from '@ui-sdk/core';
 import { XIcon } from 'lucide-react';
+import { motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,6 +17,7 @@ import {
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { Edge } from './edge.tsx';
 import { keepOnTop } from './keep-on-top.ts';
+import { PutAway } from './put-away.tsx';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly isCard: boolean;
@@ -37,6 +39,7 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const shown = large ? state._tag !== 'Closed' : state._tag === 'Open';
+  const y = useMotionValue(0);
   const [width, setWidth] = useState(model.width);
   const { shortcut } = model;
 
@@ -94,7 +97,7 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
       <div
         className={isCard ? ROOM_CLASS : 'pointer-events-none absolute inset-0'}
       >
-        <div
+        <motion.div
           ref={sheet}
           role="region"
           aria-label="DevTools"
@@ -102,9 +105,10 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
           inert={!shown}
           data-slot="devtools-overlay"
           data-away={shown ? undefined : ''}
-          style={
-            isCard ? besideButton(model.button) : large ? { width } : undefined
-          }
+          style={{
+            y,
+            ...(isCard ? besideButton(model.button) : large && { width }),
+          }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.defaultPrevented) return;
             if (sheet.current?.querySelector('[data-slot=stack-over]')) return;
@@ -112,12 +116,12 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
             send({ _tag: 'Closed' });
           }}
           className={cn(
-            'pointer-events-auto absolute flex flex-col bg-popover text-popover-foreground outline-none data-away:pointer-events-none data-away:invisible data-away:**:transition-none',
+            'pointer-events-auto absolute flex flex-col text-popover-foreground outline-none data-away:pointer-events-none data-away:invisible data-away:**:transition-none',
             isCard
-              ? 'overflow-hidden rounded-card border border-border shadow-popup'
+              ? 'overflow-hidden rounded-card border border-border shadow-popup [--card-width:100%] md:[--card-width:22rem]'
               : large
-                ? 'inset-y-0 right-0 border-l border-border'
-                : 'inset-x-0 top-0 h-dvh pt-(--safe-top,env(safe-area-inset-top))',
+                ? 'inset-y-0 right-0 border-l border-border bg-popover'
+                : 'inset-x-0 top-0 h-dvh bg-popover pt-(--safe-top,env(safe-area-inset-top))',
           )}
         >
           {large && !isCard && (
@@ -143,15 +147,21 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
               </Button>
             </div>
           )}
-          <div
+          <PutAway
+            isOn={isCard && !large}
+            isShown={shown}
+            sheet={sheet}
+            y={y}
+            onAway={() => send({ _tag: 'Closed' })}
             className={cn(
               'relative flex min-h-0 flex-1 flex-col',
+              isCard && 'rounded-[inherit]',
               !isCard && 'pb-(--safe-bottom,env(safe-area-inset-bottom))',
             )}
           >
             {inspector}
-          </div>
-        </div>
+          </PutAway>
+        </motion.div>
       </div>
       {(isCard || !shown) && (
         <FloatingButton

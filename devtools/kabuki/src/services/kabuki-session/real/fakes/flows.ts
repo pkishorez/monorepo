@@ -1,4 +1,4 @@
-import { Effect, Queue, Stream } from 'effect';
+import { Effect, Queue, Semaphore, Stream } from 'effect';
 import { Flow, Scene } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
@@ -18,15 +18,28 @@ export const withoutFlows = (reason: string): FlowCalls => ({
   setFlowSpeed: () => Effect.void,
 });
 
+const makeStage = (app: AppRuntime, world: FakeWorld) => ({
+  stage: Scene.stage(app, world),
+  turns: Semaphore.makeUnsafe(1),
+});
+
+const stages = new WeakMap<AppRuntime, ReturnType<typeof makeStage>>();
+
+const stageFor = (app: AppRuntime, world: FakeWorld) => {
+  const made = stages.get(app) ?? makeStage(app, world);
+  stages.set(app, made);
+  return made;
+};
+
 export const flowCalls = (
   app: AppRuntime,
   world: FakeWorld | undefined,
 ): FlowCalls => {
   if (world === undefined) return withoutFlows('This app runs no FakeWorld');
-  const stage = Scene.stage(app, world);
+  const { stage, turns } = stageFor(app, world);
   return {
     flows: () => Effect.sync(() => Flow.list(world)),
-    playFlow: ({ story, speed }) =>
+    playFlow: ({ story, speed, from = 0 }) =>
       Stream.callback<FlowNews, FlowRefused>((queue) =>
         Queue.into(
           Effect.gen(function* () {
@@ -37,14 +50,19 @@ export const flowCalls = (
                   reason: error instanceof Error ? error.message : `${error}`,
                 }),
             });
+            if (!Number.isInteger(from) || path[from] === undefined)
+              return yield* new FlowRefused({
+                reason: `The flow has no step ${from}`,
+              });
             yield* runtimeOf(app);
             const report = yield* Flow.play(stage, path, {
               speed,
+              from,
               onProgress: (at) =>
                 Effect.asVoid(Queue.offer(queue, { _tag: 'At', at })),
             });
             yield* Queue.offer(queue, { _tag: 'Ended', report });
-          }),
+          }).pipe(turns.withPermits(1)),
           queue,
         ),
       ),

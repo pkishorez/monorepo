@@ -5,18 +5,28 @@ import type { Steps } from '@kestack/kabuki/fake/types';
 import type { FlowReport } from '../../../../../../../../server/rpc/session/contract/index.ts';
 import { Flows } from '../index.ts';
 import {
-  checkedSaid,
+  beside,
   choices,
-  endSaid,
+  flowName,
   flowRows,
+  flowSaid,
+  isStrip,
   partRows,
+  runSaid,
 } from '../shared/index.ts';
 
 const NOTES = 'the notes';
 const WRITING = 'a note';
 const DRAFT = 'a draft';
 
-const nothing = { needs: [], gives: [], ends: [], unless: [], do: [] };
+const nothing = {
+  about: null,
+  needs: [],
+  gives: [],
+  ends: [],
+  unless: [],
+  do: [],
+};
 
 const LISTED = {
   flows: [
@@ -24,7 +34,6 @@ const LISTED = {
       id: 'notes',
       kind: 'group' as const,
       name: 'Notes',
-      about: 'Writing notes',
       depth: 0,
       parent: null,
       story: [],
@@ -33,7 +42,6 @@ const LISTED = {
       id: `notes/${id}`,
       kind: 'flow' as const,
       name: id,
-      about: null,
       depth: 1,
       parent: 'notes',
       story: ['opens', 'writes', id],
@@ -48,10 +56,7 @@ const LISTED = {
       from: NOTES,
       to: WRITING,
       gives: [DRAFT],
-      do: [
-        { label: 'Taps “New”', by: 'person' as const },
-        { label: 'Stays 2 s', by: 'time' as const, seconds: 2 },
-      ],
+      do: ['Taps “New”', 'Waits for “Saved”'],
     },
     {
       ...nothing,
@@ -97,12 +102,12 @@ const add = (s: Steps<typeof Flows>, ...ids: ReadonlyArray<string>) =>
   ids.reduce((so, id) => so.send({ _tag: 'Added', id }), s);
 
 const offered = (s: Steps<typeof Flows>) =>
-  choices(seen(s)).map(({ id }) => id);
+  choices(seen(s)).flatMap((group) => group.choices.map(({ id }) => id));
 
 const marks = (s: Steps<typeof Flows>) =>
   partRows(seen(s)).map(({ mark }) => mark);
 
-describe('Telling a story', () => {
+describe('Putting a flow together', () => {
   it('goes on only with what may happen there', () =>
     story((s) => {
       add(s, 'writes');
@@ -114,21 +119,48 @@ describe('Telling a story', () => {
       expect(offered(s)).toEqual(['saves', 'drops']);
       add(s, 'drops');
       expect(offered(s)).toEqual([]);
-      s.send({ _tag: 'CutBack', to: 2 });
-      expect(offered(s)).toEqual(['saves', 'drops']);
     }));
 
-  it('shows what goes on behind it, from the step that starts it to the one that ends it', () =>
+  it('is named for the ready flow with the same steps, and is new otherwise', () =>
     story((s) => {
-      add(s, ...STORY);
-      expect(
-        partRows(seen(s)).map(({ lanes, meanwhile }) => [lanes, meanwhile]),
-      ).toEqual([
-        [[null], null],
-        [['Starts'], DRAFT],
-        [['Ends'], null],
-      ]);
+      expect(flowName(seen(add(s, 'opens', 'writes')))).toBe('New flow');
+      expect(choices(seen(s)).map(({ name }) => name)).toEqual(['Notes']);
+      expect(flowName(seen(add(s, 'saves')))).toBe('saves');
     }));
+});
+
+describe('Adding a step', () => {
+  const many = {
+    ...LISTED,
+    flows: LISTED.flows.map((one) =>
+      one.id === 'notes/drops'
+        ? { ...one, story: ['opens', ...Array.from('abcdefg')] }
+        : one,
+    ),
+    steps: Array.from('abcdefg', (id) => ({
+      ...nothing,
+      id,
+      name: id,
+      from: NOTES,
+      to: NOTES,
+    })),
+  };
+
+  it('folds the groups away when there is more than one can take in at once', () =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.map(
+          Story.make(Flows, { props: { isCard: true, listed: many } }),
+          (s) => {
+            add(s, 'opens');
+            const [group] = choices(seen(s));
+            expect(group).toMatchObject({ name: 'Notes', isOpen: false });
+            s.send({ _tag: 'Folded', id: group!.id, isOpen: true });
+            expect(choices(seen(s))[0]?.isOpen).toBe(true);
+          },
+        ),
+      ),
+    ));
 });
 
 describe('Playing', () => {
@@ -136,8 +168,10 @@ describe('Playing', () => {
     s
       .send({ _tag: 'FlowOpened', id: 'notes/saves' })
       .send({ _tag: 'Played' })
-      .emitted({ _tag: 'Acted' })
-      .emitted({ _tag: 'Marked', mark: { _tag: 'Playing', at: 0, total: 3 } })
+      .emitted({
+        _tag: 'Marked',
+        mark: { _tag: 'Playing', at: 0, total: 3, done: 0 },
+      })
       .expectRunning('story');
 
   const unmarked = { _tag: 'Marked', mark: { _tag: 'Nothing' } } as const;
@@ -148,19 +182,37 @@ describe('Playing', () => {
         .send(at(1, 1))
         .emitted({
           _tag: 'Marked',
-          mark: { _tag: 'Playing', at: 1, total: 3 },
+          mark: { _tag: 'Playing', at: 1, total: 3, done: 1.5 / 3 },
         });
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
-      expect(partRows(seen(s))[1]?.acts?.map(({ mark }) => mark)).toEqual([
+      expect(partRows(seen(s))[1]?.acts.map(({ mark }) => mark)).toEqual([
         'Done',
         'Now',
       ]);
       s.send({ _tag: 'Ended', report: report() }).emitted(unmarked);
       expect(marks(s)).toEqual(['Done', 'Done', 'Done']);
-      expect(endSaid(seen(s))).toBe('Played to the end, 6 s in the app');
+      expect(flowSaid(seen(s))).toBe('Passed · 6 s');
+      s.send({ _tag: 'Stopped' });
+      expect(marks(s)).toEqual(['None', 'None', 'None']);
     }));
 
-  it('opens the step that failed, and says why', () =>
+  it('is small each time it plays, and stays as it was when it goes to a step', () =>
+    story((s) => {
+      plays(s);
+      expect(isStrip(seen(s))).toBe(true);
+      s.send({ _tag: 'Spread', isSpread: true })
+        .send(goesTo(1))
+        .emitted(marked(1));
+      expect(isStrip(seen(s))).toBe(false);
+      s.send({ _tag: 'Refused', why: 'gone' })
+        .emitted(unmarked)
+        .emitted({ _tag: 'Failed' })
+        .send({ _tag: 'Played' })
+        .emitted(marked(0));
+      expect(isStrip(seen(s))).toBe(true);
+    }));
+
+  it('shows the step that failed, and says why', () =>
     story((s) => {
       plays(s)
         .send({ _tag: 'Ended', report: report(1) })
@@ -171,9 +223,7 @@ describe('Playing', () => {
         why: 'no room',
         acts: [{ mark: 'Failed' }, { mark: 'None' }],
       });
-      add(s, 'writes');
-      s.send({ _tag: 'CutBack', to: 2 });
-      expect(marks(s)).toEqual(['None', 'None']);
+      expect(beside(seen(s))).toEqual({ back: 0, next: 2 });
     }));
 
   it('says why it could not play', () =>
@@ -185,9 +235,54 @@ describe('Playing', () => {
       expect(s.model.refused).toBe('gone');
     }));
 
+  const marked = (at: number, done = at) =>
+    ({
+      _tag: 'Marked',
+      mark: { _tag: 'Playing', at, total: 3, done: done / 3 },
+    }) as const;
+
+  const goesTo = (to: number) => ({ _tag: 'Sought', to }) as const;
+
+  it('goes to any step and plays on from there, while it plays and once it ended', () =>
+    story((s) => {
+      plays(s)
+        .send(at(2))
+        .emitted(marked(2))
+        .send(goesTo(1))
+        .emitted(marked(1));
+      expect(s.state).toMatchObject({ from: 1, at: null, isPaused: false });
+      expect(marks(s)).toEqual(['Done', 'Now', 'None']);
+      expect(beside(seen(s))).toEqual({ back: 0, next: 2 });
+      s.expectRunning('story')
+        .send({ _tag: 'Ended', report: report() })
+        .emitted(unmarked)
+        .send(goesTo(7));
+      expect(s.state).toEqual({ _tag: 'Idle' });
+      expect(beside(seen(s))).toEqual({ back: 2, next: null });
+      s.send(goesTo(2)).emitted(marked(2)).expectRunning('story');
+      expect(marks(s)).toEqual(['Done', 'Done', 'Now']);
+    }));
+
+  it('stays paused at the step it goes to, also when paused on the way there', () =>
+    story((s) => {
+      plays(s)
+        .send(at(1))
+        .emitted(marked(1, 2))
+        .send({ _tag: 'Paused' })
+        .resolve('setSpeed', undefined)
+        .send(goesTo(2))
+        .emitted(marked(2));
+      expect(s.state).toMatchObject({ from: 2, isPaused: true });
+      s.send({ _tag: 'Resumed' }).send({ _tag: 'Paused' });
+      expect(s.running.map(({ name }) => name)).toEqual(['story']);
+      expect(s.state).toMatchObject({ from: 2, at: null, isPaused: true });
+    }));
+
   it('stands still when paused, and goes on at the speed picked', () =>
     story((s) => {
       plays(s)
+        .send(at(1))
+        .emitted(marked(1, 2))
         .send({ _tag: 'Paused' })
         .resolve('setSpeed', undefined)
         .send({ _tag: 'SpeedPicked', speed: 3 })
@@ -203,7 +298,7 @@ describe('Playing', () => {
     }));
 });
 
-describe('Checking', () => {
+describe('Running several', () => {
   const checked = (id: string, failedAt: number | null = null) =>
     ({ _tag: 'Checked', id, report: report(failedAt) }) as const;
 
@@ -211,9 +306,9 @@ describe('Checking', () => {
     story((s) => {
       s.send({ _tag: 'GroupPlayed', id: 'notes' });
       s.resolve('check', checked('notes/saves'));
-      expect(checkedSaid(seen(s))).toBe('1 of 2 checked');
+      expect(runSaid(seen(s))).toBe('2 of 2');
       s.resolve('check', checked('notes/drops', 1));
-      expect(checkedSaid(seen(s))).toBe('1 failed, 1 passed');
+      expect(runSaid(seen(s))).toBe('1 failed, 1 passed');
       expect(flowRows(seen(s)).map(({ id, mark }) => [id, mark])).toEqual([
         ['notes', 'Failed'],
         ['notes/saves', 'Passed'],
@@ -221,6 +316,9 @@ describe('Checking', () => {
       ]);
       s.send({ _tag: 'FlowOpened', id: 'notes/drops' });
       expect(marks(s)).toEqual(['Done', 'Failed', 'None']);
+      expect(isStrip(seen(s))).toBe(false);
+      s.send({ _tag: 'Left' }).send({ _tag: 'FlowOpened', id: 'notes/saves' });
+      expect(marks(s)).toEqual(['None', 'None', 'None']);
     }));
 
   it('checks no more after the one it is at, once stopped', () =>
@@ -240,7 +338,11 @@ describe('its rules', () => {
           ...['opens', ...LISTED.steps.map(({ id }) => id)].map(
             (id) => ({ _tag: 'Added', id }) as const,
           ),
-          { _tag: 'CutBack', to: 1 },
+          { _tag: 'Sought', to: 1 },
+          { _tag: 'Paused' },
+          { _tag: 'Resumed' },
+          { _tag: 'AddingTurned', isAdding: true },
+          { _tag: 'Left' },
           { _tag: 'FlowOpened', id: 'notes/saves' },
           { _tag: 'Played' },
           { _tag: 'Stopped' },

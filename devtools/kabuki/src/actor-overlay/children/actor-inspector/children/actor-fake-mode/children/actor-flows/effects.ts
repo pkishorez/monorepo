@@ -12,14 +12,19 @@ const AWAY = 'The app did not answer.';
 export const playStory = (self: Self) => {
   const refused = (why: string) => self.send({ _tag: 'Refused', why });
   return Effect.gen(function* () {
-    const { story, speed } = (yield* self.get).model;
+    const { model, state } = yield* self.get;
+    if (state._tag !== 'Playing') return;
+    const { story, speed } = model;
+    const { from, isPaused } = state;
     const session = yield* KabukiSession;
-    yield* Stream.runForEach(session.playFlow({ story, speed }), (news) =>
-      self.send(
-        news._tag === 'At'
-          ? { _tag: 'Reached', at: news.at }
-          : { _tag: 'Ended', report: news.report },
-      ),
+    yield* Stream.runForEach(
+      session.playFlow({ story, speed: isPaused ? 0 : speed, from }),
+      (news) =>
+        self.send(
+          news._tag === 'At'
+            ? { _tag: 'Reached', at: news.at }
+            : { _tag: 'Ended', report: news.report },
+        ),
     );
   }).pipe(
     Effect.catchTags({

@@ -1,8 +1,6 @@
 import { SlidersHorizontalIcon, XIcon } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
-import { SPRING } from '@kestack/web-platform/ui/foundations';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { OverlayShape } from '../shape.ts';
 import { BUTTON, placeWithin } from '../shared/index.ts';
@@ -105,7 +103,16 @@ export function FloatingButton({
             viewBox="0 0 48 48"
             className="absolute -inset-px size-[calc(100%+2px)] -rotate-90"
           >
-            <motion.circle
+            <circle
+              cx="24"
+              cy="24"
+              r="22.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              className="opacity-12"
+            />
+            <circle
               cx="24"
               cy="24"
               r="22.5"
@@ -113,9 +120,9 @@ export function FloatingButton({
               stroke="currentColor"
               strokeWidth="3"
               strokeLinecap="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: (mark.at + 1) / mark.total }}
-              transition={SPRING}
+              pathLength={1}
+              style={{ strokeDasharray: `${mark.done} 2` }}
+              className="transition-[stroke-dasharray] duration-200 ease-out motion-reduce:transition-none"
             />
           </svg>
         )}

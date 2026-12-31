@@ -2,19 +2,12 @@ import { Schema } from 'effect';
 
 const Words = Schema.Array(Schema.String);
 
-const ListedAct = Schema.Struct({
-  label: Schema.String,
-  by: Schema.Literals(['person', 'outside', 'time']),
-  seconds: Schema.optionalKey(Schema.Number),
-});
-
 export const ListedFlows = Schema.Struct({
   flows: Schema.Array(
     Schema.Struct({
       id: Schema.String,
       kind: Schema.Literals(['group', 'flow']),
       name: Schema.String,
-      about: Schema.NullOr(Schema.String),
       depth: Schema.Number,
       parent: Schema.NullOr(Schema.String),
       story: Words,
@@ -26,20 +19,21 @@ export const ListedFlows = Schema.Struct({
       name: Schema.String,
       at: Schema.String,
       gives: Words,
-      do: Schema.Array(ListedAct),
+      do: Words,
     }),
   ),
   steps: Schema.Array(
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
+      about: Schema.NullOr(Schema.String),
       from: Schema.String,
       to: Schema.String,
       needs: Words,
       gives: Words,
       ends: Words,
       unless: Words,
-      do: Schema.Array(ListedAct),
+      do: Words,
     }),
   ),
 });
@@ -51,7 +45,11 @@ export const FlowSpeed = Schema.Union([
 ]);
 export type FlowSpeed = typeof FlowSpeed.Type;
 
-export const FlowAsked = Schema.Struct({ story: Words, speed: FlowSpeed });
+export const FlowAsked = Schema.Struct({
+  story: Words,
+  speed: FlowSpeed,
+  from: Schema.optionalKey(Schema.Number),
+});
 export type FlowAsked = typeof FlowAsked.Type;
 
 export const FlowReport = Schema.Struct({

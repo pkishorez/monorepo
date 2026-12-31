@@ -709,7 +709,7 @@ describe('the Kabuki tools over MCP', () => {
           expect(yield* flows()).toBe(
             [
               '2 flows; kabuki_play_flow takes the id of one or of a group',
-              'power  Power: The power comes and goes.',
+              'power  Power',
               '  power/on-and-off  On, then off',
               '  power/stays-on  Stays on',
             ].join('\n'),
@@ -723,7 +723,7 @@ describe('the Kabuki tools over MCP', () => {
           const group = [
             '1 of 2 flows passed',
             '✓ power/on-and-off',
-            '✗ power/stays-on: at “The lights stay on”: its check does not hold',
+            '✗ power/stays-on: at “The lights stay on”: the app is not at dark (Lamp)',
           ].join('\n');
           expect(textOf(yield* play({}))).toBe(group);
           expect(textOf(yield* play({ id: 'power' }))).toBe(group);

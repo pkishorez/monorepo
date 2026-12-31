@@ -55,7 +55,10 @@ const MOUNTED = { props: { isCard: false, speed: 1 } } as const;
 const NOTHING = { _tag: 'Marked', mark: { _tag: 'Nothing' } } as const;
 
 const playing = (at: number, total = 2) =>
-  ({ _tag: 'Marked', mark: { _tag: 'Playing', at, total } }) as const;
+  ({
+    _tag: 'Marked',
+    mark: { _tag: 'Playing', at, total, done: (at + 1) / total },
+  }) as const;
 
 const story = (play: (s: Steps<typeof Play>) => void) =>
   Effect.runPromise(

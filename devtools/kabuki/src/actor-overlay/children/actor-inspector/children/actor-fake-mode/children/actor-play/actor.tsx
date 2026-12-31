@@ -52,7 +52,12 @@ export const Play = PlayShape.build({
                   { _tag: 'Acted' },
                   {
                     _tag: 'Marked',
-                    mark: { _tag: 'Playing', at: 0, total: move.steps.length },
+                    mark: {
+                      _tag: 'Playing',
+                      at: 0,
+                      total: move.steps.length,
+                      done: 1 / move.steps.length,
+                    },
                   },
                 ],
               };
@@ -97,6 +102,7 @@ export const Play = PlayShape.build({
               _tag: 'Playing',
               at: progress.at,
               total: progress.total,
+              done: (progress.at + 1) / progress.total,
             },
           },
         }),

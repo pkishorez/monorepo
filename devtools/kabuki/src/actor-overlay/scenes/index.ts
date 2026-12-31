@@ -40,9 +40,9 @@ export const scenes = [
       }),
     ],
   }),
-  scene.opens('Opens over the notes app, which has stories', {
+  scene.opens('Opens over the notes app, which has flows', {
     steps: [Step.control('session', 'HasFlows', {})],
-    see: [Locator.text('How does it start?'), GO_TO.absent()],
+    see: [button('New flow'), GO_TO.absent()],
     next: [scene.child('inspector', storied)],
   }),
   scene.opens('Opens over the notes app while another tab has its name', {

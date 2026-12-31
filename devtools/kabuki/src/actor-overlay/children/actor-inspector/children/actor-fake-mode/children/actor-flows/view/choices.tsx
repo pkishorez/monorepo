@@ -1,54 +1,90 @@
-import { PlusIcon } from 'lucide-react';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { ChoiceRow } from '../shape.ts';
+import type { ChoiceGroup, ChoiceRow } from '../shape.ts';
+import { Fold } from './fold.tsx';
 import { PRESS } from './press.ts';
 
-export function Choices({
-  title,
-  choices,
-  isBusy,
+const ROW =
+  'flex min-h-11 min-w-0 flex-1 rounded-inset px-2 py-2 text-left pointer-fine:min-h-9 pointer-fine:py-1.5';
+
+function Choice({
+  choice: { name, about },
+  isInFold,
   onPick,
 }: {
-  readonly title: string;
-  readonly choices: ReadonlyArray<ChoiceRow>;
-  readonly isBusy: boolean;
+  readonly choice: ChoiceRow;
+  readonly isInFold: boolean;
+  readonly onPick: () => void;
+}) {
+  return (
+    <li className="flex">
+      <button
+        type="button"
+        aria-label={name}
+        onClick={onPick}
+        className={cn(
+          ROW,
+          'flex-col justify-center',
+          PRESS,
+          isInFold && 'ps-7.5',
+        )}
+      >
+        <span className="text-control text-pretty">{name}</span>
+        {about !== null && (
+          <span className="text-caption text-pretty text-muted-foreground">
+            {about}
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}
+
+export function Choices({
+  groups,
+  onFold,
+  onPick,
+}: {
+  readonly groups: ReadonlyArray<ChoiceGroup>;
+  readonly onFold: (id: string, isOpen: boolean) => void;
   readonly onPick: (id: string) => void;
 }) {
-  if (choices.length === 0) return null;
   return (
-    <section aria-label={title} className="flex flex-col gap-1.5">
-      <h3 className="px-4 text-caption text-muted-foreground">{title}</h3>
-      <ul className="flex flex-col px-1">
-        {choices.map(({ id, name, length }) => (
-          <li key={id} className="flex">
+    <div className="flex flex-col px-2">
+      {groups.map(({ id, name, choices, isFolding, isOpen }) => (
+        <section key={id} aria-label={name} className="flex flex-col">
+          {isFolding ? (
             <button
               type="button"
               aria-label={name}
-              disabled={isBusy}
-              onClick={() => onPick(id)}
-              className={cn(
-                'flex min-h-11 min-w-0 flex-1 items-center gap-4 rounded-inset px-3 py-2 text-left disabled:opacity-50 pointer-fine:min-h-9 pointer-fine:py-1.5',
-                PRESS,
-              )}
+              aria-expanded={isOpen}
+              onClick={() => onFold(id, !isOpen)}
+              className={cn(ROW, 'items-center gap-2', PRESS)}
             >
-              <span
-                aria-hidden
-                className="grid size-5 shrink-0 place-items-center rounded-full border border-dashed border-foreground/25 text-muted-foreground"
-              >
-                <PlusIcon className="size-3" />
+              <Fold isOpen={isOpen} />
+              <span className="min-w-0 flex-1 text-control">{name}</span>
+              <span className="text-caption text-muted-foreground tabular-nums">
+                {choices.length}
               </span>
-              <span className="min-w-0 flex-1 text-control text-pretty">
-                {name}
-              </span>
-              {length !== null && (
-                <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                  {length}
-                </span>
-              )}
             </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+          ) : (
+            <h3 className="px-2 pt-2 pb-1 text-caption text-muted-foreground">
+              {name}
+            </h3>
+          )}
+          {isOpen && (
+            <ul className="flex flex-col">
+              {choices.map((choice) => (
+                <Choice
+                  key={choice.id}
+                  choice={choice}
+                  isInFold={isFolding}
+                  onPick={() => onPick(choice.id)}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }

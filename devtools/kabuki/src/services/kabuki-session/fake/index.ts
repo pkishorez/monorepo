@@ -127,7 +127,6 @@ const FLOWS: ListedFlows = {
       id: 'notes',
       kind: 'group',
       name: 'Notes',
-      about: 'Writing notes, and losing them',
       depth: 0,
       parent: null,
       story: [],
@@ -136,7 +135,6 @@ const FLOWS: ListedFlows = {
       id: 'notes/keeps-one',
       kind: 'flow',
       name: 'Keeps a note',
-      about: null,
       depth: 1,
       parent: 'notes',
       story: ['opens', 'notes/writes', 'writing/saves'],
@@ -145,7 +143,6 @@ const FLOWS: ListedFlows = {
       id: 'notes/loses-one',
       kind: 'flow',
       name: 'Loses a note',
-      about: null,
       depth: 1,
       parent: 'notes',
       story: ['opens', 'notes/writes', 'writing/throws-it-away'],
@@ -158,38 +155,38 @@ const FLOWS: ListedFlows = {
     {
       id: 'notes/writes',
       name: 'Writes a note',
+      about: 'The disk is slow',
       from: NOTES,
       to: WRITING,
       needs: [],
       gives: [DRAFT],
       ends: [],
       unless: [],
-      do: [
-        { label: 'Taps “New”', by: 'person' },
-        { label: 'Stays 2 s', by: 'time', seconds: 2 },
-      ],
+      do: ['Taps “New”', 'Waits for “Saved”'],
     },
     {
       id: 'writing/saves',
       name: 'Saves it',
+      about: null,
       from: WRITING,
       to: NOTES,
       needs: [],
       gives: [],
       ends: [DRAFT],
       unless: [],
-      do: [{ label: 'Taps “Save”', by: 'person' }],
+      do: ['Taps “Save”'],
     },
     {
       id: 'writing/throws-it-away',
       name: 'Throws it away',
+      about: null,
       from: WRITING,
       to: NOTES,
       needs: [],
       gives: [],
       ends: [DRAFT],
       unless: [],
-      do: [{ label: 'Taps “Delete”', by: 'person' }],
+      do: ['Taps “Delete”'],
     },
   ],
 };
@@ -405,7 +402,7 @@ export const session = Fake.make({
         Effect.map(SubscriptionRef.get(state), ({ hasFlows }) =>
           hasFlows ? FLOWS : { flows: [], openings: [], steps: [] },
         ),
-      playFlow: ({ story, speed }) =>
+      playFlow: ({ story, speed, from = 0 }) =>
         Stream.callback((queue) =>
           Queue.into(
             Effect.gen(function* () {
@@ -414,12 +411,12 @@ export const session = Fake.make({
                 return yield* new FlowRefused({ reason: 'No such step' });
               yield* SubscriptionRef.update(state, (app) => ({
                 ...app,
-                stepsLet: 0,
+                stepsLet: from,
               }));
               const { broken } = yield* SubscriptionRef.get(state);
               const report = reported(story, broken);
               const last = report.failure?.step ?? story.length - 1;
-              for (const step of story.slice(0, last + 1).keys()) {
+              for (let step = from; step <= last; step++) {
                 yield* Queue.offer(queue, {
                   _tag: 'At',
                   at: { step, act: null, at: step },

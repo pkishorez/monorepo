@@ -19,7 +19,7 @@ const flowId = Schema.String.annotate({
 
 export const FlowsShape = Actor.define('Flows', {
   description:
-    'Stories of what a person does with the app: made by picking what happens next, or opened ready made, then played',
+    'What a person does with the app, step by step: opened ready made, or put together from the steps there are, then played',
   requires: [KabukiSession],
   props: { isCard: Schema.Boolean, listed: ListedFlows },
   model: {
@@ -27,67 +27,83 @@ export const FlowsShape = Actor.define('Flows', {
     speed: FlowSpeed,
     report: Schema.NullOr(FlowReport),
     refused: Schema.NullOr(Schema.String),
-    open: Schema.NullOr(Schema.Number),
+    isAdding: Schema.Boolean,
+    isSpread: Schema.Boolean,
     folds: Schema.Record(Schema.String, Schema.Boolean),
     results: Schema.Record(Schema.String, FlowReport),
   },
   state: {
     Idle: {},
-    Playing: { at: Schema.NullOr(FlowAt), isPaused: Schema.Boolean },
+    Playing: {
+      run: Schema.Number,
+      from: Schema.Number,
+      at: Schema.NullOr(FlowAt),
+      isPaused: Schema.Boolean,
+    },
     Checking: { id: Schema.String, next: Schema.Array(Schema.String) },
   },
   message: {
     Added: Schema.Struct({ id: partId }).annotate({
-      title: 'Go on with',
+      title: 'Add a step',
       description:
-        'Adds an opening to an empty story, or the step that happens next',
+        'Adds how the app opens to an empty flow, or the step that happens next',
     }),
-    CutBack: Schema.Struct({
-      to: Schema.Number.annotate({ examples: [0, 1, 2] }),
-    }).annotate({
-      title: 'Go back to a step',
+    AddingTurned: Schema.Struct({ isAdding: Schema.Boolean }).annotate({
+      title: 'Show what may come next',
       description:
-        'Keeps this many parts of the story, its opening included; 0 starts over',
+        'Shows or hides the steps that may be added; with no flow open it begins a new one',
+    }),
+    Left: Schema.Struct({}).annotate({
+      title: 'Back to the flows',
+      description: 'Closes the flow, and shows the list of them',
     }),
     FlowOpened: Schema.Struct({ id: flowId }).annotate({
       title: 'Open a flow',
-      description: 'Makes the story that of a ready flow',
-    }),
-    StepTurned: Schema.Struct({
-      at: Schema.NullOr(Schema.Number).annotate({ examples: [null, 1] }),
-    }).annotate({
-      title: 'Look into a step',
-      description: 'Shows what one step of the story does, or shows none',
+      description: 'Shows the steps of a ready flow, to play or change',
     }),
     Folded: Schema.Struct({ id: flowId, isOpen: Schema.Boolean }).annotate({
       title: 'Fold a group',
-      description: 'Shows or hides the flows of a group',
+      description:
+        'Shows or hides the flows of a group, or the steps that may be added from it',
+    }),
+    Spread: Schema.Struct({ isSpread: Schema.Boolean }).annotate({
+      title: 'Show all steps',
+      description:
+        'While a flow plays on the card: all its steps, or only the one it is at, so the app behind it shows',
     }),
     SpeedPicked: Schema.Struct({ speed: FlowSpeed }).annotate({
       title: 'Pick a speed',
       description:
-        'How fast a story plays: 1 as it would really be, 2 twice as fast, or instant, without any wait',
+        'How fast a flow plays: 1 as it would really be, 2 twice as fast, or instant, without any wait',
     }),
     Played: Schema.Struct({}).annotate({
-      title: 'Play the story',
-      description: 'Opens the app anew on fresh Fakes and plays the story',
+      title: 'Play the flow',
+      description: 'Opens the app anew on fresh Fakes and plays the flow',
+    }),
+    Sought: Schema.Struct({
+      to: Schema.Number.annotate({ examples: [0, 1, 2] }),
+    }).annotate({
+      title: 'Go to a step',
+      description:
+        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there',
     }),
     Paused: Schema.Struct({}).annotate({
       title: 'Pause',
       description: 'Stops the time of the app where it is',
     }),
     Resumed: Schema.Struct({}).annotate({
-      title: 'Go on',
+      title: 'Resume',
       description: 'Lets the time of the app go on',
     }),
     Stopped: Schema.Struct({}).annotate({
       title: 'Stop',
-      description: 'Stops playing, and leaves the app where it is',
+      description:
+        'Stops playing, leaves the app where it is, and shows the steps again',
     }),
     GroupPlayed: Schema.Struct({
       id: Schema.NullOr(flowId).annotate({ examples: [null, 'notes'] }),
     }).annotate({
-      title: 'Check flows',
+      title: 'Run flows',
       description:
         'Plays one flow, all of a group, or with null every one, at once, and marks each',
     }),
@@ -112,27 +128,35 @@ export type PartMark = 'None' | 'Done' | 'Now' | 'Failed';
 
 export interface ActRow {
   readonly says: string;
-  readonly by: 'person' | 'outside' | 'time';
   readonly mark: PartMark;
 }
 
-export type Lane = 'Starts' | 'Runs' | 'Ends';
-
 export interface PartRow {
-  readonly id: string;
   readonly name: string;
+  readonly about: string | null;
   readonly mark: PartMark;
-  readonly took: string | null;
   readonly why: string | null;
-  readonly acts: ReadonlyArray<ActRow> | null;
-  readonly lanes: ReadonlyArray<Lane | null>;
-  readonly meanwhile: string | null;
+  readonly acts: ReadonlyArray<ActRow>;
+  readonly share: number;
+}
+
+export interface Beside {
+  readonly back: number | null;
+  readonly next: number | null;
 }
 
 export interface ChoiceRow {
   readonly id: string;
   readonly name: string;
-  readonly length: string | null;
+  readonly about: string | null;
+}
+
+export interface ChoiceGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly choices: ReadonlyArray<ChoiceRow>;
+  readonly isFolding: boolean;
+  readonly isOpen: boolean;
 }
 
 export type FlowMark = 'None' | 'Checking' | 'Passed' | 'Failed';
@@ -140,7 +164,6 @@ export type FlowMark = 'None' | 'Checking' | 'Passed' | 'Failed';
 export interface FlowRow {
   readonly id: string;
   readonly name: string;
-  readonly about: string | null;
   readonly depth: number;
   readonly isGroup: boolean;
   readonly isOpen: boolean;

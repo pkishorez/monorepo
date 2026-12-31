@@ -127,15 +127,15 @@ const goesOff = bright.step('The lights go off', {
 
 const staysOn = bright.step('The lights stay on', {
   do: [],
-  check: () => false,
+  to: dark,
 });
 
 const plugged = Flow.opens('The lamp is plugged in', { at: dark });
 
 export const lampFlows = {
-  power: Flow.group('Power', 'The power comes and goes.', {
-    'on-and-off': Flow.make('On, then off', plugged.next(goesOn).next(goesOff)),
-    'stays-on': Flow.make('Stays on', plugged.next(goesOn).next(staysOn)),
+  power: Flow.group('Power', {
+    'on-and-off': Flow.make('On, then off', [plugged, goesOn, goesOff]),
+    'stays-on': Flow.make('Stays on', [plugged, goesOn, staysOn]),
   }),
 };
 

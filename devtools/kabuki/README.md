@@ -237,8 +237,8 @@ How it works:
   app's. `KabukiPanel` draws the Inspector alone, inline, to place anywhere.
 - The button is dragged out of the way, and stays there. `shortcut` changes
   the keys, such as `mod+shift+d`, where `mod` is Ctrl or ⌘.
-- Over an app on fakes it opens as a card to tell a story: pick how the app
-  starts, then what happens next, and play it. Give the FakeWorld
+- Over an app on fakes it opens as a card with the app's flows: open one to see
+  its steps and play it, or put a new one together. Give the FakeWorld
   [Flows](../../foundation/kabuki/docs/flows.md) to fill it. An app with only
   Scenes and Moves shows those.
 - The same `link` given to `connect` and `KabukiDevtools` puts what
@@ -438,9 +438,10 @@ How it works:
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
 - `flows()` gives the FakeWorld's Flows, openings and Steps as plain data; none
-  without a FakeWorld. `playFlow({ story, speed })` opens the app anew and plays
+  without a FakeWorld. `playFlow({ story, speed, from })` opens the app anew and plays
   the opening and Steps with those ids, streaming the Step and act it is at, and
-  last its Report. It fails with `FlowRefused` when the story can't be told. It
+  last its Report. Given `from`, it gets to that Step at once, and plays from
+  there. It fails with `FlowRefused` when the story can't be told. It
   stops when its stream is let go. `setFlowSpeed({ speed })` changes the speed as
   it plays, and 0 pauses.
 - `moves()` streams the FakeWorld's Moves that can happen now: each with its

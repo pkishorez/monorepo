@@ -22,7 +22,7 @@ export function Body(self: BodyProps) {
   const toPlay = (
     <>
       {isFlows ? flows : play}
-      {canTurn(self, hasScenes) && (
+      {!props.isCard && canTurn(self, hasScenes) && (
         <div className="flex shrink-0 border-t border-border px-2 py-1">
           <Button
             variant="quiet"

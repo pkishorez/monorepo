@@ -20,14 +20,17 @@ export const whole = [
 const button = (name: string) => Locator.role('button', { name });
 
 export const storied = [
-  scene('tells a story', { next: [scene.child('flows', told)] }),
+  scene('plays flows', { next: [scene.child('flows', told)] }),
   scene('turns to the Scenes it still has', {
-    steps: [Step.click(button('Scenes and Moves'))],
-    see: [button('Go to')],
+    steps: [
+      Step.click(button('All of DevTools')),
+      Step.click(button('Scenes and Moves')),
+    ],
+    see: [button('Play all')],
     next: [
       scene('and back', {
         steps: [Step.click(button('Flows'))],
-        see: [button('Check all')],
+        see: [button('Run all')],
       }),
     ],
   }),

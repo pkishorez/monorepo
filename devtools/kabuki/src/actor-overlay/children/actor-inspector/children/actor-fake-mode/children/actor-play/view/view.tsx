@@ -12,6 +12,7 @@ import {
   sceneRows,
   scenesSaid,
 } from '../shared/index.ts';
+import { Card } from '../../../../../../../view/shared/index.ts';
 import type { PlayShape } from '../shape.ts';
 import { GoTo } from './go-to.tsx';
 import { Moves } from './moves.tsx';
@@ -55,7 +56,7 @@ export function Body(self: ViewPropsOf<typeof PlayShape>) {
   );
   if (props.isCard)
     return (
-      <>
+      <Card>
         <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-2 pb-1">
           <GoTo
             places={places(self)}
@@ -83,7 +84,7 @@ export function Body(self: ViewPropsOf<typeof PlayShape>) {
             {speed}
           </div>
         )}
-      </>
+      </Card>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain pb-20">
