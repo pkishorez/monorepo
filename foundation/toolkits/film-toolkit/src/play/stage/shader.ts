@@ -1,6 +1,5 @@
 export const LAMPS = 16;
 export const HALOS = 8;
-export const NEAREST = 4;
 export const SOFTLY = 5;
 
 export const vertexShader = /* glsl */ `
@@ -23,6 +22,23 @@ void main() {
   vUv = uv;
   gl_Position = projectionMatrix * viewMatrix * p;
 }`;
+
+export const depthVertexShader = /* glsl */ `
+uniform mat4 uLamp;
+varying float vDeep;
+void main() {
+  mat4 put = modelMatrix;
+#ifdef USE_INSTANCING
+  put = put * instanceMatrix;
+#endif
+  vec4 p = put * vec4(position, 1.);
+  vDeep = (uLamp * vec4(p.xyz, 1.)).z;
+  gl_Position = projectionMatrix * viewMatrix * p;
+}`;
+
+export const depthFragmentShader = /* glsl */ `
+varying float vDeep;
+void main() { gl_FragColor = vec4(vDeep); }`;
 
 export const fragmentShader = /* glsl */ `
 varying vec3 vAt, vLook, vOwn;
@@ -166,16 +182,13 @@ vec3 water(vec3 flat_, vec3 v) {
 }
 
 void main() {
-  if (uPass == 1) { gl_FragColor = vec4((uLamp * vec4(vAt, 1.)).z); return; }
   if (uPass == 2) { gl_FragColor = vec4(uColour * vOwn, (uSky[uTile] * vec4(vAt, 1.)).z); return; }
   if (uPass == ${SOFTLY}) {
-    if (uPrint == 1) discard;
     vec3 way = normalize(vLook);
     float lit = lampOn(way) > 0. ? shade(vAt, way) : 0.;
     gl_FragColor = vec4(sky(vAt, way).rgb, (floor(length(cameraPosition - vAt) * 32.) + lit * .98) * (way.y < DOWN ? -1. : 1.));
     return;
   }
-  if (uPass == ${NEAREST}) { if (uPrint == 1) discard; gl_FragColor = vec4(0.); return; }
   if (uPass == 3 && vAt.y < 0.) discard;
   vec3 n = normalize(vLook), v = normalize(cameraPosition - vAt), paint = uColour * vOwn;
   float alpha = 1.;
@@ -250,7 +263,7 @@ uniform int uPass;
 uniform vec3 uBack, uZenith, uSunColour;
 uniform vec4 uSun;
 void main() {
-  if (uPass == 1 || uPass == 2) discard;
+  if (uPass == 2) discard;
   vec3 way = normalize(vWay);
   vec3 c = mix(uBack, uZenith, smoothstep(0., .62, way.y));
   float off = acos(clamp(dot(way, uSun.xyz), -1., 1.));

@@ -7,6 +7,8 @@ import {
   type Theme,
 } from '../../theme/index.ts';
 import {
+  depthFragmentShader,
+  depthVertexShader,
   fragmentShader,
   HALOS,
   heavenFragmentShader,
@@ -17,6 +19,7 @@ import {
 
 export const SOLID = 1;
 export const SMALL = 2;
+export const INKED = 3;
 
 export const FINE = { looks: 24, taps: 56, glances: 5 };
 
@@ -185,6 +188,12 @@ export const makeLight = () => {
         side: THREE.BackSide,
         depthWrite: false,
         uniforms: room,
+      }),
+    depth: () =>
+      new THREE.ShaderMaterial({
+        vertexShader: depthVertexShader,
+        fragmentShader: depthFragmentShader,
+        uniforms: { uLamp: room.uLamp },
       }),
     wear,
     fronts,

@@ -3,7 +3,7 @@ import type { Shot } from '../../camera/index.ts';
 import type { Score } from '../../film/index.ts';
 import type { Paint, Workshop } from '../../blocks/index.ts';
 import { lightTheme, type Theme } from '../../theme/index.ts';
-import { makeLight, type PaintMaterial, SMALL, SOLID } from './light.ts';
+import { makeLight, INKED, type PaintMaterial, SMALL, SOLID } from './light.ts';
 import { makeRoom } from './room.ts';
 import { HALOS } from './shader.ts';
 
@@ -47,27 +47,28 @@ export const makeStage = (
   };
   wear(theme);
 
-  const surface = (shape: THREE.BufferGeometry, paint?: Paint) =>
-    new THREE.Mesh(shape, light.paint(paint));
+  const layered = <Made extends THREE.Mesh>(mesh: Made, paint?: Paint) => {
+    if (paint?.small) mesh.layers.set(SMALL);
+    else if (paint?.print?.as === 'ink') mesh.layers.set(INKED);
+    else if (paint?.shades !== false) mesh.layers.enable(SOLID);
+    return mesh;
+  };
   const workshop: Workshop = {
     gl,
-    solid: (shape, paint) => {
-      const mesh = surface(shape, paint);
-      if (paint?.small) mesh.layers.set(SMALL);
-      else if (paint?.shades !== false) mesh.layers.enable(SOLID);
-      return mesh;
-    },
+    solid: (shape, paint) =>
+      layered(new THREE.Mesh(shape, light.paint(paint)), paint),
     many: (shape, count, paint) => {
       const mesh = new THREE.InstancedMesh(shape, light.paint(paint), count);
-      if (paint?.small) mesh.layers.set(SMALL);
-      else if (paint?.shades !== false) mesh.layers.enable(SOLID);
       mesh.frustumCulled = false;
-      return mesh;
+      return layered(mesh, paint);
     },
     fade: (print, seen) => {
       (print.material as PaintMaterial).uniforms.uSeen.value = seen;
     },
-    print: (shape, print, colour) => surface(shape, { print, colour }),
+    print: (shape, print, colour) => {
+      const paint = { print, colour, shades: false };
+      return layered(new THREE.Mesh(shape, light.paint(paint)), paint);
+    },
   };
 
   const actors = score.blocks.map((placed) => {

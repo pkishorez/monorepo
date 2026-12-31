@@ -4,8 +4,8 @@ import type { Shot } from '../../camera/index.ts';
 import type { Score } from '../../film/index.ts';
 import { clamp } from '../../time/index.ts';
 import { darkTheme, lightTheme, type Theme } from '../../theme/index.ts';
-import { FINE, type Light, SMALL, SOLID } from './light.ts';
-import { calmShader, LAMPS, NEAREST, SOFTLY } from './shader.ts';
+import { FINE, INKED, type Light, SMALL, SOLID } from './light.ts';
+import { calmShader, LAMPS, SOFTLY } from './shader.ts';
 
 const STUDIO = {
   toKey: new THREE.Vector3(-0.66, 1, 0.42).normalize(),
@@ -23,9 +23,8 @@ const MIRRORS = 4;
 
 const MANY = 12;
 const SHARED = { looks: 24, taps: 14, glances: 2 };
-const LIVE = { looks: 12, taps: 12, glances: 2 };
+const LIVE = { looks: 8, taps: 8, glances: 1 };
 const FAINT = { looks: 6, taps: 4, glances: 1 };
-const TILES = 2;
 
 const STILL: Shift = [0, 0, 0, 0];
 
@@ -46,7 +45,16 @@ const QUAD = `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(posit
 
 export const makeRoom = (
   gl: THREE.WebGLRenderer,
-  { room, lights, ground: floor, heavens, wear: dress, blank, fronts }: Light,
+  {
+    room,
+    lights,
+    ground: floor,
+    heavens,
+    depth,
+    wear: dress,
+    blank,
+    fronts,
+  }: Light,
   first: { readonly width: number; readonly height: number },
   {
     sideBySide,
@@ -99,7 +107,9 @@ export const makeRoom = (
   );
   const below = new THREE.PerspectiveCamera();
   below.up.set(0, -1, 0);
+  below.layers.enable(INKED);
   if (!live) below.layers.enable(SMALL);
+  const deep = depth();
   const softTarget = (depthBuffer: boolean) =>
     new THREE.WebGLRenderTarget(half / 2, height / 2, {
       type: THREE.FloatType,
@@ -237,11 +247,12 @@ export const makeRoom = (
   const NOTHING = new THREE.Color(0, 0, 0);
 
   let nextTile = 0;
+  let isShadeNext = true;
   const throwShade = (
     at: THREE.Vector3,
     reach: number,
     seen: number,
-    tiles: number,
+    { shaded, tiles }: { readonly shaded: boolean; readonly tiles: number },
   ) => {
     room.uReach.value = reach;
     room.uPool.value.set(
@@ -252,11 +263,14 @@ export const makeRoom = (
     );
     room.uShade.value = blank;
     room.uDome.value = blank;
-    point(lamp, toKey, at, reach, room.uLamp.value);
-    room.uPass.value = 1;
-    gl.setClearColor(FAR, 1);
-    gl.setRenderTarget(shade);
-    gl.render(scene, lamp);
+    if (shaded) {
+      point(lamp, toKey, at, reach, room.uLamp.value);
+      gl.setClearColor(FAR, 1);
+      gl.setRenderTarget(shade);
+      scene.overrideMaterial = deep;
+      gl.render(scene, lamp);
+      scene.overrideMaterial = null;
+    }
     room.uPass.value = 2;
     gl.setClearColor(NOTHING, 99);
     dome.scissorTest = true;
@@ -282,7 +296,7 @@ export const makeRoom = (
     left: number,
     fresh: boolean,
     mirrored = true,
-    tiles: number = LAMPS,
+    inTurns = false,
   ) => {
     const seen = shot.wide * Math.max(1, 1 / eye.aspect);
     const at = onWall
@@ -298,7 +312,12 @@ export const makeRoom = (
     aim(shot, shift);
     scene.updateMatrixWorld();
     scene.matrixWorldAutoUpdate = false;
-    if (fresh) throwShade(at, reach, seen, tiles);
+    if (fresh)
+      throwShade(at, reach, seen, {
+        shaded: !inTurns || isShadeNext,
+        tiles: !inTurns ? LAMPS : isShadeNext ? 0 : 1,
+      });
+    isShadeNext = !inTurns || !isShadeNext;
     room.uPass.value = 0;
     room.uShade.value = shade.texture;
     room.uDome.value = dome.texture;
@@ -328,14 +347,10 @@ export const makeRoom = (
     }
     gl.setRenderTarget(into);
     gl.setClearColor(new THREE.Color(r, g, b), 1);
-    room.uPass.value = NEAREST;
-    gl.render(scene, eye);
     room.uPass.value = 0;
-    const clears = gl.autoClear;
-    gl.autoClear = false;
     eye.layers.enable(SMALL);
+    eye.layers.enable(INKED);
     gl.render(scene, eye);
-    gl.autoClear = clears;
     room.uSoftens.value = 0;
     gl.setScissorTest(false);
     gl.setViewport(0, 0, width, height);
@@ -396,7 +411,7 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb * uShare, uShare); ${
     },
     snap: (shot: Shot, jumped: boolean) =>
       live && !jumped
-        ? exposePart(shot, null, STILL, 0, true, true, TILES)
+        ? exposePart(shot, null, STILL, 0, true, true, true)
         : expose(shot, null, STILL),
     where: ([x, y, z]: readonly [number, number, number]) => {
       aside.set(x, y, z).project(eye);
@@ -453,6 +468,7 @@ void main() { gl_FragColor = vec4(texture2D(uMap, vUv).rgb * uShare, uShare); ${
     dispose: () => {
       for (const target of [shade, dome, mirror, rough, soft, moment, sum])
         target.dispose();
+      deep.dispose();
       calm.dispose();
       add.dispose();
       develop.dispose();
