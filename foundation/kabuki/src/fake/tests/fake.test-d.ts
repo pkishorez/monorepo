@@ -151,9 +151,6 @@ withMachines.machine('grace');
 
 computers.do.SignIn({ name: 'pc' });
 newBuild.do.PutOutNewerBuild();
-expectTypeOf(computers.now({})).toEqualTypeOf<{
-  readonly names: ReadonlyArray<string>;
-}>();
 // @ts-expect-error a name is a string
 computers.do.SignIn({ name: 1 });
 // @ts-expect-error SignIn needs a name

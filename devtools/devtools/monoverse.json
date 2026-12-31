@@ -67,9 +67,9 @@
   },
   "exceptions": [
     {
-      "from": "**/scenes/**",
+      "from": "**/flows/**",
       "to": "src/ui/**",
-      "why": "A Scene plays the Actor it is kept beside, and goes on into its children's."
+      "why": "A Flow names the Actors it goes through."
     },
     {
       "from": "**/tests/**",

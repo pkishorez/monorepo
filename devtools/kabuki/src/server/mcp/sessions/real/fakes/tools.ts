@@ -5,9 +5,8 @@ import type { SessionsTools } from '../../contract/index.ts';
 import { stepNow } from '../app/asking.ts';
 import type { Asking } from '../app/asking.ts';
 import { failuresOf } from '../app/now/look.ts';
-import { nameOf } from '../words/names.ts';
 import { named } from '../words/signature.ts';
-import { field, seconds } from '../words/text.ts';
+import { field } from '../words/text.ts';
 import {
   allPlayedText,
   flowsNamed,
@@ -15,8 +14,6 @@ import {
   nextText,
   playedText,
 } from './flows.ts';
-import { moveNamed, movesText } from './moves.ts';
-import { reportText, reportsText, sceneOf, scenesText } from './scenes.ts';
 
 type Handlers = Toolkit.HandlersFrom<Toolkit.Tools<typeof SessionsTools>>;
 
@@ -29,14 +26,7 @@ export const fakeTools = ({
   followed,
 }: Asking): Pick<
   Handlers,
-  | 'kabuki_fakes'
-  | 'kabuki_control'
-  | 'kabuki_flows'
-  | 'kabuki_play_flow'
-  | 'kabuki_scenes'
-  | 'kabuki_play'
-  | 'kabuki_moves'
-  | 'kabuki_move'
+  'kabuki_fakes' | 'kabuki_control' | 'kabuki_flows' | 'kabuki_play_flow'
 > => ({
   kabuki_fakes: ({ session, fake }) =>
     on(session, (client) => Stream.runHead(client.world())).pipe(
@@ -133,67 +123,4 @@ export const fakeTools = ({
         );
       });
     }),
-  kabuki_scenes: ({ session }) =>
-    on(session, (client) => Effect.map(client.scenes(), scenesText)),
-  kabuki_play: ({ session, id }) =>
-    on(session, (client) =>
-      Effect.gen(function* () {
-        const scenes = yield* client.scenes();
-        if (id === undefined)
-          return reportsText(
-            scenes,
-            yield* Effect.forEach(scenes, (one) => client.play({ id: one.id })),
-          );
-        const scene = yield* sceneOf(scenes, id);
-        const before = yield* stepNow(client);
-        const report = yield* client.play({ id: scene.id });
-        const start = yield* readHistory(session, client);
-        const { settling } = yield* settled(
-          session,
-          client,
-          failuresOf(before.work),
-          start,
-        );
-        const look = yield* looked(client).pipe(
-          Effect.catchTag('StepNotFound', Effect.die),
-        );
-        return [
-          reportText(
-            report,
-            nameOf(settling.stepped.tree),
-            `${settling.settled ? 'settled' : 'not settled'} after ${seconds(settling.waited)}`,
-          ),
-          look,
-        ].join('\n');
-      }),
-    ),
-  kabuki_moves: ({ session }) =>
-    on(session, (client) => Stream.runHead(client.moves())).pipe(
-      Effect.flatMap(
-        Option.match({
-          onNone: () => gone(session),
-          onSome: (moves) => Effect.succeed(movesText(moves)),
-        }),
-      ),
-    ),
-  kabuki_move: ({ session, id, speed = 0 }) =>
-    on(session, (client) =>
-      Effect.gen(function* () {
-        const possible = yield* Stream.runHead(client.moves());
-        const move = yield* moveNamed(
-          Option.getOrElse(possible, () => []),
-          id,
-        );
-        const now = yield* stepNow(client);
-        const start = yield* readHistory(session, client);
-        yield* Stream.runDrain(client.move({ id: move.id, speed }));
-        const after = yield* settled(
-          session,
-          client,
-          failuresOf(now.work),
-          start,
-        );
-        return yield* followed(client, `${move.id}: done`, undefined, after);
-      }),
-    ),
 });

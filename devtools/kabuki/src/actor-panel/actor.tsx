@@ -7,15 +7,10 @@ import {
 import { PanelShape } from './shape.ts';
 
 export const Panel = PanelShape.build({
-  init: () => ({ model: { speed: 1 } }),
-  on: { SpeedPicked: ({ speed }) => ({ model: { speed } }) },
   children: {
     inspector: Actor.child(Inspector, {
       input: () => ({ tab: 'actors', wide: 'page', floats: false }),
-      props: ({ model }) => ({ awake: true, speed: model.speed }),
-      emits: {
-        SpeedPicked: ({ speed }) => ({ _tag: 'SpeedPicked', speed }),
-      },
+      props: () => ({ awake: true }),
     }),
   },
 });

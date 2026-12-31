@@ -446,7 +446,7 @@ type DiskOf = (
 ) => Layer.Layer<FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform>;
 
 /**
- * Connect in the page, for an App's Scenes and tests: a Connect UI and two
+ * Connect in the page, for an App's Flows and tests: a Connect UI and two
  * Computers, `ada-macbook` and `ada-mini`, each running the App's own server
  * with data of its own.
  *

@@ -1,8 +1,5 @@
 import { Schema } from 'effect';
-import {
-  InspectorSpeed,
-  InspectorTab,
-} from '@kestack/devtools-kabuki/devtools';
+import { InspectorTab } from '@kestack/devtools-kabuki/devtools';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
@@ -17,12 +14,6 @@ export const InspectorTabKept = preference(
   'inspector-tab',
   InspectorTab,
   'play',
-);
-
-export const InspectorSpeedKept = preference(
-  'inspector-speed',
-  InspectorSpeed,
-  1,
 );
 
 export const SessionInspectorShape = Actor.define('SessionInspector', {
@@ -42,6 +33,5 @@ export const SessionInspectorShape = Actor.define('SessionInspector', {
   },
   message: {
     TabSwitched: Schema.Struct({ tab: InspectorTab }),
-    SpeedPicked: { speed: InspectorSpeed },
   },
 });

@@ -9,7 +9,7 @@ real browser, real files and downloads. They play at the same time on the apps o
 your worktree, as people made up for that play. What they start goes when they end,
 and they touch nothing of yours.
 
-What goes wrong, and moments that are hard to cause, are Scenes and Moves of the one
+What goes wrong, and moments that are hard to cause, are Flows of the one
 app they happen in, and the rules behind them are unit tests. Which test goes where
 is in [AGENTS.md](../AGENTS.md#tests).
 

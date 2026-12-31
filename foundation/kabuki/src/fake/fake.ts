@@ -1,8 +1,6 @@
 import { Effect, Stream, SubscriptionRef } from 'effect';
 import type { Layer, Schema } from 'effect';
-import type { World } from './scene.ts';
-import { Step } from './step.ts';
-import type { ControlStep } from './step.ts';
+import type { ControlStep } from './act.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -46,10 +44,8 @@ export interface Fake<
   readonly state: Codec<S>;
   readonly initial: S;
   readonly controls: Controls<S>;
-  /** A step for each control, typed by what it is given: what a Scene or a Move runs. */
+  /** A step for each control, typed by what it is given: what a Flow runs. */
   readonly do: StepsOf<C>;
-  /** Its state in the world a Scene or a Move is given, on a Machine when one is named. */
-  readonly now: (world: World, machine?: string) => S;
   /** The service the app uses, over the state its FakeWorld made. */
   readonly layer: (
     state: SubscriptionRef.SubscriptionRef<S>,
@@ -91,11 +87,14 @@ const make = <
   do: Object.fromEntries(
     Object.keys(fake.controls).map((name) => [
       name,
-      (payload: unknown = {}) => Step.control(fake.name, name, payload),
+      (payload: unknown = {}): ControlStep => ({
+        _tag: 'Control',
+        fake: fake.name,
+        control: name,
+        payload,
+      }),
     ]),
   ) as StepsOf<C>,
-  now: (world, machine) =>
-    world[machine === undefined ? fake.name : `${machine}.${fake.name}`] as S,
 });
 
 const control = <S, P>(
@@ -122,7 +121,7 @@ const until = <S>(
  * A Fake.
  *
  * `make` takes its name, state, controls and Layer, and gives with them `do`, a
- * step for each control, and `now`, its state in a world; `control` makes one control;
+ * step for each control; `control` makes one control;
  * `until` waits, in a Layer, for the state to hold, and gives it.
  */
 export const Fake = { make, control, until };

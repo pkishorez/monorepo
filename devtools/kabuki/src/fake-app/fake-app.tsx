@@ -5,24 +5,11 @@ import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { connect, makeLink } from '../app.tsx';
 import { Over } from '../over.tsx';
-import { ANSWER, FLOW, MOVE, SCENE } from './address.ts';
+import { ANSWER, FLOW } from './address.ts';
 import type { Answer } from './address.ts';
 import { flowPlayed } from './flow-played.ts';
-import { played } from './played.ts';
 
 type App = ComponentType & { readonly useRuntime: () => AppRuntime };
-
-type Play = (app: AppRuntime, world: FakeWorld) => Promise<Answer>;
-
-const asked = (): Play | null => {
-  const address = new URLSearchParams(location.search);
-  const flow = address.get(FLOW);
-  if (flow !== null) return (app, world) => flowPlayed(app, world, flow);
-  const scene = address.get(SCENE);
-  if (scene === null) return null;
-  const move = address.get(MOVE);
-  return (app, world) => played(app, world, { scene, move });
-};
 
 export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
   const link = makeLink();
@@ -44,11 +31,17 @@ export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
     );
   };
 
-  const Played = ({ App, ask }: { readonly App: App; readonly ask: Play }) => {
+  const Played = ({
+    App,
+    flow,
+  }: {
+    readonly App: App;
+    readonly flow: string;
+  }) => {
     const runtime = App.useRuntime();
     const [answer, setAnswer] = useState<Answer | null>(null);
     useEffect(() => {
-      void ask(runtime, given).then(setAnswer);
+      void flowPlayed(runtime, given, flow).then(setAnswer);
     }, [runtime]);
     return (
       <>
@@ -67,14 +60,14 @@ export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
     draw: (App: App) => {
       const root = document.getElementById('root');
       if (root === null) throw new Error('The root element is missing.');
-      const ask = asked();
+      const flow = new URLSearchParams(location.search).get(FLOW);
       createRoot(root).render(
-        ask === null ? (
+        flow === null ? (
           <StrictMode>
             <Watched App={App} />
           </StrictMode>
         ) : (
-          <Played App={App} ask={ask} />
+          <Played App={App} flow={flow} />
         ),
       );
     },

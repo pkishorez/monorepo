@@ -9,7 +9,13 @@ type Shown = 'Closed' | 'Open';
 
 const mountedAs = (shown: Shown) =>
   ({
-    input: { shown, width: WIDTH, button: PLACE, speed: 1, shortcut: 'ctrl+/' },
+    input: {
+      shown,
+      width: WIDTH,
+      button: PLACE,
+      shortcut: 'ctrl+/',
+      isOutsideApp: true,
+    },
   }) as const;
 
 const story = (shown: Shown, play: (s: Steps<typeof Overlay>) => void) =>
@@ -21,12 +27,9 @@ describe('Closed', () => {
   it('starts closed, with its Inspector asleep, and wakes it once it opens', () =>
     story('Closed', (s) => {
       expect(s.state).toEqual({ _tag: 'Closed' });
-      expect(s.children.inspector?.props).toEqual({
-        awake: false,
-        speed: 1,
-      });
+      expect(s.children.inspector?.props).toEqual({ awake: false });
       s.send({ _tag: 'Opened' }).expectRunning('keep');
-      expect(s.children.inspector?.props).toEqual({ awake: true, speed: 1 });
+      expect(s.children.inspector?.props).toEqual({ awake: true });
     }));
 
   it('opens, and remembers it is open', () =>
@@ -54,15 +57,6 @@ describe('Open', () => {
       s.send({ _tag: 'Moved', to: { x: 0, y: 1 } }).expectRunning('keep');
       expect(s.model.button).toEqual({ x: 0, y: 1 });
     }));
-
-  it('keeps the speed picked, and gives it back to the Inspector', () =>
-    story('Open', (s) => {
-      s.childEmit('inspector', {
-        _tag: 'SpeedPicked',
-        speed: 3,
-      }).expectRunning('keep');
-      expect(s.children.inspector?.props).toEqual({ awake: true, speed: 3 });
-    }));
 });
 
 describe('Aside', () => {
@@ -74,7 +68,7 @@ describe('Aside', () => {
       expect(s.state).toEqual({ _tag: 'Open' });
     }));
 
-  it('steps aside once a Move or a Scene is played, so the app is seen, and comes back when it fails', () =>
+  it('steps aside once a flow is played, so the app is seen, and comes back when it fails', () =>
     story('Open', (s) => {
       s.childEmit('inspector', { _tag: 'Acted' }).expectRunning('keep');
       expect(s.state).toEqual({ _tag: 'Aside' });

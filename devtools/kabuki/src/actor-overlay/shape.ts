@@ -3,18 +3,22 @@ import { Actor } from '@kestack/kabuki';
 import { KabukiSession } from '../services/kabuki-session/contract/index.ts';
 import { Page } from '../services/page/contract/index.ts';
 import { Mark } from './children/actor-inspector/index.ts';
-import { Kept, Place, Speed } from './shared/index.ts';
+import { Kept, Place } from './shared/index.ts';
 
 export const OverlayShape = Actor.define('Overlay', {
   description:
     'DevTools over the running app: the Inspector, the whole screen on a phone and a column beside the page on a desktop, with whether DevTools sees the app, and the floating button that shows and hides it',
   requires: [KabukiSession, Page],
-  input: { ...Kept.fields, shortcut: Schema.String },
+  input: {
+    ...Kept.fields,
+    shortcut: Schema.String,
+    isOutsideApp: Schema.Boolean,
+  },
   model: {
     width: Schema.Number,
     button: Place,
-    speed: Speed,
     shortcut: Schema.String,
+    isOutsideApp: Schema.Boolean,
     mark: Mark,
   },
   state: { Closed: {}, Open: {}, Aside: {} },
@@ -45,6 +49,5 @@ export const OverlayShape = Actor.define('Overlay', {
     SteppedAside: {},
     Returned: {},
     Marked: { mark: Mark },
-    SpeedPicked: { speed: Speed },
   },
 });

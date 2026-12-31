@@ -2,16 +2,15 @@ import { Written } from './flow.ts';
 import type { Flow as Named } from './flow.ts';
 import { following, list, pathThrough, under } from './listed.ts';
 import { play } from './play.ts';
+import { stage } from './stage.ts';
 
 /**
- * Flows: what a person does with the app, from opening it, played in full on
- * its Fakes.
+ * Flows: what a person does with the app, from opening it.
  *
- * `place` names where the app is, and its `step` one interaction from there;
- * `opens` names one way the app is opened; `make` tells an opening and the Steps
- * after it as one story, and `group` holds several. `list` gives all of a world as plain data, `under` the ids in
- * a group, `following` what may come next after some ids, and `pathThrough` the
- * path they make. `play` plays a path on a Stage.
+ * `place`, `opens`, `make` and `group` write them, as docs/flows.md says.
+ * `list` gives all of a world as plain data, `under` the ids in a group,
+ * `following` what may come next, and `pathThrough` the path some ids make.
+ * `stage` makes the Stage of an app in a browser, and `play` plays a path on it.
  */
 export const Flow = {
   ...Written,
@@ -19,6 +18,7 @@ export const Flow = {
   under,
   following,
   pathThrough,
+  stage,
   play,
 };
 
@@ -40,10 +40,5 @@ export type {
   ListedOpening,
   ListedStep,
 } from './listed.ts';
-export type {
-  FlowReport,
-  FlowStage,
-  PlayedStep,
-  Progress,
-  Speed,
-} from './play.ts';
+export type { FlowReport, PlayedStep, Progress, Speed } from './play.ts';
+export type { FlowStage, Reopens } from './stage.ts';

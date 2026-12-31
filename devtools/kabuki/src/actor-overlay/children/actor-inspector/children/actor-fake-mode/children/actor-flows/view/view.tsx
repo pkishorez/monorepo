@@ -16,6 +16,7 @@ import {
   flowName,
   flowRows,
   flowSaid,
+  hasFlows,
   isBusy,
   isInFlow,
   isPaused,
@@ -69,6 +70,15 @@ function Widen({ props, send }: Self) {
 function Home(self: Self) {
   const { send } = self;
   const busy = isBusy(self);
+  if (!hasFlows(self))
+    return (
+      <div className="flex min-h-14 items-center gap-2 pe-2 ps-4">
+        <p className="min-w-0 flex-1 text-caption text-muted-foreground">
+          No flows yet: this app’s FakeWorld was given none.
+        </p>
+        <Widen {...self} />
+      </div>
+    );
   return (
     <>
       <div className="flex min-h-14 shrink-0 items-center gap-2 pe-2 ps-4">

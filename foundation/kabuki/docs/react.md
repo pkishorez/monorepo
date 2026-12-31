@@ -71,8 +71,8 @@ asks for one more argument, whose type names what is missing.
 
 ### Reopening
 
-`reopen` opens the app as if the page were loaded again, and a Scene uses it
-between plays. `startOver` keeps the services; `reopen` builds them anew.
+`reopen` opens the app as if the page were loaded again, and a Flow opens
+with it. `startOver` keeps the services; `reopen` builds them anew.
 
 1. The Runtime is let go, and its Layer with it. The Attachments stay.
 2. The Layer is built again, with `provide`'s services beside what it needs.

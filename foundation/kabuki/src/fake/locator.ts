@@ -1,7 +1,7 @@
 /** What a check of a Locator asks of the screen. */
 export type Is = 'there' | 'absent' | 'disabled' | 'text' | 'value';
 
-/** One thing a Scene's `see` asks of the screen, as a Locator's checks make it. */
+/** One thing a Step's `see` asks of the screen, as a Locator's checks make it. */
 export interface Check {
   readonly _tag: 'Check';
   readonly locator: Locator;
@@ -13,7 +13,7 @@ export interface Check {
 /**
  * Where something is on the screen, as a person finds it: by its role and name, its label, or its text.
  *
- * The first one in the page's order is the one. In a Scene's `see` it means
+ * The first one in the page's order is the one. In a Step's `see` it means
  * it is there; its checks ask more of it.
  */
 export interface Locator {
@@ -33,7 +33,7 @@ export interface Locator {
   hasValue(value: string): Check;
 }
 
-/** What a Scene's `see` lists: a Locator, there, or one of its checks. */
+/** What a Step's `see` lists: a Locator, there, or one of its checks. */
 export type Seen = Locator | Check;
 
 const made = (by: Locator['by'], value: string, name?: string): Locator => {
@@ -155,7 +155,7 @@ export const find = (
   locator: Locator,
 ): Element | undefined => findAll(screen, locator)[0];
 
-export const written = ({ by, value, name }: Locator): string =>
+const written = ({ by, value, name }: Locator): string =>
   by === 'role'
     ? name === undefined
       ? value
@@ -198,19 +198,6 @@ export const failing = (screen: ParentNode, seen: Seen): string | undefined => {
   return undefined;
 };
 
-export const usable = (
-  screen: ParentNode,
-  locator: Locator,
-): { readonly element: Element } | { readonly reason: string } => {
-  const what = written(locator);
-  const all = findAll(screen, locator);
-  if (all.length === 0) return { reason: `no ${what}` };
-  const element = all.find((one) => one.closest('[inert]') === null);
-  if (!element) return { reason: `${what} is inert` };
-  if (disabled(element)) return { reason: `${what} is disabled` };
-  return { element };
-};
-
 const isDrawn = (element: Element) =>
   element.checkVisibility?.({ visibilityProperty: true }) ?? true;
 
@@ -231,10 +218,9 @@ const covering = (element: Element): string | undefined => {
   return isIn(element, hit) ? undefined : 'has something over it';
 };
 
-const bringIntoView = (element: Element) => {
+const isInView = (element: Element) => {
   const { top, bottom } = element.getBoundingClientRect();
-  if (top < 0 || bottom > element.ownerDocument.defaultView!.innerHeight)
-    element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  return top >= 0 && bottom <= element.ownerDocument.defaultView!.innerHeight;
 };
 
 export const reachable = (
@@ -242,12 +228,17 @@ export const reachable = (
   locator: Locator,
 ): { readonly element: Element } | { readonly reason: string } => {
   const what = written(locator);
-  const [element, ...others] = findAll(screen, locator).filter(isDrawn);
-  if (element === undefined) return { reason: `no ${what}` };
+  const drawn = findAll(screen, locator).filter(isDrawn);
+  const [element, ...others] = drawn.filter(
+    (one) => one.closest('[inert]') === null,
+  );
+  if (element === undefined)
+    return { reason: drawn.length > 0 ? `${what} is inert` : `no ${what}` };
   if (others.length > 0)
     return { reason: `${others.length + 1} of ${what}: tell them apart` };
   if (disabled(element)) return { reason: `${what} is disabled` };
-  bringIntoView(element);
+  if (!isInView(element) || covering(element) !== undefined)
+    element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
   const over = covering(element);
   return over === undefined ? { element } : { reason: `${what} ${over}` };
 };
@@ -298,13 +289,13 @@ export const typeInto = (
 };
 
 /**
- * Finding things on the screen as a person does, for view steps and `see`.
+ * Finding things on the screen as a person does, for a person's acts and `see`.
  *
  * `role` finds by ARIA role, written or a common element's own, and by
  * accessible name: `aria-label`, `aria-labelledby`, a `<label>`, else its
  * text. `label` finds what is labelled so; `text` the innermost element with
  * that text. Hidden elements are left out. The roles known are in
- * docs/scenes.md: it is no full accessibility engine.
+ * docs/flows.md: it is no full accessibility engine.
  */
 export const Locator = {
   role: (role: string, options: { readonly name?: string } = {}): Locator =>

@@ -6,7 +6,7 @@ in the [README](README.md).
 ## Rules
 
 - One package holds them all, and `workbench.ts` lists each as an app of its own.
-- Nothing is faked but Google's page. No Fakes, no Scenes, no `dev:fake`.
+- Nothing is faked but Google's page. No Fakes, no Flows, no `dev:fake`.
 - Nothing is deployed. A stack starts with `onlyHere`, which refuses to.
 - `partner/` never imports anything of this repo: it stands for an app whose
   maker knows only our addresses.

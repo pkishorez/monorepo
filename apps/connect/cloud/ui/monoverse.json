@@ -29,31 +29,18 @@
     },
     "src/fakes": {
       "for": ["src/actor-cloud-ui"],
-      "why": "Scenes and Moves change the world only through the Fakes."
+      "why": "Flows change the world only through the Fakes."
     },
     "src/services/*/fake": {
       "for": ["src/fakes"],
       "why": "src/fakes gathers every Fake this app runs on."
-    },
-    "src/**/actor-*/scenes": {
-      "for": ["src/actor-cloud-ui/scenes"],
-      "why": "An Actor's Scenes go on into its Children's."
-    },
-    "src/**/actor-*/moves": {
-      "for": ["src/actor-cloud-ui/moves"],
-      "why": "The root Actor's Moves hold every Actor's."
     }
   },
   "exceptions": [
     {
-      "from": "src/**/actor-*/scenes/index.ts",
+      "from": "src/actor-cloud-ui/flows/places.ts",
       "to": "src/**/actor-*/index.ts",
-      "why": "A Scene names the Actor it is played on."
-    },
-    {
-      "from": "src/**/actor-*/moves/index.ts",
-      "to": "src/**/actor-*/index.ts",
-      "why": "A Move names the Actor it is offered on."
+      "why": "A place names the Actor it is read from."
     }
   ]
 }

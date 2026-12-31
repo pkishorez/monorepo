@@ -101,13 +101,9 @@ describe('a program connected to DevTools', () => {
         });
         const outline = yield* firstWhere(session.outline(), () => true);
         expect(outline).toMatchObject({ address: 'Diary', drawn: false });
-        expect(yield* session.scenes()).toEqual([]);
         expect(yield* session.evaluate({ code: 'return 40 + 2' })).toEqual({
           value: 42,
         });
-        expect(yield* Effect.flip(session.play({ id: 'opens' }))).toMatchObject(
-          { reason: 'A program runs no FakeWorld' },
-        );
       }),
     ));
 

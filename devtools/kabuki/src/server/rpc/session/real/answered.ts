@@ -17,19 +17,12 @@ export const answered = KabukiSessionRpcs.toLayer(
       send: (asked) =>
         session.send(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
       world: () => Stream.orDie(session.world()),
-      moves: () => Stream.orDie(session.moves()),
-      move: (asked) =>
-        session.move(asked).pipe(Stream.catchTag('RpcClientError', Stream.die)),
       control: (asked) =>
         session
           .control(asked)
           .pipe(Effect.catchTag('RpcClientError', Effect.die)),
       startOver: () => Effect.orDie(session.startOver()),
       link: () => Stream.orDie(session.link()),
-      scenes: () =>
-        session.scenes().pipe(Effect.catchTag('RpcClientError', Effect.die)),
-      play: (asked) =>
-        session.play(asked).pipe(Effect.catchTag('RpcClientError', Effect.die)),
       flows: () => Effect.orDie(session.flows()),
       playFlow: (asked) =>
         session

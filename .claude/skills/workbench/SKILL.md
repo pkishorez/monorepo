@@ -82,8 +82,6 @@ The user has the same in DevTools' button on the page.
 - Play the ones of each Actor you changed, at phone size and at desktop size.
 - `pnpm test` in the app plays all of them in Chrome, so a green test needs no
   second play by hand. `vitest -t "<group>"` plays one group.
-- An app with no Flows yet has Scenes and Moves: `kabuki_scenes` and
-  `kabuki_play`, `kabuki_moves` and `kabuki_move`.
 
 ## Scenarios
 

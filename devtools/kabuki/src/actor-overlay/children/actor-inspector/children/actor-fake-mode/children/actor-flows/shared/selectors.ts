@@ -72,6 +72,9 @@ export const choices = (data: Data): ReadonlyArray<ChoiceGroup> => {
   return [...groups.values()];
 };
 
+export const hasFlows = (data: Data): boolean =>
+  listedFlows(data).openings.length > 0;
+
 export const isInFlow = ({ model }: Data): boolean =>
   model.story.length > 0 || model.isAdding;
 

@@ -48,9 +48,9 @@
       "why": "The page's panel is the Inspector alone, without the Overlay around it."
     },
     {
-      "from": "**/scenes/**",
-      "to": "src/actor-overlay/**",
-      "why": "A Scene plays the Actor it is kept beside, and goes on into its children's."
+      "from": "**/flows/**",
+      "to": "*",
+      "why": "A Flow walks through the Actors below it, on the Fake they run on."
     },
     {
       "from": "**/tests/**",

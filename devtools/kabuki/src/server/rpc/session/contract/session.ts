@@ -17,19 +17,7 @@ import {
   Stepped,
   Told,
 } from './app.ts';
-import {
-  ControlAsked,
-  ControlRefused,
-  FakeNow,
-  ListedScene,
-  MoveAsked,
-  MoveProgress,
-  MoveRefused,
-  PlayAsked,
-  PossibleMove,
-  Report,
-  SceneRefused,
-} from './fakes.ts';
+import { ControlAsked, ControlRefused, FakeNow } from './fakes.ts';
 import {
   FlowAsked,
   FlowNews,
@@ -71,13 +59,6 @@ export const KabukiSessionRpcs = RpcGroup.make(
     error: Schema.Union([InstanceNotFound, MessageRefused, Previewing]),
   }),
   Rpc.make('world', { success: Schema.Array(FakeNow), stream: true }),
-  Rpc.make('moves', { success: Schema.Array(PossibleMove), stream: true }),
-  Rpc.make('move', {
-    payload: MoveAsked,
-    success: MoveProgress,
-    error: MoveRefused,
-    stream: true,
-  }),
   Rpc.make('control', {
     payload: ControlAsked,
     success: Schema.Literal('done'),
@@ -85,12 +66,6 @@ export const KabukiSessionRpcs = RpcGroup.make(
   }),
   Rpc.make('startOver'),
   Rpc.make('link', { success: Link, stream: true }),
-  Rpc.make('scenes', { success: Schema.Array(ListedScene) }),
-  Rpc.make('play', {
-    payload: PlayAsked,
-    success: Report,
-    error: SceneRefused,
-  }),
   Rpc.make('flows', { success: ListedFlows }),
   Rpc.make('playFlow', {
     payload: FlowAsked,

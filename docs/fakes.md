@@ -69,7 +69,7 @@ export const newBuild = Fake.make({
 - Keep a Fake to a few controls, each in the words of someone who never saw the
   code: what the outside did, `GoAway`, not what the app should do about it.
 - What happens in an app is put together from controls in its
-  [Scenes and Moves](../foundation/kabuki/docs/scenes.md), never in a Fake.
+  [Flows](../foundation/kabuki/docs/flows.md), never in a Fake.
 
 ## Where the Fakes live
 
@@ -85,7 +85,7 @@ An app's own wiring is `src/fakes/index.ts`, which gathers its Fakes, and
 **One app, one world.** An app is its own UI and its own servers, which run for
 real in the page. Everything else is a Fake, another app included. Connect's
 Cloud shows a pretend Connect, and Connect runs beside a pretend Cloud: each
-runs alone, with its own Fakes, Scenes and Moves. That a Fake acts as the real
+runs alone, with its own Fakes and Flows. That a Fake acts as the real
 one does is a contract test's to prove, and that the real ones work together a
 Scenario's.
 
@@ -106,8 +106,9 @@ The page shows no controls of its own. Give the FakeWorld to
 (`KabukiDevtools` and `connect`, each with `world`), and DevTools drives it,
 over the app or beside it:
 
-- **Scenes** jumps to a place in the app, at once.
-- **Moves** shows what may happen now, and plays one at the speed you pick.
+- **Play** has its Flows: what a person does, played at once or at the speed
+  you pick.
+- **Fakes** has each Fake as it is now, with its controls.
 - **Actors** Sends any Message an Actor takes to that Instance, for what the
   Fakes do not reach.
 

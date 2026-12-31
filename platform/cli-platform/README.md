@@ -109,7 +109,7 @@ const program = Effect.gen(function* () {
 ### Fake the whole computer
 
 ```ts
-const world = FakeWorld.make([...cliPlatform, cloud], { scenes });
+const world = FakeWorld.make([...cliPlatform, cloud], { flows });
 ```
 
 - `GoOffline` on `network` stops downloads, turning on a background program for the first time, and every Fake of the app that asks `Network`.

@@ -75,7 +75,7 @@ _Avoid_: config, manifest.
 One walkthrough of the real Apps, written as code: what a person does, step by
 step, and what must then be true. It belongs to a Section, and is played on the
 running Apps of a worktree, at the same time as others.
-_Avoid_: end-to-end test, script, Scene (that plays one app on its Fakes).
+_Avoid_: end-to-end test, script, Flow (that plays one app on its Fakes).
 
 **Section**:
 One part of the story a Group's Scenarios tell, such as coming back, with

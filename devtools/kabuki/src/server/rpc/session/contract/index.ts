@@ -39,19 +39,7 @@ export {
   Worker,
   Working,
 } from './app.ts';
-export {
-  ControlAsked,
-  ControlRefused,
-  FakeNow,
-  ListedScene,
-  MoveAsked,
-  MoveProgress,
-  MoveRefused,
-  PlayAsked,
-  PossibleMove,
-  Report,
-  SceneRefused,
-} from './fakes.ts';
+export { ControlAsked, ControlRefused, FakeNow } from './fakes.ts';
 export {
   FlowAsked,
   FlowAt,

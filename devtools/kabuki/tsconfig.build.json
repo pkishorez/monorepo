@@ -11,5 +11,12 @@
     "sourceMap": true
   },
   "include": ["src/**/*"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/**/tests/**"]
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/tests/**",
+    "src/**/flows/**",
+    "src/fake.tsx",
+    "src/world.ts"
+  ]
 }

@@ -75,7 +75,7 @@ Nothing else sits in `src/` except the entry files, one for each way the
 app runs. The fake one is `src/fake.tsx`: it draws the app on `src/world.ts`
 with `fakeApp` from `@kestack/devtools-kabuki/fake-app`, and decides nothing.
 Copy the shape of [Connect's Todos](../../../apps/connect/apps/todos/README.md),
-the smallest one. DevTools itself still has the older `src/fake.ts`.
+the smallest one.
 
 ### Fake and real
 
@@ -124,9 +124,6 @@ Three words, and each does one job:
 
 How Flows are written and played is in
 [docs/flows.md](../../../foundation/kabuki/docs/flows.md).
-[Scenes and Moves](../../../foundation/kabuki/docs/scenes.md) are what they
-replace. An app that has them keeps them until it moves over: write no new one,
-and when you change a screen that has them, move that screen to Flows.
 
 **Fakes**
 
@@ -613,7 +610,8 @@ The review checks, one per rule:
 2. A non-Literal Message field an Update branches on, with no
    `examples`.
 3. A Flow that can't be read aloud, or a
-   Step that needs something and does not say so; a new Scene or Move.
+   Step that needs something and does not say so; two Flows that prove the
+   same thing.
 4. A Fake with no control to fail; or a single wait in one over 2 seconds.
 5. A Service with a `fake/` and no `tests/contract.test.ts`; a check
    changed to match the Fake when `real/` does otherwise.

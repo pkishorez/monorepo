@@ -98,7 +98,7 @@ dial again. One that never comes back leaves the list. A folded app stays
 folded on this device. The arrow keys move through the tree, and left and
 right fold and unfold an app. Tap one for its page,
 `/kabuki-apps/<name>`, with the Inspector: its Actors, and for an app in fake
-mode its Moves and Scenes to play, and its Fakes, and a console that runs code
+mode its Flows to play, and its Fakes, and a console that runs code
 in its page. An Actor opens as the next screen, beside the tree. The tab and
 the speed you choose are kept on this device.
 
@@ -167,7 +167,7 @@ browsers are listed under it: click one to watch it beside the apps.
   page. An app run by a command must pass `/__devtools` on to DevTools for
   that.
 
-### Play the Scenes and Moves of an app on fakes
+### Play the Flows of an app on fakes
 
 An app in fake mode needs no server and no sign-in, so it is the quickest way
 to see that a screen looks and moves right.
@@ -177,12 +177,12 @@ to see that a screen looks and moves right.
 2. Open **Tests** in the worktree. **On fakes** lists each app that is open
    there in fake mode.
 3. Press one: its Inspector opens on **Play**, beside the page.
-   **Play all** plays every Scene and marks each passed or failed, with why.
-   The buttons under **Now** each play one Move, at the speed you pick.
+   Open a Flow to see its steps and play it, at once or at 0.5 to 3 times its
+   real speed. **Run all** marks each passed or failed, with why.
 
 - Nothing is listed until a browser is open on the app: the page itself plays
-  its Scenes and Moves.
-- An agent does the same with `kabuki_play`, `kabuki_moves` and `kabuki_move`.
+  its Flows.
+- An agent does the same with `kabuki_flows` and `kabuki_play_flow`.
 
 ### Play a project's Scenarios
 
@@ -281,15 +281,10 @@ kabuki_send       a Message sent to an Instance, answered once Settled with
                   the Chain it began, the Chains after and new failures
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
-kabuki_scenes     in fake mode, the app's Scenes as a tree, one line each;
-                  where an agent starts instead of walking the app by hand
-kabuki_play       one Scene played, by its id or its last part: each Scene
-                  on the path ✓ or ✗ with its steps, then the look; without
-                  an id, all of them, one line each
-kabuki_moves      in fake mode, the Moves that can happen now, with their
-                  steps
-kabuki_move       one Move played, at once unless a speed is given, answered as
-                  kabuki_send is; or the step it stopped at, and why
+kabuki_flows      in fake mode, the app's Flows in their groups; story: what may
+                  come next, to put one of its own together
+kabuki_play_flow  one Flow, a group or all of them played, at once unless a
+                  speed is given: each ✓, or ✗ with the step and why
 js_eval           code run in the page as an async function body: what it
                   returns, JSON-safe, or what it threw
 ```
@@ -331,11 +326,8 @@ How it works:
   Step has changed anything for 250 ms, at most 5 s, or until a new failure
   comes; a Worker that keeps Sending what changes nothing does not hold
   them up.
-- `kabuki_play` has the app's tab play the Scene: the app opens anew, as a
-  page load would, on a world built again, and the path to the Scene plays.
-  Isolated Scenes, one Actor mounted alone, are not listed and not played:
-  they play only headless, in a test. The tool then waits until it is Settled, as `kabuki_send` does, and answers
-  the report and the look; the app is then the agent's to drive.
+- `kabuki_play_flow` has the app's tab play the Flow: the app opens anew, as a
+  page load would, on fresh Fakes. After it, the app is the agent's to drive.
 - `kabuki_fakes` answers with what its stream says first, as a tool answers
   once; the timeline keeps each Kabuki Session's entries and asks `watch`
   only for those after them. A tool's error, such as a Kabuki Session

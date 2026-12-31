@@ -2,7 +2,7 @@
   "name": "@kestack/devtools-kabuki",
   "version": "0.0.19",
   "private": false,
-  "description": "DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, its Actors in full, its Scenes, its fake world and a console, and the same Inspector for an app open elsewhere, through the DevTools Server",
+  "description": "DevTools for Kabuki apps: an Overlay over the running app with the Inspector in it, its Actors in full, its Flows, its fake world and a console, and the same Inspector for an app open elsewhere, through the DevTools Server",
   "repository": {
     "type": "git",
     "url": "https://github.com/pkishorez/monorepo",
@@ -11,7 +11,8 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./src/fake.tsx"
   ],
   "exports": {
     "./app": {
@@ -48,12 +49,17 @@
     "!src/**/__tests__/**",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx",
+    "!src/**/flows/**",
+    "!src/fake.tsx",
+    "!src/world.ts",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "lint": "vp check src package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
+    "build:fake": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp build fake",
+    "dev:fake": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' vp dev fake",
+    "lint": "vp check src fake package.json tsconfig.json tsconfig.build.json monoverse.json && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run src"
   },
@@ -67,15 +73,18 @@
     "@kestack/monoverse": "workspace:*",
     "@kestack/use-gesture": "workspace:*",
     "@kestack/web-platform": "workspace:*",
+    "@tailwindcss/vite": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
     "effect": "catalog:",
     "jsdom": "catalog:",
     "motion": "catalog:",
     "playwright-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

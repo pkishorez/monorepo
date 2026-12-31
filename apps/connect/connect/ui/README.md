@@ -54,12 +54,11 @@ Opens signed in as Ada, on one Computer. These screens, a real Launcher and a re
 Connect server run in one page. Cloud, the page around Connect and the Apps are
 pretended, with no port between them: tests cover that.
 
-- `src/world.ts` puts the Fakes of `src/fakes/`, the Flows, the Scenes and the
-  Moves together.
-- The Assistant has [Flows](../../../../foundation/kabuki/docs/flows.md), in its
-  `flows/`. The other screens still have Scenes and Moves.
+- `src/world.ts` puts the Fakes of `src/fakes/`, and the Flows together.
+- Its [Flows](../../../../foundation/kabuki/docs/flows.md) are in each Actor's `flows/`,
+  and the root's joins them.
 - `pnpm test` plays every one in Chrome, at phone and desktop size, and keeps a
-  picture of each in `fake/dist/flows/pictures/` or `fake/dist/scenes/pictures/`.
+  picture of each in `fake/dist/flows/pictures/`.
 - `pnpm exec vitest run src/tests/flows.test.ts -t "Several chats"` plays one group.
 
 ### Run it for real

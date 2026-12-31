@@ -59,23 +59,9 @@ const reaching = (
     mark: (asked) => along((client) => client.mark(asked)),
     send: (asked) => on((client) => client.send(asked)),
     world: () => along((client) => client.world()),
-    moves: () => along((client) => client.moves()),
-    move: (asked) =>
-      Stream.callback((queue) =>
-        Queue.into(
-          on((client) =>
-            Stream.runForEach(client.move(asked), (progress) =>
-              Queue.offer(queue, progress),
-            ),
-          ),
-          queue,
-        ),
-      ),
     control: (asked) => on((client) => client.control(asked)),
     startOver: () => on((client) => client.startOver()),
     link: () => along((client) => client.link()),
-    scenes: () => on((client) => client.scenes()),
-    play: (asked) => on((client) => client.play(asked)),
     flows: () => on((client) => client.flows()),
     playFlow: (asked) =>
       Stream.callback((queue) =>

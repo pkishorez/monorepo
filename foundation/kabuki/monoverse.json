@@ -8,7 +8,7 @@
     },
     "src/fake/*.ts": {
       "for": ["src/fake/flow"],
-      "why": "A Flow is played with the same Fakes, locators, clock and Stage as a Scene."
+      "why": "A Flow is played with the Fakes, locators and clock of the world."
     },
     "src/renderers/**/shared": {
       "for": "*",

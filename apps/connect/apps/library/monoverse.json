@@ -45,7 +45,7 @@
     },
     "src/fakes": {
       "for": ["src/ui"],
-      "why": "Scenes and Moves change the world only through the Fakes."
+      "why": "Flows change the world only through the Fakes."
     }
   },
   "exceptions": [
@@ -55,14 +55,9 @@
       "why": "A test reaches into what it tests."
     },
     {
-      "from": "src/ui/actor-*/scenes/index.ts",
+      "from": "src/ui/actor-*/flows/steps.ts",
       "to": "src/ui/actor-*/index.ts",
-      "why": "A Scene names the Actor it is played on."
-    },
-    {
-      "from": "src/ui/actor-*/moves/index.ts",
-      "to": "src/ui/actor-*/index.ts",
-      "why": "A Move names the Actor it is offered on."
+      "why": "A place names the Actor it is read from."
     },
     {
       "from": "src/fakes/index.ts",

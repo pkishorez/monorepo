@@ -3,8 +3,6 @@ import { FakeWorld } from '@kestack/kabuki/fake';
 import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
 import { flows } from './actor-connect-ui/flows/index.ts';
-import { moves } from './actor-connect-ui/moves/index.ts';
-import { scenes } from './actor-connect-ui/scenes/index.ts';
 import {
   address,
   appFrames,
@@ -29,8 +27,6 @@ export const world = FakeWorld.make(
       [macbook.machine]: computer(macbook),
       [studio.machine]: computer(studio),
     },
-    scenes,
-    moves,
     flows,
   },
 );

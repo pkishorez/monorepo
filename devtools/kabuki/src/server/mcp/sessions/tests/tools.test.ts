@@ -17,11 +17,8 @@ import {
   started,
 } from '../../../../services/kabuki-session/tests/diary.ts';
 import {
-  BROKEN,
   Lamp,
-  Room,
   lampWorld,
-  roomWorld,
 } from '../../../../services/kabuki-session/tests/lamp.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
@@ -244,17 +241,13 @@ describe('the Kabuki tools over MCP', () => {
             'kabuki_flows',
             'kabuki_instance',
             'kabuki_look',
-            'kabuki_move',
-            'kabuki_moves',
-            'kabuki_play',
             'kabuki_play_flow',
-            'kabuki_scenes',
             'kabuki_send',
             'kabuki_sessions',
             'kabuki_step',
             'kabuki_timeline',
           ]);
-          expect(JSON.stringify(tools).length).toBeLessThan(7_400);
+          expect(JSON.stringify(tools).length).toBeLessThan(5_700);
 
           const none = yield* call('kabuki_look', { session: 'diary' });
           expect(none.isError).toBe(true);
@@ -405,11 +398,6 @@ describe('the Kabuki tools over MCP', () => {
               '  Switched { on: boolean }  // The lights go on or off',
             ].join('\n'),
           );
-          expect(
-            textOf(yield* call('kabuki_scenes', { session: 'diary' })),
-          ).toBe(
-            'no Scenes: the app runs no FakeWorld, or its FakeWorld was given none',
-          );
 
           expect(
             textOf(
@@ -528,160 +516,6 @@ describe('the Kabuki tools over MCP', () => {
   );
 
   it(
-    'list the Scenes as a tree, and play one by its last id part, answering the report and the look',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const { call } = yield* mcp(port);
-          const world = lampWorld();
-          const { app } = yield* running(Lamp, world.layer);
-          yield* linked(port, 'lamp', app, world);
-          yield* until(call('kabuki_sessions'), (result) =>
-            textOf(result).startsWith('lamp'),
-          );
-
-          expect(
-            textOf(yield* call('kabuki_scenes', { session: 'lamp' })),
-          ).toBe(
-            [
-              '5 Scenes, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
-              'the-lamp-is-plugged-in  The lamp is plugged in',
-              '  is-switched-on  is switched on',
-              '    is-dimmed  is dimmed',
-              '  is-broken  is broken',
-              'the-lamp-is-plugged-in-while-lit  The lamp is plugged in while lit',
-            ].join('\n'),
-          );
-
-          const played = textOf(
-            yield* call('kabuki_play', { session: 'lamp', id: 'is-dimmed' }),
-          ).split('\n');
-          expect(played[0]).toMatch(
-            /^✓ played the-lamp-is-plugged-in\/is-switched-on\/is-dimmed · settled after \d+\.\ds$/,
-          );
-          expect(played.slice(1)).toEqual([
-            '✓ The lamp is plugged in · expect held',
-            '✓ is switched on · expect held',
-            '  ✓ lights: Switched',
-            '✓ is dimmed · expect held',
-            '  ✓ send Dimmed to Lamp',
-            expect.stringMatching(/^at \d+ \(head\), settled$/),
-            'Lamp  { on: true, dimmed: true }',
-          ]);
-          expect(app.runtime!.snapshot.root.model).toEqual({
-            on: true,
-            dimmed: true,
-          });
-
-          const broken = textOf(
-            yield* call('kabuki_play', { session: 'lamp', id: BROKEN }),
-          ).split('\n');
-          expect(broken[0]).toMatch(
-            /^✗ failed the-lamp-is-plugged-in\/is-broken · settled after /,
-          );
-          expect(broken.slice(1, 5)).toEqual([
-            '✓ The lamp is plugged in · expect held',
-            '✗ is broken',
-            '  ✗ lights: Broke: lights has no control Broke',
-            'failed: lights has no control Broke',
-          ]);
-          expect(broken.at(-1)).toBe('Lamp  { on: false, dimmed: false }');
-
-          const sent = textOf(
-            yield* call('kabuki_send', {
-              session: 'lamp',
-              to: 'Lamp',
-              message: { _tag: 'Dimmed' },
-            }),
-          );
-          expect(sent).toMatch(/^handled · settled in /);
-          expect(
-            textOf(yield* call('kabuki_look', { session: 'lamp' }))
-              .split('\n')
-              .at(-1),
-          ).toBe('Lamp  { on: false, dimmed: true }');
-          expect(
-            textOf(yield* call('kabuki_timeline', { session: 'lamp' })),
-          ).toMatch(/devtools {2}Dimmed → Lamp/);
-
-          const unknown = yield* call('kabuki_play', {
-            session: 'lamp',
-            id: 'is-lit',
-          });
-          expect(unknown.isError).toBe(true);
-          expect(JSON.parse(textOf(unknown))).toEqual({
-            _tag: 'SceneRefused',
-            id: 'is-lit',
-            reason: 'No Scene has the id is-lit: kabuki_scenes lists them',
-          });
-        }),
-      ),
-    20_000,
-  );
-
-  it(
-    'play every Scene, and what can happen next',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const { call } = yield* mcp(port);
-          const world = lampWorld();
-          const { app } = yield* running(Lamp, world.layer);
-          yield* linked(port, 'lamp', app, world);
-          yield* until(call('kabuki_sessions'), (result) =>
-            textOf(result).startsWith('lamp'),
-          );
-
-          expect(textOf(yield* call('kabuki_play', { session: 'lamp' }))).toBe(
-            [
-              '4 of 5 Scenes passed',
-              '✓ the-lamp-is-plugged-in',
-              '  ✓ the-lamp-is-plugged-in/is-switched-on',
-              '    ✓ the-lamp-is-plugged-in/is-switched-on/is-dimmed',
-              '  ✗ the-lamp-is-plugged-in/is-broken: lights has no control Broke',
-              '✓ the-lamp-is-plugged-in-while-lit',
-            ].join('\n'),
-          );
-
-          yield* call('kabuki_play', {
-            session: 'lamp',
-            id: 'the-lamp-is-plugged-in',
-          });
-          expect(textOf(yield* call('kabuki_moves', { session: 'lamp' }))).toBe(
-            [
-              'Lamp/the-lights-go-on  The lights go on: The power is back',
-              '  wait 1s',
-              '  lights: Switched',
-            ].join('\n'),
-          );
-          const moved = textOf(
-            yield* call('kabuki_move', {
-              session: 'lamp',
-              id: 'the-lights-go-on',
-            }),
-          );
-          expect(moved).toMatch(/^Lamp\/the-lights-go-on: done · settled in /);
-          expect(app.runtime!.snapshot.root.model).toMatchObject({ on: true });
-
-          const refused = yield* call('kabuki_move', {
-            session: 'lamp',
-            id: 'the-lights-go-on',
-          });
-          expect(refused.isError).toBe(true);
-          expect(JSON.parse(textOf(refused))).toMatchObject({
-            _tag: 'MoveRefused',
-            reason: 'It cannot happen now; what can: Lamp/dim-it',
-          });
-        }),
-      ),
-    20_000,
-  );
-
-  it(
     'list the flows in their groups, say what may come next in a story, and play one, a group or a story of one’s own',
     () =>
       run(
@@ -708,9 +542,10 @@ describe('the Kabuki tools over MCP', () => {
 
           expect(yield* flows()).toBe(
             [
-              '2 flows; kabuki_play_flow takes the id of one or of a group',
+              '3 flows; kabuki_play_flow takes the id of one or of a group',
               'power  Power',
               '  power/on-and-off  On, then off',
+              '  power/lit  Is lit from the start',
               '  power/stays-on  Stays on',
             ].join('\n'),
           );
@@ -721,8 +556,9 @@ describe('the Kabuki tools over MCP', () => {
           );
 
           const group = [
-            '1 of 2 flows passed',
+            '2 of 3 flows passed',
             '✓ power/on-and-off',
+            '✓ power/lit',
             '✗ power/stays-on: at “The lights stay on”: the app is not at dark (Lamp)',
           ].join('\n');
           expect(textOf(yield* play({}))).toBe(group);
@@ -747,40 +583,5 @@ describe('the Kabuki tools over MCP', () => {
         }),
       ),
     40_000,
-  );
-
-  it(
-    'leave isolated Scenes out, and play none of them',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const { call } = yield* mcp(port);
-          const world = roomWorld();
-          const { app } = yield* running(Room, world.layer);
-          yield* linked(port, 'room', app, world);
-          yield* until(call('kabuki_sessions'), (result) =>
-            textOf(result).startsWith('room'),
-          );
-
-          expect(
-            textOf(yield* call('kabuki_scenes', { session: 'room' })),
-          ).toBe(
-            [
-              '1 Scene, each its last id part and name; kabuki_play takes the part, or the whole id when two share it',
-              'the-room-opens  The room opens',
-            ].join('\n'),
-          );
-
-          const alone = yield* call('kabuki_play', {
-            session: 'room',
-            id: 'Lamp:plugged-in-alone/is-dimmed',
-          });
-          expect(alone.isError).toBe(true);
-          expect(app.runtime!.actor).toBe(Room);
-        }),
-      ),
-    20_000,
   );
 });

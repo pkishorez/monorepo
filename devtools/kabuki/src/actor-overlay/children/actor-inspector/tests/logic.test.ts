@@ -10,7 +10,7 @@ const story = (floats: boolean, play: (s: Steps<typeof Inspector>) => void) =>
       Effect.map(
         Story.make(Inspector, {
           input: { tab: 'play', wide: 'page', floats },
-          props: { awake: true, speed: 1 },
+          props: { awake: true },
         }),
         play,
       ),

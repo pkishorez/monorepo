@@ -1,5 +1,4 @@
 export type {
-  Alone,
   AppRuntime,
   AppSetup,
   Attachment,

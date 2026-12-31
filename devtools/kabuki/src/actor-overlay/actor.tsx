@@ -15,10 +15,10 @@ import { Body } from './view/index.ts';
 
 const turned = (
   shown: Kept['shown'],
-  { width, button, speed }: InstanceOf<typeof OverlayShape>['model'],
+  { width, button }: InstanceOf<typeof OverlayShape>['model'],
 ) => ({
   state: { _tag: shown },
-  command: keep({ shown, width, button, speed }),
+  command: keep({ shown, width, button }),
 });
 
 export const Overlay = OverlayShape.build({
@@ -33,7 +33,6 @@ export const Overlay = OverlayShape.build({
         shown: state._tag,
         width: widthWithin(width),
         button: model.button,
-        speed: model.speed,
       }),
     }),
     Moved: ({ to }, { model, state }) => ({
@@ -42,16 +41,6 @@ export const Overlay = OverlayShape.build({
         shown: state._tag,
         width: model.width,
         button: to,
-        speed: model.speed,
-      }),
-    }),
-    SpeedPicked: ({ speed }, { model, state }) => ({
-      model: { speed },
-      command: keep({
-        shown: state._tag,
-        width: model.width,
-        button: model.button,
-        speed,
       }),
     }),
     Marked: ({ mark }) => ({ model: { mark } }),
@@ -62,10 +51,7 @@ export const Overlay = OverlayShape.build({
     }),
     inspector: Actor.child(Inspector, {
       input: () => ({ tab: 'play', wide: 'page', floats: true }),
-      props: ({ model, state }) => ({
-        awake: state._tag !== 'Closed',
-        speed: model.speed,
-      }),
+      props: ({ state }) => ({ awake: state._tag !== 'Closed' }),
       emits: {
         Located: () => ({ _tag: 'SteppedAside' }),
         Picking: () => ({ _tag: 'SteppedAside' }),
@@ -73,7 +59,6 @@ export const Overlay = OverlayShape.build({
         Picked: () => ({ _tag: 'Returned' }),
         Failed: () => ({ _tag: 'Returned' }),
         Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
-        SpeedPicked: ({ speed }) => ({ _tag: 'SpeedPicked', speed }),
       },
     }),
   },

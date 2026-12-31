@@ -6,6 +6,7 @@ export {
   flowRows,
   flowSaid,
   flowStory,
+  hasFlows,
   isBusy,
   isCurrent,
   isInFlow,

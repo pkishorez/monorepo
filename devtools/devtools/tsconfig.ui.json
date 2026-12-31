@@ -7,6 +7,6 @@
     "exactOptionalPropertyTypes": false,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/ui/**/*"],
+  "include": ["src/ui/**/*", "fake/vite.config.ts"],
   "exclude": ["node_modules", "**/*.test.ts", "**/*.test.tsx"]
 }

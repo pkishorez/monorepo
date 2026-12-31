@@ -82,8 +82,8 @@ export function Over({
             shown: kept?.shown ?? 'Closed',
             width: kept?.width ?? WIDTH,
             button: kept?.button ?? PLACE,
-            speed: kept?.speed ?? 1,
             shortcut,
+            isOutsideApp: true,
           }),
         }),
       };

@@ -12,7 +12,7 @@ const CLOCK = {
   controls: [],
 } as const;
 
-const MOUNTED = { props: { isCard: true, speed: 1 } } as const;
+const MOUNTED = { props: { isCard: true } } as const;
 
 it('says once that the app runs on fakes, and gives them to the Fakes tab', () =>
   Effect.runPromise(

@@ -178,7 +178,7 @@ cause a real problem. Each kind has one job:
 | ----------------- | ------------------------------------------------------------------------------------- |
 | **Unit test**     | One rule, in every combination that matters, without a screen.                        |
 | **Contract test** | A real Service and its Fake do the same, or old and new versions still work together. |
-| **Scene**         | What a person sees, above all when something fails or is hard to cause.               |
+| **Flow**          | What a person does in one app, from opening it, on its Fakes, a failure included.     |
 | **Scenario**      | A main journey on the real app. Run by hand, never on GitHub.                         |
 
 - Never test class names, markup, exact copy, what the types already prove,

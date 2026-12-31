@@ -15,13 +15,12 @@ in DevTools, for an app open on another device. Why it is so is in
 `KabukiDevtools` draws it over the app.
 
 - **A floating button** shows and hides it, at once and with no motion. Drag
-  it anywhere: it stays there. While a Flow or a Move plays, a ring around it fills
+  it anywhere: it stays there. While a Flow plays, a ring around it fills
   step by step. `Ctrl /` does the same, or
   the keys the app gives as `shortcut`: `mod+shift+d`, where `mod` is Ctrl or
   ⌘.
 - **Over an app on fakes it is a card** beside the button: the ready flows,
-  in groups, and a button for a new one. For an app without Flows, a button for
-  each Move, how fast they go, and **Go to**, a menu of the Scenes. The app
+  in groups, and a button for a new one. The app
   stays in sight. **All of DevTools**, at its corner, shows the
   whole Inspector, and **Make it small** brings the card back.
 - **On a phone the card is as wide as the screen**, and pulled down it is put
@@ -46,9 +45,7 @@ in DevTools, for an app open on another device. Why it is so is in
   After a reload it is open or closed, as wide, and with its button where it
   was, kept under the `storageKey` it is given, and shows Play.
 - On a phone it steps aside, so the page can be seen and tapped, while a box
-  is on the page, while Pick waits for a tap, and once a Move plays or a
-  Scene is gone to. The button brings it back, and it comes back by itself
-  when a step fails, saying why. A desktop's stays.
+  is on the page and while Pick waits for a tap. The button brings it back. A desktop's stays.
 - The Inspector lives as long as the page, hidden or not. The app's Recorder
   starts the first time it reads the History, unless `connect` started it
   when it dialed.
@@ -89,30 +86,6 @@ What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md).
   strip a swipe left or right goes a step on or back, one up shows all
   steps, and one down there makes it small again. A finger along the bar shows
   each step it is over, and goes to the one it leaves at. Each has a button too.
-- **Scenes and Moves**, in the whole of DevTools, are those of screens that have
-  not moved to Flows.
-
-#### An app without Flows
-
-A Move is what can happen now, watched at the speed a
-person would see it; a Scene is a place to look at, reached at once.
-
-- **Now** has a button for each [Move](../../../foundation/kabuki/docs/scenes.md#moves)
-  that can happen from where the app is, all alike. The list
-  changes with the app and its Fakes. When more than one Actor has Moves,
-  each has its own group.
-- **Instant, Fast, Normal, Slow** is how long the gaps between a Move's steps
-  last. The app's own animations keep their speed.
-- **While a Move plays** its button says the step it is at, with **Stop**, and
-  the other Moves wait. When a step cannot be taken, why is shown there.
-- **Scenes** is a tree: each Scene under the one it follows, with its Actor
-  where that changes. Tap one to start the app over and take it there at once.
-- **Play all** plays every Scene, one after another, and marks each passed or
-  failed. One that failed unfolds and says why. **Stop** plays no more after
-  the one it is at.
-- Isolated Scenes, one Actor mounted alone, are not here: they play only
-  headless, in a test.
-- When nothing can happen now it says so.
 
 ### Actors
 

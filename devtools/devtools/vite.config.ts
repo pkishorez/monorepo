@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { defaultClientConditions, defineConfig } from 'vite-plus';
+import { defineConfig } from 'vite-plus';
 import type { Plugin } from 'vite-plus';
 import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -32,15 +32,7 @@ const theme = (): Plugin => ({
   ],
 });
 
-const fakeEntry = (): Plugin => ({
-  name: 'devtools-fake-entry',
-  transformIndexHtml: {
-    order: 'pre',
-    handler: (html) => html.replace('/src/ui/start.tsx', '/src/ui/fake.tsx'),
-  },
-});
-
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   build: {
     outDir: 'dist/ui',
     emptyOutDir: true,
@@ -52,18 +44,10 @@ export default defineConfig(({ mode }) => ({
   },
   resolve: {
     dedupe: ['effect', 'react', 'react-dom'],
-    ...(mode === 'fake'
-      ? { conditions: ['@kestack/source', ...defaultClientConditions] }
-      : {}),
   },
-  plugins: [
-    theme(),
-    tailwindcss(),
-    viteReact(),
-    ...(mode === 'fake' ? [fakeEntry()] : []),
-  ],
+  plugins: [theme(), tailwindcss(), viteReact()],
   pack: [packed({ 'cli/main': 'src/cli/main.ts' })],
   test: {
     environment: 'jsdom',
   },
-}));
+});

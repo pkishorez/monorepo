@@ -1,4 +1,3 @@
-export { Speed as InspectorSpeed } from './actor-overlay/shared/index.ts';
 export {
   Inspector,
   InspectorView,
@@ -17,10 +16,8 @@ export {
   InstanceNotFound,
   MessageRefused,
   FlowRefused,
-  MoveRefused,
   Previewing,
   StepNotFound,
-  SceneRefused,
 } from './server/rpc/session/contract/index.ts';
 export {
   KabukiSessionNotFound,
@@ -50,21 +47,16 @@ export type {
   From,
   HistoryAsked,
   KabukiSessionCalls,
-  ListedScene,
+  ListedFlows,
   LookAsked,
   Looked,
-  MoveAsked,
-  MoveProgress,
   Named,
   Node,
   Now,
   Outcome,
   Picked,
-  PlayAsked,
   Played,
-  PossibleMove,
   Provided,
-  Report,
   SendAsked,
   Sent,
   Shape,

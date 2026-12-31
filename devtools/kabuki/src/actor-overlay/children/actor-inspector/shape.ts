@@ -1,7 +1,6 @@
 import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
-import { Speed } from '../../shared/index.ts';
 import { Mark, Tab, Wide } from './shared/index.ts';
 
 export const InspectorShape = Actor.define('Inspector', {
@@ -9,7 +8,7 @@ export const InspectorShape = Actor.define('Inspector', {
     'One running app seen from inside: its Actors, what it can play and its Fakes when it runs on fakes, and a console that runs code in its page',
   requires: [KabukiSession],
   input: { tab: Tab, wide: Wide, floats: Schema.Boolean },
-  props: { awake: Schema.Boolean, speed: Speed },
+  props: { awake: Schema.Boolean },
   model: {
     tab: Tab,
     wide: Wide,
@@ -36,7 +35,6 @@ export const InspectorShape = Actor.define('Inspector', {
     Acted: {},
     Failed: {},
     Marked: { mark: Mark },
-    SpeedPicked: { speed: Speed },
   },
   emits: {
     Switched: { tab: Tab },
@@ -46,6 +44,5 @@ export const InspectorShape = Actor.define('Inspector', {
     Acted: {},
     Failed: {},
     Marked: { mark: Mark },
-    SpeedPicked: { speed: Speed },
   },
 });

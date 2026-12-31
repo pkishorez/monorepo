@@ -78,10 +78,10 @@ The real page and the real Cloud server run in one page. The sign-in, the networ
 line to Cloud and the downloads are Fakes, and so is Connect: a pretend page that
 says **Connect opens here** and asks what the real one asks, over the same port.
 
-- `src/world.ts` puts the Fakes of `src/fakes/`, the Scenes and the Moves together.
-- Scenes and Moves are in each Actor's `scenes/` and `moves/`.
+- `src/world.ts` puts the Fakes of `src/fakes/`, and the Flows together.
+- The Flows are in `src/actor-cloud-ui/flows/`.
 - `pnpm test` plays every one in Chrome, at phone and desktop size, and keeps a
-  picture of each in `fake/dist/scenes/pictures/`.
+  picture of each in `fake/dist/flows/pictures/`.
 
 ### Run all of Connect for real
 

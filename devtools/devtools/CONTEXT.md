@@ -85,8 +85,8 @@ _Avoid_: preview, tab, window.
 **Tests page**:
 The page of the Scenarios of one group of a Worktree's Apps, in their Sections:
 play them, and see how each went the last time, step by step. Above them, **On
-fakes** leads to each app open there in fake mode, to play its Scenes and
-Moves.
+fakes** leads to each app open there in fake mode, to play its
+Flows.
 _Avoid_: test runner, report.
 
 **Process**:

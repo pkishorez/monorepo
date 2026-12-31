@@ -11,7 +11,8 @@ export const keepOnTop = (frame: HTMLElement): (() => void) => {
   const opening = (event: Event) => {
     const { target } = event;
     if (target === frame) return event.stopPropagation();
-    if (!(target instanceof Node) || frame.contains(target)) return;
+    if (!(target instanceof Element) || frame.contains(target)) return;
+    if (target.closest('[data-outside-app]') !== null) return;
     if ((event as ToggleEvent).newState === 'open')
       queueMicrotask(() => raise(frame));
   };

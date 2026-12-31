@@ -29,15 +29,11 @@
     },
     "src/fakes": {
       "for": ["src/actor-connect-ui"],
-      "why": "Scenes and Moves change the world only through the Fakes."
+      "why": "Flows change the world only through the Fakes."
     },
     "src/services/*/fake": {
       "for": ["src/fakes"],
       "why": "src/fakes gathers every Fake this app runs on."
-    },
-    "src/**/actor-*/moves": {
-      "for": ["src/actor-connect-ui/moves"],
-      "why": "The root Actor's Moves hold every Actor's."
     },
     "src/**/actor-*/flows": {
       "for": ["src/actor-connect-ui/flows"],
@@ -45,16 +41,6 @@
     }
   },
   "exceptions": [
-    {
-      "from": "src/**/actor-*/scenes/index.ts",
-      "to": "src/**/actor-*/index.ts",
-      "why": "A Scene names the Actor it is played on."
-    },
-    {
-      "from": "src/**/actor-*/moves/index.ts",
-      "to": "src/**/actor-*/index.ts",
-      "why": "A Move names the Actor it is offered on."
-    },
     {
       "from": "src/**/actor-*/flows/places.ts",
       "to": "src/**/actor-*/index.ts",

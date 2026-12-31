@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { find, Locator, usable } from '../locator.ts';
+import { find, Locator, reachable } from '../locator.ts';
 
 describe('a role found by its name', () => {
   it('goes by what a screen reader says, without what is hidden from it', () => {
@@ -42,12 +42,12 @@ describe('a role found by its name', () => {
   });
 });
 
-describe('what a Scene may press', () => {
+describe('what a person may press', () => {
   const send = Locator.role('button', { name: 'Send' });
 
   it('is never inert, as nobody can press that', () => {
     document.body.innerHTML = '<div inert><button>Send</button></div>';
-    expect(usable(document.body, send)).toEqual({
+    expect(reachable(document.body, send)).toEqual({
       reason: 'button "Send" is inert',
     });
   });
@@ -55,8 +55,18 @@ describe('what a Scene may press', () => {
   it('is the one in front, when an inert one has the same name', () => {
     document.body.innerHTML =
       '<div inert><button>Send</button></div><button>Send</button>';
-    expect(usable(document.body, send)).toEqual({
+    expect(reachable(document.body, send)).toEqual({
       element: document.querySelectorAll('button')[1],
     });
+  });
+
+  it('is scrolled out from under what stays over the page', () => {
+    document.body.innerHTML = '<button>Send</button><footer></footer>';
+    const [button, footer] = [...document.body.children] as [Element, Element];
+    let isUnderFooter = true;
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 40, 40);
+    button.scrollIntoView = () => void (isUnderFooter = false);
+    document.elementsFromPoint = () => [isUnderFooter ? footer : button];
+    expect(reachable(document.body, send)).toEqual({ element: button });
   });
 });

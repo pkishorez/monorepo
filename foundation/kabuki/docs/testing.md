@@ -20,8 +20,7 @@ place by taste. Why it is split this way is
   Command, Fake or screen.
 - **What a person does** is the whole app on its Fake World, from opening it
   to where the story ends. A test plays each Flow at once, and DevTools plays
-  the same ones at a speed to watch. They are in [flows.md](flows.md). An app
-  that has not moved over has [Scenes and Moves](#scenes) in their place.
+  the same ones at a speed to watch. They are in [flows.md](flows.md).
 - **A Service's Fake** is checked against the contract the app relies on.
   The checks are written once against the `contract/`, run on the Fake,
   and on `real/` once there is infrastructure to run it on. See
@@ -294,50 +293,6 @@ flowTests(join(import.meta.dirname, '../../fake'), world);
 
 How they are written is in [flows.md](flows.md).
 
-## Scenes
-
-For an app that has not moved to Flows. What a person sees is tested with Scenes, on the Fake World: app Scenes
-from the root's `scene.opens`, and isolated Scenes, one Actor mounted alone,
-from `scene.isolated`. Each Actor writes its own in `scenes/index.ts`. The
-app's `src/tests/scenes.test.ts` plays every one, and every
-[Move](scenes.md#moves) at speed 0. DevTools plays the same ones by hand.
-
-An app plays them in a real browser, at phone and at desktop size, with
-`playEverything` from
-[`@kestack/devtools-kabuki/fake-tests`](../../../devtools/kabuki/README.md#an-app-on-its-fakes):
-
-```ts
-it('plays every Scene and every Move', async () => {
-  const { problems } = await playEverything(fakeFolder, world);
-  expect(problems).toEqual([]);
-});
-```
-
-Where there is no browser, they play headless:
-
-```ts
-describe('Connect scenes', () => {
-  for (const { id } of Scene.list(world))
-    it(id, async () => {
-      const report = await Effect.runPromise(
-        Effect.scoped(
-          Effect.flatMap(
-            Scene.headless(App, world, { input: { app: null }, layer }),
-            (stage) => Scene.play(stage, id, { timeout: 3000 }),
-          ),
-        ),
-      );
-      expect(report.failure).toBeNull();
-    });
-});
-```
-
-A Scene clicks what a person would click, `Step.click(Locator.role('button',
-{ name: 'Remove Mac' }))`, and checks the screen with `see`. `scene.send` is
-for what no button does. How Scenes and Moves are written
-and played is in
-[scenes.md](scenes.md).
-
 ## Contract tests
 
 Every Service with a `fake/` beside its `real/` has
@@ -376,23 +331,20 @@ describe('fake', () => {
   the same changes for real.
 - When the Fake and `real/` disagree, the Fake is fixed, not the test.
 
-A Story's reports and a Scene's world are only as true as the Fakes, so
+A Story's reports and a Flow's world are only as true as the Fakes, so
 these tests are what makes them worth trusting.
 
 ## Next to Effect UI
 
 Kabuki's `Story` is Effect UI's, for an Actor. Its other words do not map
-one to one, and one is a false friend:
+one to one:
 
-| Effect UI | What it is there                              | In Kabuki                                        |
-| --------- | --------------------------------------------- | ------------------------------------------------ |
-| `Story`   | one component's logic, pure                   | `Story`, the same API                            |
-| `Scene`   | one component's view, with no Model to read   | no slot of its own: an isolated Scene with `see` |
-| `Play`    | the runtime running, with children and Layers | an app Scene, on the Fake World                  |
-| `Case`    | one named state, for a test and the browser   | an isolated Scene, listed in DevTools            |
-
-A Kabuki Scene is not Effect UI's: it runs the app, its Workers and Fakes
-included, and checks both its Instance and the screen.
+| Effect UI | What it is there                              | In Kabuki                                     |
+| --------- | --------------------------------------------- | --------------------------------------------- |
+| `Story`   | one component's logic, pure                   | `Story`, the same API                         |
+| `Scene`   | one component's view, with no Model to read   | no slot of its own: a Flow sees it in the app |
+| `Play`    | the runtime running, with children and Layers | a Flow, on the Fake World                     |
+| `Case`    | one named state, for a test and the browser   | a Flow that opens in that state               |
 
 Where Kabuki's `Story` differs, it is because an Actor differs:
 

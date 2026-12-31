@@ -4,4 +4,5 @@ export {
   loadingLine,
   openingPart,
   openingStep,
+  screen,
 } from './shared/index.ts';

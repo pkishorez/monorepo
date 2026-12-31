@@ -17,7 +17,7 @@ import { WorkbenchServer } from '../../../../../services/workbench-server/contra
 
 export const TestsShape = Actor.define('Tests', {
   description:
-    'The tests of one group of apps: its Scenarios, what each did last and playing them, and each of its apps open on fakes, to play its Scenes and Moves',
+    'The tests of one group of apps: its Scenarios, what each did last and playing them, and each of its apps open on fakes, to play its Flows',
   requires: [
     Navigation,
     WorkbenchServer,

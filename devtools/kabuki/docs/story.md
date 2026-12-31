@@ -18,7 +18,7 @@ actor-overlay         DevTools over the app: open or closed, a card or whole, it
     actor-actors      the app's Actors as a tree, the box, and Pick
       actor-instance  one Actor in full: its values, its Workers, its actions
     actor-fake-mode   what only an app on fakes has: its two Children, one shown
-      actor-play      the Moves possible now, their speed, and the Scenes to go to
+      actor-flows     its Flows: their steps, playing one, and putting one together
       actor-fakes     every Fake as it is now, with its controls
     actor-console     code run in the page, and what it gave back
 actor-panel           the Inspector alone, where a page puts it
@@ -29,7 +29,7 @@ services
     real/             answered where the app runs: app (now, time, shapes) for all,
                       and fakes and page for one in a browser
     remote/           answered through the DevTools Server
-    fake/             answered by a FakeWorld, for the Overlay's Scenes
+    fake/             answered by a FakeWorld, for the Overlay's Flows
   page                keeps the Overlay open or closed, its width and its tab
 server                where a tab and DevTools meet
   http/connect        the server takes a page's dial: token, origin, protocol

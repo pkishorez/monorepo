@@ -18,26 +18,18 @@ import type {
   HistoryAsked,
   InstanceNotFound,
   ListedFlows,
-  ListedScene,
   LookAsked,
   Looked,
   MessageRefused,
-  MoveAsked,
-  MoveProgress,
-  MoveRefused,
   Picked,
-  PlayAsked,
-  PossibleMove,
   Previewing,
   RenameAsked,
   DialAsked,
-  Report,
   SendAsked,
   Sent,
   StepAsked,
   StepNotFound,
   Stepped,
-  SceneRefused,
   Told,
 } from '../../../server/rpc/session/contract/index.ts';
 
@@ -67,19 +59,11 @@ export interface KabukiSessionCalls {
     InstanceNotFound | MessageRefused | Previewing | Unreachable
   >;
   readonly world: () => Stream.Stream<ReadonlyArray<FakeNow>, Unreachable>;
-  readonly moves: () => Stream.Stream<ReadonlyArray<PossibleMove>, Unreachable>;
-  readonly move: (
-    asked: MoveAsked,
-  ) => Stream.Stream<MoveProgress, MoveRefused | Unreachable>;
   readonly control: (
     asked: ControlAsked,
   ) => Effect.Effect<'done', ControlRefused | Unreachable>;
   readonly startOver: () => Effect.Effect<void, Unreachable>;
   readonly link: () => Stream.Stream<Link, Unreachable>;
-  readonly scenes: () => Effect.Effect<ReadonlyArray<ListedScene>, Unreachable>;
-  readonly play: (
-    asked: PlayAsked,
-  ) => Effect.Effect<Report, SceneRefused | Unreachable>;
   readonly flows: () => Effect.Effect<ListedFlows, Unreachable>;
   readonly playFlow: (
     asked: FlowAsked,
@@ -130,26 +114,19 @@ export type {
   HistoryAsked,
   InstanceNotFound,
   ListedFlows,
-  ListedScene,
   LookAsked,
   Looked,
   MessageRefused,
-  MoveAsked,
-  MoveProgress,
-  MoveRefused,
   Named,
   Node,
   Now,
   Outcome,
   Picked,
-  PlayAsked,
   Played,
-  PossibleMove,
   Previewing,
   Provided,
   RenameAsked,
   DialAsked,
-  Report,
   Runs,
   SendAsked,
   Sent,
@@ -158,7 +135,6 @@ export type {
   StepAsked,
   StepNotFound,
   Stepped,
-  SceneRefused,
   Tagged,
   Takes,
   Told,

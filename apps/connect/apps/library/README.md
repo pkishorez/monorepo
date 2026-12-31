@@ -49,9 +49,9 @@ back.
 YouTube, the programs, the speech model and Claude are Fakes as well, and answer at once
 unless one of their controls holds or breaks them.
 
-- `src/world.ts` joins the Fakes in `src/fakes/`, the Scenes and the Moves.
-- `pnpm test` plays every Scene and Move in Chrome, and keeps a picture of each
-  in `fake/dist/scenes/pictures`.
+- `src/world.ts` joins the Fakes in `src/fakes/` and the Flows.
+- `pnpm test` plays every Flow in Chrome, at phone and desktop size, and keeps
+  a picture of each in `fake/dist/flows/pictures/`.
 
 ### Build it
 
@@ -70,7 +70,7 @@ pnpm -F @kestack/connect-app-library test
 
 Runs the Actors' Stories, the handlers on a real client and server over Fakes,
 a server killed during each step, the real programs this Computer has, and the App's
-Scenes in Chrome.
+Flows in Chrome.
 
 - `LIBRARY_ONLINE=1` also asks YouTube.
 - `LIBRARY_SPEECH_DATA=<folder>` also listens to a sentence said by macOS,

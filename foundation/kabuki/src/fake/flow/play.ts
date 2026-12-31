@@ -4,11 +4,11 @@ import type { WorldClock } from '../clock.ts';
 import { instancesIn, isOf } from '../instances.ts';
 import { clickOn, failing, holdOn, reachable, typeInto } from '../locator.ts';
 import { changedOn, later, NO_SCREEN } from '../on-screen.ts';
-import type { Queue } from '../queue.ts';
 import { labelOf } from '../act.ts';
 import type { Act } from '../act.ts';
 import type { Opening, Path, Place } from './flow.ts';
 import { openingId, stepId } from './flow.ts';
+import type { FlowStage } from './stage.ts';
 
 /**
  * How fast a Flow plays: `instant`, as a test, where time passes only while a
@@ -45,24 +45,6 @@ export interface FlowReport {
     readonly act: number | null;
     readonly reason: string;
   } | null;
-}
-
-/** Where a Flow plays: what it needs of the Stage of `Scene.stage`. */
-export interface FlowStage {
-  readonly world: {
-    control(
-      fake: string,
-      control: string,
-      payload: unknown,
-    ): Effect.Effect<'done', string>;
-  };
-  readonly queue: Queue;
-  readonly clock: WorldClock;
-  readonly screen?: ParentNode;
-  readonly open: (
-    before: Effect.Effect<void, string>,
-  ) => Effect.Effect<Runtime<any>, string>;
-  readonly draw?: () => void;
 }
 
 const PATIENCE = 5_000;
@@ -263,7 +245,7 @@ const openedAt = (
             reason: `the app could not start: ${String(error)}`,
           }),
         });
-        stage.draw?.();
+        stage.draw();
         return runtime;
       }),
     );
@@ -369,7 +351,7 @@ export const play = (
     Effect.ensuring(
       Effect.sync(() => {
         stage.clock.setSpeed(1);
-        stage.draw?.();
+        stage.draw();
       }),
     ),
     Effect.provideService(Scheduler.Scheduler, stage.queue.scheduler),

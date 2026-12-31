@@ -74,7 +74,7 @@ export const mountRoot = <A extends AnyActor>(
     if (closed) return;
     const drawing = root.drawing();
     if (current === drawing) return;
-    const view = (drawing.view ?? root.view) as ViewOf<A>;
+    const view = root.view as ViewOf<A>;
     const next = new Drawn(
       drawing.runtime.root as unknown as Held,
       view,

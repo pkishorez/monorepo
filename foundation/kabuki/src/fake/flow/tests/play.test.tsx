@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../../renderers/react/view/public.ts';
 import type { AppRuntime } from '../../../shared/app/index.ts';
-import { Act, Flow, Scene } from '../../index.ts';
+import { Act, Flow } from '../../index.ts';
 import type { Progress, Speed } from '../../types.ts';
 import {
   asks,
@@ -57,7 +57,7 @@ const play = (
   onProgress?: (progress: Progress) => Effect.Effect<void>,
 ) =>
   Effect.runPromise(
-    Flow.play(Scene.stage(app, world), path, {
+    Flow.play(Flow.stage(app, world), path, {
       speed,
       ...(onProgress && { onProgress }),
     }),
@@ -135,7 +135,7 @@ describe('playing a Flow', () => {
   });
 
   it('gets to a later Step at once, stands still there, and goes on when time does', async () => {
-    const stage = Scene.stage(app, world);
+    const stage = Flow.stage(app, world);
     const told: Array<number> = [];
     const report = Effect.runPromise(
       Flow.play(stage, backToTheFirst, {
@@ -156,7 +156,7 @@ describe('playing a Flow', () => {
 
   it('stands still at an opening that takes time', async () => {
     const told: Array<number> = [];
-    const stage = Scene.stage(app, world);
+    const stage = Flow.stage(app, world);
     const playing = Effect.runFork(
       Flow.play(stage, [startsSlowly, asks('tea', 1)], {
         speed: 0,
@@ -170,7 +170,7 @@ describe('playing a Flow', () => {
   });
 
   it('leaves the app running and drawn when stopped while it opens', async () => {
-    const stage = Scene.stage(app, world);
+    const stage = Flow.stage(app, world);
     const before = app.runtime;
     const playing = Effect.runFork(
       Flow.play(stage, [startsSlowly, asks('tea', 1)], { speed: 1 }),
@@ -181,6 +181,20 @@ describe('playing a Flow', () => {
     expect(app.runtime!.running).toBe(true);
     expect(element.textContent).toContain('Desk');
     expect(stage.clock.speed()).toBe(1);
+  });
+
+  it('leaves the app open to use when what it opens with is refused', async () => {
+    const refused = Flow.opens('Opens with no such control', {
+      at: list,
+      do: [{ _tag: 'Control', fake: 'writer', control: 'Nope', payload: {} }],
+    });
+    expect((await play([refused])).failure).toEqual({
+      step: 0,
+      act: 0,
+      reason: 'writer has no control Nope',
+    });
+    expect(app.runtime!.running).toBe(true);
+    expect(element.textContent).toContain('Desk');
   });
 
   it('stops at what a person could not do, and says why', async () => {

@@ -2,8 +2,7 @@ import { Layer } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Haptics } from '@kestack/plugin-haptics';
 import { ReplicaMemory } from '@kestack/replica-toolkit/memory';
-import { moves } from './actor-cloud-ui/moves/index.ts';
-import { scenes } from './actor-cloud-ui/scenes/index.ts';
+import { flows } from './actor-cloud-ui/flows/index.ts';
 import {
   CLOUD,
   cloud,
@@ -19,7 +18,7 @@ import { keptConnectUiCodeLayer } from './services/connect-ui-code/real/index.ts
 
 export const world = FakeWorld.make(
   [net, signIn, cloud, downloads, connectPage, page],
-  { scenes, moves },
+  { flows },
 );
 
 export const layer = replicaLayer.pipe(

@@ -17,7 +17,6 @@ export {
 } from './view/index.ts';
 
 export type {
-  Alone,
   AnySetup,
   AnyView,
   AppOptions,

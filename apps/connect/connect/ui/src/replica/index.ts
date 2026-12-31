@@ -151,14 +151,14 @@ export const HapticsOn = Replica.preference('haptics', {
 });
 
 const withApp =
-  (computerId: string, id: string, local: LocalInfo | null) =>
+  (computerId: string, id: string) =>
   (computer: Computer): Computer =>
     computer.computerId === computerId
       ? {
           ...computer,
           apps: [
             ...computer.apps.filter((app) => app.id !== id),
-            { id, state: 'Running', local },
+            { id, state: 'Running', local: null },
           ],
         }
       : computer;
@@ -169,7 +169,7 @@ export const AddApp = Replica.mutation('AddApp', {
   error: NotDone,
   optimistic: ({ account, computerId, app }, { known }) => {
     known.at({ account }).update((now) => {
-      now.computers = now.computers.map(withApp(computerId, app, null));
+      now.computers = now.computers.map(withApp(computerId, app));
     });
   },
   run: ({ computerId, app }) =>
@@ -182,17 +182,12 @@ export const AddLocalApp = Replica.mutation('AddLocalApp', {
   requires: { known: KnownComputers },
   args: Schema.Struct({ ...OfAccount, computerId: Schema.String, ...NewApp }),
   error: NotDone,
-  optimistic: ({ account, computerId, folder, app }, { known }) => {
-    known.at({ account }).update((now) => {
-      now.computers = now.computers.map(
-        withApp(computerId, `${app.id}-local`, { ...app, folder }),
-      );
-    });
-  },
+  optimistic: () => {},
   run: ({ computerId, folder, app }) =>
     Effect.flatMap(Cloud, ({ localApps }) =>
       localApps.add({ computerId, folder, app }),
     ).pipe(Effect.mapError(notDone)),
+  commit: (_, { account }, { known }) => known.at({ account }).refresh(),
 });
 
 export const RemoveApp = Replica.mutation('RemoveApp', {

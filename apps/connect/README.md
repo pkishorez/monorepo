@@ -33,6 +33,5 @@ pnpm -F @kestack/connect-app-todos dev:fake
 pnpm -F @kestack/connect-app-library dev:fake
 ```
 
-DevTools, over the page, has its Scenes, which jump to a place, and its Moves,
-which play what may happen now. All of Connect for real is in
+DevTools, over the page, has its Flows: what a person does there, each to watch at any speed. All of Connect for real is in
 [Try it](AGENTS.md#try-it).

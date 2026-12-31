@@ -91,7 +91,7 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
     <div
       ref={frame}
       popover="manual"
-      data-outside-app=""
+      data-outside-app={model.isOutsideApp ? '' : undefined}
       className="pointer-events-none fixed inset-0 m-0 size-auto max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-foreground"
     >
       <div

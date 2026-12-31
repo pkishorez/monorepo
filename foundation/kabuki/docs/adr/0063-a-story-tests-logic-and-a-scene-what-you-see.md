@@ -1,6 +1,6 @@
 # A Story tests logic, and a Scene what you see
 
-**Status:** accepted
+**Status:** accepted for Stories; what it says of Scenes is replaced by [ADR 0065](./0065-one-flow-to-test-and-to-watch.md) and [ADR 0066](./0066-scenes-and-moves-are-gone.md)
 
 Kabuki had one way to test an app: the Fake-World tree, then called Stories, played whole. It tested everything at once, so a broken Update showed up as a screen that never came, far from its cause, and no test could try the orders events might come in. Effect UI tests a component's logic with a `Story`: pure, strict, and able to `check` random Stories and `explore` every order. Kabuki takes that, and gives each kind of code one slot:
 

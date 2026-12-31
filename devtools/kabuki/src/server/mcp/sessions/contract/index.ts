@@ -6,10 +6,8 @@ import {
   FlowSpeed,
   InstanceNotFound,
   MessageRefused,
-  MoveRefused,
   Previewing,
   StepNotFound,
-  SceneRefused,
 } from '../../../rpc/session/contract/index.ts';
 import { KabukiSessionNotFound } from '../../../rpc/sessions/contract/index.ts';
 
@@ -133,41 +131,6 @@ export const SessionsTools = Toolkit.make(
     }),
     success: Text,
     failure: Schema.Union([KabukiSessionNotFound, FlowRefused]),
-  }),
-  Tool.make('kabuki_scenes', {
-    description:
-      'In fake mode, for an app with no flows yet: its named moments as a tree. Play the nearest with kabuki_play rather than walking there by hand.',
-    parameters: Schema.Struct({ session: Schema.String }),
-    success: Text,
-    failure: KabukiSessionNotFound,
-  }).annotate(Tool.Readonly, true),
-  Tool.make('kabuki_play', {
-    description:
-      'Plays a kabuki_scenes Scene by id or last part: the app opens anew on fresh Fakes, then the path plays. Answers each Scene ✓/✗, then the look. Without id, plays every Scene.',
-    parameters: Schema.Struct({
-      session: Schema.String,
-      id: Schema.optionalKey(Schema.String),
-    }),
-    success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, SceneRefused]),
-  }),
-  Tool.make('kabuki_moves', {
-    description:
-      'In fake mode, the Moves possible from where the app is now, with their steps.',
-    parameters: Schema.Struct({ session: Schema.String }),
-    success: Text,
-    failure: KabukiSessionNotFound,
-  }).annotate(Tool.Readonly, true),
-  Tool.make('kabuki_move', {
-    description:
-      'Plays a kabuki_moves Move by id or last part; answers as kabuki_send does. speed multiplies its gaps, 0 by default.',
-    parameters: Schema.Struct({
-      session: Schema.String,
-      id: Schema.String,
-      speed: Schema.optionalKey(Schema.Finite),
-    }),
-    success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, MoveRefused]),
   }),
   Tool.make('js_eval', {
     description:

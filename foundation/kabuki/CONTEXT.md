@@ -211,7 +211,7 @@ What `Router.define` gives: the app's URL tree, its base, the root's Metadata an
 _Avoid_: route table, route map, router definition, router (the Actor)
 
 **Mount**:
-`Router.mount(routes, tree)`: joining each Route to the View of the Actor that draws it, or to a `layout` with no Actor, with the `props` and `input` that Actor is made with from the Route's params, query and Static Data. Its tree has the Routes' keys, and the types hold it to them. Gives the Router's View, with `startAt` and `preload`, for `View.app`, `Start.app` or `Scene.headless`.
+`Router.mount(routes, tree)`: joining each Route to the View of the Actor that draws it, or to a `layout` with no Actor, with the `props` and `input` that Actor is made with from the Route's params, query and Static Data. Its tree has the Routes' keys, and the types hold it to them. Gives the Router's View, with `startAt` and `preload`, for `View.app` or `Start.app`.
 _Avoid_: route registration, router view
 
 **Route Actor**:
@@ -259,7 +259,7 @@ Where the app is, as the live Router writes it into its Adapter: a Command per m
 _Avoid_: location, path (an Instance's Path is another thing), sync
 
 **Adapter**:
-Where an app's URL lives: in memory, the default, so any app, test or Scene routes without touching a URL; or the browser's own history, `Router.browser()`, which Start gives. Given in the app's Layer; the Routes and every Actor are the same whichever it is.
+Where an app's URL lives: in memory, the default, so any app or test routes without touching a URL; or the browser's own history, `Router.browser()`, which Start gives. Given in the app's Layer; the Routes and every Actor are the same whichever it is.
 _Avoid_: backend, driver, host, mode
 
 **Metadata**:
@@ -347,7 +347,7 @@ One service pretended in a browser, in plain Effect, as `Fake.make` makes it: it
 _Avoid_: mock, stub, Actor (a Fake runs none), edge
 
 **FakeWorld**:
-An app's Fakes together, each named once, as `FakeWorld.make` makes them: one Layer of every Fake's service, every Fake as it is now as a Stream, and one way to run a control by its Fake's name and its own, its payload decoded by its Schema, saying `'done'` or why not. It keeps nothing: each build of its Layer starts every Fake from its `initial`, or from where `start` says, in that build's Scope, and the world ends as the Scope closes. Built twice, each build is a world of its own, and what is shown and controlled is the latest one still open. A build made to play a Scene is told so, `Playing`, which each Fake's Layer may read: one that remembers its state across page loads loads none of it then, so the Scene starts where it says. It holds the app's openings: only the file that makes it imports Scenes and Moves, so they never reach a production build.
+An app's Fakes together, each named once, as `FakeWorld.make` makes them: one Layer of every Fake's service, every Fake as it is now as a Stream, and one way to run a control by its Fake's name and its own, its payload decoded by its Schema, saying `'done'` or why not. It keeps nothing: each build of its Layer starts every Fake from its `initial`, or from where `start` says, in that build's Scope, and the world ends as the Scope closes. Built twice, each build is a world of its own, and what is shown and controlled is the latest one still open. It holds the app's Flows: only the file that makes it imports them, so they never reach a production build.
 _Avoid_: fake mode, sandbox, environment, saved world
 
 **Machine**:
@@ -356,11 +356,11 @@ _Avoid_: device, node, host
 
 **Story**:
 A test of one Actor's logic alone, as Effect UI's `Story` tests a component's: the Actor mounted as its parent would, with its Input and Props, then Messages Sent, Props handed and Children's Emits spoken for, each step running its Updates at once, pure. Its Workers and Commands never run: the test says what each reports. `Story.make` gives the cursor, strict, failing on an Emit or a Command left unacknowledged; `Story.check` runs random Stories and `Story.explore` every one up to a depth, each checking an `invariant` and a `transition` and writing a failure as Story steps. It knows no Fake, Stage or screen; what a person does is a Flow's. Which test goes where is in [docs/testing.md](docs/testing.md).
-_Avoid_: unit test, spec, Scene (that plays the app on its Fakes)
+_Avoid_: unit test, spec, Flow (that plays the app on its Fakes)
 
 **Flow**:
 What a person does with the app, from opening it to where the story ends, as `Flow.make` makes it: a name, how the app opens, and the Steps after it, in order. Played Instant it is a test, where nothing waits in real time; played at a speed it is for a person to watch. It always opens the app anew. Flows are held in Groups, and Groups in Groups. How is in [docs/flows.md](docs/flows.md).
-_Avoid_: scenario (that is the real apps together), journey, Scene and Move (what it replaces)
+_Avoid_: scenario (that is the real apps together), journey, Scene and Move (its old names)
 
 **Place**:
 Where the app is, read from one Actor, as `Flow.place` makes it: "the chats". Each Step starts in one and ends in one, and the app must then really be there.
@@ -374,22 +374,14 @@ _Avoid_: action, event, move
 One thing a Step does: a person's click, hold or typing, waiting to see something, or a Fake's control. Never a delay.
 _Avoid_: action (that is a Message), Step
 
-**Scene**:
-Replaced by the Flow, and kept until every app has moved over. One moment in an app's life in fake mode, as `scene(name, { steps, expect, next })` makes it from `Scene.for(Actor)`: what happens, and what must then be true. An opening's name says how the app is opened, and every other name is one thing that happens next, in the present tense, so one path reads as a story: "Opens Connect for the first time, then the sign-in service goes down, then chooses Google." A Scene has at most three next Scenes; more go under the change in the world they share. Its steps are the only way it acts: a Message Sent to its Instance or one of its Children, a Fake's control, a click or text typed on the screen, or new Props for an Actor mounted alone; it never sets a Fake's state. Its `expect` is one test of its Instance, typed by its Actor and narrowed by `_tag`; its `see` what must be on the screen, by Locators; its `emitted` what an Actor mounted alone must have Emitted. Its `next` is what may follow: its Actor's Scenes, and a Child's own, placed by slot, and key for an `each`, which are played on that Child's Instance and never name their parent. Scenes form a tree that follows the Actor tree, from the root Actor's openings, the ways the app is opened: the first time, offline, with a slow sign-in. Each opening is written with `scene.opens`, and nothing below the openings is. An opening's steps run on the world before the app starts, so they are controls alone, and the app is started after them. Every other Actor's Scenes are a list of what may happen once it exists. Its id is the path of names from its opening, each a slug, a Child's slot and key between: `opens/signs-in-as-ada/account/picks-a-nickname`; siblings, and openings, share none. An isolated Scene, written with `scene.isolated` at the top of a Child's own list, mounts that Actor alone, the root of a Runtime of its own, with the Input and Props given and its Emits recorded; the app skips it, and the world keeps each one it reaches through `scene.child`. Its id starts with its Actor's name: `Mac:online-as-ada/removes-it`.
-_Avoid_: scenario, fixture, test case, Story (its old name: a Story now tests one Actor's logic), state (a Scene stands in no State: it checks one), Move (that plays on from where the app is)
-
-**Move**:
-Replaced by the Flow, and kept until every app has moved over. What may happen now, from wherever the app is in fake mode, as `Move.make` makes it: a name and its steps, a Fake's control, a click, text typed, or a gap to watch in. `Move.for(Actor, …)` says which are possible, as a pure function of a live Instance and the world, so one is offered only when it can be played. One with a gap between its steps is a flow, as DevTools lists it; one without is an event. Only a gap takes time, and a speed stretches or drops it. It checks nothing: it is for watching, and a Scene for testing.
-_Avoid_: Wait, action, scenario, Scene (that opens the app anew and checks it)
-
 **Stage**:
-Where a Scene is played: a FakeWorld, and a way to open the app on a new build of it, as a page load would: the last Runtime and its build let go, the world built again and told it is `Playing`, the opening's controls run on it, then a new Runtime from init, made stopped, for the play to start. A browser's is `Scene.stage`, which reopens the app with its Attachments still attached; a test's is `Scene.headless`, with no browser, from the root Actor, or what `Router.mount` gives, at a URL, which also opens one Actor alone, and draws on a screen when given one, in jsdom say. A Stage with no screen fails view steps and `see`. Either way an opening plays on the first Instance from the root down that is of its own Actor, so a routed app's are played on its Route Actor.
+Where a Flow is played: a FakeWorld, and a way to open the app on a new build of it, as a page load would: the last Runtime and its build let go, the world built again, the opening's controls run on it, then a new Runtime from init. `Flow.stage` makes it of an app in a browser, its Attachments still attached.
 _Avoid_: harness, environment, sandbox, DevTools drawer
 
 **Report**:
-What playing a Scene says, as plain data a tool can send: each Scene on the path, root first, each of its steps with whether it ran and why not, and whether its `expect` held, failed, was skipped or was none; and the first failure: the Scene, the step or its `expect`, why, a Message refused, a Child not there, a control refused, or the `expect` that never held, and the Path of the Instance it failed at. Playing first opens the app on its Stage, then plays each Scene on the path, each step once the app is settled, and checks each `expect` once the app has settled after its steps, then on each later Snapshot until it holds or the time is up, so a State the app only passes through is never seen; once played, the app is whoever's to drive.
+What playing a Flow says, as plain data a tool can send: each Step with when it began and ended and whether it held, and the first failure, with the act and why. Once played, the app is whoever's to use.
 _Avoid_: result, test result, log
 
 **Locator**:
-Where something is on the screen, as a person finds it, for a Scene's view steps and `see`: by ARIA role and accessible name, by label, or by text, the first in the page's order. Its checks ask more of it: disabled, absent, its text, its value.
+Where something is on the screen, as a person finds it, for a Step's acts and `see`: by ARIA role and accessible name, by label, or by text. Its checks ask more of it: disabled, absent, its text, its value.
 _Avoid_: selector, query, test id

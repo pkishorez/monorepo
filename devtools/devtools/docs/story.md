@@ -51,8 +51,7 @@ browser cannot call DevTools. Only `/kabuki/connect` lets every origin in,
 since any running app dials it.
 
 DevTools is a Kabuki app too: `ui/fake.tsx` starts the same screens on a
-fake server, with Scenes. The Workbench's Tests page leads to the Scenes and
-Moves of any app open on fakes: it reads the same list of Kabuki Sessions, and
+fake server, with Flows. The Workbench's Tests page leads to the Flows of any app open on fakes: it reads the same list of Kabuki Sessions, and
 opens the one Inspector on its Play tab.
 
 What the code cannot say for itself is in
@@ -60,10 +59,10 @@ What the code cannot say for itself is in
 
 ## Where a change goes
 
-| A change like this                  | goes here                                                       |
-| ----------------------------------- | --------------------------------------------------------------- |
-| A new flag on `devtools`            | `cli/main.ts`                                                   |
-| What Kabuki Sessions can do, or MCP | `@kestack/devtools-kabuki`                                      |
-| Who may call the server             | `server/web/guard.ts`                                           |
-| What a screen shows                 | its tool's folder, such as `ui/kabuki-apps`, and a Scene for it |
-| A new tool                          | a folder beside `ui/kabuki-apps`, placed by `ui/actor-app`      |
+| A change like this                  | goes here                                                      |
+| ----------------------------------- | -------------------------------------------------------------- |
+| A new flag on `devtools`            | `cli/main.ts`                                                  |
+| What Kabuki Sessions can do, or MCP | `@kestack/devtools-kabuki`                                     |
+| Who may call the server             | `server/web/guard.ts`                                          |
+| What a screen shows                 | its tool's folder, such as `ui/kabuki-apps`, and a Flow for it |
+| A new tool                          | a folder beside `ui/kabuki-apps`, placed by `ui/actor-app`     |

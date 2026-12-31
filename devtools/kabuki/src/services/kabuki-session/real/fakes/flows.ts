@@ -1,5 +1,5 @@
 import { Effect, Queue, Semaphore, Stream } from 'effect';
-import { Flow, Scene } from '@kestack/kabuki/fake';
+import { Flow } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
@@ -19,7 +19,7 @@ export const withoutFlows = (reason: string): FlowCalls => ({
 });
 
 const makeStage = (app: AppRuntime, world: FakeWorld) => ({
-  stage: Scene.stage(app, world),
+  stage: Flow.stage(app, world),
   turns: Semaphore.makeUnsafe(1),
 });
 

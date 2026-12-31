@@ -2,11 +2,7 @@ import { Effect, Layer, Stream } from 'effect';
 import type { Runtime } from '@kestack/kabuki';
 import type { AnyActor } from '@kestack/kabuki/types';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import {
-  ControlRefused,
-  MoveRefused,
-  SceneRefused,
-} from '../../../server/rpc/session/contract/index.ts';
+import { ControlRefused } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
@@ -53,16 +49,8 @@ export const inProgram = (
 
     world: () => Stream.succeed([]),
 
-    moves: () => Stream.succeed([]),
-
-    move: ({ id }) => Stream.fail(new MoveRefused({ id, at: null, reason })),
-
     control: ({ fake, control }) =>
       Effect.fail(new ControlRefused({ fake, control, reason })),
-
-    scenes: () => Effect.succeed([]),
-
-    play: ({ id }) => Effect.fail(new SceneRefused({ id, reason })),
 
     ...withoutFlows(reason),
 

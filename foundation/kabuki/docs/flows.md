@@ -12,9 +12,6 @@ One Flow has two uses:
   and there is a short rest before each Step, so each can be followed. How the app
   opens is shown for two seconds before the first.
 
-Flows replace [Scenes and Moves](scenes.md). An app that still has those keeps
-them until it moves over; new ones are Flows.
-
 | Word        | What it is                                                                                    |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | **Place**   | Where the app is, read from one Actor: "the chats", "the chat “Plan my week”"                 |
@@ -115,8 +112,35 @@ export const flows = Flow.group('Assistant', {
 | `fake.do.Control(payload)` | What the outside does                                           |
 | `Act.on(machine, control)` | The same, on one [Machine](../CONTEXT.md)'s Fake                |
 
-A Locator finds what a person finds. How is in
-[scenes.md](scenes.md#on-the-screen).
+### On the screen
+
+`see`, and an act that touches something, find it as a person does:
+
+```ts
+see: [
+  role('heading', { name: 'pc' }),
+  label('Name').hasValue('pc'),
+  text('Saving…').absent(),
+];
+```
+
+- A **Locator** is `Locator.role(role, { name })`, by ARIA role and accessible
+  name, `Locator.label(text)`, by its label, or `Locator.text(text)`.
+- The role is the one written, `role="alert"`, or the one a common element
+  has: `button` (and `<input type="button">`), `link` (`<a href>`),
+  `textbox` (`<input>` of text, email, search, tel or url, and `<textarea>`),
+  `checkbox`, `heading` (`<h1>`–`<h6>`), `dialog` and `status` (`<output>`).
+- The name is `aria-label`, else `aria-labelledby`, else its `<label>`, else
+  its text, without what is `aria-hidden`. Spaces are made single. It is no full
+  accessibility engine: find things the simple way.
+- What is hidden is not found, and neither is what is kept closed, `inert` and
+  `visibility: hidden`.
+- A Locator alone in `see` means it is there. `.disabled()`, `.absent()`,
+  `.hasText(text)` and `.hasValue(value)` ask more.
+- **An act needs what a person needs.** There must be one of it, not disabled,
+  not `inert`, and with nothing over it; it is scrolled into sight first.
+- What sits inside `[data-outside-app]` is not the app's, and is never found.
+  DevTools marks its own button and card so.
 
 ## A Flow can't be wrong
 
@@ -170,7 +194,8 @@ Flows by their keys, `{ assistant }`.
   flowTests(join(import.meta.dirname, '../../fake'), world);
   ```
 
-  `fake/` is the page of the app on its Fakes, the one `dev:fake` opens.
+  `fake/` is the page of the app on its Fakes, the one `dev:fake` opens. An app made
+  for one size says so: `flowTests(folder, world, { sizes: ['desktop'] })`.
 
   Each group is a `describe`, so `vitest -t "Several chats"` plays one group, and
   a Flow's name plays that one.
@@ -178,8 +203,8 @@ Flows by their keys, `{ assistant }`.
 - **An agent**, with DevTools' MCP tools. `kabuki_flows` lists them, or what may
   come next in a story of its own. `kabuki_play_flow` plays one, a group, a story,
   or all.
-- **In code**, `Flow.play(stage, path, { speed, from, onProgress })` on the Stage of
-  `Scene.stage`. It gives a Report: each Step, when it began and ended, and the
+- **In code**, `Flow.play(stage, path, { speed, from, onProgress })`, on the Stage
+  `Flow.stage(app, world)` makes of an app in a browser. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
 ## Where they live
@@ -217,3 +242,47 @@ actor-assistant/flows/
 - A small app keeps its Places and Steps in one `steps.ts`, as
   [Connect's Todos](../../../apps/connect/apps/todos/README.md) does.
 - A bug that was found becomes a Flow.
+
+## How they are grouped
+
+Someone who has never seen the app should find a Flow by where they are in it:
+
+```
+Signed out
+  Signs in with Google
+  Trouble: the sign-in is closed, the service is down
+Signed in
+  No Computer yet
+  Connect is opening
+  Connect is open
+```
+
+- **Group by where the app is, and by what lasts**, such as being signed in. Two or
+  three levels are enough.
+- **The plain journey comes first**, and what goes wrong last, in a group named
+  "Trouble" inside the place where it happens.
+- **One Flow goes the whole way**, such as signing in from start to finish. The
+  others open already there.
+- **A Flow is for something a person would miss.** What another Flow passes through,
+  or a Story already checks, gets none of its own.
+
+## Inside fake
+
+Why the code is as it is.
+
+- **A Fake holds no state.** It is a description; each build of a FakeWorld's
+  Layer makes the state anew. Building the Layer again starts a second world
+  beside the first. `fakes` and `control` follow the newest one still open,
+  then the one before it.
+- **The app's work is run by the Flow, not by a timer.** Effect gives each
+  fiber's next task to a Scheduler, which in a browser uses `setTimeout`, at
+  least 4ms each time. A Stage gives the app a Queue instead, run at once until
+  it is empty.
+- **Settled** means the Queue is empty, and still empty after the page has had
+  one turn, so promises already answered are read. It never waits for a sleep
+  or for IndexedDB.
+- **`Fake.control` takes the state's Schema only for its type.** TypeScript
+  does not carry `state` from `Fake.make`'s argument into a call written inside
+  it, so a control that named only its payload would see its state as `unknown`.
+- **A Fake may use only the Fakes listed before it,** so the types count what
+  is still needed in order.

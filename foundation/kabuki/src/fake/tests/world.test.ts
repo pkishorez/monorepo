@@ -10,7 +10,7 @@ import {
 } from 'effect';
 import type { Scope } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { Fake, FakeWorld, Step } from '../index.ts';
+import { Act, Fake, FakeWorld } from '../index.ts';
 import type { FakeNow } from '../types.ts';
 import { Computers, OnOutdated, computers, newBuild } from './fakes.ts';
 
@@ -250,7 +250,7 @@ describe('FakeWorld', () => {
       }),
     ));
 
-  it('gives a step for each control, and its state, on a Machine too', () =>
+  it('gives a step for each control, on a Machine too', () =>
     run(
       Effect.gen(function* () {
         const world = FakeWorld.make([newBuild], {
@@ -259,16 +259,13 @@ describe('FakeWorld', () => {
         yield* Layer.build(world.layer);
         for (const { fake, control, payload } of [
           newBuild.do.PutOutNewerBuild(),
-          Step.on('ada', computers.do.SignIn({ name: 'pc' })),
+          Act.on('ada', computers.do.SignIn({ name: 'pc' })),
         ])
           yield* world.control(fake, control, payload);
-        const states = Object.fromEntries(
-          valuesOf(yield* Stream.runHead(world.fakes)).map(
-            ({ name, value }) => [name, value],
-          ),
-        );
-        expect(newBuild.now(states)).toEqual({ newer: true });
-        expect(computers.now(states, 'ada')).toEqual({ names: ['mac', 'pc'] });
+        expect(valuesOf(yield* Stream.runHead(world.fakes))).toEqual([
+          { name: 'newBuild', value: { newer: true } },
+          { name: 'ada.computers', value: { names: ['mac', 'pc'] } },
+        ]);
       }),
     ));
 

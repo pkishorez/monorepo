@@ -7,7 +7,9 @@ import { programs } from '../server/services/programs/fake/index.ts';
 import { editor } from '../server/services/steps/services/editor/fake/index.ts';
 import { media } from '../server/services/steps/services/media/fake/index.ts';
 import { speech } from '../server/services/steps/services/speech/fake/index.ts';
-import { youtube } from '../server/services/steps/services/youtube/fake/index.ts';
+import { youtube as youtubeFake } from '../server/services/steps/services/youtube/fake/index.ts';
+
+export const youtube = youtubeFake();
 
 const OnComputers = Context.Reference<Context.Context<Outside> | null>(
   'Library/fake/OnComputers',
@@ -48,7 +50,7 @@ const pretend = fakeConnect({
 export const fakes = [
   disks,
   programs,
-  youtube(),
+  youtube,
   media(),
   speech(),
   editor(),
@@ -59,5 +61,7 @@ export const fakes = [
 export const [, connect] = pretend.fakes;
 
 export const connectLayer = pretend.layer;
+
+export { programs };
 
 export { fakeComputers } from '@kestack/connect-sdk/fake';

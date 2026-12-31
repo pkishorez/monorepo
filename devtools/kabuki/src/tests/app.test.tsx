@@ -152,7 +152,6 @@ it('opens as it was left', async () => {
       shown: 'Open',
       width: 500,
       button: { x: 0, y: 1 },
-      speed: 3,
     }),
   );
   await draw();

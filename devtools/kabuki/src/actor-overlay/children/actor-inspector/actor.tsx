@@ -33,7 +33,6 @@ const built = InspectorShape.build({
     Acted: () => ({ emit: { _tag: 'Acted' } }),
     Failed: () => ({ emit: { _tag: 'Failed' } }),
     Marked: ({ mark }) => ({ emit: { _tag: 'Marked', mark } }),
-    SpeedPicked: ({ speed }) => ({ emit: { _tag: 'SpeedPicked', speed } }),
   },
   children: {
     actors: Actor.child(Actors, {
@@ -48,14 +47,13 @@ const built = InspectorShape.build({
       },
     }),
     fakeMode: Actor.child(FakeMode, {
-      props: (self) => ({ isCard: isCard(self), speed: self.props.speed }),
+      props: (self) => ({ isCard: isCard(self) }),
       emits: {
         Found: () => ({ _tag: 'Found' }),
         Widened: () => ({ _tag: 'Widened' }),
         Acted: () => ({ _tag: 'Acted' }),
         Failed: () => ({ _tag: 'Failed' }),
         Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
-        SpeedPicked: ({ speed }) => ({ _tag: 'SpeedPicked', speed }),
       },
     }),
     console: Actor.child(Console),

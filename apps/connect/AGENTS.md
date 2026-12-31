@@ -518,9 +518,8 @@ Three kinds, and each question is answered by one of them:
 | **[Flow](../../foundation/kabuki/docs/flows.md)** | Does what a person does in one app work?          | that Actor's `flows/`, in Chrome |
 | **Spec**                                          | Does a rule hold, in every combination and order? | `tests/`, beside what it tests   |
 
-A Flow is also for watching, at a speed, in DevTools. Todos and the Assistant have
-Flows. The rest still has [Scenes and Moves](../../foundation/kabuki/docs/scenes.md),
-and moves over.
+A Flow is also for watching, at a speed, in DevTools. Each app has its own, and they
+are in groups by where a person is.
 
 Before you write one, take the first that fits:
 
@@ -532,7 +531,7 @@ Before you write one, take the first that fits:
 - **A new test counts once you broke the code on purpose and saw it fail.**
 - **The Scenarios are being written again**, one part after another. Cloud has its own.
 - **Play the Scenarios before each push** that changes Connect. CI never plays
-  them; it runs the Specs, the Flows and the Scenes.
+  them; it runs the Specs and the Flows.
 - **Every screen gets its Flows with its redesign**, as the
   [kabuki-guidelines](../../.claude/skills/kabuki-guidelines/SKILL.md#a-new-screen)
   say.

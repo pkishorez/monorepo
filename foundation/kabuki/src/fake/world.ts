@@ -7,11 +7,8 @@ import {
   SubscriptionRef,
 } from 'effect';
 import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
-import { placed } from './scene.ts';
-import type { Opening } from './scene.ts';
 import { Flow } from './flow/index.ts';
 import type { Flows } from './flow/index.ts';
-import type { MovesFor } from './move.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
 
@@ -81,12 +78,6 @@ export interface FakeWorld<
     control: string,
     payload: unknown,
   ): Effect.Effect<'done', string>;
-  /**
-   * The app's openings, the root Actor's Scenes, as `make` was given them:
-   * the isolated Scenes are reached from them, through `scene.child`.
-   */
-  readonly scenes: ReadonlyArray<Opening>;
-  readonly moves: ReadonlyArray<MovesFor>;
   /** The app's Flows, by the ids of their groups. */
   readonly flows: Flows;
 }
@@ -176,8 +167,6 @@ const make = <
   options: {
     readonly start?: StartOf<Fakes>;
     readonly machines?: Machines;
-    readonly scenes?: ReadonlyArray<Opening>;
-    readonly moves?: ReadonlyArray<MovesFor>;
     readonly flows?: Flows;
   } = {},
 ): FakeWorld<
@@ -214,9 +203,6 @@ const make = <
       throw new Error(
         `[@kestack/kabuki] FakeWorld: start names ${name}, which is not one of its Fakes`,
       );
-  const scenes = options.scenes ?? [];
-  placed({ scenes });
-  const moves = options.moves ?? [];
   const flows = options.flows ?? {};
   Flow.list({ flows });
 
@@ -326,29 +312,15 @@ const make = <
     machine: machine as FakeWorld<never, any, any, Machines>['machine'],
     fakes: told,
     control,
-    scenes,
-    moves,
     flows,
   };
 };
 
 /**
- * Whether the world is being built to play a Scene: `true` in every Fake's
- * Layer of a build a Stage makes, `false` otherwise.
- *
- * A Fake that remembers its state across page loads reads it as its Layer is
- * built, and loads nothing it remembered while it is `true`; it may still save.
- */
-const Playing = Context.Reference<boolean>('@kestack/kabuki/fake/Playing', {
-  defaultValue: () => false,
-});
-
-/**
  * An app's Fakes together.
  *
- * `make` takes the list, each name once, where some of them start, the app's
- * openings, and its Moves; its Layer serves them all, and `fakes` and `control`
- * show and drive the world it starts. `Playing` tells a Fake's Layer whether its build
- * is one made to play a Scene.
+ * `make` takes the list, each name once, where some of them start, and the
+ * app's Flows; its Layer serves them all, and `fakes` and `control` show and
+ * drive the world it starts.
  */
-export const FakeWorld = { make, Playing };
+export const FakeWorld = { make };
