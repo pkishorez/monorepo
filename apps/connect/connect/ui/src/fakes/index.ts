@@ -32,7 +32,7 @@ export const cloud = cloudServer({
 export const cloudUi = cloudUiFake({ cloud: CLOUD, email: ada.email });
 
 export {
-  appFolders,
+  localApps,
   assistantData,
   codingAgents,
 } from '@kestack/connect-server/fake';

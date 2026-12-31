@@ -5,10 +5,11 @@ import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { runServer } from './run-server.ts';
-import { nodeAppFoldersLayer } from './services/app-folders/real/index.ts';
 import { databaseAssistantDataLayer } from './services/assistant-data/real/index.ts';
 import { nodeCodingAgentsLayer } from './services/coding-agents/real/index.ts';
+import { nodeFoldersLayer } from './services/folders/real/index.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
+import { nodeLocalAppsLayer } from './services/local-apps/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
 import { portlessTunnelLayer } from './services/tunnel/portless/index.ts';
 import { cloudflareTunnelLayer } from './services/tunnel/real/index.ts';
@@ -42,7 +43,8 @@ const program = Effect.gen(function* () {
     computer: (setup) =>
       Layer.mergeAll(
         nodeForwardingLayer,
-        nodeAppFoldersLayer,
+        nodeFoldersLayer,
+        nodeLocalAppsLayer,
         nodeCodingAgentsLayer,
         databaseAssistantDataLayer(`${setup.userFolder}/connect.sqlite`),
       ).pipe(Layer.provideMerge(platform(setup))),

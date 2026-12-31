@@ -2,7 +2,7 @@ import { Clock, Effect, Stream } from 'effect';
 import type { Builds } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
-import { AppFolders } from '../../../../../services/app-folders/contract/index.ts';
+import { LocalApps } from '../../../../../services/local-apps/contract/index.ts';
 import type { LocalAppShape } from './shape.ts';
 
 type Self = SelfOf<typeof LocalAppShape>;
@@ -61,7 +61,7 @@ export const build = (self: Self) =>
     const into = yield* (yield* AppFiles).folderFor(model.id);
     const { folder } = props;
     yield* Stream.runForEach(
-      (yield* AppFolders).build({ folder, into }),
+      (yield* LocalApps).build({ folder, into }),
       (said) => {
         switch (said._tag) {
           case 'Chosen':

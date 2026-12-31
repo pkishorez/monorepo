@@ -1,45 +1,9 @@
 import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
-import {
-  AppFolders,
-  BuildFailed,
-  FolderUnreadable,
-} from '../contract/index.ts';
-import type { BuildSaid, FolderList } from '../contract/index.ts';
+import { BuildFailed, LocalApps } from '../contract/index.ts';
+import type { BuildSaid } from '../contract/index.ts';
 
-const HOME = '/Users/ada';
 const WITH = 'pnpm run build';
-
-const HABITS = {
-  id: 'habits',
-  name: 'Habits',
-  icon: 'sprout',
-  description: 'What you keep doing, day by day',
-  buildsWith: WITH,
-  output: 'dist',
-};
-
-const PLAIN = { _tag: 'Plain' } as const;
-
-const FOLDERS: Record<string, Record<string, FolderKind>> = {
-  [HOME]: {
-    '.claude': PLAIN,
-    '.claude-work': PLAIN,
-    '.codex': PLAIN,
-    '.config': PLAIN,
-    Documents: PLAIN,
-    'local-apps': PLAIN,
-    Music: PLAIN,
-  },
-  [`${HOME}/Documents`]: {},
-  [`${HOME}/Music`]: {},
-  [`${HOME}/local-apps`]: {
-    drafts: PLAIN,
-    habits: { _tag: 'App', app: HABITS },
-    recipes: { _tag: 'Unready', missing: 'Run pnpm install in it first' },
-  },
-  [`${HOME}/local-apps/drafts`]: {},
-};
 
 const State = Schema.Struct({
   code: Schema.Int,
@@ -70,8 +34,8 @@ const uiCode = (code: number) => `Habits ${code}, in the page`;
 
 const line = (said: string): BuildSaid => ({ _tag: 'Line', line: said });
 
-export const appFolders = Fake.make({
-  name: 'appFolders',
+export const localApps = Fake.make({
+  name: 'localApps',
   state: State,
   initial: { code: 1, breaks: false, held: false, builds: 0 },
   controls: {
@@ -101,28 +65,7 @@ export const appFolders = Fake.make({
     ),
   },
   layer: (state) =>
-    Layer.succeed(AppFolders)({
-      list: (asked, { hidden }) => {
-        const path = asked ?? HOME;
-        const found = FOLDERS[path];
-        return found === undefined
-          ? Effect.fail(
-              new FolderUnreadable({
-                message: `${path} is not there any more.`,
-              }),
-            )
-          : Effect.succeed({
-              path,
-              home: HOME,
-              folders: Object.entries(found)
-                .filter(([name]) => hidden || !name.startsWith('.'))
-                .map(([name, kind]) => ({
-                  name,
-                  path: `${path}/${name}`,
-                  kind,
-                })),
-            });
-      },
+    Layer.succeed(LocalApps)({
       build: ({ folder }) => {
         const before: ReadonlyArray<BuildSaid> = [
           { _tag: 'Chosen', buildsWith: WITH },
@@ -157,5 +100,3 @@ export const appFolders = Fake.make({
         Effect.map(SubscriptionRef.get(state), ({ code }) => uiCode(code)),
     }),
 });
-
-type FolderKind = FolderList['folders'][number]['kind'];

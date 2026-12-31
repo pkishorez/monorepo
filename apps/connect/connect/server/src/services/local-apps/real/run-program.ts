@@ -4,9 +4,9 @@ import { createInterface } from 'node:readline';
 import type { Readable } from 'node:stream';
 import { stripVTControlCharacters } from 'node:util';
 import { Cause, Effect, Queue, Stream } from 'effect';
+import type { HowToBuild } from '../../shared/index.ts';
 import { BuildFailed } from '../contract/index.ts';
 import type { BuildSaid } from '../contract/index.ts';
-import type { HowToBuild } from './app-package.ts';
 
 const PASSED_ON = ['HOME', 'LANG', 'TMPDIR', 'USER', 'SHELL'];
 

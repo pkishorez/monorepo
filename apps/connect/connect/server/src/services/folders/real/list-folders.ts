@@ -3,9 +3,9 @@ import { readdir, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Effect } from 'effect';
+import { howToBuild, readPackage } from '../../shared/index.ts';
 import { FolderUnreadable } from '../contract/index.ts';
 import type { FolderList } from '../contract/index.ts';
-import { howToBuild, readPackage } from './app-package.ts';
 
 const LEFT_OUT = new Set(['node_modules', 'dist']);
 

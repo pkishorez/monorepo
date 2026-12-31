@@ -28,7 +28,8 @@ src/
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
-│   ├── app-folders/     lists folders and says which hold an App, and builds one
+│   ├── folders/         lists folders, and says which hold an App
+│   ├── local-apps/      builds an App from its folder
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
 │   ├── app-tools/       lists an App's tools, and calls one
 │   ├── cloud/           tells Cloud how to reach this Computer, and asks which Apps to run

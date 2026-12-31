@@ -4,7 +4,6 @@ import {
   mkdtempSync,
   readFileSync,
   realpathSync,
-  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,21 +12,19 @@ import { Effect, Stream } from 'effect';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { AppFolders } from '../contract/index.ts';
+import { LocalApps } from '../contract/index.ts';
 import type { BuildSaid } from '../contract/index.ts';
-import { appFolders } from '../fake/index.ts';
-import { nodeAppFoldersLayer } from '../real/index.ts';
+import { localApps } from '../fake/index.ts';
+import { nodeLocalAppsLayer } from '../real/index.ts';
 
 const using = <A, E>(
-  layer: Layer.Layer<AppFolders>,
-  use: (folders: AppFolders['Service']) => Effect.Effect<A, E>,
+  layer: Layer.Layer<LocalApps>,
+  use: (localApps: LocalApps['Service']) => Effect.Effect<A, E>,
 ) =>
-  Effect.runPromise(
-    Effect.flatMap(AppFolders, use).pipe(Effect.provide(layer)),
-  );
+  Effect.runPromise(Effect.flatMap(LocalApps, use).pipe(Effect.provide(layer)));
 
 const builtFrom = (
-  layer: Layer.Layer<AppFolders>,
+  layer: Layer.Layer<LocalApps>,
   wanted: { readonly folder: string; readonly into: string },
 ) =>
   using(layer, ({ build }) => Stream.runCollect(build(wanted))).then(
@@ -35,7 +32,7 @@ const builtFrom = (
   );
 
 const whyNot = (
-  layer: Layer.Layer<AppFolders>,
+  layer: Layer.Layer<LocalApps>,
   wanted: { readonly folder: string; readonly into: string },
 ) =>
   using(layer, ({ build }) => Effect.flip(Stream.runDrain(build(wanted)))).then(
@@ -43,44 +40,12 @@ const whyNot = (
   );
 
 interface Subject {
-  readonly layer: Layer.Layer<AppFolders>;
-  readonly apps: string;
+  readonly layer: Layer.Layer<LocalApps>;
   readonly habits: string;
   readonly into: string;
 }
 
-const keepsTheContract = ({ layer, apps, habits, into }: Subject) => {
-  it('lists the folders in a folder, with the Apps, and what an unready one misses', async () => {
-    const { path, folders } = await using(layer, ({ list }) =>
-      list(apps, { hidden: false }),
-    );
-    expect(path).toBe(apps);
-    expect(folders).toMatchObject([
-      { name: 'drafts', kind: { _tag: 'Plain' } },
-      {
-        name: 'habits',
-        path: habits,
-        kind: { _tag: 'App', app: { id: 'habits', output: 'dist' } },
-      },
-      {
-        name: 'recipes',
-        kind: { _tag: 'Unready', missing: 'Run pnpm install in it first' },
-      },
-    ]);
-  });
-
-  it('starts at home', async () => {
-    const { path, home } = await using(layer, ({ list }) =>
-      list(null, { hidden: false }),
-    );
-    expect(path).toBe(home);
-  });
-
-  it('says why a folder cannot be listed', () =>
-    expect(
-      using(layer, ({ list }) => Effect.flip(list('/gone', { hidden: false }))),
-    ).resolves.toMatchObject({ message: '/gone is not there any more.' }));
-
+const keepsTheContract = ({ layer, habits, into }: Subject) => {
   it('says how it builds, what the build prints, then what was built', async () => {
     const said = await builtFrom(layer, { folder: habits, into });
     expect(said[0]).toMatchObject({ _tag: 'Chosen' });
@@ -93,7 +58,7 @@ const keepsTheContract = ({ layer, apps, habits, into }: Subject) => {
   });
 };
 
-const folder = realpathSync(mkdtempSync(join(tmpdir(), 'app-folders-')));
+const folder = realpathSync(mkdtempSync(join(tmpdir(), 'local-apps-')));
 
 const write = (file: string, text: string) => {
   const path = join(folder, file);
@@ -142,15 +107,11 @@ const isRunning = (app: string) => {
 };
 
 describe('real', { timeout: SHELL_AND_BUILD }, () => {
-  const layer = nodeAppFoldersLayer;
+  const layer = nodeLocalAppsLayer;
   const into = join(folder, 'kept/habits');
-  mkdirSync(join(folder, 'apps/drafts'), { recursive: true });
-  mkdirSync(join(folder, 'apps/node_modules'), { recursive: true });
   const habits = appAt('apps/habits', packageOf('habits'));
-  write('apps/recipes/package.json', packageOf('recipes'));
-  write('apps/recipes/pnpm-lock.yaml', '');
 
-  keepsTheContract({ layer, apps: join(folder, 'apps'), habits, into });
+  keepsTheContract({ layer, habits, into });
 
   it('makes a new build each time, kept apart from the folder, and prints plain text', async () => {
     const builds = [];
@@ -266,33 +227,6 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
     await expect.poll(() => isRunning(leaves)).toBe(false);
   });
 
-  it('lists a folder that is a link to one', async () => {
-    mkdirSync(join(folder, 'linked'));
-    symlinkSync(habits, join(folder, 'linked/habits'));
-    symlinkSync('/gone', join(folder, 'linked/lost'));
-    const { folders } = await using(layer, ({ list }) =>
-      list(join(folder, 'linked'), { hidden: false }),
-    );
-    expect(folders).toMatchObject([
-      { name: 'habits', path: habits, kind: { _tag: 'App' } },
-    ]);
-  });
-
-  it('finds the SDK above the folder a link leads to', async () => {
-    write('mono/node_modules/@kestack/connect-sdk/package.json', '{}');
-    write('mono/packages/shared/package.json', packageOf('shared'));
-    mkdirSync(join(folder, 'links'));
-    for (const name of ['one', 'other'])
-      symlinkSync(
-        join(folder, 'mono/packages/shared'),
-        join(folder, 'links', name),
-      );
-    const { folders } = await using(layer, ({ list }) =>
-      list(join(folder, 'links'), { hidden: false }),
-    );
-    expect(folders).toMatchObject([{ kind: { _tag: 'App' } }]);
-  });
-
   it('ends everything a build started when it is stopped', async () => {
     const slow = appAt(
       'slow',
@@ -321,12 +255,11 @@ describe('real', { timeout: SHELL_AND_BUILD }, () => {
 });
 
 describe('fake', () => {
-  const world = FakeWorld.make([appFolders]);
+  const world = FakeWorld.make([localApps]);
   const HABITS = '/Users/ada/local-apps/habits';
 
   keepsTheContract({
     layer: world.layer,
-    apps: '/Users/ada/local-apps',
     habits: HABITS,
     into: '/kept',
   });

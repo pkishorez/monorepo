@@ -51,7 +51,10 @@ import { relayForwardingLayer } from '../services/forwarding/fake/index.ts';
 import { routesFor } from '../run-server.ts';
 import { AppFiles } from '../services/app-files/contract/index.ts';
 import type { AppServer } from '../services/app-files/contract/index.ts';
-import { appFolders } from '../services/app-folders/fake/index.ts';
+import { Folders } from '../services/folders/contract/index.ts';
+import { folders } from '../services/folders/fake/index.ts';
+import { LocalApps } from '../services/local-apps/contract/index.ts';
+import { localApps } from '../services/local-apps/fake/index.ts';
 import { AssistantData } from '../services/assistant-data/contract/index.ts';
 import type {
   AgentRecord,
@@ -65,7 +68,6 @@ import { codingAgents } from '../services/coding-agents/fake/index.ts';
 import { appToolsLayer } from '../services/app-tools/real/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
-import { AppFolders } from '../services/app-folders/contract/index.ts';
 import { Launcher } from '../services/launcher/contract/index.ts';
 import { Tunnel } from '../services/tunnel/contract/index.ts';
 
@@ -301,7 +303,8 @@ export const connectOnFakeNet = <A, E>(
       gives: netServices,
       programs: options.programs ?? { echo: echoApp },
     }),
-    appFolders,
+    folders,
+    localApps,
     assistantData,
     codingAgents,
   ]);
@@ -320,7 +323,8 @@ export const connectOnFakeNet = <A, E>(
               dataFolder: (id) => `/data/${id}`,
             }),
             Layer.effect(Processes)(Effect.service(Processes)),
-            Layer.effect(AppFolders)(Effect.service(AppFolders)),
+            Layer.effect(Folders)(Effect.service(Folders)),
+            Layer.effect(LocalApps)(Effect.service(LocalApps)),
             Layer.effect(AssistantData)(Effect.service(AssistantData)),
             Layer.effect(CodingAgents)(Effect.service(CodingAgents)),
             Layer.effect(FetchHttpClient.Fetch)(FetchHttpClient.Fetch),
@@ -380,7 +384,7 @@ export const connectOnFakeNet = <A, E>(
       press: (control, payload = {}) =>
         world.control('processes', control, payload),
       pressFolders: (control, payload = {}) =>
-        world.control('appFolders', control, payload),
+        world.control('localApps', control, payload),
       pressAgents: (control, payload = {}) =>
         world.control('codingAgents', control, payload),
       pressData: (control) => world.control('assistantData', control, {}),

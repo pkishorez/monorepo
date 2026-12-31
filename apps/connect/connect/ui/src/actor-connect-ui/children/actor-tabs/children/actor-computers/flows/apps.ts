@@ -1,5 +1,5 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { appFolders, cloud, macbook } from '../../../../../../fakes/index.ts';
+import { cloud, localApps, macbook } from '../../../../../../fakes/index.ts';
 import {
   appPage,
   AWAY,
@@ -92,7 +92,7 @@ export const removesAndUndoes = (app: string) =>
 export const breaksBuild = appPage(habits).step(
   'Leaves a mistake in its code, and reloads',
   {
-    do: [onMacbook(appFolders.do.BreakBuilds()), press('Reload')],
+    do: [onMacbook(localApps.do.BreakBuilds()), press('Reload')],
     see: [text('Build failed')],
     gives: [facts.broken],
   },
@@ -101,7 +101,7 @@ export const breaksBuild = appPage(habits).step(
 export const fixesBuild = appPage(habits).step(
   'Fixes the mistake, and reloads',
   {
-    do: [onMacbook(appFolders.do.FixBuilds()), press('Reload')],
+    do: [onMacbook(localApps.do.FixBuilds()), press('Reload')],
     see: [text('Build failed').absent()],
     ends: [facts.broken],
   },

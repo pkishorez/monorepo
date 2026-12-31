@@ -9,12 +9,14 @@ import { cliPlatform, processes } from '@kestack/cli-platform/fake';
 import { cloudLayer, connectProcess, runLauncher } from '@kestack/connect';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import {
-  AppFolders,
-  appFolders,
   AssistantData,
   assistantData,
   CodingAgents,
   codingAgents,
+  Folders,
+  folders,
+  LocalApps,
+  localApps,
   relayForwardingLayer,
 } from '@kestack/connect-server/fake';
 import { netHttpServerLayer, netServices } from '@kestack/rpc-toolkit/rpc/fake';
@@ -26,10 +28,11 @@ import { runPretendApp } from './pretend-app.ts';
 export const signIn = signInFake({ startsAs: ada });
 
 type Machine =
-  | AppFolders
   | AssistantData
   | CodingAgents
   | Folder
+  | Folders
+  | LocalApps
   | Downloads
   | Processes
   | Context.Service.Identifier<(typeof netServices)[number]>;
@@ -44,7 +47,8 @@ export const computer = ({
   power,
   ...cliPlatform,
   signIn,
-  appFolders,
+  folders,
+  localApps,
   assistantData,
   codingAgents,
   processes({
@@ -56,7 +60,8 @@ export const computer = ({
   connectProcess({
     gives: [
       ...netServices,
-      AppFolders,
+      Folders,
+      LocalApps,
       AssistantData,
       CodingAgents,
       Folder,

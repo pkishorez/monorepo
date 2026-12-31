@@ -5,7 +5,7 @@ import {
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AppFiles } from '../../../../../services/app-files/contract/index.ts';
-import { AppFolders } from '../../../../../services/app-folders/contract/index.ts';
+import { LocalApps } from '../../../../../services/local-apps/contract/index.ts';
 
 const Sha256 = Schema.String.annotate({ examples: ['aaaa', 'bbbb'] });
 
@@ -20,7 +20,7 @@ const Input = { id: Schema.String };
 export const LocalAppShape = Actor.define('LocalApp', {
   description:
     'One App built from a folder on this Computer: built once when it is added, and again each time it is reloaded; its last good build stays in use while it builds and when a build fails',
-  requires: [AppFiles, AppFolders],
+  requires: [AppFiles, LocalApps],
   input: Input,
   props: {
     folder: Schema.String,

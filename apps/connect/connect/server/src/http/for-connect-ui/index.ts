@@ -9,7 +9,7 @@ import { UI_PREFIX } from '@kestack/connect-contracts/connect-server/for-connect
 import type { LiveInstance } from '@kestack/kabuki/types';
 import type { Server } from '../../actor-server/index.ts';
 import { AppFiles } from '../../services/app-files/contract/index.ts';
-import { AppFolders } from '../../services/app-folders/contract/index.ts';
+import { LocalApps } from '../../services/local-apps/contract/index.ts';
 
 const splitFile = (url: string) => {
   const [, id = '', uiSha256 = ''] =
@@ -34,7 +34,7 @@ export const uiOfLocalApps = (server: LiveInstance<typeof Server>) =>
         id,
         server: { url: null, sha256: current.serverSha256 },
       });
-      return HttpServerResponse.text(yield* (yield* AppFolders).ui(file), {
+      return HttpServerResponse.text(yield* (yield* LocalApps).ui(file), {
         contentType: 'text/javascript; charset=utf-8',
         headers: {
           'access-control-allow-origin': '*',
