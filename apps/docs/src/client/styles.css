@@ -7,14 +7,17 @@
 }
 
 [data-ui-theme='light'] {
+  --night: 0;
   --foreground: #2b211f;
 }
 
 [data-ui-theme='dark'] {
+  --night: 1;
   --foreground: #fdf7f0;
 }
 
-[data-ui-theme].dusk {
+[data-ui-theme].dusk,
+.calm {
   --written: calc(clamp(0, var(--night) * 2.5 - 0.75, 1) * 100%);
   --background: color-mix(in srgb, #e6edf4, #1a1613 calc(var(--night) * 100%));
   --foreground: color-mix(in srgb, #2b211f, #fdf7f0 var(--written));
@@ -30,6 +33,23 @@
 
 [data-ui-theme].tags {
   --background: color-mix(in srgb, #fff, #ebe2d8 calc(var(--night) * 100%));
+}
+
+/* A page to look at in peace: ink on snow, with no colour but the film's. */
+.calm {
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --code-text: var(--foreground);
+  --code-key: color-mix(in srgb, #a63a10, #ff9e70 var(--written));
+  --code-name: color-mix(in srgb, #7d5200, #f6c680 var(--written));
+  --code-value: var(--code-key);
+  --code-string: color-mix(in srgb, #3c6a2c, #a9d39b var(--written));
+  --code-dim: color-mix(in srgb, #75645c, #b3a79f var(--written));
+}
+
+body:has(.calm) {
+  background: light-dark(#e6edf4, #1a1613);
 }
 
 @custom-variant short (@media (max-height: 30rem));

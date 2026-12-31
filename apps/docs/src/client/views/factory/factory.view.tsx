@@ -8,78 +8,25 @@ import {
   transform,
   useTransform,
 } from 'motion/react';
-import { ArrowDownIcon, MoonIcon, SunIcon } from 'lucide-react';
-import { Mark } from '@kestack/brand/react';
+import { ArrowDownIcon } from 'lucide-react';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { Theme } from '../shared/index.ts';
+import { routes } from '../../../routes.ts';
+import { Header, SOURCE } from '../shared/index.ts';
 import { AIR, MINE, OTHERS } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
 
 const FactoryActor = Actor.define('Factory', {}).build({});
-const SOURCE = 'https://github.com/pkishorez/monorepo';
-const DOCS = `${SOURCE}#readme`;
 const SCREENS = 1.6;
-const ICONS = { light: SunIcon, dark: MoonIcon };
-const TURN = { type: 'spring', visualDuration: 0.45, bounce: 0.3 } as const;
 
 const nightIs = (night: MotionValue<number>) =>
   ({ '--night': night }) as MotionStyle;
 const dimAt = transform([WORLD + 0.3, LAST - 0.15], [0, 1]);
-
-function Header() {
-  const still = useReducedMotion() ?? false;
-  const { scheme, setTheme } = Theme.useTheme();
-  const next = scheme === 'dark' ? 'light' : 'dark';
-  return (
-    <header className="fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-between px-5 md:px-8">
-      <span className="flex items-center gap-2.5 text-label font-semibold">
-        <Mark id="stack" className="size-6" />
-        kestack
-      </span>
-      <span className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          render={<a href={SOURCE} target="_blank" rel="noreferrer" />}
-        >
-          GitHub
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`Switch to ${next}`}
-          onClick={() => setTheme(next)}
-        >
-          <span aria-hidden className="grid place-items-center">
-            {(['light', 'dark'] as const).map((name) => {
-              const Icon = ICONS[name];
-              const isOut = name !== next;
-              return (
-                <motion.span
-                  key={name}
-                  initial={false}
-                  animate={{
-                    opacity: isOut ? 0 : 1,
-                    rotate: isOut && !still ? 120 : 0,
-                    scale: isOut && !still ? 0.4 : 1,
-                  }}
-                  transition={TURN}
-                  className="col-start-1 row-start-1"
-                >
-                  <Icon />
-                </motion.span>
-              );
-            })}
-          </span>
-        </Button>
-      </span>
-    </header>
-  );
-}
 
 function Word({
   children,
@@ -220,7 +167,7 @@ function Mist({ time }: { readonly time: MotionValue<number> }) {
 
 function DocsButton() {
   return (
-    <Button render={<a href={DOCS} target="_blank" rel="noreferrer" />}>
+    <Button render={<Router.Link to={routes.StdToolkit()} />}>
       Explore the documentation
     </Button>
   );
@@ -353,7 +300,7 @@ function Plain() {
       style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
       className="grid h-svh place-items-center px-6 text-foreground"
     >
-      <Header />
+      <Header className="fixed inset-x-0 top-0 z-10" />
       <div className="flex flex-col items-center gap-8 text-center">
         <h1 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl short:text-4xl">
           {SCENES[0]?.name}
@@ -433,7 +380,7 @@ function FactoryPage() {
         className="dusk text-foreground"
         style={nightIs(dark)}
       >
-        <Header />
+        <Header className="fixed inset-x-0 top-0 z-10" />
         <Rail scenes={SCENES} current={current} onGo={go} />
       </motion.div>
     </motion.div>

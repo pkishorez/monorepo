@@ -5,6 +5,10 @@
     "src/client/views/shared": {
       "for": "*",
       "why": "The page frame and the theme, used by every view."
+    },
+    "src/routes.ts": {
+      "for": "*",
+      "why": "The Routes, so a view can link to another page."
     }
   }
 }

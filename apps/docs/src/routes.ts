@@ -13,6 +13,9 @@ const about = (path: string, title: string) => ({
 export const routes = Router.define(
   {
     Factory: Route.at('/', { metadata: about('/', 'kestack') }),
+    StdToolkit: Route.at('/std-toolkit', {
+      metadata: about('/std-toolkit', 'std-toolkit'),
+    }),
   },
   { notFound: { title: 'Not found', robots: 'noindex' } },
 );

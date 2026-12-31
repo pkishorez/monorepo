@@ -5,7 +5,8 @@ The kestack website, being rebuilt from nothing: pictures first, as few words as
 ## Big picture
 
 A Kabuki Start app on `@kestack/web-platform`, drawn at the build as static
-pages. For now it is one page, `/`, that tells one story as you scroll: in
+pages. There are two: `/std-toolkit`, the first of the
+[package pages](#how-a-package-is-explained), and `/`, that tells one story as you scroll: in
 a snowy clearing, the parts of kestack stack up into a factory, and a city spreads
 out from it to the horizon.
 The story is in `src/client/views/factory/films/rise.ts`, the city in
@@ -99,6 +100,42 @@ of the snow around it, not a bigger building.
 
 The PWA is off while the page changes often. It must come back before this
 ships: visitors of the old site still have its Service Worker.
+
+## How a package is explained
+
+A package is explained by a film: two people talk, and what they talk about
+moves. `views/std-toolkit/` is the model for the others. Its big picture says what
+the package is; how to use it and how it works inside are not made yet.
+
+- `views/shared/player/` plays any film: `<Player film={…}>`. The voice keeps the time and the
+  picture follows it, so they never drift apart. `plan.ts` works out how each box
+  gets from one scene to the next, and `draw.ts` puts them on the page, as plain
+  HTML.
+- `big-picture/` in `views/std-toolkit/` is one film. `scenes/` has a file for each chapter, and each scene
+  is named after the word it changes on: `during('query', { ask: … })`. `pieces.ts`
+  has what the scenes are made of, and `script.json` what is said and when.
+  `start` is the first sound of the line, `word:2` the second time it says the
+  word, and `word+0.4` that many seconds later.
+- A box's part is named after what it sits on, `ada.name` on `ada`, and goes
+  where it goes. A box in two scenes glides from one to the other; `from` grows it
+  out of another box, and `into` sends it into one.
+- To leave a package out, delete its folder, its Route and its line in `app.tsx`.
+
+The rules every film keeps:
+
+- **One idea at a time.** Each question grows out of the last answer, and a new
+  word is explained in the line that first says it, marked `*like this*`.
+- **What is said is what moves, on the word that says it.** Nothing moves for show.
+- **A thing keeps its shape.** What becomes something else glides into it, so the
+  eye never has to look for it again. It eases in and out, and never bounces.
+- **A colour is a kind of thing:** orange is a user, green an order, yellow an
+  address, red something wrong. A row is one saved item, a white card one table, and
+  a grey one your app or your code.
+- **Everything said is true.** It was tried on the real package first.
+
+`code.json` holds the code on screen, already coloured. The voices are made
+outside this repo; a line that changes needs a new recording and new times in
+`script.json`.
 
 ## Usage
 

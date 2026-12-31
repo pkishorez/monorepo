@@ -4,6 +4,7 @@ import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
 import { Frame, Theme } from './client/views/shared/index.ts';
 import { FactoryView } from './client/views/factory/index.ts';
+import { StdToolkitView } from './client/views/std-toolkit/index.ts';
 import './client/styles.css';
 
 const NotFound = () => (
@@ -17,6 +18,7 @@ export const App = Router.mount(routes, {
   notFound: NotFound,
   routes: {
     Factory: { view: FactoryView },
+    StdToolkit: { view: StdToolkitView },
   },
 });
 
