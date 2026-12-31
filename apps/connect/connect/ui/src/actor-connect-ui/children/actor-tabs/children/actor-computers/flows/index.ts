@@ -10,13 +10,16 @@ import {
 import {
   addsHabits,
   addsTodos,
+  addsPulse,
   breaksBuild,
+  findsPulse,
   fixesBuild,
   goesHome,
   habits,
   looksAt,
   opens,
   removesAndUndoes,
+  removesPulse,
   todos,
   updatesTodos,
 } from './apps.ts';
@@ -60,6 +63,10 @@ export const flows = Flow.group('Computers', {
       'from-a-folder': Flow.make(
         'Adds an App from a folder, breaks it, and fixes it',
         [oneComputer, addsHabits, looksAt(habits), breaksBuild, fixesBuild],
+      ),
+      'made-here': Flow.make(
+        'Adds an App made here, removes it, adds it again',
+        [oneComputer, findsPulse, addsPulse, removesPulse, addsPulse],
       ),
     }),
     agents: Flow.group('Its agents', {

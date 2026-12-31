@@ -10,10 +10,6 @@ import {
   TrailNext,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
-import {
-  Dialog,
-  DialogContent,
-} from '@kestack/web-platform/ui/components/dialog';
 import { linkTo, reachOf } from '../../../../../../../shared/index.ts';
 import {
   addableApps,
@@ -36,7 +32,7 @@ type Shown = ViewPropsOf<typeof ComputerShape> & {
   readonly hasAgentWaiting: boolean;
   readonly agents: ReactNode;
   readonly appSettings: ReadonlyArray<ReactNode>;
-  readonly addApp: ReactNode;
+  readonly localApps: ReactNode;
 };
 
 export function Body(self: Shown) {
@@ -96,12 +92,11 @@ export function Body(self: Shown) {
 }
 
 function Sections({
-  state,
   data,
   props: { connections, computer, updates, isAlone },
   agents,
   appSettings,
-  addApp,
+  localApps,
   send,
 }: Shown) {
   const [isAdding, setAdding] = useState(false);
@@ -137,11 +132,13 @@ function Sections({
             key="apps"
             computer={name}
             isAway={isStopped || link === 'Unreached'}
-            apps={apps.map((app) => ({
-              ...app,
-              state: appState(connections, computer, app.id),
-              update: updateOf(updates, app.id),
-            }))}
+            apps={apps
+              .filter(({ released }) => released !== null)
+              .map((app) => ({
+                ...app,
+                state: appState(connections, computer, app.id),
+                update: updateOf(updates, app.id),
+              }))}
             onAdd={() => setAdding(true)}
             onOpen={(app) => go({ _tag: 'OpenApp', app, thing: null })}
             onSettings={(app) => go({ _tag: 'AppSettings', computerId, app })}
@@ -149,6 +146,7 @@ function Sections({
             onRemove={(app) => send({ _tag: 'AppRemoved', app })}
           />
         )}
+        <div key="local-apps">{localApps}</div>
         <div key="agents">{agents}</div>
         <ThisComputer
           key="this-computer"
@@ -169,20 +167,9 @@ function Sections({
         computer={name}
         apps={addableApps(known, computer)}
         coming={comingApps(known)}
-        isHere={isHere}
         onOpenChange={setAdding}
-        onFolder={() => send({ _tag: 'FolderAsked' })}
         onAdd={(app) => send({ _tag: 'AppAdded', app })}
       />
-      <Dialog
-        phone="top"
-        open={state._tag === 'FindingFolder'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) send({ _tag: 'FolderDismissed' });
-        }}
-      >
-        <DialogContent>{addApp}</DialogContent>
-      </Dialog>
     </>
   );
 }

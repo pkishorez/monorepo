@@ -1,0 +1,15 @@
+{
+  "name": "starter",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "connect": {
+    "id": "starter",
+    "name": "Starter",
+    "icon": "sprout",
+    "description": "What a new App begins as"
+  },
+  "dependencies": {
+    "@kestack/connect-sdk": "*"
+  }
+}

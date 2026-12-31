@@ -1,61 +1,27 @@
-import {
-  ArrowUpRightIcon,
-  DownloadIcon,
-  PlusIcon,
-  Trash2Icon,
-} from 'lucide-react';
-import { BuildTime } from '@kestack/web-platform/ui/blocks/build-report';
-import {
-  List,
-  ListCaption,
-  ListChevron,
-  ListGlyph,
-  ListItem,
-  ListSection,
-  ListText,
-  ListTitle,
-  ROW_DATA,
-  rowClass,
-} from '@kestack/web-platform/ui/blocks/list';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
+import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
-import {
-  MenuItem,
-  MenuSeparator,
-} from '@kestack/web-platform/ui/components/menu';
-import { cn } from '@kestack/web-platform/ui/foundations';
-import type { AppUpdate } from '../../../../../shared/index.ts';
-import { AppGlyph, AppIcon } from '../../../../../view/shared/index.ts';
-import type { AppState } from '../shared/index.ts';
-
-export interface AppHere {
-  readonly id: string;
-  readonly name: string;
-  readonly icon: string;
-  readonly description: string;
-  readonly state: AppState | null;
-  readonly update: AppUpdate | null;
-}
-
-interface Asks {
-  readonly onOpen: (app: string) => void;
-  readonly onSettings: (app: string) => void;
-  readonly onUpdate: (app: string) => void;
-  readonly onRemove: (app: string) => void;
-}
+import { AppIcon } from '../../../../../view/shared/index.ts';
+import { AddRow, AppRow } from './shared/index.ts';
+import type { AppHere } from './shared/index.ts';
 
 export function Apps({
   computer,
   isAway,
   apps,
   onAdd,
-  ...asks
-}: Asks & {
+  onOpen,
+  onSettings,
+  onUpdate,
+  onRemove,
+}: {
   readonly computer: string;
   readonly isAway: boolean;
   readonly apps: ReadonlyArray<AppHere>;
   readonly onAdd: () => void;
+  readonly onOpen: (app: string) => void;
+  readonly onSettings: (app: string) => void;
+  readonly onUpdate: (app: string) => void;
+  readonly onRemove: (app: string) => void;
 }) {
   return (
     <ListSection title="Apps" className="mt-4">
@@ -66,115 +32,17 @@ export function Apps({
             app={app}
             computer={computer}
             isAway={isAway}
-            {...asks}
+            onOpen={() => onOpen(app.id)}
+            onSettings={() => onSettings(app.id)}
+            onUpdate={() => onUpdate(app.id)}
+            onRemove={() => onRemove(app.id)}
           />
         ))}
-        <ListItem key="add" divider="glyph">
-          <button
-            type="button"
-            {...ROW_DATA}
-            aria-label={`Add an App to ${computer}`}
-            className={rowClass()}
-            onClick={onAdd}
-          >
-            <ListGlyph>
-              <PlusIcon aria-hidden />
-            </ListGlyph>
-            <ListText>
-              <ListTitle>Add an App</ListTitle>
-            </ListText>
-          </button>
-        </ListItem>
+        <AddRow key="add" label={`Add an App to ${computer}`} onAdd={onAdd}>
+          Add an App
+        </AddRow>
       </List>
     </ListSection>
-  );
-}
-
-function AppRow({
-  app: { id, name, icon, description, state, update },
-  computer,
-  isAway,
-  onOpen,
-  onSettings,
-  onUpdate,
-  onRemove,
-}: Asks & {
-  readonly app: AppHere;
-  readonly computer: string;
-  readonly isAway: boolean;
-}) {
-  const waits = update !== null && !update.isUpdating;
-  return (
-    <ListItem divider="glyph">
-      <ContextMenu
-        label={name}
-        items={
-          <>
-            <MenuItem onSelect={() => onOpen(id)}>
-              <ArrowUpRightIcon aria-hidden />
-              Open
-            </MenuItem>
-            {waits && (
-              <MenuItem onSelect={() => onUpdate(id)}>
-                <DownloadIcon aria-hidden />
-                Update
-              </MenuItem>
-            )}
-            <MenuSeparator />
-            <MenuItem destructive onSelect={() => onRemove(id)}>
-              <Trash2Icon aria-hidden />
-              Remove from {computer}
-            </MenuItem>
-          </>
-        }
-      >
-        <button
-          type="button"
-          {...ROW_DATA}
-          aria-label={`${name} on ${computer}`}
-          aria-description={waits ? 'Update available' : state?.line}
-          className={rowClass({ lines: 2 })}
-          onClick={() => onSettings(id)}
-        >
-          <span
-            className={cn(
-              'transition-opacity duration-200 ease-out',
-              isAway && 'opacity-50',
-            )}
-          >
-            <AppGlyph icon={icon} />
-          </span>
-          <ListText>
-            <ListTitle>{name}</ListTitle>
-            <ListCaption>
-              <Line state={state} description={description} />
-            </ListCaption>
-          </ListText>
-          {waits && (
-            <span className="flex shrink-0 items-center gap-1.5 text-caption">
-              <StatusDot tone="waiting" />
-              Update
-            </span>
-          )}
-          <ListChevron />
-        </button>
-      </ContextMenu>
-    </ListItem>
-  );
-}
-
-function Line({ state, description }: Pick<AppHere, 'state' | 'description'>) {
-  if (state === null) return description;
-  return (
-    <span className={cn(state.isWrong && 'text-destructive')}>
-      {state.line}
-      {state.buildingSince !== null && (
-        <>
-          {' '}
-          <BuildTime since={state.buildingSince} />
-        </>
-      )}
-    </span>
   );
 }
 

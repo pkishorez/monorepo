@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../../../shared/index.ts';
-import { Computer } from '../index.ts';
 import { agentShown, appShown, appState } from '../shared/index.ts';
 
 const HABITS = 'habits-local-x7k2';
@@ -63,18 +61,6 @@ const connected = (
   },
 });
 
-const props = {
-  account: { id: 'ada', email: 'ada@kestack.test', name: 'Ada', image: null },
-  connections: connected(),
-  computer,
-  updates: [],
-  at: { _tag: 'Computers' as const },
-  isAlone: true,
-};
-
-const start = (connections = props.connections) =>
-  Story.start(Computer, { props: { ...props, connections } });
-
 const problem = { why: 'pnpm run build failed (1)', lines: ['Expected }'] };
 
 const said = (seen: Partial<AppSeen>, link?: Connection['link']) => {
@@ -83,24 +69,6 @@ const said = (seen: Partial<AppSeen>, link?: Connection['link']) => {
 };
 
 describe('Computer', () => {
-  it('looks through its folders, and passes on the App chosen', () => {
-    const s = start();
-    s.send({ _tag: 'FolderAsked' });
-    expect(s.state).toEqual({ _tag: 'FindingFolder' });
-    const { folder, ...app } = info;
-    s.send({ _tag: 'FolderChosen', folder, app });
-    expect(s.state).toEqual({ _tag: 'Still' });
-    s.emitted({ _tag: 'LocalAppAdded', folder, app });
-  });
-
-  it('starts from its home folder each time it looks', () => {
-    const s = start();
-    s.send({ _tag: 'FolderAsked' });
-    s.send({ _tag: 'FolderDismissed' });
-    s.send({ _tag: 'FolderAsked' });
-    expect(s.model.opened).toBe(2);
-  });
-
   it('shows the settings of an App or an agent only when they are of this Computer', () => {
     const at = { _tag: 'AppSettings' as const, app: HABITS };
     const here = { ...at, computerId: 'ada-mini' };
@@ -119,24 +87,11 @@ describe('Computer', () => {
       }),
     ).toBeNull();
   });
-
-  it('looks through folders only once asked, in Stories of 3 steps, as what it asks of Cloud grows without end', () => {
-    Story.explore(
-      Computer,
-      { props },
-      {
-        depth: 3,
-        states: 40_000,
-        invariant: ({ state, model }) =>
-          state._tag === 'Still' || model.opened > 0,
-      },
-    );
-  });
 });
 
 describe('the line under a Local App', () => {
   it.each([
-    [{}, ['Local', false]],
+    [{}, ['Running', false]],
     [{ local: { ...local, problem } }, ['Build failed', true]],
     [
       {
@@ -161,10 +116,7 @@ describe('the line under a Local App', () => {
     },
   );
 
-  it('is only “Local” while its Computer is away', () => {
-    expect(said({ local: { ...local, problem } }, 'Unreached')).toEqual([
-      'Local',
-      false,
-    ]);
+  it('says nothing while its Computer is away', () => {
+    expect(said({ local: { ...local, problem } }, 'Unreached')).toBeNull();
   });
 });

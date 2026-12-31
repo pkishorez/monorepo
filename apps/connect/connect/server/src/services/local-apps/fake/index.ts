@@ -1,11 +1,18 @@
 import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
+import { FoundFolder as FoundFolderSchema } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Fake } from '@kestack/kabuki/fake';
-import { BuildFailed, LocalApps } from '../contract/index.ts';
-import type { BuildSaid } from '../contract/index.ts';
+import { BuildFailed, LocalApps, NotMade } from '../contract/index.ts';
+import type { AppAbout, BuildSaid, FoundFolder } from '../contract/index.ts';
 
 const WITH = 'pnpm run build';
 
+const SOURCES = '/Users/ada/.local/share/kestack/connect/sources';
+
+const NO_SDK = 'The Connect SDK is not on this Computer yet';
+
 const State = Schema.Struct({
+  made: Schema.Array(FoundFolderSchema),
+  hasSdk: Schema.Boolean,
   code: Schema.Int,
   breaks: Schema.Boolean,
   held: Schema.Boolean,
@@ -34,11 +41,42 @@ const uiCode = (code: number) => `Habits ${code}, in the page`;
 
 const line = (said: string): BuildSaid => ({ _tag: 'Line', line: said });
 
+const appIn = (app: AppAbout): FoundFolder => ({
+  name: app.id,
+  path: `${SOURCES}/${app.id}`,
+  kind: {
+    _tag: 'App',
+    app: { ...app, buildsWith: 'the Connect SDK', output: 'dist' },
+  },
+});
+
+const PULSE = appIn({
+  id: 'pulse',
+  name: 'Pulse',
+  icon: 'activity',
+  description: 'How each day went',
+});
+
 export const localApps = Fake.make({
   name: 'localApps',
   state: State,
-  initial: { code: 1, breaks: false, held: false, builds: 0 },
+  initial: {
+    made: [],
+    hasSdk: true,
+    code: 1,
+    breaks: false,
+    held: false,
+    builds: 0,
+  },
   controls: {
+    MakeApp: change(
+      { made: [PULSE] },
+      'Makes Pulse in Connect’s own folder, as an agent in a terminal would.',
+    ),
+    LoseSdk: change(
+      { hasSdk: false },
+      'Takes the Connect SDK off the Computer, so no App can be made.',
+    ),
     ChangeCode: Fake.control(
       State,
       Schema.Struct({}).annotate({
@@ -66,6 +104,19 @@ export const localApps = Fake.make({
   },
   layer: (state) =>
     Layer.succeed(LocalApps)({
+      made: Effect.map(SubscriptionRef.get(state), ({ made }) => made),
+      create: ({ id, name, icon, description }) =>
+        Effect.gen(function* () {
+          const { made, hasSdk } = yield* SubscriptionRef.get(state);
+          if (!hasSdk) return yield* new NotMade({ message: NO_SDK });
+          const one = appIn({ id, name, icon, description });
+          if (!made.some((before) => before.path === one.path))
+            yield* SubscriptionRef.update(state, (now) => ({
+              ...now,
+              made: [...now.made, one],
+            }));
+          return one.path;
+        }),
       build: ({ folder }) => {
         const before: ReadonlyArray<BuildSaid> = [
           { _tag: 'Chosen', buildsWith: WITH },

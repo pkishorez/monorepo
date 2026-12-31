@@ -8,6 +8,7 @@
     "outDir": "./dist",
     "rewriteRelativeImportExtensions": true,
     "customConditions": [],
+    "paths": {},
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "sourceMap": true

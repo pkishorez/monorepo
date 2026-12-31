@@ -7,3 +7,4 @@ export {
   UI_FILE,
 } from './app.ts';
 export { CONNECT } from './number.ts';
+export type { AppAbout } from './app.ts';

@@ -228,6 +228,15 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           ),
       },
       localApps: {
+        made: (at) =>
+          ask(at, TO_READ, (server) =>
+            server['LocalApps.Get']().pipe(
+              Effect.map(({ made }) => made),
+              Effect.catchTag('Refused', ({ why }) =>
+                Effect.fail(unreachable(why)),
+              ),
+            ),
+          ),
         reload: (at, appId) =>
           ask(at, TO_CHECK, (server) =>
             server['LocalApps.Reload']({ appId }).pipe(

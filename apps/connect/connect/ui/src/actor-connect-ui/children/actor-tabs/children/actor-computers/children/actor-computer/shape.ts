@@ -11,6 +11,7 @@ import {
   KnownAgents,
   KnownApps,
   KnownComputers,
+  LocalAppsMade,
   NewLocalApp,
   RemoveAgent,
   RestoreAgent,
@@ -32,6 +33,7 @@ export const ComputerShape = Actor.define('Computer', {
       DeleteData,
       BuildLocalApp,
       FoldersThere,
+      LocalAppsMade,
       KnownAgents,
       AddAgent,
       ChangeAgent,
@@ -47,17 +49,8 @@ export const ComputerShape = Actor.define('Computer', {
     at: Place,
     isAlone: Schema.Boolean,
   },
-  model: { opened: Schema.Int },
-  state: { Still: {}, FindingFolder: {} },
   message: {
     Went,
-    FolderAsked: Schema.Struct({}).annotate({
-      title: 'Add from a folder',
-      description:
-        'Looks through the folders of this Computer for an App being built there.',
-    }),
-    FolderDismissed: {},
-    FolderChosen: NewLocalApp,
     UpdateAsked: Schema.Struct({ app: AppId }).annotate({
       title: 'Update an App',
       description: 'Moves the App to its newest, on every Computer.',
@@ -66,6 +59,7 @@ export const ComputerShape = Actor.define('Computer', {
       title: 'Add an App here',
       description: 'Adds an App to this Computer, and runs it.',
     }),
+    LocalAppAdded: NewLocalApp,
     AppRemoved: Schema.Struct({ app: AppId }).annotate({
       title: 'Remove an App from here',
       description: 'Takes the App off this Computer. What it kept stays on it.',

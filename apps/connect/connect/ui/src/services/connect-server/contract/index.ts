@@ -10,6 +10,7 @@ import type {
   ChatSeen,
   ChatSettings,
   FolderList,
+  FoundFolder,
   LookingFor,
   MemorySeen,
   ScheduleChange,
@@ -192,6 +193,9 @@ export class ConnectServer extends Context.Service<
       >;
     };
     readonly localApps: {
+      readonly made: (
+        at: Reach,
+      ) => Effect.Effect<ReadonlyArray<FoundFolder>, ConnectServerUnreachable>;
       readonly reload: ChangeBuild;
       readonly stop: ChangeBuild;
     };

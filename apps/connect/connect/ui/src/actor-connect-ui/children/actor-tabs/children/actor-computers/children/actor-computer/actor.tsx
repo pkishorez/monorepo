@@ -5,19 +5,18 @@ import {
   KnownApps,
   KnownComputers,
 } from '../../../../../../../replica/index.ts';
-import { reachOf } from '../../../../../../shared/index.ts';
-import { AddApp, AddAppView } from './children/actor-add-app/index.ts';
 import { Agents, AgentsView, needsYou } from './children/actor-agents/index.ts';
 import {
   AppSettings,
   AppSettingsView,
 } from './children/actor-app-settings/index.ts';
+import { LocalApps, LocalAppsView } from './children/actor-local-apps/index.ts';
 import { ComputerShape } from './shape.ts';
-import { agentShown, appShown, foldersAdded } from './shared/index.ts';
+import { agentShown, appShown, isComputerShown } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Computer = ComputerShape.build({
-  init: () => ({ model: { opened: 0 }, state: { _tag: 'Still' } }),
+  init: () => ({}),
   data: {
     computers: KnownComputers.read(({ props }) => ({
       account: props.account.id,
@@ -31,31 +30,15 @@ export const Computer = ComputerShape.build({
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
     UpdateAsked: ({ app }) => ({ emit: { _tag: 'UpdateAsked', app } }),
     AppAdded: ({ app }) => ({ emit: { _tag: 'AppAdded', app } }),
+    LocalAppAdded: ({ folder, app }) => ({
+      emit: { _tag: 'LocalAppAdded', folder, app },
+    }),
     AppRemoved: ({ app }) => ({ emit: { _tag: 'AppRemoved', app } }),
     Refused: ({ why }) => ({ emit: { _tag: 'Refused', why } }),
     DeleteDataAsked: ({ app }) => ({ emit: { _tag: 'DataUnwanted', app } }),
     StopAsked: () => ({ emit: { _tag: 'Changed', to: 'Stopped' } }),
     StartAsked: () => ({ emit: { _tag: 'Changed', to: 'Running' } }),
     RemoveAsked: () => ({ emit: { _tag: 'Changed', to: 'Removed' } }),
-  },
-  states: {
-    Still: {
-      on: {
-        FolderAsked: (_, { model }) => ({
-          model: { opened: model.opened + 1 },
-          state: { _tag: 'FindingFolder' },
-        }),
-      },
-    },
-    FindingFolder: {
-      on: {
-        FolderDismissed: () => ({ state: { _tag: 'Still' } }),
-        FolderChosen: ({ folder, app }) => ({
-          state: { _tag: 'Still' },
-          emit: { _tag: 'LocalAppAdded', folder, app },
-        }),
-      },
-    },
   },
   children: {
     appSettings: Actor.child(AppSettings, {
@@ -83,15 +66,18 @@ export const Computer = ComputerShape.build({
       }),
       emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
     }),
-    addApp: Actor.child(AddApp, {
-      each: ({ model }) => (model.opened === 0 ? [] : [`${model.opened}`]),
+    localApps: Actor.child(LocalApps, {
       props: ({ props }) => ({
-        computer: props.computer.name,
-        reach: reachOf(props),
-        added: foldersAdded(props),
+        connections: props.connections,
+        computer: props.computer,
+        isShown:
+          isComputerShown({ props }) ||
+          (props.isAlone && props.at._tag === 'Computers'),
       }),
       emits: {
-        Chosen: ({ folder, app }) => ({ _tag: 'FolderChosen', folder, app }),
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        Added: ({ folder, app }) => ({ _tag: 'LocalAppAdded', folder, app }),
+        Removed: ({ app }) => ({ _tag: 'AppRemoved', app }),
       },
     }),
   },
@@ -107,9 +93,7 @@ export const ComputerView = View.make(Computer, (self) => {
       appSettings={self.children.appSettings.map((one) => (
         <AppSettingsView key={one.key} instance={one} />
       ))}
-      addApp={self.children.addApp.map((one) => (
-        <AddAppView key={one.key} instance={one} />
-      ))}
+      localApps={<LocalAppsView instance={self.children.localApps} />}
     />
   );
 });

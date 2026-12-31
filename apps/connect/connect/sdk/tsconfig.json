@@ -8,8 +8,13 @@
     "target": "ESNext",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "rootDir": "."
+    "rootDir": ".",
+    "paths": {
+      "@kestack/connect-sdk/contract": ["./src/app-contract/index.ts"],
+      "@kestack/connect-sdk/server": ["./src/server/index.ts"],
+      "@kestack/connect-sdk/ui": ["./src/ui/index.ts"]
+    }
   },
-  "include": ["src/**/*", "scripts/**/*"],
+  "include": ["src/**/*", "scripts/**/*", "starter/src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

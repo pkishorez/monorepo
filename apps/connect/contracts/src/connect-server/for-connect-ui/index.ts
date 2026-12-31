@@ -28,7 +28,12 @@ export {
   UI_PREFIX,
   uiPath,
 } from './contract.ts';
-export { FolderList, FoldersCalls, LookingFor } from './folders.ts';
+export {
+  FolderList,
+  FoldersCalls,
+  FoundFolder,
+  LookingFor,
+} from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { LONGEST_MEMORY, MemoriesCalls, MemorySeen } from './memories.ts';
 export { Refused } from './refused.ts';
@@ -50,5 +55,5 @@ export {
 } from './when.ts';
 
 export type { AppSeen, AppStatus, Build } from './apps.ts';
-export type { AppFound, FoundFolder } from './folders.ts';
+export type { AppFound } from './folders.ts';
 export type { Repeat } from './when.ts';

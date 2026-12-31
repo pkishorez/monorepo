@@ -1,11 +1,17 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { cloud, localApps, macbook } from '../../../../../../fakes/index.ts';
+import {
+  ada,
+  cloud,
+  localApps,
+  macbook,
+} from '../../../../../../fakes/index.ts';
 import {
   appPage,
   AWAY,
   button,
   computers,
   facts,
+  goesBack,
   onMacbook,
   openApp,
   press,
@@ -16,6 +22,8 @@ const { role, text } = Locator;
 export const todos = 'Todos';
 
 export const habits = 'Habits';
+
+export const pulse = 'Pulse';
 
 const row = (app: string) => button(`${app} on ${macbook.name}`);
 
@@ -31,11 +39,12 @@ export const addsTodos = computers.step('Adds Todos', {
 export const addsHabits = computers.step('Adds Habits, from its folder', {
   about: 'A Local App, built on the Computer',
   do: [
-    press(`Add an App to ${macbook.name}`),
+    press(`Add a Local App to ${macbook.name}`),
     press('From a folder'),
     Act.click(role('option', { name: 'local-apps' })),
-    Act.click(role('option', { name: 'Habits, habits' })),
-    press('Add and build'),
+    Act.click(role('option', { name: 'Habits, habits · Not added' })),
+    Act.waitFor(text('Add this App?')),
+    press('Add'),
   ],
   see: [row(habits)],
   unless: ALONE,
@@ -88,6 +97,39 @@ export const removesAndUndoes = (app: string) =>
     to: computers,
     see: [row(app)],
   });
+
+export const findsPulse = computers.step(
+  'An App is made in a terminal, and shows up',
+  {
+    about: 'What is in Connect’s own folder shows, added or not',
+    do: [
+      onMacbook(localApps.do.MakeApp()),
+      press(`Settings. Signed in as ${ada.email}`),
+      goesBack,
+    ],
+    see: [text('Not added'), button('Add Pulse')],
+    unless: ALONE,
+    gives: [facts.made],
+  },
+);
+
+export const addsPulse = computers.step('Adds Pulse', {
+  do: [press('Add Pulse')],
+  see: [row(pulse), text('Running')],
+  needs: [facts.made],
+  gives: [facts.app(pulse)],
+});
+
+export const removesPulse = computers.step('Removes Pulse', {
+  about: 'Its code is still there, so it stays in the list',
+  do: [
+    Act.hold(row(pulse)),
+    Act.click(role('menuitem', { name: `Remove from ${macbook.name}` })),
+  ],
+  see: [row(pulse).absent(), text('Not added'), button('Add Pulse')],
+  needs: [facts.app(pulse)],
+  ends: [facts.app(pulse)],
+});
 
 export const breaksBuild = appPage(habits).step(
   'Leaves a mistake in its code, and reloads',

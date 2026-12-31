@@ -1,12 +1,11 @@
 import { View } from '@kestack/kabuki/react';
-import { FoldersThere } from '../../../../../../../../../replica/index.ts';
-import { AddAppShape } from './shape.ts';
-import { newApp } from './shared/index.ts';
+import { FoldersThere } from '../../../../../../../../../../../replica/index.ts';
+import { AddFolderShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
 const NOWHERE = { address: '', key: '' };
 
-export const AddApp = AddAppShape.build({
+export const AddFolder = AddFolderShape.build({
   init: () => ({ model: { path: null }, state: { _tag: 'Choosing' } }),
   data: {
     folders: FoldersThere.read(({ props, model }) => ({
@@ -19,21 +18,18 @@ export const AddApp = AddAppShape.build({
     Choosing: {
       on: {
         FolderEntered: ({ path }) => ({ model: { path } }),
-        AppPicked: ({ found }) => ({
-          state: { _tag: 'Naming', found, name: found.name },
-        }),
+        AppPicked: ({ found }) => ({ state: { _tag: 'Asking', found } }),
       },
     },
-    Naming: {
+    Asking: {
       on: {
-        NameTyped: ({ name }, { state }) => ({ state: { ...state, name } }),
         BackAsked: () => ({ state: { _tag: 'Choosing' } }),
         AddAsked: (_, { state }) => ({
-          emit: { _tag: 'Chosen', ...newApp(state) },
+          emit: { _tag: 'Chosen', ...state.found },
         }),
       },
     },
   },
 });
 
-export const AddAppView = View.make(AddApp, (self) => <Body {...self} />);
+export const AddFolderView = View.make(AddFolder, (self) => <Body {...self} />);

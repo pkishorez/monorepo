@@ -8,10 +8,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Effect, Stream } from 'effect';
-import type { Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
+import { CliPlatform } from '@kestack/cli-platform/node';
 import { FakeWorld } from '@kestack/kabuki/fake';
+import { nodeFoldersLayer } from '../../folders/real/index.ts';
 import { LocalApps } from '../contract/index.ts';
 import type { BuildSaid } from '../contract/index.ts';
 import { localApps } from '../fake/index.ts';
@@ -107,7 +108,12 @@ const isRunning = (app: string) => {
 };
 
 describe('real', { timeout: SHELL_AND_BUILD }, () => {
-  const layer = nodeLocalAppsLayer;
+  const layer = nodeLocalAppsLayer('sources').pipe(
+    Layer.provide(nodeFoldersLayer),
+    Layer.provide(
+      CliPlatform.layer({ app: 'connect', environment: 'local', folder }),
+    ),
+  );
   const into = join(folder, 'kept/habits');
   const habits = appAt('apps/habits', packageOf('habits'));
 

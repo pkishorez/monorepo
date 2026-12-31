@@ -95,8 +95,11 @@
       "why": "The one call every contract shares, and that never changes."
     },
     "connect/app.ts": {
-      "for": ["src/cloud-server/for-connect-ui"],
-      "why": "What an App says of itself is the same in its package.json and in Cloud."
+      "for": [
+        "src/cloud-server/for-connect-ui",
+        "src/connect-server/for-connect-ui"
+      ],
+      "why": "What an App says of itself is the same in its package.json, in Cloud and in a new App."
     }
   }
 }

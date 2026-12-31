@@ -43,8 +43,9 @@ const program = Effect.gen(function* () {
     computer: (setup) =>
       Layer.mergeAll(
         nodeForwardingLayer,
-        nodeFoldersLayer,
-        nodeLocalAppsLayer,
+        nodeLocalAppsLayer(`${setup.userFolder}/sources`).pipe(
+          Layer.provideMerge(nodeFoldersLayer),
+        ),
         nodeCodingAgentsLayer,
         databaseAssistantDataLayer(`${setup.userFolder}/connect.sqlite`),
       ).pipe(Layer.provideMerge(platform(setup))),

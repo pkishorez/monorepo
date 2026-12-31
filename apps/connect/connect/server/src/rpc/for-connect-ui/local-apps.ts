@@ -3,6 +3,7 @@ import {
   LocalAppsCalls,
   Refused,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { LocalApps } from '../../services/local-apps/contract/index.ts';
 import { notReady } from './shared.ts';
 import type { RunningServer } from './shared.ts';
 
@@ -18,8 +19,22 @@ export const localAppsHandlers = (server: RunningServer) => {
           )
         : Effect.mapError(found.operations[operation](), notReady);
     });
-  return LocalAppsCalls.toLayer({
-    'LocalApps.Reload': ({ appId }) => asked(appId, 'reload'),
-    'LocalApps.Stop': ({ appId }) => asked(appId, 'stop'),
-  });
+  const refused = ({ message }: { readonly message: string }) =>
+    new Refused({ why: message });
+  return LocalAppsCalls.toLayer(
+    Effect.map(LocalApps, ({ made, create }) => ({
+      'LocalApps.Get': () =>
+        Effect.mapBoth(made, {
+          onFailure: refused,
+          onSuccess: (made) => ({ made }),
+        }),
+      'LocalApps.Create': ({ app }) =>
+        Effect.mapBoth(create(app), {
+          onFailure: refused,
+          onSuccess: (folder) => ({ folder }),
+        }),
+      'LocalApps.Reload': ({ appId }) => asked(appId, 'reload'),
+      'LocalApps.Stop': ({ appId }) => asked(appId, 'stop'),
+    })),
+  );
 };

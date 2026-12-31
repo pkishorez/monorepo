@@ -14,6 +14,7 @@ import {
   ChatSeen,
   ChatSettings,
   FolderList,
+  FoundFolder,
   LookingFor,
   MemorySeen,
   ScheduleChange,
@@ -297,6 +298,19 @@ export const FoldersThere = Replica.single('folders-there', {
     Effect.flatMap(ConnectServer, ({ folders }) =>
       folders.get({ address, key }, path, lookingFor),
     ),
+});
+
+export const LocalAppsMade = Replica.single('local-apps-made', {
+  args: Schema.Struct({ at: Schema.NullOr(Schema.Struct(Reach)) }),
+  schema: Schema.Struct({ made: Schema.Array(FoundFolder) }),
+  persist: false,
+  refetchOnFocus: true,
+  fetch: ({ at }) =>
+    at === null
+      ? Effect.succeed({ made: [] })
+      : Effect.flatMap(ConnectServer, ({ localApps }) =>
+          Effect.map(localApps.made(at), (made) => ({ made })),
+        ),
 });
 
 const reachIn = (account: string, computer: string) =>
@@ -852,6 +866,7 @@ export const replicaLayer = Layer.mergeAll(
       HapticsOn.layer,
       ReduceMotion.layer,
       FoldersThere.layer,
+      LocalAppsMade.layer,
     ),
   ),
 );

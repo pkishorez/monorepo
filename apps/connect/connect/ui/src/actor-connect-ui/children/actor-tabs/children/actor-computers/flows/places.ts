@@ -54,6 +54,7 @@ export const facts = {
   signedOut: 'a Claude that is signed out',
   workHome: 'an agent on the work account',
   update: 'a newer Connect',
+  made: 'an App made on the Computer',
   broken: 'a mistake in Habits',
   app: (name: string) => `${name} on the Computer`,
 };

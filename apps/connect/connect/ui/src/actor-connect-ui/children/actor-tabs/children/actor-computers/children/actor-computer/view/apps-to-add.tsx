@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import { FolderIcon } from 'lucide-react';
 import {
   List,
-  ListChevron,
-  ListGlyph,
   ListItem,
   ListText,
   ListTitle,
@@ -17,7 +14,6 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
-import { cn } from '@kestack/web-platform/ui/foundations';
 import { AppGlyph } from '../../../../../view/shared/index.ts';
 
 interface Offered {
@@ -32,23 +28,16 @@ export function AppsToAdd({
   computer,
   apps,
   coming,
-  isHere,
   onOpenChange,
   onAdd,
-  onFolder,
 }: {
   readonly isOpen: boolean;
   readonly computer: string;
   readonly apps: ReadonlyArray<Offered>;
   readonly coming: ReadonlyArray<Offered>;
-  readonly isHere: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly onAdd: (app: string) => void;
-  readonly onFolder: () => void;
 }) {
-  const folderLine = isHere
-    ? `A Local App you’re building on ${computer}`
-    : `${computer} has to be online to look through its folders`;
   return (
     <Drawer open={isOpen} onOpenChange={onOpenChange}>
       <DrawerContent>
@@ -80,26 +69,6 @@ export function AppsToAdd({
               </span>
             </OneApp>
           ))}
-          <ListItem divider="glyph">
-            <DrawerClose
-              render={
-                <button
-                  type="button"
-                  className={cn(rowClass({ lines: 2 }), 'disabled:opacity-50')}
-                />
-              }
-              disabled={!isHere}
-              aria-label="From a folder"
-              aria-description={folderLine}
-              onClick={onFolder}
-            >
-              <ListGlyph>
-                <FolderIcon aria-hidden />
-              </ListGlyph>
-              <Words name="From a folder" line={folderLine} />
-              <ListChevron />
-            </DrawerClose>
-          </ListItem>
         </List>
       </DrawerContent>
     </Drawer>

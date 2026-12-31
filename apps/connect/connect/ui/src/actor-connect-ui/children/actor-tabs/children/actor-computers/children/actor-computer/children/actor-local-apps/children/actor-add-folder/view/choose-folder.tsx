@@ -2,22 +2,27 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { FolderPicker } from '@kestack/web-platform/ui/blocks/folder-picker';
 import type { FolderPickerProps } from '@kestack/web-platform/ui/blocks/folder-picker';
 import { DialogTitle } from '@kestack/web-platform/ui/components/dialog';
-import type { FoundFolder } from '../../../../../../../../../../services/connect-server/contract/index.ts';
-import { AppIcon } from '../../../../../../../view/shared/index.ts';
-import { foldersRead } from '../../../../../shared/index.ts';
-import type { AddAppShape } from '../shape.ts';
+import type { FoundFolder } from '../../../../../../../../../../../../services/connect-server/contract/index.ts';
+import { AppIcon } from '../../../../../../../../../view/shared/index.ts';
+import { foldersRead } from '../../../../../../../shared/index.ts';
+import type { AddFolderShape } from '../shape.ts';
 import { appsFound } from '../shared/index.ts';
 
-type Self = ViewPropsOf<typeof AddAppShape>;
+type Self = ViewPropsOf<typeof AddFolderShape>;
 
 type Pick = Extract<
   FolderPickerProps['rows'],
   { readonly picks: unknown }
 >['picks'][number];
 
+const standing = (added: Self['props']['added'][number] | undefined) => {
+  if (added === undefined) return 'Not added';
+  return added.isRunning ? 'Added' : 'Stopped';
+};
+
 const pick = (
   { name, path, kind }: FoundFolder,
-  isAdded: boolean,
+  added: Self['props']['added'][number] | undefined,
 ): ReadonlyArray<Pick> => {
   switch (kind._tag) {
     case 'Plain':
@@ -28,10 +33,10 @@ const pick = (
         {
           name: kind.app.name,
           path,
-          caption: isAdded ? 'Already added' : name,
+          caption: `${name} · ${standing(added)}`,
           icon: <AppIcon icon={kind.app.icon} />,
           end: 'Choose',
-          isOff: isAdded,
+          isOff: added?.isRunning === true,
         },
       ];
     case 'Unready':
@@ -47,7 +52,10 @@ const rows = (self: Self): FolderPickerProps['rows'] => {
   if (list === null) return null;
   return {
     picks: list.folders.flatMap((folder) =>
-      pick(folder, self.props.added.includes(folder.path)),
+      pick(
+        folder,
+        self.props.added.find((one) => one.folder === folder.path),
+      ),
     ),
     folders: list.folders.flatMap(({ name, path, kind }) =>
       kind._tag === 'Plain' ? [{ name, path, caption: null }] : [],

@@ -30,8 +30,7 @@ export const appState = (
   const isLocal = computer.apps.some(
     ({ id, local }) => id === app && local !== null,
   );
-  const resting = isLocal ? quiet('Local') : null;
-  if (linkTo(connections, computer) !== 'Online') return resting;
+  if (linkTo(connections, computer) !== 'Online') return null;
   const there = appOn(connections, computer.computerId, app);
   const building = there?.local?.building ?? null;
   if (building !== null)
@@ -53,7 +52,8 @@ export const appState = (
     case 'Crashed':
       return wrong('Crashed', there.status.why);
     case 'Running':
-      return hasFailed ? wrong('Build failed') : resting;
+      if (hasFailed) return wrong('Build failed');
+      return isLocal ? quiet('Running') : null;
   }
 };
 
