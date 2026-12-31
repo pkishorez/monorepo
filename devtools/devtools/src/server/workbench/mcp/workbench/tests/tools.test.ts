@@ -249,5 +249,11 @@ it('films a flow of an app that runs, and says why when it could not', () =>
         `${file}\n15 s`,
       );
       expect(asked.at(-1)).toMatchObject({ hasSound: true, story: null, file });
+
+      const long = Array.from({ length: 12 }, (_, at) => `a-long-step/${at}`);
+      yield* film({ flow: 'x', story: long });
+      yield* film({ flow: 'x', story: long, size: 'desktop' });
+      yield* film({ flow: 'x', story: [...long, 'one-more'] });
+      expect(new Set(asked.slice(-3).map((one) => one.file)).size).toBe(3);
     }),
   ));

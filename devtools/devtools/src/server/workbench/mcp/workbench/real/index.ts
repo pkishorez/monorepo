@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { Effect, Layer, Option } from 'effect';
@@ -30,6 +31,9 @@ const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
 const LONGEST_FILMING = '45 seconds';
 const LONGEST_DIAL = '3 seconds';
+
+const shortNameOf = (story: ReadonlyArray<string>) =>
+  createHash('sha256').update(story.join('\n')).digest('hex').slice(0, 8);
 
 const lastLines = (log: string, count: number) =>
   log.trimEnd().split('\n').slice(-count).join('\n');
@@ -279,10 +283,11 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
               return yield* refuse(
                 `${name} is no web app that runs. Start it first.`,
               );
-            const what = [name, flow ?? story?.join('-') ?? '', size]
+            const shown =
+              story === null ? (flow ?? '') : `story-${shortNameOf(story)}`;
+            const what = [name, shown, size]
               .join('-')
-              .replaceAll(/[^\w-]+/g, '-')
-              .slice(0, 120);
+              .replaceAll(/[^\w-]+/g, '-');
             const made = yield* films
               .film({
                 address: row.address,
