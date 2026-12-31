@@ -90,7 +90,7 @@ export const openSky = (put: Put, now: Now, shape: Shape) => {
     () => ({ scale: now.night > 0.36 ? 1 : 0 }),
   );
 
-  const puffy = cloud();
+  const puffy = cloud(2.3);
   const edge = EDGE[shape];
   const wrapped = (x: number) =>
     ((((x + edge) % (edge * 2)) + edge * 2) % (edge * 2)) - edge;

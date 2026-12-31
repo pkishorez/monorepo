@@ -11,10 +11,19 @@ import {
   OTHERS,
   type Put,
   span,
+  stand,
   type Thing,
   TOWN,
 } from '../../shared/index.ts';
-import { BEGINS, farOf, grown, grownAt, PITCH, PLATE } from './plan.ts';
+import {
+  BEGINS,
+  farOf,
+  grown,
+  grownAt,
+  GROWING,
+  PITCH,
+  PLATE,
+} from './plan.ts';
 
 const LANE = 1.4;
 const PACE = 5;
@@ -65,6 +74,7 @@ const planCars = () => {
         Array.from({ length: SLOTS }, (_, slot) => ({
           isAcross,
           way,
+          turn: isAcross ? (way > 0 ? 0 : Math.PI) : (-way * Math.PI) / 2,
           lane: road + (isAcross ? way : -way) * LANE,
           start: (slot + (isAcross ? 0.5 : 0)) * PITCH + (roll() - 0.5) * 7,
           big: 1 + roll() * 0.18,
@@ -99,28 +109,21 @@ const cars = (now: Now) =>
       const parts = [body, dark, lights];
       const object = new THREE.Group();
       object.add(...parts);
-      const put = new THREE.Object3D();
+      const into = body.instanceMatrix.array;
+      dark.instanceMatrix = lights.instanceMatrix = body.instanceMatrix;
       return {
         object,
         frame: (t) => {
           if (t < BEGINS) return;
-          all.forEach(({ isAcross, way, lane, start, big }, i) => {
+          all.forEach(({ isAcross, way, lane, start, big, turn }, i) => {
             const along =
               way * (((start + now.clock * PACE) % LONG) - LONG / 2);
             const [x, z] = isAcross ? [along, lane] : [lane, along];
             const ends = 1 - span(Math.abs(along), LONG / 2 - 5, LONG / 2);
             const size = big * ends * grownAt(t, farOf({ x, z }) + 12);
-            put.position.set(x, 0, z);
-            put.rotation.y = isAcross
-              ? way > 0
-                ? 0
-                : Math.PI
-              : (-way * Math.PI) / 2;
-            put.scale.setScalar(Math.max(0.0001, size));
-            put.updateMatrix();
-            for (const part of parts) part.setMatrixAt(i, put.matrix);
+            stand(into, i, [x, 0, z], [size, size, size], turn);
           });
-          for (const part of parts) part.instanceMatrix.needsUpdate = true;
+          body.instanceMatrix.needsUpdate = true;
         },
       };
     },
@@ -155,6 +158,7 @@ export const openStreets = (put: Put, now: Now) => {
       colour: '#ffffff',
       glow: () => 0.1,
       grown,
+      during: GROWING,
       things: marks().toSorted((a, b) => farOf(a) - farOf(b)),
     }),
     () => ({}),

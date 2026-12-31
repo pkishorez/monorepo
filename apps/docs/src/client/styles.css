@@ -58,3 +58,14 @@
     transparent
   );
 }
+
+.veil {
+  background: linear-gradient(
+    to bottom,
+    rgb(27 36 49 / 0.5),
+    rgb(27 36 49 / 0.7) 26%,
+    rgb(27 36 49 / 0.66) 48%,
+    rgb(27 36 49 / 0.12) 76%,
+    rgb(27 36 49 / 0)
+  );
+}

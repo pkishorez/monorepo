@@ -1,6 +1,6 @@
 import { blend, custom, type Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
-import { CAPITAL, type Drop, liquid, widthOf } from './liquid.ts';
+import { CAPITAL, type Drop, learn, liquid, widthOf } from './liquid.ts';
 import type { Now } from './now.ts';
 import { arc, ease, mix, pop, span } from './time.ts';
 
@@ -108,7 +108,7 @@ export const titles = (
   custom({
     size: [14, 4, 0.7],
     build: (workshop) => {
-      const { shape, flow } = liquid({ step: 0.056, columns: 272, rows: 148 });
+      const { shape, flow } = liquid({ step: 0.07, columns: 218, rows: 119 });
       const mesh = workshop.solid(shape, {
         rough: 1,
         glow: (t) => 0.12 + glow(t),
@@ -116,9 +116,17 @@ export const titles = (
       mesh.frustumCulled = false;
       const { value: colour } = (mesh.material as THREE.ShaderMaterial).uniforms
         .uColour as { readonly value: THREE.Color };
-      const inkOf = ({ colour: day, atNight }: Title) =>
-        new THREE.Color(blend(day, atNight, ease(now.night, 0.2, 0.8)));
+      const inks = all.map(() => new THREE.Color());
+      let inked = Number.NaN;
+      const ink = () => {
+        if (now.night === inked) return;
+        inked = now.night;
+        all.forEach(({ colour: day, atNight }, i) =>
+          inks[i]?.set(blend(day, atNight, ease(inked, 0.2, 0.8))),
+        );
+      };
       const letters = all.map(lettersOf);
+      learn(all.flatMap(({ lines }) => lines.map(({ text }) => text)));
       let shown = Number.NaN;
       return {
         object: mesh,
@@ -130,7 +138,8 @@ export const titles = (
           if (!from || !to) return;
           const part = span(t, i + 1 + MORPHS[0], i + 1 + MORPHS[1]);
           const [first, second] = [from.lines[0], to.lines[0]];
-          colour.copy(inkOf(from)).lerp(inkOf(to), ease(part, 0.3, 0.8));
+          ink();
+          colour.copy(inks[i]!).lerp(inks[i + 1]!, ease(part, 0.3, 0.8));
           mesh.position.z = mix(
             first?.z ?? 0,
             second?.z ?? 0,

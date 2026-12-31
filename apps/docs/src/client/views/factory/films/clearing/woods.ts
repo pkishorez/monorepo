@@ -9,7 +9,7 @@ import {
   type Thing,
   TOWN,
 } from '../../shared/index.ts';
-import { standing } from './plan.ts';
+import { standing, STAYS } from './plan.ts';
 
 const TIERS = [0, 1, 2, 3].map((i) => ({
   wide: 1.05 - i * 0.2,
@@ -22,7 +22,11 @@ const LIFT = 0.09;
 const needles = () =>
   flat([
     ...TIERS.map(({ wide, tall, y }) =>
-      new THREE.ConeGeometry(wide, tall, 12).translate(0, y + tall / 2, 0),
+      new THREE.ConeGeometry(wide, tall, 12, 1, true).translate(
+        0,
+        y + tall / 2,
+        0,
+      ),
     ),
     new THREE.CylinderGeometry(0.16, 0.2, 0.6, 8).translate(0, 0.3, 0),
   ]);
@@ -39,7 +43,15 @@ const caps = () =>
     ),
   );
 const mound = (fine: number) =>
-  new THREE.SphereGeometry(1, 16 * fine, 10 * fine);
+  new THREE.SphereGeometry(
+    1,
+    16 * fine,
+    5 * fine,
+    0,
+    Math.PI * 2,
+    0,
+    Math.PI / 2,
+  );
 
 const FRONT = { from: -52, to: 48 } as const;
 const isInTheWay = (x: number, z: number) => {
@@ -78,7 +90,9 @@ export const growWoods = (put: Put, now: Now) => {
           ...(colour ? { colour } : {}),
           things: pines.filter((tree) => near(tree) === isNear),
           grown,
-          sway,
+          during: STAYS,
+          sway: isNear ? sway : undefined,
+          moves: () => now.arrival,
           rough: 1,
           shades: isNear && !colour,
         }),
@@ -88,7 +102,7 @@ export const growWoods = (put: Put, now: Now) => {
   put(
     'hills',
     crowd({
-      shape: mound(3),
+      shape: mound(1.75),
       colour: COLOURS.drift,
       things: Array.from({ length: 26 }, (_, i) => {
         const way = ((i + roll() * 0.7) / 26) * Math.PI * 2;
@@ -101,7 +115,8 @@ export const growWoods = (put: Put, now: Now) => {
         };
       }).filter(({ x, z }) => !isInTheWay(x, z)),
       grown,
-      sway: () => 0,
+      during: STAYS,
+      moves: () => now.arrival,
       rough: 1,
       shades: false,
     }),
@@ -110,7 +125,7 @@ export const growWoods = (put: Put, now: Now) => {
   put(
     'drifts',
     crowd({
-      shape: mound(2),
+      shape: mound(1.25),
       colour: COLOURS.drift,
       things: Array.from({ length: 46 }, () => {
         const way = roll() * Math.PI * 2;
@@ -124,8 +139,10 @@ export const growWoods = (put: Put, now: Now) => {
         };
       }),
       grown,
-      sway: () => 0,
+      during: STAYS,
+      moves: () => now.arrival,
       rough: 1,
+      shades: false,
     }),
     () => ({ y: -0.12 }),
   );

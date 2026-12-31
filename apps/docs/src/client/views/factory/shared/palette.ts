@@ -7,6 +7,7 @@ export const COLOURS = {
   drift: '#eaf0f6',
   print: '#cbd7e4',
   flake: '#a6c3df',
+  silk: '#fffdfb',
 } as const;
 
 export const TOWN = {
@@ -16,6 +17,23 @@ export const TOWN = {
   pines: ['#7fa081', '#93b18f', '#6f9276'],
   wood: ['#93a898', '#a5b8a6', '#82988a'],
   cars: ['#ffffff', '#fbf4ea', '#e3a58c', '#e9c793', '#a9bfa0'],
+} as const;
+
+export const SPRING = {
+  lawns: ['#b9cf9a', '#c4d6a4', '#aec78f', '#cbdaab'],
+  trees: [
+    '#ffcbaa',
+    '#ffb892',
+    '#ffe0bd',
+    '#fff3e4',
+    '#8fb87c',
+    '#a5c78c',
+    '#7fab72',
+  ],
+  pines: ['#5f9468', '#74a676', '#4f845c'],
+  roofs: ['#ec8258', '#f2b45c', '#86ad78', '#cf8a63', '#f09a78'],
+  flowers: ['#ff8f5c', '#ffc587', '#fff8f1', '#f2b45c', '#ffb08a'],
+  petal: { day: '#ffa67c', night: '#ffd2b5' },
 } as const;
 
 export const SUN = {

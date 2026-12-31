@@ -45,7 +45,7 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
       size: [1, 1, 1],
       build: (workshop) => {
         const mesh = workshop.many(
-          new THREE.OctahedronGeometry(1, 1),
+          new THREE.IcosahedronGeometry(1, 0),
           flakes.length,
           {
             colour: COLOURS.flake,
@@ -53,7 +53,7 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
             small: true,
           },
         );
-        const spot = new THREE.Matrix4();
+        const into = mesh.instanceMatrix.array;
         let seen = { across: 0.35, up: 0.22, far: 48, turn: 0 };
         const ground = { below: 0.4, down: 0.4 };
         const way = new THREE.Vector3();
@@ -86,12 +86,12 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
               const floor = falls > 0 ? (ground.below / falls) * ABOVE : away;
               const near = far * Math.min(1, floor / away);
               const big = size * BIG[shape] * near * Math.sqrt(away);
-              mesh.setMatrixAt(
-                shown,
-                spot
-                  .makeScale(big, big, big)
-                  .setPosition(side * near, rise * up * near, -away * near),
-              );
+              const k = shown * 16;
+              into[k] = into[k + 5] = into[k + 10] = big;
+              into[k + 12] = side * near;
+              into[k + 13] = rise * up * near;
+              into[k + 14] = -away * near;
+              into[k + 15] = 1;
               shown += 1;
             }
             mesh.count = shown;

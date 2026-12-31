@@ -1,13 +1,16 @@
+import type { Hex } from '@kestack/film-toolkit';
 import * as THREE from 'three';
 import {
+  dice,
   flat,
   lump,
   type Now,
   type Put,
+  SPRING,
   type Thing,
   TOWN,
 } from '../../shared/index.ts';
-import { type City, CLOSE, farOf } from './plan.ts';
+import { bloom, type City, CLOSE, farOf, PLATE } from './plan.ts';
 import { spread } from './spread.ts';
 
 const YARD = 9.8;
@@ -41,6 +44,11 @@ export const plantGreens = (
     z: z + (roll() - 0.5) * spread,
     turn: roll() * 6,
   });
+  const buds = dice(47);
+  const budding = (colour: Hex, all: readonly Hex[]) => ({
+    colour,
+    blooms: all[Math.floor(buds() * all.length)]!,
+  });
   const trees: Thing[] = [];
   const pines: Thing[] = [];
   for (const { x, z } of greens) {
@@ -57,13 +65,13 @@ export const plantGreens = (
         pines.push({
           ...spot,
           size: 1.1 + roll() * 0.7,
-          colour: pick(TOWN.pines),
+          ...budding(pick(TOWN.pines), SPRING.pines),
         });
       else
         trees.push({
           ...spot,
           size: 1 + roll() * 0.6,
-          colour: pick(TOWN.trees),
+          ...budding(pick(TOWN.trees), SPRING.trees),
         });
     }
   }
@@ -72,23 +80,52 @@ export const plantGreens = (
       trees.push({
         ...near(side * YARD, z, 0.8),
         size: 1.1 + roll() * 0.3,
-        colour: pick(TOWN.trees),
+        ...budding(pick(TOWN.trees), SPRING.trees),
       });
 
   const sway = ({ x, z }: Thing) => Math.sin(now.clock * 1.1 + x + z) * 0.025;
   const plant = spread(put);
   plant('trees', {
-    shape: crown(2),
+    shape: crown(1.5),
     things: trees.filter((tree) => farOf(tree) < CLOSE),
     sway,
+    bloom,
   });
   plant('far trees', {
-    shape: crown(1),
+    shape: crown(0.86),
     things: trees.filter((tree) => farOf(tree) >= CLOSE),
+    bloom,
   });
-  plant('pines', { shape: pine(), things: pines });
+  plant('pines', { shape: pine(), things: pines, bloom });
+  const petals = dice(31);
+  const oneOf = <Value>(all: readonly Value[]) =>
+    all[Math.floor(petals() * all.length)]!;
+  plant('flowers', {
+    shape: new THREE.IcosahedronGeometry(1, 0),
+    small: true,
+    glow: () => 0.12,
+    opens: true,
+    things: blocks
+      .filter((block) => farOf(block) < CLOSE * 1.5)
+      .flatMap((block) =>
+        Array.from({ length: 7 }, () => ({
+          x: block.x + (petals() - 0.5) * (PLATE - 3),
+          z: block.z + (petals() - 0.5) * (PLATE - 3),
+        })).flatMap(({ x, z }) => {
+          const colour = oneOf(SPRING.flowers);
+          return Array.from({ length: 6 }, () => ({
+            x: x + (petals() - 0.5) * 2.6,
+            y: 0.14,
+            z: z + (petals() - 0.5) * 2.6,
+            size: 0.15 + petals() * 0.13,
+            colour,
+          }));
+        }),
+      ),
+  });
   plant('hedges', {
     shape: lump(0, 0.3, 0, 0.55, 1),
+    bloom,
     things: blocks
       .filter((block) => farOf(block) < CLOSE * 1.8)
       .flatMap((block) =>
@@ -100,7 +137,7 @@ export const plantGreens = (
             x: block.x + x,
             z: block.z + z,
             size: 0.7 + roll() * 0.6,
-            colour: pick(TOWN.trees),
+            ...budding(pick(TOWN.trees), SPRING.trees),
           };
         }),
       ),

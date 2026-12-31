@@ -1,5 +1,13 @@
 import type { Hex } from '@kestack/film-toolkit';
-import { dice, MINE, pop, TOWN, type Thing } from '../../shared/index.ts';
+import {
+  dice,
+  ease,
+  MINE,
+  pop,
+  SPRING,
+  TOWN,
+  type Thing,
+} from '../../shared/index.ts';
 import { HOMES } from '../../town.ts';
 
 export const BEGINS = 7.12;
@@ -27,9 +35,14 @@ export interface Building extends Spot {
   readonly turn: number;
   readonly wall: Hex;
   readonly roof: Hex;
+  readonly bright: Hex;
   readonly lit: Hex;
 }
 
+const ROOFS = TOWN.roofs.map((roof, i) => ({
+  roof,
+  bright: SPRING.roofs[i] ?? roof,
+}));
 const LIT = ['#ffffff', '#ffffff', '#b9c4d2', '#8f9cad'] as const;
 
 export const farOf = ({ x, z }: Spot) => Math.hypot(x, z);
@@ -38,6 +51,15 @@ export const grownAt = (t: number, away: number) => {
   const from = BEGINS + 0.05 + (away / REACH) ** 0.8 * 0.72;
   return t <= from ? 0 : pop(t, from, from + 0.24, 1.3);
 };
+export const SPRINGS = [BEGINS + 0.42, BEGINS + 1.15] as const;
+export const bloom = {
+  during: SPRINGS,
+  at: (t: number, thing: Thing) => {
+    const from = SPRINGS[0] + (farOf(thing) / REACH) ** 0.8 * 0.45;
+    return ease(t, from, from + 0.28);
+  },
+};
+export const GROWING = [BEGINS, BEGINS + 1.05] as const;
 export const grown = (t: number, thing: Thing) => grownAt(t, farOf(thing));
 
 const isHome = ({ x, z }: Spot) =>
@@ -88,7 +110,7 @@ export const planCity = () => {
         deep,
         tall,
         wall: pick(TOWN.walls),
-        roof: pick(TOWN.roofs),
+        ...pick(ROOFS),
         lit: pick(LIT),
       };
     });
@@ -103,6 +125,7 @@ export const planCity = () => {
     deep: 4.2,
     wall: MINE.pale,
     roof: MINE.strong,
+    bright: MINE.strong,
     lit: '#ffffff',
   }));
   return { roll, pick, blocks, greens, buildings: [...homes, ...buildings] };

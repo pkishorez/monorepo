@@ -15,7 +15,7 @@ import {
   type Shape,
   type Thing,
 } from '../../shared/index.ts';
-import { arrived, PLOT, standing, stays } from './plan.ts';
+import { arrived, PLOT, standing, STAYS, stays } from './plan.ts';
 
 const WIDE = 5.6;
 const DEEP = 4.6;
@@ -52,6 +52,7 @@ const slope = (thick: number, over: number) => {
       slab([long, thick, DEEP + over * 1.6], {
         corner: 0.16,
         edge: Math.min(0.14, thick * 0.4),
+        fine: 0.3,
       })
         .translate((side * long) / 2, 0, 0)
         .rotateZ(-side * lean)
@@ -63,7 +64,7 @@ const slope = (thick: number, over: number) => {
 const box = (
   size: readonly [number, number, number],
   [x, y, z]: readonly [number, number, number],
-) => slab(size, { corner: 0.08, edge: 0.05 }).translate(x, y, z);
+) => slab(size, { corner: 0.08, edge: 0.05, fine: 0.2 }).translate(x, y, z);
 
 const buildHut = (put: Put, now: Now, shape: Shape) => {
   const at = PLACES[shape].hut;
@@ -133,7 +134,7 @@ const buildHut = (put: Put, now: Now, shape: Shape) => {
     custom({
       size: [1, 1, 1],
       build: (workshop) => {
-        const mesh = workshop.many(new THREE.SphereGeometry(1, 14, 10), many, {
+        const mesh = workshop.many(new THREE.SphereGeometry(1, 10, 7), many, {
           colour: COLOURS.snow,
           rough: 1,
           glow: () => 0.15,
@@ -185,15 +186,15 @@ const buildSnowman = (put: Put, now: Now, shape: Shape) => {
         object.add(
           solid(
             flat([
-              lump(0, 0.8, 0, 1.02, 4),
-              lump(0, 2.02, 0, 0.74, 4),
-              lump(0, 3.05, 0, 0.54, 4),
+              lump(0, 0.8, 0, 1.02, 3),
+              lump(0, 2.02, 0, 0.74, 3),
+              lump(0, 3.05, 0, 0.54, 3),
             ]),
             { colour: COLOURS.snow, rough: 1 },
           ),
           solid(
             flat([
-              new THREE.TorusGeometry(0.44, 0.13, 12, 28)
+              new THREE.TorusGeometry(0.44, 0.13, 8, 20)
                 .rotateX(Math.PI / 2)
                 .translate(0, 2.62, 0),
               box([0.26, 0.85, 0.14], [0.26, 1.78, 0.68]),
@@ -260,11 +261,12 @@ const walk = (put: Put, now: Now, shape: Shape) => {
   put(
     'footprints',
     crowd({
-      shape: new THREE.SphereGeometry(1, 16, 6),
+      shape: new THREE.SphereGeometry(1, 10, 3, 0, Math.PI * 2, 0, Math.PI / 2),
       colour: COLOURS.print,
       things: steps,
       grown: standing(now),
-      sway: () => 0,
+      during: STAYS,
+      moves: () => now.arrival,
       rough: 1,
       shades: false,
     }),

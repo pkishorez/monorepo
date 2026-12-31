@@ -11,7 +11,7 @@ import {
   type Put,
   type Shape,
 } from '../shared/index.ts';
-import { BEGINS, grown, LAND, PITCH, PLATE } from './city/plan.ts';
+import { BEGINS, grown, GROWING, LAND, PITCH, PLATE } from './city/plan.ts';
 
 const FIRST = {
   wide: [
@@ -117,7 +117,13 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
   });
   put(
     'street lamps',
-    crowd({ shape: post(0.4), colour: COLOURS.steel, grown, things: CORNERS }),
+    crowd({
+      shape: post(0.4),
+      colour: COLOURS.steel,
+      grown,
+      during: GROWING,
+      things: CORNERS,
+    }),
     () => ({ y: LAND }),
   );
   put(
@@ -132,6 +138,7 @@ export const lightStreets = (put: Put, now: Now, shape: Shape) => {
       colour: COLOURS.moonlight,
       glow: () => 1.5 * ease(now.night, 0.4, 0.95),
       grown,
+      during: GROWING,
       things: CORNERS,
     }),
     () => ({ y: LAND }),

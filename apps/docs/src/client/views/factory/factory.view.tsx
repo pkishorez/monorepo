@@ -233,7 +233,7 @@ function Ending({
   readonly isShown: boolean;
   readonly time: MotionValue<number>;
 }) {
-  const dim = useTransform(() => 0.66 * dimAt(time.get()));
+  const dim = useTransform(() => dimAt(time.get()));
   const opacity = useTransform(time, [LAST - 0.45, LAST - 0.1], [0, 1]);
   const y = useTransform(time, [LAST - 0.45, LAST], [48, 0]);
   return (
@@ -242,8 +242,8 @@ function Ending({
       className="pointer-events-none fixed inset-x-0 top-0 grid h-svh place-items-center px-6 text-foreground"
     >
       <motion.div
-        style={{ opacity: dim, background: AIR.night }}
-        className="absolute inset-x-0 top-0 h-lvh"
+        style={{ opacity: dim }}
+        className="veil absolute inset-x-0 top-0 h-lvh"
       />
       <motion.div
         style={{ opacity, y }}

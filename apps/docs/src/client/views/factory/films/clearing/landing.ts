@@ -29,7 +29,7 @@ export const landSnow = (put: Put, now: Now) => {
     custom({
       size: [1, 1, 1],
       build: (workshop) => {
-        const mesh = workshop.many(new THREE.OctahedronGeometry(1, 1), MANY, {
+        const mesh = workshop.many(new THREE.IcosahedronGeometry(1, 0), MANY, {
           colour: COLOURS.flake,
           glow: () => mix(0.35, 0.75, now.night),
           small: true,

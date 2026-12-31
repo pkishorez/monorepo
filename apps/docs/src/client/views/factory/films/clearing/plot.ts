@@ -32,9 +32,9 @@ const rope = () =>
       low.y -= SAGS * 2;
       return new THREE.TubeGeometry(
         new THREE.QuadraticBezierCurve3(from, low, to),
-        18,
+        12,
         0.045,
-        6,
+        5,
       );
     }),
   );
@@ -81,11 +81,15 @@ export const markPlot = (put: Put, now: Now) => {
   put(
     'stakes',
     crowd({
-      shape: slab([0.24, HIGH + 0.2, 0.24], { corner: 0.06, edge: 0.04 }),
+      shape: slab([0.24, HIGH + 0.2, 0.24], {
+        corner: 0.06,
+        edge: 0.04,
+        fine: 0.12,
+      }),
       colour: OTHERS.strong,
       things: POSTS.map(({ x, z }) => ({ x, z, size: 1 })),
       grown: post,
-      sway: () => 0,
+      moves: () => now.arrival,
       rough: 1,
     }),
     () => ({}),
@@ -113,10 +117,13 @@ export const markPlot = (put: Put, now: Now) => {
         size,
         colour,
         build: (workshop) => ({
-          object: workshop.solid(slab(size, { corner: 0.2, edge: 0.1 }), {
-            colour,
-            rough: 1,
-          }),
+          object: workshop.solid(
+            slab(size, { corner: 0.2, edge: 0.1, fine: 0.3 }),
+            {
+              colour,
+              rough: 1,
+            },
+          ),
         }),
       }),
       (t) => ({
@@ -135,7 +142,7 @@ export const markPlot = (put: Put, now: Now) => {
       size: [0.3, 2.2, 0.3],
       build: (workshop) => ({
         object: workshop.solid(
-          slab([0.3, 2.2, 0.3], { corner: 0.08, edge: 0.05 }),
+          slab([0.3, 2.2, 0.3], { corner: 0.08, edge: 0.05, fine: 0.15 }),
           { colour: OTHERS.strong, rough: 1 },
         ),
       }),

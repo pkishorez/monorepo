@@ -1,5 +1,5 @@
 import { between, lightTheme, type Theme } from '@kestack/film-toolkit';
-import { AIR, AT_NIGHT } from './palette.ts';
+import { AIR, AT_NIGHT, COLOURS, SPRING } from './palette.ts';
 
 type Air = Pick<
   Theme,
@@ -69,5 +69,40 @@ const city = pair(
   HAZE,
 );
 
-export const lightAt = (night: number, outside: number) =>
-  between(between(...studio, night), between(...city, night), outside);
+const [springDay, springNight] = pair(
+  [
+    {
+      ground: '#e6e2d6',
+      zenith: '#bfd8e8',
+      key: [1.13, 1.02, 0.88],
+      fall: 0,
+    },
+    { ground: '#2a3038', key: [0.86, 0.8, 0.76], fall: 0 },
+  ],
+  HAZE * 0.8,
+);
+const spring = [
+  {
+    ...springDay,
+    paints: { ...springDay.paints, [COLOURS.flake]: SPRING.petal.day },
+  },
+  {
+    ...springNight,
+    paints: { ...springNight.paints, [COLOURS.flake]: SPRING.petal.night },
+  },
+] as const;
+
+const lit = (night: number, outside: number, warm: number) =>
+  between(
+    between(between(...studio, night), between(...city, night), outside),
+    between(...spring, night),
+    warm,
+  );
+
+let kept = { night: -1, outside: -1, warm: -1, theme: studio[0] };
+
+export const lightAt = (night: number, outside: number, warm: number) => {
+  if (night !== kept.night || outside !== kept.outside || warm !== kept.warm)
+    kept = { night, outside, warm, theme: lit(night, outside, warm) };
+  return kept.theme;
+};

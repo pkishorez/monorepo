@@ -3,11 +3,12 @@ import {
   COLOURS,
   flat,
   MINE,
+  SPRING,
   mix,
   type Now,
   type Put,
 } from '../../shared/index.ts';
-import { type Building, type City, farOf, LAND, PLATE } from './plan.ts';
+import { bloom, type Building, type City, farOf, LAND, PLATE } from './plan.ts';
 import { spread } from './spread.ts';
 
 const STOREY = 1.5;
@@ -69,9 +70,14 @@ export const raiseBuildings = (
 ) => {
   spread(put, 0)('plates', {
     shape: plate(),
-    colour: COLOURS.snow,
     rough: 0.95,
-    things: blocks.map((block) => ({ ...block, size: 1 })),
+    bloom,
+    things: blocks.map((block, i) => ({
+      ...block,
+      size: 1,
+      colour: COLOURS.snow,
+      blooms: SPRING.lawns[i % SPRING.lawns.length]!,
+    })),
   });
   const stand = spread(put);
   stand('walls', {
@@ -84,6 +90,7 @@ export const raiseBuildings = (
   });
   stand('gables', {
     shape: gable(),
+    bloom,
     things: buildings
       .filter(({ kind, name }) => kind === 'house' && !name)
       .map((one) => ({
@@ -91,6 +98,7 @@ export const raiseBuildings = (
         y: one.tall,
         size: sizeOf(one, 1),
         colour: one.roof,
+        blooms: one.bright,
       })),
   });
   stand('app roofs', {
@@ -101,6 +109,7 @@ export const raiseBuildings = (
       .map((one) => ({ ...one, y: one.tall, size: sizeOf(one, 1) })),
   });
   stand('caps', {
+    bloom,
     shape: flat([
       new THREE.BoxGeometry(1.1, 0.4, 1.1).translate(0, 0.1, 0),
       new THREE.BoxGeometry(0.34, 1, 0.34).translate(0.16, 0.6, -0.14),
@@ -112,6 +121,7 @@ export const raiseBuildings = (
         y: one.tall,
         size: sizeOf(one, 1),
         colour: one.roof,
+        blooms: one.bright,
       })),
   });
   stand('windows', {

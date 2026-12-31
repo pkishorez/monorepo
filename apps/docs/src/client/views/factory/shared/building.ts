@@ -77,7 +77,11 @@ type Plate = readonly [wide: number, tall: number, x: number, y: number];
 const plates = (all: readonly Plate[], out: number, corner: number) =>
   joined(
     all.map(([w, h, x, y]) =>
-      slab([w, 0.08, h], { corner: Math.min(corner, h / 2), edge: 0.03 })
+      slab([w, 0.08, h], {
+        corner: Math.min(corner, h / 2),
+        edge: 0.03,
+        fine: 0.35,
+      })
         .rotateX(Math.PI / 2)
         .translate(x, y, out),
     ),
@@ -115,7 +119,7 @@ const SCREENS = {
 
 const prompt = () =>
   [-1, 1].map((side) =>
-    slab([0.42, 0.08, 0.11], { corner: 0.05, edge: 0.03 })
+    slab([0.42, 0.08, 0.11], { corner: 0.05, edge: 0.03, fine: 0.2 })
       .rotateX(Math.PI / 2)
       .rotateZ(side * -0.7)
       .translate(-0.62, 0.72 + side * 0.13, 0.07),

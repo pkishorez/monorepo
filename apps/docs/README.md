@@ -70,6 +70,11 @@ there and its name rises out of it. The clearing stays while the factory is buil
 and goes when the city grows. `plan.ts` there says when each thing comes and goes,
 and `landing.ts` lets some flakes settle on the ground.
 
+Once the city stands, spring comes: the snow melts outward from the factory, lawns
+and trees and roofs take their colours from `SPRING` in `shared/palette.ts`, the
+flakes become petals, and balloons rise (`films/city/balloons.ts`). `bloom` in
+`films/city/plan.ts` says when it reaches each thing.
+
 The camera turns one way only, counter-clockwise: `turnAt` in `shared/stage.ts`
 says how far at each moment, and `films/tour.ts` goes on from there. The sun, the
 moon and the clouds (`films/sky.ts`) are placed by `hang`: at a spot in the
@@ -104,3 +109,16 @@ pnpm --filter docs lint
 ```
 
 How it is deployed is in [docs/ci.md](../../docs/ci.md#staging-and-production).
+
+## Fast on a phone
+
+Script time is what a slow phone runs out of first, so nothing is worked out twice:
+
+- A `crowd` stops counting outside `during`, the part of the story in which it
+  grows, and colours only what is still changing.
+- The picture of the shade and the pictures of the sky's light take turns, one
+  each frame.
+- Shapes have only the triangles that can be seen: `fine` in `slab`, and `CELL` in
+  `shared/liquid.ts` for letters. Triangles cost more here than pixels.
+- `pace` in `reel.ts` lowers the sharpness when frames come later than the screen
+  could show them.

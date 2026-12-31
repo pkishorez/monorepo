@@ -11,6 +11,8 @@ export const arrived = (now: Now, late: number) =>
 
 export const stays = (t: number) => 1 - ease(t, BEGINS - 0.02, BEGINS + 0.3);
 
+export const STAYS = [BEGINS - 0.02, BEGINS + 0.3] as const;
+
 export const plotted = (t: number) => 1 - ease(t, CLEARS.from, CLEARS.to);
 
 export const standing =

@@ -12,6 +12,7 @@ const BOLD = 0.01;
 const SMOOTH = 3;
 const FAR = 0.3;
 const EMPTY = -9;
+const CELL = 0.045;
 
 const smoothed = (from: Float32Array) => {
   const to = from.slice();
@@ -102,6 +103,11 @@ const fieldOf = (letter: string) => {
   const field = away.map((one) => BOLD - one);
   fields.set(letter, field);
   return field;
+};
+
+export const learn = (words: readonly string[]) => {
+  for (const letter of new Set(words.join('').replaceAll(' ', '')))
+    fieldOf(letter);
 };
 
 export interface Drop {
@@ -369,11 +375,11 @@ export const liquid = ({
 export const lettering = (text: string, tall: number, deep: number) => {
   const em = tall / CAPITAL;
   const total = [...text].reduce((sum, one) => sum + widthOf(one), 0);
-  const step = em * 0.032;
+  const step = em * CELL;
   const { shape, flow } = liquid({
     step,
-    columns: Math.ceil((total + 0.4) / 0.032),
-    rows: Math.ceil(1.35 / 0.032),
+    columns: Math.ceil((total + 0.4) / CELL),
+    rows: Math.ceil(1.35 / CELL),
   });
   let left = -total / 2;
   flow(

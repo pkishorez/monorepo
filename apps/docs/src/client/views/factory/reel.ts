@@ -1,4 +1,9 @@
-import { makeStage, type Stage, writeScore } from '@kestack/film-toolkit';
+import {
+  makeStage,
+  type Stage,
+  type Theme,
+  writeScore,
+} from '@kestack/film-toolkit';
 import { rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/city/plan.ts';
@@ -8,7 +13,8 @@ import { clamp, ease, framed, type Now, type Shape } from './shared/index.ts';
 import { HOMES, RIDGE } from './town.ts';
 
 const MOST = 1_700_000;
-const SLOW = 20;
+const FASTEST = 1000 / 120;
+const LATE = 1.2;
 const TRIES = 40;
 const LEAST = 0.5;
 const DUSK = 1.6;
@@ -56,9 +62,10 @@ export const openReel = async (
   let speed = 0;
   let turn = 0;
   let last = from;
-  let worn = '';
+  let worn: Theme | undefined;
   let paces: number[] = [];
   let before: number | undefined;
+  let quickest = 1000 / 60;
   let isSettled = false;
   const now: Now = {
     clock: 0,
@@ -122,10 +129,10 @@ export const openReel = async (
     now.clock += seconds;
     if (isArriving) now.arrival = Math.min(1, now.arrival + seconds / ARRIVES);
     darken(seconds);
-    const wears = `${now.night} ${t}`;
-    if (wears !== worn) {
-      worn = wears;
-      stage.wear(story.light(t, now.night));
+    const theme = story.light(t, now.night);
+    if (theme !== worn) {
+      worn = theme;
+      stage.wear(theme);
     }
     stage.draw(t, (flown) => {
       const shot = still ? flown : tour(flown, t, seconds);
@@ -152,7 +159,7 @@ export const openReel = async (
     const old = stage;
     shape = shapeNow();
     stage = build(shape);
-    worn = '';
+    worn = undefined;
     draw(last, 0);
     host.replaceChildren(stage.canvas);
     close(old);
@@ -207,16 +214,20 @@ export const openReel = async (
       }
       paces.push(milliseconds);
       if (paces.length < TRIES) return;
-      const usual = paces.toSorted((a, b) => a - b)[TRIES / 2] ?? 0;
+      const sorted = paces.toSorted((a, b) => a - b);
       paces = [];
-      const helped = before === undefined || usual < before * 0.93;
+      quickest = Math.min(quickest, sorted[TRIES / 10] ?? quickest);
+      const kept = sorted.slice(0, TRIES * 0.9);
+      const usual = kept.reduce((sum, one) => sum + one, 0) / kept.length;
+      const helped = before === undefined || usual < before * 0.95;
       if (!helped) {
         less /= 0.8;
         isSettled = true;
         return resize();
       }
       before = undefined;
-      if (usual < SLOW || less * 0.8 < LEAST) return;
+      const enough = Math.max(quickest, FASTEST) * LATE;
+      if (usual < enough || less * 0.8 < LEAST) return;
       before = usual;
       less *= 0.8;
       resize();

@@ -27,7 +27,7 @@ import { letItSnow } from './snow.ts';
 import { lightStreets } from './lamps.ts';
 import { openClearing } from './clearing/clearing.ts';
 import { growCity } from './city/city.ts';
-import { BEGINS, LAND } from './city/plan.ts';
+import { BEGINS, LAND, SPRINGS } from './city/plan.ts';
 
 const FLOOR = 1.05;
 const GIANT = 1.75;
@@ -324,7 +324,8 @@ const factory = (put: Put, now: Now) => {
 };
 
 export const rise: Story = {
-  light: (t, night) => lightAt(night, ease(t, BEGINS - 0.05, BEGINS + 0.6)),
+  light: (t, night) =>
+    lightAt(night, ease(t, BEGINS - 0.05, BEGINS + 0.6), ease(t, ...SPRINGS)),
   film: (now, shape) =>
     film(
       'Rise',
@@ -344,7 +345,7 @@ export const rise: Story = {
         openClearing(put, now, shape);
         words(raised, now);
         factory(raised, now);
-        growCity(put, now);
+        growCity(put, now, shape);
         lightStreets(put, now, shape);
         const lens = 24;
         look([
