@@ -153,10 +153,7 @@ describe('fake', () => {
           })),
         );
         yield* press('Answer', {
-          parts: [
-            { runs: 'ls', prints: 'todos.db' },
-            { says: 'one two three four', seconds: 0.1 },
-          ],
+          parts: [{ says: 'one two three four' }],
         });
         yield* press('Answer', { parts: [{ says: 'Hm' }, { fails: 'Down' }] });
         const { session } = yield* live.start({ cwd: '/', prompt: 'Hello' });

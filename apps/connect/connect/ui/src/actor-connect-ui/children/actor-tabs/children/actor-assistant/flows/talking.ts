@@ -1,18 +1,24 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { codingAgents } from '../../../../../../fakes/index.ts';
-import type { Ask, Question } from './asks.ts';
+import type { Ask, Lasting, Question } from './asks.ts';
 import {
+  AWAY,
   button,
-  chat,
   chats,
   facts,
   goesBack,
-  isHere,
+  inChat,
   onMacbook,
   press,
+  whileWriting,
 } from './places.ts';
+import type { Chat } from './places.ts';
 
 const { label, text } = Locator;
+
+const SIGNED_IN = [facts.signedOut];
+
+const isQuestion = (ask: Ask): ask is Question => 'replies' in ask;
 
 const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
   ...(answer.length === 0
@@ -22,96 +28,146 @@ const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
   press(send),
 ];
 
-export const starts = (ask: Ask, needs: ReadonlyArray<string> = []) =>
-  chats.step(`Asks “${ask.prompt}”: ${ask.about}`, {
-    do: sends(ask, 'Ask the Assistant', 'Start a chat'),
-    to: chat(ask.prompt),
-    see: [label('Reply')],
-    needs,
-    unless: isHere,
-    gives: [facts.chat(ask.prompt), facts.answer(ask.prompt)],
+const waitsFor = (ends: string) => Act.waitFor(text(ends));
+
+const isDone = (ends: string) => [
+  text(ends),
+  button('Stop the Assistant').absent(),
+];
+
+const isRead = (ask: Ask) =>
+  isQuestion(ask)
+    ? [button('Answer').disabled(), button('Skip')]
+    : isDone(ask.ends);
+
+const asked = (ask: Ask, chat: Chat) =>
+  isQuestion(ask) ? [facts.question(chat)] : [];
+
+export const asks = (ask: Ask) =>
+  chats.step(`Asks “${ask.prompt}”`, {
+    about: ask.about,
+    do: [
+      ...sends(ask, 'Ask the Assistant', 'Start a chat'),
+      waitsFor(ask.ends),
+    ],
+    to: inChat(ask),
+    see: isRead(ask),
+    needs: ask.needs ?? [],
+    unless: [...AWAY, ...(ask.unless ?? SIGNED_IN)],
+    gives: [facts.chat(ask), ...asked(ask, ask)],
   });
 
-export const goesOn = (title: string, ask: Ask) =>
-  chat(title).step(`Says “${ask.prompt}”: ${ask.about}`, {
-    do: sends(ask, 'Reply', 'Send reply'),
-    unless: isHere,
-    gives: [facts.answer(title)],
+export const startsReading = (ask: Lasting) =>
+  chats.step(`Asks “${ask.prompt}”, and starts to read`, {
+    about: ask.about,
+    do: [
+      ...sends(ask, 'Ask the Assistant', 'Start a chat'),
+      waitsFor(ask.begins),
+    ],
+    to: whileWriting(ask),
+    see: [button('Stop the Assistant')],
+    needs: ask.needs ?? [],
+    unless: [...AWAY, ...(ask.unless ?? SIGNED_IN)],
+    gives: [facts.chat(ask), facts.busy(ask)],
   });
 
-export const isAnswered = (
-  title: string,
-  { last, within = 30 }: Pick<Ask, 'last' | 'within'>,
-) =>
-  chat(title).step(`It is answered: “${last}”`, {
-    do: [Act.waitFor(text(last), { within })],
-    see: [text(last), button('Stop the Assistant').absent()],
-    unless: isHere,
-    ends: [facts.answer(title)],
-  });
-
-export const stays = (title: string, seconds: number) =>
-  chat(title).step(`Reads along for ${seconds} s`, { do: [Act.wait(seconds)] });
-
-export const leaves = (title: string) =>
-  chat(title).step('Goes back to the chats', {
+export const leavesItWriting = (chat: Chat) =>
+  whileWriting(chat).step('Goes back to the chats, while it goes on', {
     do: [goesBack],
     to: chats,
-    see: [text(title)],
+    see: [text(chat.prompt)],
   });
 
-export const opens = (title: string, sees?: string) =>
-  chats.step(`Opens “${title}”`, {
-    do: [Act.click(text(title))],
-    to: chat(title),
-    see: [text(sees ?? title)],
-    needs: [facts.chat(title)],
+export const readsOn = (ask: Ask) =>
+  inChat(ask).step('Reads the rest', {
+    do: [waitsFor(ask.ends)],
+    see: isRead(ask),
+    unless: AWAY,
+    gives: asked(ask, ask),
+    ends: [facts.busy(ask)],
   });
 
-export const seesWaiting = (title: string) =>
-  chats.step(`Sees that “${title}” waits for an answer`, {
-    do: [Act.waitFor(text('Waiting for your answer'))],
-    needs: [facts.answer(title)],
-    unless: isHere,
-    gives: [facts.question(title)],
+export const says = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
+  inChat(chat).step(`Says “${ask.prompt}”`, {
+    about: ask.about,
+    do: [...sends(ask, 'Reply', 'Send reply'), waitsFor(ask.ends)],
+    see: isRead(ask),
+    needs: ask.needs ?? [],
+    unless: [
+      ...AWAY,
+      facts.busy(chat),
+      facts.question(chat),
+      facts.noModel(chat),
+      ...(ask.unless ?? SIGNED_IN),
+    ],
+    gives: [facts.said(ask, chat), ...asked(ask, chat)],
   });
 
-export const stops = (title: string) =>
-  chat(title).step('Stops it', {
+export const picks = <Choice extends string>(
+  question: Question<Choice>,
+  choice: NoInfer<Choice>,
+) =>
+  inChat(question).step(`Picks “${choice}”`, {
+    do: [
+      Act.click(text(choice)),
+      press('Answer'),
+      waitsFor(question.replies[choice]),
+    ],
+    see: [text(choice), ...isDone(question.replies[choice])],
+    unless: AWAY,
+    ends: [facts.question(question)],
+  });
+
+export const skips = (question: Question) =>
+  inChat(question).step('Skips the question', {
+    do: [press('Skip'), waitsFor(question.replies.skipped)],
+    see: [text('Skipped'), ...isDone(question.replies.skipped)],
+    unless: AWAY,
+    ends: [facts.question(question)],
+  });
+
+export const stops = (chat: Chat) =>
+  whileWriting(chat).step('Stops the answer', {
     do: [press('Stop the Assistant')],
-    see: [text('Stopped.'), button('Stop the Assistant').absent()],
-    unless: isHere,
-    ends: [facts.answer(title)],
+    to: inChat(chat),
+    see: isDone('Stopped.'),
+    unless: AWAY,
+    ends: [facts.busy(chat)],
   });
 
-export const isAsked = ({ prompt, asks }: Question) =>
-  chat(prompt).step(`It asks “${asks}”`, {
-    do: [Act.waitFor(text(asks))],
-    see: [button('Answer').disabled(), button('Skip')],
-    needs: [facts.answer(prompt)],
-    unless: isHere,
-    gives: [facts.question(prompt)],
+export const leaves = (chat: Chat) =>
+  inChat(chat).step('Goes back to the chats', {
+    do: [goesBack],
+    to: chats,
+    see: [text(chat.prompt)],
   });
 
-export const answers = ({ prompt }: Question, choice: string) =>
-  chat(prompt).step(`Answers “${choice}”`, {
-    do: [Act.click(text(choice)), press('Answer')],
-    see: [button('Answer').absent(), text(choice)],
-    unless: isHere,
-    ends: [facts.question(prompt)],
+export const opens = (
+  chat: Chat,
+  { sees = chat.prompt }: { readonly sees?: string } = {},
+) =>
+  chats.step(`Opens “${chat.prompt}”`, {
+    do: [Act.click(text(chat.prompt))],
+    to: inChat(chat),
+    see: [text(sees)],
+    needs: [facts.chat(chat)],
   });
 
-export const skips = ({ prompt, asks }: Question) =>
-  chat(prompt).step(`Skips “${asks}”`, {
-    do: [press('Skip')],
-    see: [text('Skipped')],
-    unless: isHere,
-    ends: [facts.question(prompt)],
+export const seesWaiting = (question: Question) =>
+  chats.step(`Sees “${question.prompt}” wait for an answer`, {
+    do: [Act.waitFor(text('Waiting for your answer'))],
+    unless: AWAY,
+    gives: [facts.question(question)],
+    ends: [facts.busy(question)],
   });
 
-export const looksInside = (title: string, steps: number, sees: string) =>
-  chat(title).step(`Looks at its ${steps} steps`, {
+export const looksInside = (
+  ask: Ask,
+  { steps, sees }: { readonly steps: number; readonly sees: string },
+) =>
+  inChat(ask).step(`Looks at the ${steps} steps it took`, {
     do: [press(`${steps} steps`)],
     see: [text(sees)],
-    unless: [facts.answer(title)],
+    unless: [facts.busy(ask)],
+    gives: [`the steps in “${ask.prompt}”`],
   });

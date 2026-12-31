@@ -10,7 +10,11 @@ const CONNECT = 'connect';
 
 const SKIPPED = 'skipped';
 
-const PIECES_PER_SECOND = 20;
+const PIECE_WORDS = 3;
+
+const PIECE_TAKES = '50 millis';
+
+const WORK_TAKES = '1 second';
 
 const RECALL = 'What do you remember?';
 
@@ -56,13 +60,10 @@ const used = ({ mcp }: Asked, name: string, args: object) =>
     Effect.provide(FetchHttpClient.layer),
   );
 
-const inPieces = (words: string, seconds: number): ReadonlyArray<string> => {
+const inPieces = (words: string): ReadonlyArray<string> => {
   const each = words.match(/\s*\S+\s*/g) ?? [words];
-  const size = Math.ceil(
-    each.length / Math.max(1, Math.floor(seconds * PIECES_PER_SECOND)),
-  );
-  return Array.from({ length: Math.ceil(each.length / size) }, (_, at) =>
-    each.slice(at * size, (at + 1) * size).join(''),
+  return Array.from({ length: Math.ceil(each.length / PIECE_WORDS) }, (_, at) =>
+    each.slice(at * PIECE_WORDS, (at + 1) * PIECE_WORDS).join(''),
   );
 };
 
@@ -90,17 +91,14 @@ export const answerWith =
       let hasBegun = false;
       const spoken = (
         speak: (words: string) => Effect.Effect<void>,
-        words: string,
-        seconds: number,
+        pieces: ReadonlyArray<string>,
       ) =>
         Effect.gen(function* () {
-          const pieces = inPieces(words, seconds);
-          for (const piece of pieces) {
+          for (const [at, piece] of pieces.entries()) {
+            if (at > 0) yield* Effect.sleep(PIECE_TAKES);
             if (hasBegun) yield* mayGoOn;
             hasBegun = true;
             yield* speak(piece);
-            if (seconds > 0)
-              yield* Effect.sleep((seconds * 1000) / pieces.length);
           }
         });
 
@@ -108,13 +106,14 @@ export const answerWith =
       const act = (part: Part) =>
         Effect.gen(function* () {
           if ('says' in part)
-            return yield* spoken(speaker.says, part.says, part.seconds ?? 0);
-          if ('thinks' in part)
             return yield* spoken(
-              speaker.thinks,
-              part.thinks,
-              part.seconds ?? 0,
+              speaker.says,
+              part.atOnce === true ? [part.says] : inPieces(part.says),
             );
+          if ('thinks' in part) {
+            yield* spoken(speaker.thinks, inPieces(part.thinks));
+            return yield* Effect.sleep(WORK_TAKES);
+          }
           if ('fails' in part) return yield* Effect.fail(part.fails);
           if ('plays' in part) return yield* speaker.plays(part.plays);
           if ('asks' in part) {
@@ -128,7 +127,7 @@ export const answerWith =
               Effect.succeed({
                 text: part.prints ?? '',
                 isError: part.isError === true,
-              }).pipe(Effect.delay((part.seconds ?? 0) * 1000)),
+              }).pipe(Effect.delay(WORK_TAKES)),
             );
           else {
             const args = part.args ?? {};
@@ -137,18 +136,16 @@ export const answerWith =
               used(asked, part.uses, args),
             );
             if (next === undefined)
-              yield* spoken(
-                speaker.says,
+              yield* spoken(speaker.says, [
                 part.uses.includes('_show_') ? 'Here you go.' : text,
-                0,
-              );
+              ]);
           }
           yield* mayGoOn;
         });
 
       if (asksFirst) {
         const chosen = yield* speaker.asks('Which color?', ['Red', 'Blue']);
-        yield* spoken(speaker.says, `You chose ${chosen ?? 'nothing'}. `, 0);
+        yield* spoken(speaker.says, [`You chose ${chosen ?? 'nothing'}. `]);
       }
       for (const part of next ?? usualAnswer(asked))
         if (part.when === undefined || part.when === lastAnswer)

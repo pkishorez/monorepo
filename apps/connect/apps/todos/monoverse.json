@@ -30,7 +30,7 @@
   },
   "exceptions": [
     {
-      "from": "src/ui/actor-*/flows/index.ts",
+      "from": "src/ui/actor-*/flows/steps.ts",
       "to": "src/ui/actor-*/index.ts",
       "why": "A place names the Actor it is read from."
     },

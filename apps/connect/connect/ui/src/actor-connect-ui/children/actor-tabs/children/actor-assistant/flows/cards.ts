@@ -1,34 +1,40 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import type { Ask } from './asks.ts';
-import { button, chat, facts, isHere, press } from './places.ts';
+import { dinner, thanks } from './asks.ts';
+import { AWAY, facts, inChat, onCard, press } from './places.ts';
+import type { Chat } from './places.ts';
 
 const { role, text } = Locator;
 
+const card = role('dialog', { name: 'Todos' });
+
 const milk = role('checkbox', { name: 'Buy milk' });
 
-const TICKED = 'milk that is bought';
+const foldsAfter = (chat: Chat) => [
+  facts.said(dinner, chat),
+  facts.said(thanks, chat),
+];
 
-export const ticksMilk = ({ prompt }: Ask) =>
-  chat(prompt).step('Ticks “Buy milk” in the card', {
+export const ticksMilk = (chat: Chat) =>
+  inChat(chat).step('Ticks “Buy milk” in the card', {
     do: [Act.click(milk)],
     see: [text('Done')],
-    needs: [facts.todos],
-    unless: isHere,
-    gives: [TICKED],
+    unless: [...AWAY, ...foldsAfter(chat)],
+    gives: ['milk that is bought'],
   });
 
-export const opensFolded = ({ prompt }: Ask) =>
-  chat(prompt).step('Opens the card that folded away', {
+export const opensFolded = (chat: Chat) =>
+  inChat(chat).step('Opens the card, which folded away', {
     do: [press('Todos · 2 shown')],
-    see: [role('dialog', { name: 'Todos' }), milk],
-    needs: [facts.todos],
-    unless: isHere,
+    to: onCard(chat),
+    see: [card, milk],
+    needs: foldsAfter(chat),
+    unless: AWAY,
   });
 
-export const showsAll = ({ prompt }: Ask) =>
-  chat(prompt).step('Opens the whole card, as only a part fits', {
+export const showsAll = (chat: Chat) =>
+  inChat(chat).step('Opens the whole card, as only a part fits', {
     do: [press('Show all 10')],
-    see: [role('dialog', { name: 'Todos' }), button('Close')],
-    needs: [facts.todos],
-    unless: isHere,
+    to: onCard(chat),
+    see: [card],
+    unless: AWAY,
   });

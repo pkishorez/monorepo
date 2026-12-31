@@ -1,184 +1,213 @@
 import type { codingAgents } from '../../../../../../fakes/index.ts';
+import { facts } from './places.ts';
+import type { Chat } from './places.ts';
 
 type Answer = Parameters<(typeof codingAgents.do)['Answer']>[0]['parts'];
 
-export interface Ask {
-  readonly prompt: string;
+export interface Ask extends Chat {
   readonly about: string;
   readonly answer: Answer;
-  readonly last: string;
-  readonly within?: number;
+  readonly ends: string;
+  readonly needs?: ReadonlyArray<string>;
+  readonly unless?: ReadonlyArray<string>;
 }
 
-export interface Question extends Ask {
-  readonly asks: string;
+export interface Lasting extends Ask {
+  readonly begins: string;
 }
 
-const paragraphs = (...all: ReadonlyArray<string>) => all.join('\n\n');
+export interface Question<Choice extends string = never> extends Ask {
+  readonly replies: Readonly<Record<Choice | 'skipped', string>>;
+}
 
-const LONG = Array.from(
-  { length: 60 },
-  (_, at) =>
-    `${at + 1}. On day ${at + 1} you walk a little further than the day before, and rest where the view is good.`,
-).join('\n');
+const days = (count: number) =>
+  Array.from(
+    { length: count },
+    (_, at) =>
+      `${at + 1}. On day ${at + 1} you walk a little further than the day before, and rest where the view is good.`,
+  ).join('\n');
 
-export const week = (seconds: number): Ask => ({
+export const week: Lasting = {
   prompt: 'Plan my week',
-  about: `Claude writes for ${seconds} s`,
+  begins: 'Here is a walk for every day.',
+  about: 'The answer is long, and comes a few words at a time',
   answer: [
     {
-      says: paragraphs(
-        'Here is a week with **room to breathe**.',
-        '- Monday: the two calls you put off\n- Tuesday: writing, with no meetings\n- Wednesday: the dentist, then a walk\n- Thursday: writing again\n- Friday: loose ends, until lunch',
-        'The weekend is free.',
-      ),
-      seconds,
+      says: `Here is a walk for every day.\n\nThere is **room to breathe** in between.\n\n${days(24)}\n\nThe weekend is free.`,
     },
   ],
-  last: 'The weekend is free.',
-  within: seconds + 30,
-});
+  ends: 'The weekend is free.',
+};
+
+export const summer: Lasting = {
+  prompt: 'Plan my summer',
+  about: 'The answer is very long, and still written at the end',
+  begins: 'Here is a walk for every day of it.',
+  answer: [
+    {
+      says: `Here is a walk for every day of it.\n\n${days(60)}\n\nThen it is autumn.`,
+    },
+  ],
+  ends: 'Then it is autumn.',
+};
+
+export const instantWalk: Ask = {
+  prompt: 'Plan a walk of 60 days',
+  about: 'The answer is long, and there at once',
+  answer: [{ says: `${days(60)}\n\nThat is all 60 of them.`, atOnce: true }],
+  ends: 'That is all 60 of them.',
+};
 
 export const dinner: Ask = {
   prompt: 'What can I cook tonight?',
-  about: 'Claude thinks for 2 s, and writes for 4 s',
+  about: 'It thinks first, then answers',
   answer: [
-    { thinks: 'Something quick, with what is there.', seconds: 2 },
+    { thinks: 'Something quick, with what is there.' },
     {
-      says: paragraphs(
-        'Pasta with lemon and peas. It takes 15 minutes, and uses one pan.',
-        'You have all of it at home.',
-      ),
-      seconds: 4,
+      says: 'Pasta with lemon and peas. It takes 15 minutes, and uses one pan.\n\nYou have all of it at home.',
     },
   ],
-  last: 'You have all of it at home.',
+  ends: 'You have all of it at home.',
 };
 
 export const thanks: Ask = {
   prompt: 'Thanks, that is all',
-  about: 'Claude answers at once',
+  about: 'The answer is two words',
   answer: [{ says: 'Any time.' }],
-  last: 'Any time.',
+  ends: 'Any time.',
 };
 
-export const walk: Ask = {
-  prompt: 'Plan a walk of 60 days',
-  about: 'Claude writes a long answer at once',
-  answer: [{ says: paragraphs(LONG, 'That is all 60 of them.') }],
-  last: 'That is all 60 of them.',
-};
-
-export const story: Ask = {
+export const pausingStory: Lasting = {
   prompt: 'Tell me a story',
-  about: 'Claude writes for 5 s, says nothing for 8 s, and goes on',
+  begins: 'This one is about a light.',
+  about: 'It writes, falls silent, and goes on',
   answer: [
     {
-      says: 'There was a lighthouse where nobody had lived for years.\n\n',
-      seconds: 5,
+      says: 'This one is about a light.\n\nThere was a lighthouse where nobody had lived for years. The boats had learned to find their way without it, and the path up to its door was lost under the grass. Children told each other that the last keeper had left a cup of tea on the table, and that it was still warm.\n\n',
     },
-    { runs: 'sleep 8', seconds: 8 },
-    { says: 'One night, its light was on.', seconds: 3 },
+    { runs: 'sleep 1' },
+    {
+      says: 'Then came a winter with more fog than anyone could remember. Three boats were out, and nobody on the shore could do more than wait, and listen, and count the bells.\n\nThat night, its light was on.',
+    },
   ],
-  last: 'One night, its light was on.',
+  ends: 'That night, its light was on.',
 };
 
-export const tests: Ask = {
+export const tests: Ask & { readonly fails: string } = {
   prompt: 'Are my tests green?',
-  about: 'Claude runs three things, and one fails',
+  about: 'It runs three things, and one fails',
   answer: [
-    { thinks: 'I look at what changed first.', seconds: 1 },
-    { runs: 'git status', prints: '2 files changed', seconds: 1 },
+    { thinks: 'I look at what changed first.' },
+    { runs: 'git status', prints: '2 files changed' },
     {
       runs: 'pnpm test',
       prints: '1 failed: the total is off by one',
       isError: true,
-      seconds: 4,
     },
-    { runs: 'git diff', prints: '- total\n+ total + 1', seconds: 1 },
-    { says: 'One test fails: the total is off by one.', seconds: 2 },
+    { runs: 'git diff', prints: '- total\n+ total + 1' },
+    { says: 'One test fails: the total is off by one.' },
   ],
-  last: 'One test fails: the total is off by one.',
+  ends: 'One test fails: the total is off by one.',
+  fails: 'pnpm test · didn’t work',
 };
 
 export const helper: Ask = {
   prompt: 'Ask another agent to say banana',
   about: 'Claude starts another agent, and tells what it said',
   answer: [{ plays: 'subagent' }],
-  last: 'The Haiku subagent replied "banana".',
+  ends: 'The Haiku subagent replied "banana".',
+  unless: [facts.signedOut, facts.codex, facts.antigravity],
 };
 
-export const broken: Ask = {
+export const overloadedInbox: Lasting = {
   prompt: 'Sum up my inbox',
-  about: 'Claude writes for 3 s, and breaks',
+  begins: 'I look through your new messages.',
+  about: 'It breaks halfway through its answer',
   answer: [
-    { says: 'You have 12 new messages, and', seconds: 3 },
+    { says: 'I look through your new messages.' },
+    { runs: 'mail --unread', prints: '12 new' },
+    { runs: 'mail --read-all', prints: '12 read' },
+    { says: 'You have 12 new messages, and' },
     { fails: 'Claude is overloaded. Try again in a minute.' },
   ],
-  last: 'Claude is overloaded. Try again in a minute.',
+  ends: 'Claude is overloaded. Try again in a minute.',
 };
 
-export const usedUp: Ask = {
+export const usedUpReport: Ask = {
   prompt: 'Write my report',
-  about: 'Claude has nothing left for today',
+  about: 'There is nothing left to use today',
   answer: [
     { fails: 'You have used all you have for now. It is back at 18:00.' },
   ],
-  last: 'You have used all you have for now. It is back at 18:00.',
+  ends: 'You have used all you have for now. It is back at 18:00.',
 };
 
-export const train: Question = {
+export const whileSignedOut: Ask = {
+  prompt: 'And tomorrow?',
+  about: 'Claude is signed out, and may not answer',
+  answer: [],
+  ends: 'Claude is not signed in. Sign in with it in a terminal.',
+  needs: [facts.signedOut],
+  unless: [],
+};
+
+export const train: Lasting & Question<'Morning' | 'Evening'> = {
   prompt: 'Book me a train to Oslo',
-  about: 'Claude looks for 2 s, and asks which one',
-  asks: 'Which train suits you?',
+  begins: 'I look for trains to Oslo.',
+  about: 'It looks for trains, and asks which one',
   answer: [
-    { runs: 'trains --to Oslo', prints: 'Morning, Evening', seconds: 2 },
+    { says: 'I look for trains to Oslo.' },
+    { runs: 'trains --to Oslo', prints: 'Morning, Evening' },
+    { runs: 'seats --free', prints: 'Morning, Evening' },
     { asks: 'Which train suits you?', options: ['Morning', 'Evening'] },
-    { says: 'The one at 08:12 is yours.', seconds: 2, when: 'Morning' },
-    { says: 'The one at 19:40 is yours.', seconds: 2, when: 'Evening' },
-    { says: 'Then I leave it for now.', seconds: 1, when: 'skipped' },
+    { says: 'The one at 08:12 is yours.', when: 'Morning' },
+    { says: 'The one at 19:40 is yours.', when: 'Evening' },
+    { says: 'Then I leave it for now.', when: 'skipped' },
   ],
-  last: 'The one at 08:12 is yours.',
+  ends: 'Which train suits you?',
+  replies: {
+    Morning: 'The one at 08:12 is yours.',
+    Evening: 'The one at 19:40 is yours.',
+    skipped: 'Then I leave it for now.',
+  },
 };
 
-export const cleanUp: Question = {
+export const cleanUp: Question<'Delete them' | 'Keep them'> = {
   prompt: 'Clean up my downloads',
-  about: 'Claude looks for 2 s, and asks before it deletes',
-  asks: 'May I delete 3 old installers?',
+  about: 'It looks around, and asks before it deletes',
   answer: [
-    { runs: 'ls ~/Downloads', prints: 'three installers', seconds: 2 },
+    { runs: 'ls ~/Downloads', prints: 'three installers' },
     {
       asks: 'May I delete 3 old installers?',
       options: ['Delete them', 'Keep them'],
     },
-    { runs: 'rm ~/Downloads/*.dmg', seconds: 1, when: 'Delete them' },
-    {
-      says: 'They are gone, and 2 GB is free.',
-      seconds: 1,
-      when: 'Delete them',
-    },
-    { says: 'I left them where they are.', seconds: 1, when: 'Keep them' },
-    { says: 'I left them where they are.', seconds: 1, when: 'skipped' },
+    { runs: 'rm ~/Downloads/*.dmg', when: 'Delete them' },
+    { says: 'They are gone, and 2 GB is free.', when: 'Delete them' },
+    { says: 'I left them where they are.', when: 'Keep them' },
+    { says: 'I left them where they are.', when: 'skipped' },
   ],
-  last: 'They are gone, and 2 GB is free.',
+  ends: 'May I delete 3 old installers?',
+  replies: {
+    'Delete them': 'They are gone, and 2 GB is free.',
+    'Keep them': 'I left them where they are.',
+    skipped: 'I left them where they are.',
+  },
 };
 
-export const showsTodos = (count: number): Ask => ({
-  prompt: count === 2 ? 'What is on my list?' : 'Show me the whole list',
-  about: `Claude shows ${count} of them, as a card`,
+const showsTodos = (prompt: string, count: number): Ask => ({
+  prompt,
+  about: `It shows ${count} todos, as a card`,
   answer: [
     {
       uses: 'todos_show_todos',
       args: { todoIds: Array.from({ length: count }, (_, at) => `${at + 1}`) },
     },
-    { says: 'Here you go.', seconds: 1 },
+    { says: 'Here you go.' },
   ],
-  last: 'Here you go.',
+  ends: 'Here you go.',
+  needs: [facts.todos],
 });
 
-export const refused: Ask = {
-  prompt: 'And tomorrow?',
-  about: 'Claude may not answer',
-  answer: [],
-  last: 'Claude is not signed in. Sign in with it in a terminal.',
-};
+export const twoTodos = showsTodos('What is on my list?', 2);
+
+export const tenTodos = showsTodos('Show me the whole list', 10);

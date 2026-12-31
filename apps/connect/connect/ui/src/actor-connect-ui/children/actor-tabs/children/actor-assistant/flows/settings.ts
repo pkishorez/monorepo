@@ -1,35 +1,37 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { codingAgents, macbook } from '../../../../../../fakes/index.ts';
+import type { Ask } from './asks.ts';
 import {
+  AWAY,
   button,
-  chat,
+  CLAUDE,
   chats,
   facts,
   goesBack,
-  isHere,
+  inChat,
   onMacbook,
   press,
 } from './places.ts';
+import type { Chat } from './places.ts';
+import { asks } from './talking.ts';
 
 const { label, role, text } = Locator;
 
-export const CLAUDE = { home: '/Users/ada/.claude' };
+const onOpus = ({ prompt }: Chat) => `Opus in “${prompt}”`;
 
-const OPUS = 'a chat with Opus';
+const onOldModel = ({ prompt }: Chat) => `the old model in “${prompt}”`;
 
-const CODEX = 'Codex for new chats';
+const CLAUDE_ON_OPUS = 'a Claude that uses Opus';
 
-const ANTIGRAVITY = 'Antigravity for new chats';
-
-const NO_TODOS = 'no Todos in new chats';
+const withoutTodos = ({ prompt }: Chat) => `no Todos in “${prompt}”`;
 
 const GONE = 'no Opus any more';
 
-const CHANGED = [OPUS, CODEX, ANTIGRAVITY, NO_TODOS];
+const CHANGED = [CLAUDE_ON_OPUS, facts.codex, facts.antigravity];
 
 const turnsTodos = Act.click(role('switch', { name: 'Todos' }));
 
-const usesOf = (what: string) => `A new chat uses: ${what}`;
+const newChatUses = (what: string) => `A new chat uses: ${what}`;
 
 const chatUses = (what: string) => `This chat uses: ${what}`;
 
@@ -47,55 +49,75 @@ export const addsTodos = chats.step('Adds Todos to the Computer', {
     Act.waitFor(button(`Todos on ${macbook.name}`)),
     press('Assistant'),
   ],
-  see: [button(usesOf('Claude · Todos'))],
-  unless: [...isHere, ...CHANGED],
+  see: [button(newChatUses('Claude · Todos'))],
+  unless: [...AWAY, ...CHANGED],
   gives: [facts.todos],
 });
 
-export const leavesTodosOut = chats.step('Leaves Todos out of new chats', {
-  do: [press(usesOf('Claude · Todos')), turnsTodos, goesBack],
-  see: [button(usesOf('Claude · no Apps'))],
-  needs: [facts.todos],
-  unless: [...isHere, ...CHANGED],
-  gives: [NO_TODOS],
-});
+export const leavesTodosOutAndAsks = (ask: Ask) => {
+  const { to, see, needs, unless, gives, do: asking } = asks(ask);
+  return chats.step(`Leaves Todos out, and asks “${ask.prompt}”`, {
+    about: ask.about,
+    do: [
+      press(newChatUses('Claude · Todos')),
+      turnsTodos,
+      goesBack,
+      Act.waitFor(button(newChatUses('Claude · no Apps'))),
+      ...asking,
+    ],
+    to,
+    see,
+    needs: [...needs, facts.todos],
+    unless: [...unless, ...CHANGED],
+    gives: [...gives, withoutTodos(ask)],
+  });
+};
 
-export const letsTodosIn = (title: string) =>
-  chat(title).step('Lets it use Todos after all', {
+export const letsTodosIn = (chat: Chat) =>
+  inChat(chat).step('Lets it use Todos after all', {
     do: [press(chatUses('Claude · no Apps')), turnsTodos, goesBack],
     see: [button(chatUses('Claude · Todos'))],
-    needs: [NO_TODOS],
-    unless: isHere,
+    unless: AWAY,
+    ends: [withoutTodos(chat)],
   });
 
-export const picksOpus = chats.step('Picks Opus for new chats', {
-  do: [
-    press(usesOf('Claude')),
-    press('Model, Automatic'),
-    press('Opus'),
-    goesBack,
-  ],
-  see: [button(usesOf('Claude · Opus'))],
-  unless: [...isHere, ...CHANGED, facts.todos, GONE],
-  gives: [OPUS],
-});
+export const picksOpusAndAsks = (ask: Ask) => {
+  const { to, see, needs, unless, gives, do: asking } = asks(ask);
+  return chats.step(`Picks Opus, and asks “${ask.prompt}”`, {
+    about: ask.about,
+    do: [
+      press(newChatUses('Claude')),
+      press('Model, Automatic'),
+      press('Opus'),
+      goesBack,
+      Act.waitFor(button(newChatUses('Claude · Opus'))),
+      ...asking,
+    ],
+    to,
+    see,
+    needs,
+    unless: [...unless, ...CHANGED, facts.todos, GONE],
+    gives: [...gives, onOpus(ask)],
+  });
+};
 
-export const opusGoes = chats.step('Claude stops offering Opus', {
-  do: [
-    onMacbook(codingAgents.do.TakeModelAway({ ...CLAUDE, model: 'opus' })),
-    ...looksAt('Claude'),
-    Act.waitFor(text('Usage')),
-    goesBack,
-    press('Assistant'),
-  ],
-  see: [button(usesOf('Claude'))],
-  needs: [OPUS],
-  unless: isHere,
-  gives: [GONE],
-});
+export const opusGoes = (chat: Chat) =>
+  chats.step(`Claude stops offering Opus, which “${chat.prompt}” uses`, {
+    do: [
+      onMacbook(codingAgents.do.TakeModelAway({ ...CLAUDE, model: 'opus' })),
+      ...looksAt('Claude'),
+      Act.waitFor(text('Usage')),
+      goesBack,
+      press('Assistant'),
+    ],
+    see: [button(newChatUses('Claude'))],
+    needs: [onOpus(chat)],
+    unless: [...AWAY, CLAUDE_ON_OPUS],
+    gives: [GONE, facts.noModel(chat)],
+  });
 
-export const picksAnother = (title: string) =>
-  chat(title).step('Picks another model for it', {
+export const picksAnother = (chat: Chat) =>
+  inChat(chat).step('Picks another model for it', {
     do: [
       press('Pick another'),
       press('Model, opus'),
@@ -103,13 +125,12 @@ export const picksAnother = (title: string) =>
       goesBack,
     ],
     see: [button('Pick another').absent(), button(chatUses('Claude'))],
-    needs: [GONE],
-    unless: isHere,
+    unless: AWAY,
+    ends: [onOpus(chat), facts.noModel(chat)],
   });
 
-export const agentTakesOpus = chats.step(
-  'Gives Claude another model, on its own page',
-  {
+export const setsClaudeToOpus = (chat: Chat) =>
+  chats.step('Sets Claude to Opus for new chats', {
     do: [
       ...looksAt('Claude'),
       press('Model, Automatic'),
@@ -117,49 +138,46 @@ export const agentTakesOpus = chats.step(
       goesBack,
       press('Assistant'),
     ],
-    see: [button(usesOf('Claude · Opus'))],
-    unless: [...isHere, ...CHANGED, facts.todos],
-    gives: [OPUS],
-  },
-);
-
-export const opensUnchanged = (title: string) =>
-  chats.step(`Opens “${title}”, which still has its own model`, {
-    do: [Act.click(text(title))],
-    to: chat(title),
-    see: [button(chatUses('Claude'))],
-    needs: [facts.chat(title), OPUS],
+    see: [button(newChatUses('Claude · Opus'))],
+    needs: [facts.chat(chat)],
+    unless: [...AWAY, ...CHANGED, facts.todos, onOpus(chat), GONE],
+    gives: [CLAUDE_ON_OPUS, onOldModel(chat)],
   });
 
-export const addsCodex = chats.step(
-  'Codex is signed in to, and you pick it for new chats',
-  {
-    do: [
-      onMacbook(
-        codingAgents.do.SignIn({
-          home: '/Users/ada/.codex',
-          account: 'ada@kestack.dev',
-          plan: 'Plus',
-        }),
-      ),
-      ...looksAt('Codex'),
-      Act.waitFor(text('Usage')),
-      goesBack,
-      press('Assistant'),
-      press(usesOf('Claude')),
-      press('Agent, Claude'),
-      press('Codex'),
-      Act.waitFor(button('Web search, Automatic')),
-      goesBack,
-    ],
-    see: [button(usesOf('Codex'))],
-    unless: [...isHere, ...CHANGED, facts.todos],
-    gives: [CODEX],
-  },
-);
+export const opensOnItsOldModel = (chat: Chat) =>
+  chats.step(`Opens “${chat.prompt}”, which kept its model`, {
+    do: [Act.click(text(chat.prompt))],
+    to: inChat(chat),
+    see: [button(chatUses('Claude'))],
+    needs: [onOldModel(chat)],
+  });
+
+export const addsCodex = chats.step('Picks Codex for new chats', {
+  do: [
+    onMacbook(
+      codingAgents.do.SignIn({
+        home: '/Users/ada/.codex',
+        account: 'ada@kestack.dev',
+        plan: 'Plus',
+      }),
+    ),
+    ...looksAt('Codex'),
+    Act.waitFor(text('Usage')),
+    goesBack,
+    press('Assistant'),
+    press(newChatUses('Claude')),
+    press('Agent, Claude'),
+    press('Codex'),
+    Act.waitFor(button('Web search, Automatic')),
+    goesBack,
+  ],
+  see: [button(newChatUses('Codex'))],
+  unless: [...AWAY, ...CHANGED, facts.todos],
+  gives: [facts.codex],
+});
 
 export const addsAntigravity = chats.step(
-  'Adds Antigravity, signs in to it, and picks it for new chats',
+  'Adds Antigravity, and picks it for new chats',
   {
     do: [
       press('Computers'),
@@ -172,13 +190,13 @@ export const addsAntigravity = chats.step(
       Act.waitFor(text('Usage')),
       goesBack,
       press('Assistant'),
-      press(usesOf('Claude')),
+      press(newChatUses('Claude')),
       press('Agent, Claude'),
       press('Antigravity'),
       goesBack,
     ],
-    see: [button(usesOf('Antigravity'))],
-    unless: [...isHere, ...CHANGED, facts.todos],
-    gives: [ANTIGRAVITY],
+    see: [button(newChatUses('Antigravity'))],
+    unless: [...AWAY, ...CHANGED, facts.todos],
+    gives: [facts.antigravity],
   },
 );

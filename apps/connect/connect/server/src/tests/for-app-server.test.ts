@@ -1,4 +1,4 @@
-import { Deferred, Effect, Exit, Ref } from 'effect';
+import { Deferred, Effect, Exit, Queue, Ref } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { NodeProgram } from '@kestack/cli-platform';
 import {
@@ -95,14 +95,14 @@ describe('Setup.Watch', () => {
   it('refuses the pass of an earlier start once the App started again', () =>
     Effect.runPromise(
       Effect.gen(function* () {
-        const passes = yield* Ref.make<ReadonlyArray<string>>([]);
+        const passes = yield* Queue.unbounded<string>();
         yield* connectOnFakeNet(
           {
             apps: [wanted('echo')],
             programs: {
               echo: (program) =>
                 Effect.andThen(
-                  Ref.update(passes, (all) => [...all, appPass(program)]),
+                  Queue.offer(passes, appPass(program)),
                   echoApp(program),
                 ),
             },
@@ -110,10 +110,9 @@ describe('Setup.Watch', () => {
           ({ appsSeen, press }) =>
             Effect.gen(function* () {
               yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
+              const earlier = yield* Queue.take(passes);
               yield* press('Crash', { name: 'echo' });
-              yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Crashed');
-              yield* appsSeen(({ apps }) => apps[0]?.status._tag === 'Running');
-              const [earlier = '', now = ''] = yield* Ref.get(passes);
+              const now = yield* Queue.take(passes);
               expect(earlier).not.toBe(now);
               expect(yield* Effect.exit(askSetup(earlier))).toMatchObject(
                 Exit.fail({ _tag: 'Refused' }),

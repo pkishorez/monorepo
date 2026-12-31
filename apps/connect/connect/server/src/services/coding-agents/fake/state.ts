@@ -10,19 +10,20 @@ const HomeState = Schema.Struct({
   left: Schema.Finite,
 });
 
-const seconds = Schema.optional(Schema.Finite);
-
 const when = Schema.optional(Schema.String);
 
-const Said = Schema.Struct({ says: Schema.String, seconds, when });
+const Said = Schema.Struct({
+  says: Schema.String,
+  atOnce: Schema.optional(Schema.Boolean),
+  when,
+});
 
-const Thought = Schema.Struct({ thinks: Schema.String, seconds, when });
+const Thought = Schema.Struct({ thinks: Schema.String, when });
 
 const Ran = Schema.Struct({
   runs: Schema.String,
   prints: Schema.optional(Schema.String),
   isError: Schema.optional(Schema.Boolean),
-  seconds,
   when,
 });
 
