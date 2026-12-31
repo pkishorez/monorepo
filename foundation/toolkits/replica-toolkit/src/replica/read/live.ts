@@ -32,6 +32,14 @@ const clean = (row: unknown): unknown => {
   );
 };
 
+const cleanOnce = () => {
+  const cleanCache = new WeakMap<object, unknown>();
+  return (row: object): unknown => {
+    if (!cleanCache.has(row)) cleanCache.set(row, clean(row));
+    return cleanCache.get(row);
+  };
+};
+
 const liveOf = (built: unknown) =>
   Effect.acquireRelease(
     Effect.sync(
@@ -62,11 +70,12 @@ export const openLive = (built: unknown, reads: Reads) =>
     const live = yield* liveOf(built);
     yield* preload(live);
     const one = query.singleResult === true;
-    const rows = () => live.toArray.map(clean);
+    const cleaned = cleanOnce();
+    const rows = () => live.toArray.map((row) => cleaned(row));
     const value = () => (one ? (rows()[0] ?? null) : rows());
     const observed: Observed<unknown> = {
       value,
-      empty: () => (one ? value() === null : rows().length === 0),
+      empty: () => live.size === 0,
       status: leased.status,
       listen: (tell) => {
         const stop = leased.listen(tell);

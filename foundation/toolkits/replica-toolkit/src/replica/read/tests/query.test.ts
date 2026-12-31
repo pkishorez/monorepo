@@ -418,6 +418,28 @@ describe('Replica.query', () => {
       }),
     ));
 
+  it('gives a row that did not change as the same object, when another did', () =>
+    within(({ ProjectTasks, server }) =>
+      Effect.gen(function* () {
+        const args = { account: 'acct', projectId: 'p1' };
+        const { last } = yield* follow(ProjectTasks.effect.stream(args));
+        const rows = () =>
+          (last() as { value: ReadonlyArray<Task> | null }).value ?? [];
+        yield* eventually(() => {
+          expect(last()).toMatchObject({ _tag: 'Success', fetching: false });
+          expect(rows()).toHaveLength(2);
+        });
+        const [b, a] = rows();
+        server.tasks = server.tasks.map((row) =>
+          row.id === 'b' ? { ...row, title: 'New', updatedAt: 4 } : row,
+        );
+        yield* ProjectTasks.effect.refresh(args);
+        yield* eventually(() => expect(rows()[0]?.title).toBe('New'));
+        expect(rows()[0]).not.toBe(b);
+        expect(rows()[1]).toBe(a);
+      }),
+    ));
+
   it('refresh fetches again while read', () =>
     within(({ ProjectTasks, server }) =>
       Effect.gen(function* () {
