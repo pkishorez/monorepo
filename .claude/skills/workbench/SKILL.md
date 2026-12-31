@@ -72,7 +72,7 @@ from opening it: each is a test at Instant, and something to watch at a speed.
    page itself plays them.
 2. `kabuki_flows` with the browser's name lists them in their groups, and
    `kabuki_play_flow` plays one, a group, or without an `id` all of them.
-3. **To tell a story of your own**, give `kabuki_flows` a `story`, `[]` at first.
+3. **To put a flow of your own together**, give `kabuki_flows` a `story`, `[]` at first.
    It says what may come next. Add the id you pick and ask again, then give the
    `story` to `kabuki_play_flow`, at Instant or at a speed. Take a screenshot of
    where it ends.

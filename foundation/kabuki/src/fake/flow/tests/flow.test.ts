@@ -1,21 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { Act, FakeWorld, Flow } from '../../index.ts';
-import { asks, leaves, list, one, opens, start, world } from './app.tsx';
+import { Act, FakeWorld, Flow, Locator } from '../../index.ts';
+import type { FlowStep } from '../../types.ts';
+import { asks, leaves, list, opens, start, world } from './app.tsx';
 
 const listed = Flow.list(world);
 
 describe('Flow', () => {
   it('refuses a Step that starts elsewhere, needs what never happened, or gives what is there', () => {
-    expect(() => start.next(leaves as never)).toThrow('it starts from');
-    expect(() => start.next(opens('tea'))).toThrow(
-      'it needs the question “tea”',
+    const tells =
+      (...steps: ReadonlyArray<FlowStep>) =>
+      () =>
+        Flow.make('A story', [start, ...steps]);
+    expect(tells(leaves)).toThrow('it starts from');
+    expect(tells(opens('tea'))).toThrow('it needs the question “tea”');
+    expect(tells(asks('tea', 1), leaves, asks('tea', 1))).toThrow(
+      'there is the question “tea” already',
     );
-    expect(() =>
-      start.next(asks('tea', 1)).next(leaves).next(asks('tea', 1)),
-    ).toThrow('there is the question “tea” already');
     const once = list.step('Rings', { do: [], unless: ['a bell'] });
     const bell = list.step('Finds a bell', { do: [], gives: ['a bell'] });
-    expect(() => start.next(once).next(bell).next(once)).toThrow(
+    expect(tells(once, bell, once)).toThrow(
       'it cannot be while there is a bell',
     );
   });
@@ -46,36 +49,33 @@ describe('Flow', () => {
       'Asks “rice”, answered in 20 s',
     ]);
     adds('Asks “rice”, answered in 20 s');
-    adds('Goes back after 2 s');
+    adds('Goes back');
     expect(offered().map(({ name }) => name)).toEqual([
       'Asks “tea”, answered in 10 s',
       'Opens “rice”',
     ]);
-    expect(Flow.pathThrough(world, story).steps).toHaveLength(2);
+    expect(Flow.pathThrough(world, story)).toHaveLength(3);
     expect(() => Flow.pathThrough(world, [...story, story[2]!])).toThrow(
       'it starts from',
     );
   });
 
-  it('refuses two different Steps of one name', () => {
-    const twice = (seconds: number) =>
-      list.step('Waits', { do: [Act.wait(seconds)] });
-    expect(() =>
-      FakeWorld.make([], {
-        flows: {
-          a: Flow.make('A', start.next(twice(1))),
-          b: Flow.make('B', start.next(twice(2))),
-        },
-      }),
-    ).toThrow('two different ones');
-  });
-
-  it('does not let a wrong path be written', () => {
-    const chat = start.next(asks('tea', 1));
-    // @ts-expect-error a question is open, so nothing can be asked from the list
-    expect(() => chat.next(asks('rice', 1))).toThrow();
-    const name: string = 'anywhere';
-    // @ts-expect-error a place is told apart by its name, so the name is written out
-    void Flow.place(one.actor, name, () => true);
-  });
+  it.each(['see', 'waitFor'] as const)(
+    'refuses two different Steps of one name, by what they %s',
+    (by) => {
+      const twice = (seen: ReturnType<typeof Locator.text>) =>
+        list.step(
+          'Looks',
+          by === 'see' ? { do: [], see: [seen] } : { do: [Act.waitFor(seen)] },
+        );
+      expect(() =>
+        FakeWorld.make([], {
+          flows: {
+            a: Flow.make('A', [start, twice(Locator.text('Tea'))]),
+            b: Flow.make('B', [start, twice(Locator.label('Tea'))]),
+          },
+        }),
+      ).toThrow('two different ones');
+    },
+  );
 });

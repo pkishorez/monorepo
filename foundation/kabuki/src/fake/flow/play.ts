@@ -1,14 +1,13 @@
-import { Duration, Effect, Option, Scheduler, Stream } from 'effect';
+import { Duration, Effect, Fiber, Scheduler } from 'effect';
 import type { AnyActor, LiveInstance, Runtime } from '../../core/index.ts';
 import type { WorldClock } from '../clock.ts';
 import { instancesIn, isOf } from '../instances.ts';
 import { clickOn, failing, holdOn, reachable, typeInto } from '../locator.ts';
 import { changedOn, later, NO_SCREEN } from '../on-screen.ts';
 import type { Queue } from '../queue.ts';
-import type { World } from '../scene.ts';
 import { labelOf } from '../act.ts';
 import type { Act } from '../act.ts';
-import type { Opening, Path, Place, Step } from './flow.ts';
+import type { Opening, Path, Place } from './flow.ts';
 import { openingId, stepId } from './flow.ts';
 
 /**
@@ -51,9 +50,6 @@ export interface FlowReport {
 /** Where a Flow plays: what it needs of the Stage of `Scene.stage`. */
 export interface FlowStage {
   readonly world: {
-    readonly fakes: Stream.Stream<
-      ReadonlyArray<{ readonly name: string; readonly value: unknown }>
-    >;
     control(
       fake: string,
       control: string,
@@ -70,10 +66,12 @@ export interface FlowStage {
 }
 
 const PATIENCE = 5_000;
-const LONGEST = 30;
+const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
-const REACH = 500;
+const REACH = 600;
+const REST = 800;
+const BEFORE_FIRST = 2_000;
 const KEY = 35;
 
 type Why = string | undefined;
@@ -115,11 +113,7 @@ const stay = (hands: Hands, millis: number): Effect.Effect<void> => {
   });
 };
 
-const until = (
-  hands: Hands,
-  whyNot: Effect.Effect<Why>,
-  within = LONGEST,
-): Effect.Effect<Why> =>
+const until = (hands: Hands, whyNot: Effect.Effect<Why>): Effect.Effect<Why> =>
   Effect.gen(function* () {
     const { clock, isInstant, settle, screen } = hands;
     const from = clock.now();
@@ -127,7 +121,7 @@ const until = (
     if (isInstant) yield* settle;
     let why = yield* whyNot;
     while (why !== undefined) {
-      const isLate = clock.now() - from >= within * 1_000;
+      const isLate = clock.now() - from >= LONGEST;
       if (waited >= PATIENCE && isLate) return why;
       const before = performance.now();
       if (isInstant && waited >= REAL_TURN && !isLate) yield* hop(hands, HOP);
@@ -145,13 +139,6 @@ const until = (
   });
 
 const sync = (whyNot: () => Why) => Effect.sync(whyNot);
-
-const worldNow = ({ world }: FlowStage): Effect.Effect<World> =>
-  Effect.map(Stream.runHead(world.fakes), (fakes) =>
-    Object.fromEntries(
-      Option.getOrElse(fakes, () => []).map(({ name, value }) => [name, value]),
-    ),
-  );
 
 const reached = (
   hands: Hands,
@@ -174,7 +161,7 @@ const reached = (
 
 const typed = (hands: Hands, element: Element, text: string) =>
   Effect.gen(function* () {
-    if (hands.isInstant) return typeInto(element, text);
+    if (hands.isInstant || text === '') return typeInto(element, text);
     for (let length = 1; length <= text.length; length++) {
       const why = typeInto(element, text.slice(0, length));
       if (why !== undefined) return why;
@@ -186,9 +173,6 @@ const typed = (hands: Hands, element: Element, text: string) =>
 const done = (stage: FlowStage, hands: Hands, act: Act): Effect.Effect<Why> =>
   Effect.gen(function* () {
     switch (act._tag) {
-      case 'Wait':
-        yield* stay(hands, act.seconds * 1_000);
-        return undefined;
       case 'WaitFor': {
         const { screen } = hands;
         return screen === undefined
@@ -196,7 +180,6 @@ const done = (stage: FlowStage, hands: Hands, act: Act): Effect.Effect<Why> =>
           : yield* until(
               hands,
               sync(() => failing(screen, act.seen)),
-              act.within,
             );
       }
       case 'Control':
@@ -231,31 +214,20 @@ const isAt = (runtime: Runtime<any>, { actor, is }: Place) =>
     });
 
 const held = (
-  stage: FlowStage,
   hands: Hands,
   runtime: Runtime<any>,
-  {
-    at,
-    see,
-    check,
-  }: {
-    readonly at: Place;
-    readonly see: Step['see'];
-    readonly check?: Step['check'];
-  },
+  { at, see }: Pick<Opening, 'at' | 'see'>,
 ): Effect.Effect<Why> =>
   until(
     hands,
-    Effect.gen(function* () {
+    sync(() => {
       if (!isAt(runtime, at)) return `the app is not at ${at.name}`;
       if (see.length > 0 && hands.screen === undefined) return NO_SCREEN;
       for (const one of see) {
         const why = failing(hands.screen!, one);
         if (why !== undefined) return why;
       }
-      return check === undefined || check(yield* worldNow(stage))
-        ? undefined
-        : 'its check does not hold';
+      return undefined;
     }),
   );
 
@@ -279,50 +251,71 @@ const openedAt = (
       },
       { discard: true },
     ).pipe(Effect.tap(() => Effect.sync(() => void (at = null))));
-    const runtime = yield* driven(hands, stage.open(before)).pipe(
-      Effect.mapError((reason) => ({ act: at, reason })),
-    );
-    yield* driven(
-      hands,
-      Effect.tryPromise({
-        try: () => runtime.start(),
-        catch: (error) => ({
-          act: null,
-          reason: `the app could not start: ${String(error)}`,
-        }),
+    const opening = yield* Effect.forkDetach(
+      Effect.gen(function* () {
+        const runtime = yield* stage
+          .open(before)
+          .pipe(Effect.mapError((reason) => ({ act: at, reason })));
+        yield* Effect.tryPromise({
+          try: () => runtime.start(),
+          catch: (error) => ({
+            act: null,
+            reason: `the app could not start: ${String(error)}`,
+          }),
+        });
+        stage.draw?.();
+        return runtime;
       }),
     );
-    stage.draw?.();
-    return runtime;
+    return yield* driven(hands, Fiber.join(opening)).pipe(
+      Effect.onInterrupt(() => {
+        stage.clock.setSpeed(1);
+        return Effect.asVoid(Fiber.await(opening));
+      }),
+    );
   });
 
 /**
  * Plays a path from its opening to its end, and stops at the first thing that
  * fails.
  *
- * The app is left there, on real time.
+ * Given `from`, it gets to that Step at once, and only then plays at `speed` and
+ * tells where it is: at speed 0 it stands still there, or as it has just opened.
+ *
+ * The app is left there, on real time. Interrupted while it opens, it opens to
+ * the end first.
  */
 export const play = (
   stage: FlowStage,
-  { opening, steps }: Path<any>,
+  [opening, ...steps]: Path,
   {
     speed = 'instant',
+    from = 0,
     onProgress = () => Effect.void,
   }: {
     readonly speed?: Speed;
+    /** The Step to begin at, where the opening is 0 and its first Step 1. */
+    readonly from?: number;
     readonly onProgress?: (progress: Progress) => Effect.Effect<void>;
   } = {},
 ): Effect.Effect<FlowReport> =>
   Effect.gen(function* () {
     const { clock, queue } = stage;
-    const isInstant = speed === 'instant';
-    const hands: Hands = {
+    const settle = queue.settle(PATIENCE);
+    const handsAt = (step: number): Hands => ({
       clock,
-      isInstant,
-      settle: queue.settle(PATIENCE),
+      isInstant:
+        speed === 'instant' || step < from || (step === 0 && speed === 0),
+      settle,
       screen: stage.screen,
+    });
+    const setPaceAt = (step: number) => {
+      if (step === 0 || step === from)
+        clock.setSpeed(speed === 'instant' || step < from ? 0 : speed);
     };
-    clock.setSpeed(isInstant ? 0 : speed);
+    const tell = (progress: Progress) =>
+      progress.step < from ? Effect.void : onProgress(progress);
+    setPaceAt(0);
     const start = clock.now();
     const now = () => Math.round(clock.now() - start) / 1_000;
     const played: Array<PlayedStep> = [
@@ -342,26 +335,32 @@ export const play = (
     };
 
     mark(0, { from: 0 });
-    yield* onProgress({ step: 0, act: null, at: 0 });
-    const opened = yield* Effect.result(openedAt(stage, hands, opening));
+    yield* tell({ step: 0, act: null, at: 0 });
+    const opened = yield* Effect.result(openedAt(stage, handsAt(0), opening));
     if (opened._tag === 'Failure')
       return failed(0, opened.failure.act, opened.failure.reason);
     const runtime = opened.success;
-    const notOpen = yield* held(stage, hands, runtime, opening);
+    const notOpen = yield* held(handsAt(0), runtime, opening);
     if (notOpen !== undefined) return failed(0, null, notOpen);
     mark(0, { ok: true, to: now() });
 
     for (const [index, one] of steps.entries()) {
       const step = index + 1;
+      const hands = handsAt(step);
+      setPaceAt(step);
+      if (step === 1 && from === 0 && !hands.isInstant)
+        yield* stay(hands, BEFORE_FIRST);
+      yield* tell({ step, act: one.do.length > 0 ? 0 : null, at: now() });
+      if (!hands.isInstant) yield* stay(hands, REST);
       mark(step, { from: now() });
       for (const [act, what] of one.do.entries()) {
-        yield* onProgress({ step, act, at: now() });
+        if (act > 0) yield* tell({ step, act, at: now() });
         const why = yield* done(stage, hands, what);
         if (why !== undefined)
           return failed(step, act, `${labelOf(what)}: ${why}`);
       }
-      yield* onProgress({ step, act: null, at: now() });
-      const why = yield* held(stage, hands, runtime, { ...one, at: one.to });
+      if (one.do.length > 0) yield* tell({ step, act: null, at: now() });
+      const why = yield* held(hands, runtime, { ...one, at: one.to });
       if (why !== undefined) return failed(step, null, why);
       mark(step, { ok: true, to: now() });
     }

@@ -10,17 +10,20 @@ A **Flow** is one path of Steps from opening the app. It is a test when it is In
 
 ## Why
 
-- **Each Step names the Place it starts and ends in**, so the compiler refuses one that can't follow. What no type can know, such as that a chat exists, is a fact a Step gives and another needs.
+- **A Flow is a plain list**: how the app opens, then its Steps. Anyone can read it from top to bottom.
+- **Each Step names the Place it starts and ends in**, and the facts it gives and needs, such as that a chat exists. One that can't follow throws as the Flow is made, so before any test plays.
 - **The Steps are written by us, and joined by whoever plays.** DevTools offers only those that may come next. No state is picked at random, so what is seen can happen.
 - **A Flow always opens the app anew.** Playing on from any state would make each result depend on what came before it.
-- **One clock for the whole world.** The app, its servers and the Fakes sleep on it, so an answer of ten seconds and a person leaving after two keep their order at every speed.
+- **One clock for the whole world.** The app, its servers and the Fakes sleep on it, so an answer being written and a person leaving meanwhile keep their order at every speed.
+- **No delay in a Flow.** The pace is set once for each small thing, by the one playing and by the Fake, so a Flow says only what happens. To look longer, play it slower.
 
 ## Considered Options
 
 - **Effect's `TestClock` for Instant**: rejected. It has no speed, so watching would need another clock, and the two could differ. `clock.ts` is one clock that follows real time at a speed, or stands still and is moved by hand.
 - **Going ahead to the next timer whenever nothing runs**: rejected. An app that polls would never stop, and timeouts would win over work that is real, such as IndexedDB.
 - **Faking what the app reads, below its screens**: rejected. What broke most was between a coding agent's own messages and the chat, so the agent is faked and all above it is real.
-- **Writing every order of Steps as a tree**: rejected. A Path is a value, and a common beginning is shared by naming it.
+- **Writing every order of Steps as a tree**: rejected. A common beginning is a list with a name.
+- **Letting the compiler check the order**, with `path.next(step)`: rejected. It read as nested calls, caught only wrong Places and never a missing fact, and the same mistake throws at once anyway.
 
 ## Consequences
 

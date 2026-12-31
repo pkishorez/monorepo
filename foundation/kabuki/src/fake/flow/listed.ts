@@ -1,18 +1,9 @@
-import { labelOf, signatureOf } from '../act.ts';
-import type { Act } from '../act.ts';
-import { factsAfter, openingId, refusal, startOf, stepId } from './flow.ts';
+import { labelOf } from '../act.ts';
+import { canHappen, factsAfter, openingId, refusal, stepId } from './flow.ts';
 import type { Facts, Flow, Flows, Opening, Path, Step } from './flow.ts';
 
 interface Holding {
   readonly flows: Flows;
-}
-
-/** One act of a listed Step, in words. */
-export interface ListedAct {
-  readonly label: string;
-  readonly by: 'person' | 'outside' | 'time';
-  /** How long it stays, for a wait. */
-  readonly seconds?: number;
 }
 
 /** One way to open the app, as plain data. */
@@ -21,16 +12,19 @@ export interface ListedOpening {
   readonly name: string;
   readonly at: string;
   readonly gives: ReadonlyArray<string>;
-  readonly do: ReadonlyArray<ListedAct>;
+  /** What it does, each act in words. */
+  readonly do: ReadonlyArray<string>;
 }
 
 /** One Step a story can be made of, as plain data. */
 export interface ListedStep extends Required<Facts> {
   readonly id: string;
   readonly name: string;
+  readonly about: string | null;
   readonly from: string;
   readonly to: string;
-  readonly do: ReadonlyArray<ListedAct>;
+  /** What it does, each act in words. */
+  readonly do: ReadonlyArray<string>;
 }
 
 /** One Flow, or a group of them, as plain data: `parent` is the id of the group it is in. */
@@ -38,7 +32,6 @@ export interface ListedFlow {
   readonly id: string;
   readonly kind: 'group' | 'flow';
   readonly name: string;
-  readonly about: string | null;
   readonly depth: number;
   readonly parent: string | null;
   /** The ids of its opening and its Steps: none for a group. */
@@ -52,22 +45,7 @@ export interface Listed {
   readonly steps: ReadonlyArray<ListedStep>;
 }
 
-const BY = {
-  Click: 'person',
-  Hold: 'person',
-  Type: 'person',
-  Control: 'outside',
-  Wait: 'time',
-  WaitFor: 'time',
-} as const;
-
-const listedAct = (act: Act): ListedAct => ({
-  label: labelOf(act),
-  by: BY[act._tag],
-  ...(act._tag === 'Wait' ? { seconds: act.seconds } : {}),
-});
-
-const idsOf = ({ opening, steps }: Path<any>): ReadonlyArray<string> => [
+const storyIds = ([opening, ...steps]: Path): ReadonlyArray<string> => [
   openingId(opening),
   ...steps.map(stepId),
 ];
@@ -90,10 +68,9 @@ const walk = (flows: Flows, parent: ListedFlow | null): ReadonlyArray<Found> =>
       id: parent === null ? key : `${parent.id}/${key}`,
       kind: isFlow ? 'flow' : 'group',
       name: one.name,
-      about: isFlow ? null : one.about,
       depth: parent === null ? 0 : parent.depth + 1,
       parent: parent?.id ?? null,
-      story: isFlow ? idsOf(one.path) : [],
+      story: isFlow ? storyIds(one.path) : [],
     };
     return isFlow
       ? [{ listed, flow: one }]
@@ -114,21 +91,29 @@ const keep = <A>(
   if (before === undefined) all.set(id, one);
 };
 
-const openingSignature = ({ at, url, gives, do: acts }: Opening) =>
-  JSON.stringify([at.name, url, gives, acts.map(signatureOf)]);
+const openingSignature = ({ at, url, see, gives, do: acts }: Opening) =>
+  JSON.stringify([at.name, url, see, gives, acts]);
 
-const stepSignature = ({ to, needs, unless, gives, ends, do: acts }: Step) =>
-  JSON.stringify([to.name, needs, unless, gives, ends, acts.map(signatureOf)]);
+const stepSignature = ({
+  about,
+  to,
+  see,
+  needs,
+  unless,
+  gives,
+  ends,
+  do: acts,
+}: Step) =>
+  JSON.stringify([about, to.name, see, needs, unless, gives, ends, acts]);
 
 const partsOf = (found: ReadonlyArray<Found>) => {
   const openings = new Map<string, Opening>();
   const steps = new Map<string, Step>();
   for (const { flow } of found) {
     if (flow === null) continue;
-    const { opening } = flow.path;
+    const [opening, ...path] = flow.path;
     keep(openings, openingId(opening), opening, openingSignature);
-    for (const step of flow.path.steps)
-      keep(steps, stepId(step), step, stepSignature);
+    for (const step of path) keep(steps, stepId(step), step, stepSignature);
   }
   return { openings, steps };
 };
@@ -144,19 +129,23 @@ export const list = ({ flows }: Holding): Listed => {
       name,
       at: at.name,
       gives,
-      do: acts.map(listedAct),
+      do: acts.map(labelOf),
     })),
     steps: [...steps].map(
-      ([id, { name, from, to, needs, unless, gives, ends, do: acts }]) => ({
+      ([
+        id,
+        { name, about, from, to, needs, unless, gives, ends, do: acts },
+      ]) => ({
         id,
         name,
+        about,
         from: from.name,
         to: to.name,
         needs,
         unless,
         gives,
         ends,
-        do: acts.map(listedAct),
+        do: acts.map(labelOf),
       }),
     ),
   };
@@ -201,17 +190,18 @@ export const following = (
 export const pathThrough = (
   { flows }: Holding,
   [first, ...rest]: ReadonlyArray<string>,
-): Path<any> => {
+): Path => {
   const { openings, steps } = partsOf(walk(flows, null));
   const opening = first === undefined ? undefined : openings.get(first);
   if (opening === undefined)
     throw new Error(`[@kestack/kabuki] Flow: no opening has the id ${first}`);
-  let path: Path<any> = startOf(opening);
-  for (const id of rest) {
-    const step = steps.get(id);
-    if (step === undefined)
-      throw new Error(`[@kestack/kabuki] Flow: no Step has the id ${id}`);
-    path = path.next(step);
-  }
-  return path;
+  return canHappen([
+    opening,
+    ...rest.map((id) => {
+      const step = steps.get(id);
+      if (step === undefined)
+        throw new Error(`[@kestack/kabuki] Flow: no Step has the id ${id}`);
+      return step;
+    }),
+  ]);
 };

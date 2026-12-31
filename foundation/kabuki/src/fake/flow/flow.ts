@@ -1,14 +1,11 @@
 import type { AnyActor, LiveInstance } from '../../core/index.ts';
 import type { Seen } from '../locator.ts';
-import type { World } from '../scene.ts';
 import { slug } from '../slug.ts';
 import type { Act, ControlStep } from '../act.ts';
 
 export interface Named {
   readonly name: string;
 }
-
-type Literal<Name extends string> = string extends Name ? never : Name;
 
 /** What must hold of the story so far, and what a Step changes of it, each a short phrase. */
 export interface Facts {
@@ -23,11 +20,13 @@ export interface Facts {
 }
 
 interface Doing extends Facts {
+  /** What goes on around it, said more quietly than its name: `Claude writes a long answer`. */
+  readonly about?: string;
   readonly do: ReadonlyArray<Act>;
+  /** Where the app is after it, when that is elsewhere. */
+  readonly to?: Place;
   /** What must be on the screen after it. */
   readonly see?: ReadonlyArray<Seen>;
-  /** What must be true of the world after it: only for what no screen shows. */
-  readonly check?: (world: World) => boolean;
 }
 
 /**
@@ -35,69 +34,49 @@ interface Doing extends Facts {
  *
  * A Step starts from one, and ends in one.
  */
-export interface Place<At extends string = string> {
+export interface Place {
   readonly _tag: 'Place';
-  readonly name: At;
+  readonly name: string;
   readonly actor: AnyActor;
   readonly is: (instance: LiveInstance<any>) => boolean;
   /** One whole interaction that starts here, and ends here or, with `to`, elsewhere. */
-  step(name: string, doing: Doing): Step<At, At>;
-  step<To extends string>(
-    name: string,
-    doing: Doing & { readonly to: Place<To> },
-  ): Step<At, To>;
+  step(name: string, doing: Doing): Step;
 }
 
-export interface Step<
-  From extends string = string,
-  To extends string = string,
-> extends Required<Facts> {
+export interface Step extends Required<Facts> {
   readonly _tag: 'Step';
   readonly name: string;
-  readonly from: Place<From>;
-  readonly to: Place<To>;
+  readonly about: string | null;
+  readonly from: Place;
+  readonly to: Place;
   readonly do: ReadonlyArray<Act>;
   readonly see: ReadonlyArray<Seen>;
-  readonly check: ((world: World) => boolean) | undefined;
 }
 
 /** One way the app is opened, and where it then is. */
-export interface Opening<At extends string = string> {
+export interface Opening {
   readonly _tag: 'Opening';
   readonly name: string;
-  readonly at: Place<At>;
+  readonly at: Place;
   readonly url: string | undefined;
   readonly do: ReadonlyArray<ControlStep>;
   readonly see: ReadonlyArray<Seen>;
   readonly gives: ReadonlyArray<string>;
 }
 
-/**
- * An opening and the Steps after it.
- *
- * It never changes: `next` gives a longer one.
- */
-export interface Path<At extends string = string> {
-  readonly opening: Opening;
-  readonly steps: ReadonlyArray<Step>;
-  readonly at: Place<At>;
-  readonly facts: ReadonlySet<string>;
-  /** The same path with one more Step, which must start where this path is. */
-  next<To extends string>(step: Step<At, To>): Path<To>;
-}
+/** An opening and the Steps after it, in order. */
+export type Path = readonly [Opening, ...ReadonlyArray<Step>];
 
 export interface Flow {
   readonly _tag: 'Flow';
   readonly name: string;
-  readonly path: Path<any>;
+  readonly path: Path;
 }
 
 /** Flows that belong together, and groups of them, by their ids in the order shown. */
 export interface Group {
   readonly _tag: 'Group';
   readonly name: string;
-  /** One sentence on what they show. */
-  readonly about: string;
   readonly flows: Flows;
 }
 
@@ -132,25 +111,24 @@ export const factsAfter = (
 ): ReadonlySet<string> =>
   new Set([...[...facts].filter((fact) => !ends.includes(fact)), ...gives]);
 
-const place = <A extends AnyActor & Named, const Name extends string>(
+const place = <A extends AnyActor & Named>(
   actor: A,
-  name: Literal<Name>,
+  name: string,
   is: (instance: LiveInstance<A>) => boolean,
-): Place<`${Name} (${A['name']})`> => {
-  type At = `${Name} (${A['name']})`;
-  const here: Place<At> = {
+): Place => {
+  const here: Place = {
     _tag: 'Place',
-    name: `${name} (${actor.name})` as At,
+    name: `${name} (${actor.name})`,
     actor,
     is: is as Place['is'],
-    step: (called: string, doing: Doing & { readonly to?: Place<any> }) => ({
-      _tag: 'Step' as const,
+    step: (called, doing) => ({
+      _tag: 'Step',
       name: called,
+      about: doing.about ?? null,
       from: here,
       to: doing.to ?? here,
       do: doing.do,
       see: doing.see ?? [],
-      check: doing.check,
       needs: doing.needs ?? [],
       unless: doing.unless ?? [],
       gives: doing.gives ?? [],
@@ -160,61 +138,52 @@ const place = <A extends AnyActor & Named, const Name extends string>(
   return here;
 };
 
-const pathOf = <At extends string>(
-  opening: Opening,
-  steps: ReadonlyArray<Step>,
-  at: Place<At>,
-  facts: ReadonlySet<string>,
-): Path<At> => ({
-  opening,
-  steps,
-  at,
-  facts,
-  next: (step) => {
+export const canHappen = (path: Path): Path => {
+  const [opening, ...steps] = path;
+  let { at, name: before } = opening;
+  let facts: ReadonlySet<string> = new Set(opening.gives);
+  for (const step of steps) {
     const why = refusal(at.name, facts, { ...step, from: step.from.name });
     if (why !== undefined)
       throw new Error(
-        `[@kestack/kabuki] Flow: “${step.name}” cannot come after “${(steps.at(-1) ?? opening).name}”: ${why}`,
+        `[@kestack/kabuki] Flow: “${step.name}” cannot come after “${before}”: ${why}`,
       );
-    return pathOf(opening, [...steps, step], step.to, factsAfter(facts, step));
-  },
-});
+    at = step.to;
+    before = step.name;
+    facts = factsAfter(facts, step);
+  }
+  return path;
+};
 
-export const startOf = <At extends string>(opening: Opening<At>): Path<At> =>
-  pathOf(opening, [], opening.at, new Set(opening.gives));
-
-const opens = <At extends string>(
+const opens = (
   name: string,
   options: {
-    readonly at: Place<At>;
+    readonly at: Place;
     readonly url?: string;
     /** Controls, run before the app starts. */
     readonly do?: ReadonlyArray<ControlStep>;
     readonly see?: ReadonlyArray<Seen>;
     readonly gives?: ReadonlyArray<string>;
   },
-): Path<At> => {
-  return startOf({
-    _tag: 'Opening',
-    name,
-    at: options.at,
-    url: options.url,
-    do: options.do ?? [],
-    see: options.see ?? [],
-    gives: options.gives ?? [],
-  });
-};
-
-const make = (name: string, path: Path<any>): Flow => ({
-  _tag: 'Flow',
+): Opening => ({
+  _tag: 'Opening',
   name,
-  path,
+  at: options.at,
+  url: options.url,
+  do: options.do ?? [],
+  see: options.see ?? [],
+  gives: options.gives ?? [],
 });
 
-const group = (name: string, about: string, flows: Flows): Group => ({
+const make = (name: string, path: Path): Flow => ({
+  _tag: 'Flow',
+  name,
+  path: canHappen(path),
+});
+
+const group = (name: string, flows: Flows): Group => ({
   _tag: 'Group',
   name,
-  about,
   flows,
 });
 

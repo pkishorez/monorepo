@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Fiber } from 'effect';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ import {
   DeskView,
   list,
   start,
+  startsSlowly,
   world,
 } from './app.tsx';
 
@@ -21,6 +22,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
 let element: HTMLDivElement;
 let root: Root;
 let app: AppRuntime;
+let attached: PromiseWithResolvers<void>;
 
 const App = View.app(DeskView, {
   startsFresh: true,
@@ -28,17 +30,20 @@ const App = View.app(DeskView, {
   attach: [
     (runtime: AppRuntime) => {
       app = runtime;
+      attached.resolve();
       return () => {};
     },
   ],
 });
 
 beforeEach(async () => {
+  attached = Promise.withResolvers();
   element = document.createElement('div');
   document.body.append(element);
   root = createRoot(element);
   root.render(<App />);
   await expect.poll(() => element.textContent).toContain('Desk');
+  await attached.promise;
 });
 
 afterEach(() => {
@@ -105,7 +110,7 @@ describe('playing a Flow', () => {
 
   it('tells where it is as it goes', async () => {
     const told: Array<readonly [number, number | null]> = [];
-    await play(start.next(asks('tea', 10)), 'instant', ({ step, act }) =>
+    await play([start, asks('tea', 10)], 'instant', ({ step, act }) =>
       Effect.sync(() => void told.push([step, act])),
     );
     expect(told).toEqual([
@@ -117,12 +122,73 @@ describe('playing a Flow', () => {
     ]);
   });
 
-  it('stops at what a person could not do, and says why', async () => {
-    const { ok, failure, steps } = await play(
-      start
-        .next(list.step('Presses nothing', { do: [Act.click(button('Nope'))] }))
-        .next(asks('tea', 1)),
+  it('shows how the app opens for a while before the first Step, when watched', async () => {
+    const waited = async (speed: Speed) => {
+      const told: Array<number> = [];
+      await play([start, asks('tea', 10)], speed, ({ step, at }) =>
+        Effect.sync(() => void (told[step] ??= at)),
+      );
+      return told[1]! - told[0]!;
+    };
+    expect(await waited('instant')).toBe(0);
+    expect(await waited(20)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('gets to a later Step at once, stands still there, and goes on when time does', async () => {
+    const stage = Scene.stage(app, world);
+    const told: Array<number> = [];
+    const report = Effect.runPromise(
+      Flow.play(stage, backToTheFirst, {
+        speed: 0,
+        from: 5,
+        onProgress: ({ step }) => Effect.sync(() => void told.push(step)),
+      }),
     );
+    await expect.poll(() => told).toEqual([5]);
+    expect(element.textContent).toContain('Desk');
+    const at = stage.clock.now();
+    expect(stage.clock.speed()).toBe(0);
+    stage.clock.setSpeed(20);
+    expect(await report).toMatchObject({ ok: true });
+    expect(new Set(told)).toEqual(new Set([5, 6]));
+    expect(stage.clock.now()).toBeGreaterThan(at);
+  });
+
+  it('stands still at an opening that takes time', async () => {
+    const told: Array<number> = [];
+    const stage = Scene.stage(app, world);
+    const playing = Effect.runFork(
+      Flow.play(stage, [startsSlowly, asks('tea', 1)], {
+        speed: 0,
+        onProgress: ({ step }) => Effect.sync(() => void told.push(step)),
+      }),
+    );
+    await expect.poll(() => element.textContent).toContain('Desk');
+    await expect.poll(() => stage.clock.speed()).toBe(0);
+    expect(told).toEqual([0]);
+    await Effect.runPromise(Fiber.interrupt(playing));
+  });
+
+  it('leaves the app running and drawn when stopped while it opens', async () => {
+    const stage = Scene.stage(app, world);
+    const before = app.runtime;
+    const playing = Effect.runFork(
+      Flow.play(stage, [startsSlowly, asks('tea', 1)], { speed: 1 }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Effect.runPromise(Fiber.interrupt(playing));
+    expect(app.runtime).not.toBe(before);
+    expect(app.runtime!.running).toBe(true);
+    expect(element.textContent).toContain('Desk');
+    expect(stage.clock.speed()).toBe(1);
+  });
+
+  it('stops at what a person could not do, and says why', async () => {
+    const { ok, failure, steps } = await play([
+      start,
+      list.step('Presses nothing', { do: [Act.click(button('Nope'))] }),
+      asks('tea', 1),
+    ]);
     expect(ok).toBe(false);
     expect(failure).toEqual({
       step: 1,

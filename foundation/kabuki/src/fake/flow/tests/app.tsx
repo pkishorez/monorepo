@@ -21,6 +21,9 @@ const writer = Fake.make({
       ({ seconds }, state) =>
         SubscriptionRef.update(state, (now) => ({ ...now, seconds })),
     ),
+    WakeUp: Fake.control(Pace, Schema.Struct({}), () =>
+      Effect.sleep('1 second'),
+    ),
   },
   layer: (state) =>
     Layer.succeed(Writer, {
@@ -147,8 +150,8 @@ export const asks = (words: string, seconds: number) =>
     gives: [`the question “${words}”`],
   });
 
-export const leaves = one.step('Goes back after 2 s', {
-  do: [Act.wait(2), Act.click(button('Back'))],
+export const leaves = one.step('Goes back', {
+  do: [Act.click(button('Back'))],
   to: list,
 });
 
@@ -170,28 +173,40 @@ export const start = Flow.opens('Nothing asked', {
   see: [heading('Desk')],
 });
 
-const twoAsked = start
-  .next(asks('tea', 10))
-  .next(leaves)
-  .next(asks('rice', 20))
-  .next(leaves);
+export const startsSlowly = Flow.opens('The writer wakes up first', {
+  at: list,
+  do: [writer.do.WakeUp({})],
+  see: [heading('Desk')],
+});
 
-export const backToTheFirst = twoAsked
-  .next(opens('tea'))
-  .next(readsAnswer('tea'));
+const twoAsked = [
+  start,
+  asks('tea', 10),
+  leaves,
+  asks('rice', 20),
+  leaves,
+] as const;
+
+export const backToTheFirst = [
+  ...twoAsked,
+  opens('tea'),
+  readsAnswer('tea'),
+] as const;
 
 export const flows = {
-  asking: Flow.group('Asking', 'What happens to a question.', {
-    'reads-the-answer': Flow.make(
-      'Asks, and reads the answer',
-      start.next(asks('tea', 10)).next(readsAnswer('tea')),
-    ),
-    'two-at-once': Flow.group('Two at once', 'One goes on behind.', {
+  asking: Flow.group('Asking', {
+    'reads-the-answer': Flow.make('Asks, and reads the answer', [
+      start,
+      asks('tea', 10),
+      readsAnswer('tea'),
+    ]),
+    'two-at-once': Flow.group('Two at once', {
       'back-to-the-first': Flow.make('Goes back to the first', backToTheFirst),
-      'back-to-the-second': Flow.make(
-        'Goes back to the second',
-        twoAsked.next(opens('rice')).next(readsAnswer('rice')),
-      ),
+      'back-to-the-second': Flow.make('Goes back to the second', [
+        ...twoAsked,
+        opens('rice'),
+        readsAnswer('rice'),
+      ]),
     }),
   }),
 };

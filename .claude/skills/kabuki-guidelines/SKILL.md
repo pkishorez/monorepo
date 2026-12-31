@@ -140,27 +140,31 @@ and when you change a screen that has them, move that screen to Flows.
   does one thing.
 - Few controls. Before adding one, ask whether two that exist make it together:
   that is a Step, not a control.
-- A Fake answers at once, or takes as long as the control said, with
-  `Effect.sleep`. It never picks a time of its own, and never reads `Date.now()`.
+- A Fake answers at once, or at one pace for each small thing, set in the Fake with
+  `Effect.sleep`: how its words stream, how long its work takes. Just long enough
+  to see, never over 2 seconds, and never as a total. It never reads `Date.now()`.
 
 **Flows**
 
 - Each Actor worth a story has its Flows in `flows/index.ts`, in groups. The
   root's `flows/index.ts` joins them. Its Places and Steps are in files beside
-  it, named for what they are about.
+  it, named for what they are about, or all in one `steps.ts` while they are few.
 - **A Flow is a story** a person would tell: "Leaves while it writes, asks
   something else, and goes back to each". One for each that could break, not one
   for each screen.
-- **A Step is one whole interaction**, in the present tense, and its name says all
-  that sets it apart: "Asks “Plan my week”: Claude writes for 10 s". What it
-  takes is a parameter.
+- **A Flow is a plain list of Steps**, and its file holds nothing else. If it can't be
+  read aloud, rename a Step or join two.
+- **A Step is what a person would call one thing**, in the present tense: asking and
+  reading the answer is one. Its name is short, `about` says what goes on around
+  it, "It thinks first, then answers", and what it takes is a parameter.
 - A Place tells the cases apart with the function the View uses, from `shared/`.
 - **Say what a Step `needs`, `gives` and `ends`,** so that DevTools never offers one
-  that can't happen. A Step that fails when picked lacks a fact.
+  that can't happen. A Step that fails when picked lacks a fact. A fact is about
+  one thing: the question in this chat, never "a question".
 - A Step acts as a person does, on what is on the screen, and says what must
-  then be seen. `check` is only for what no screen shows.
-- `Act.waitFor` waits for what happens. `Act.wait` is only for how long a person
-  stays.
+  then be seen.
+- **A Flow holds no delay.** `Act.waitFor` waits for what is seen. Whoever wants to
+  look longer plays it slower.
 - **What goes wrong has Flows too**: it is slow, breaks, is signed out, the line
   drops, the Computer is off, and each comes back.
 - A bug that was found becomes a Flow that fails without its fix.
@@ -608,10 +612,9 @@ The review checks, one per rule:
    an `explore` that is not closed with no reason in the test's name.
 2. A non-Literal Message field an Update branches on, with no
    `examples`.
-3. A Flow whose Step uses `check` where the screen shows the change, or a
+3. A Flow that can't be read aloud, or a
    Step that needs something and does not say so; a new Scene or Move.
-4. A Fake with no control to fail or to take its time, or one that picks a
-   time itself.
+4. A Fake with no control to fail; or a single wait in one over 2 seconds.
 5. A Service with a `fake/` and no `tests/contract.test.ts`; a check
    changed to match the Fake when `real/` does otherwise.
 6. A fix for a production bug with no Story or Flow that fails without

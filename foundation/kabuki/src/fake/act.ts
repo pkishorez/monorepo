@@ -1,4 +1,3 @@
-import { written } from './locator.ts';
 import type { Locator, Seen } from './locator.ts';
 
 export interface ControlStep {
@@ -24,28 +23,13 @@ export interface TypeStep {
   readonly text: string;
 }
 
-export interface WaitStep {
-  readonly _tag: 'Wait';
-  readonly seconds: number;
-}
-
 export interface WaitForStep {
   readonly _tag: 'WaitFor';
   readonly seen: Seen;
-  /** The most seconds it may take, on the world's clock. */
-  readonly within: number;
 }
 
 /** One thing a Step does: what a person does, what they wait for, or what the outside does. */
-export type Act =
-  | ControlStep
-  | ClickStep
-  | HoldStep
-  | TypeStep
-  | WaitStep
-  | WaitForStep;
-
-const LONGEST_WAIT = 30;
+export type Act = ControlStep | ClickStep | HoldStep | TypeStep | WaitForStep;
 
 const click = (locator: Locator): ClickStep => ({ _tag: 'Click', locator });
 
@@ -57,12 +41,7 @@ const type = (locator: Locator, text: string): TypeStep => ({
   text,
 });
 
-const wait = (seconds: number): WaitStep => ({ _tag: 'Wait', seconds });
-
-const waitFor = (
-  seen: Seen,
-  { within = LONGEST_WAIT }: { readonly within?: number } = {},
-): WaitForStep => ({ _tag: 'WaitFor', seen, within });
+const waitFor = (seen: Seen): WaitForStep => ({ _tag: 'WaitFor', seen });
 
 const on = (machine: string, step: ControlStep): ControlStep => ({
   ...step,
@@ -85,33 +64,26 @@ const awaited = (seen: Seen): string => {
   }
 };
 
+const spaced = (name: string) =>
+  name
+    .replaceAll('.', ' ')
+    .replace(
+      /([a-z])([A-Z])/g,
+      (_, end, start) => `${end} ${start.toLowerCase()}`,
+    );
+
 export const labelOf = (act: Act): string => {
   switch (act._tag) {
     case 'Control':
-      return `${act.fake}: ${act.control}`;
+      return `${spaced(act.fake).toLowerCase()}: ${spaced(act.control).toLowerCase()}`;
     case 'Click':
       return `Taps ${quoted(act.locator)}`;
     case 'Hold':
       return `Holds ${quoted(act.locator)}`;
     case 'Type':
       return `Types “${act.text}”`;
-    case 'Wait':
-      return `Stays ${act.seconds} s`;
     case 'WaitFor':
       return `Waits for ${awaited(act.seen)}`;
-  }
-};
-
-export const signatureOf = (act: Act): string => {
-  switch (act._tag) {
-    case 'Control':
-      return `${labelOf(act)} ${JSON.stringify(act.payload)}`;
-    case 'Click':
-    case 'Hold':
-    case 'Type':
-      return `${labelOf(act)} in ${written(act.locator)}`;
-    default:
-      return labelOf(act);
   }
 };
 
@@ -119,8 +91,8 @@ export const signatureOf = (act: Act): string => {
  * What a Step does.
  *
  * `click`, `hold` and `type` are a person's, where `hold` is a long press or a
- * right-click; `waitFor` waits until something is seen,
- * and `wait` stays that many seconds; `on` runs a Fake's control on one
- * Machine. A Fake's own controls are acts too, by its `do`.
+ * right-click; `waitFor` waits until something is seen; `on` runs a Fake's
+ * control on one Machine. None is a delay: a Flow watched at a speed rests a
+ * moment before each Step and each of a person's acts by itself. A Fake's own controls are acts too, by its `do`.
  */
-export const Act = { click, hold, type, wait, waitFor, on };
+export const Act = { click, hold, type, waitFor, on };

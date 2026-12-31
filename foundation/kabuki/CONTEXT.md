@@ -359,23 +359,19 @@ A test of one Actor's logic alone, as Effect UI's `Story` tests a component's: t
 _Avoid_: unit test, spec, Scene (that plays the app on its Fakes)
 
 **Flow**:
-What a person does with the app, from opening it to where the story ends, as `Flow.make` makes it: a name and a Path. Played Instant it is a test, where nothing waits in real time; played at a speed it is for a person to watch. It always opens the app anew. Flows are held in Groups, and Groups in Groups. How is in [docs/flows.md](docs/flows.md).
+What a person does with the app, from opening it to where the story ends, as `Flow.make` makes it: a name, how the app opens, and the Steps after it, in order. Played Instant it is a test, where nothing waits in real time; played at a speed it is for a person to watch. It always opens the app anew. Flows are held in Groups, and Groups in Groups. How is in [docs/flows.md](docs/flows.md).
 _Avoid_: scenario (that is the real apps together), journey, Scene and Move (what it replaces)
-
-**Path**:
-An opening and the Steps after it. It never changes: `next` gives a longer one, and takes only a Step that starts in the Place where the Path is and whose facts fit.
-_Avoid_: tree, sequence
 
 **Place**:
 Where the app is, read from one Actor, as `Flow.place` makes it: "the chats". Each Step starts in one and ends in one, and the app must then really be there.
 _Avoid_: state (an Actor's is one of several things it may read), screen, page
 
 **Step** (of a Flow):
-One whole interaction from a Place, as `place.step` makes it: its acts, where it ends, what must then be seen, and the facts it needs, gives and ends. One that takes something is a function that makes it.
+One whole interaction from a Place, as `place.step` makes it: its acts, where it ends, what must then be seen, and the facts it needs, gives and ends, each about one thing. One that takes something is a function that makes it.
 _Avoid_: action, event, move
 
 **Act**:
-One thing a Step does: a person's click, hold or typing, a wait, or a Fake's control.
+One thing a Step does: a person's click, hold or typing, waiting to see something, or a Fake's control. Never a delay.
 _Avoid_: action (that is a Message), Step
 
 **Scene**:

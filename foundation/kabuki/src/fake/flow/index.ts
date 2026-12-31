@@ -8,8 +8,8 @@ import { play } from './play.ts';
  * its Fakes.
  *
  * `place` names where the app is, and its `step` one interaction from there;
- * `opens` starts a path, and `next` goes on; `make` names a path, and `group`
- * holds several. `list` gives all of a world as plain data, `under` the ids in
+ * `opens` names one way the app is opened; `make` tells an opening and the Steps
+ * after it as one story, and `group` holds several. `list` gives all of a world as plain data, `under` the ids in
  * a group, `following` what may come next after some ids, and `pathThrough` the
  * path they make. `play` plays a path on a Stage.
  */
@@ -36,7 +36,6 @@ export type {
 } from './flow.ts';
 export type {
   Listed,
-  ListedAct,
   ListedFlow,
   ListedOpening,
   ListedStep,

@@ -57,7 +57,7 @@ export type {
   StoryRecord,
   Transition,
 } from './story/index.ts';
-export type { Act, WaitForStep, WaitStep } from './act.ts';
+export type { Act, WaitForStep } from './act.ts';
 export type {
   Facts,
   Flow,
@@ -70,7 +70,6 @@ export type {
   Follows,
   Group,
   Listed,
-  ListedAct,
   ListedFlow,
   ListedOpening,
   ListedStep,
