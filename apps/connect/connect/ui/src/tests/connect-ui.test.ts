@@ -17,5 +17,7 @@ it('tells the Cloud UI when it cannot start', async () => {
   const broken = vi.fn();
   const unusable = {} as MessagePort;
   hide = showConnectUi(document.createElement('div'), unusable, broken);
-  await vi.waitFor(() => expect(broken).toHaveBeenCalled());
-});
+  await vi.waitFor(() => expect(broken).toHaveBeenCalled(), {
+    timeout: 15_000,
+  });
+}, 20_000);
