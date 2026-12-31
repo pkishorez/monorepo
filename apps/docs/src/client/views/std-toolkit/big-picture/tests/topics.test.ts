@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { TALL, tell, WIDE } from '../../../shared/story/index.ts';
+import { clipOn, TALL, tell, WIDE } from '../../../shared/story/index.ts';
 import { bigPicture } from '../index.ts';
 
 const measure = (text: string, size: number) => text.length * size * 0.5;
@@ -29,4 +29,16 @@ it.each(told)('$name grows a box only out of one there', ({ scenes }) => {
     ];
   });
   expect(lost).toEqual([]);
+});
+
+const clips = bigPicture.flatMap((topic) =>
+  topic.script.lines.map((line) => ({
+    name: `${topic.name}, ${line.id}`,
+    scenes: clipOn(topic, line).scenes,
+  })),
+);
+
+it.each(clips)('$name has something to show beside its text', ({ scenes }) => {
+  expect(scenes.length).toBeGreaterThan(1);
+  expect(scenes.at(-1)?.boxes).not.toEqual([]);
 });

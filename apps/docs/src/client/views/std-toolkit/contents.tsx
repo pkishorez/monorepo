@@ -11,12 +11,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { routes } from '../../../routes.ts';
-import {
-  clock,
-  FilmStill,
-  questionIn,
-  type Topic,
-} from '../shared/story/index.ts';
+import { clock, FilmStill, type Topic } from '../shared/story/index.ts';
 import { bigPicture } from './big-picture/index.ts';
 import { LATER } from './later.ts';
 import { MenuButton } from './menu.tsx';
@@ -30,7 +25,7 @@ function TopicTile({ topic }: { readonly topic: Topic }) {
       <FilmStill topic={topic} />
       <span className="flex flex-col gap-0.5 px-1">
         <span className="text-control font-semibold text-pretty">
-          {questionIn(topic)}
+          {topic.asks}
         </span>
         <span className="text-caption text-muted-foreground tabular-nums">
           {topic.name} · {clock(topic.script.seconds)}

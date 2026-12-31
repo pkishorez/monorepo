@@ -110,25 +110,31 @@ the page lists the other two as to do.
 
 A part is a list of topics, each one a question a careful reader would ask.
 `/std-toolkit` shows them all with a picture. Each opens a page of its own, such
-as `/std-toolkit/mistakes`: a short video in a frame, with play, a time slider
-and sound under it, then Previous and Next, then the same words to read. The
-video starts by itself when someone comes from another page, and waits for Play
-when the browser or reduced motion asks for it. It never goes on to the next
+as `/std-toolkit/mistakes`, with the question as its title and the answer under
+it. **Watch** tells the answer in a short video, with play, a time slider and
+sound. **Read** is the same words as a short post, with a silent, moving picture
+beside each paragraph, one moving at a time. What is picked stays picked from
+topic to topic.
+
+The video starts by itself when someone comes from another page, and waits for
+Play when the browser or reduced motion asks for it. It never goes on to the next
 topic alone.
 
-- `views/shared/story/` plays any topic: `<FilmPlayer topic={…}>`, and
-  `<FilmStill>` for its picture, both inside one `<StoryRoom>`. `playback.ts`
-  keeps the pictures on the time of the voice. `telling.ts` sets the words and
-  gives every scene its time. `plan.ts` works out how each box gets from one scene
-  to the next, and `draw.ts` puts them on the page, as plain HTML.
+- `views/shared/story/` tells any topic: `<Story topic={…}>`, `<WatchOrRead>` to
+  pick how, and `<FilmStill>` for its picture, all inside one `<StoryRoom>`.
+  `playback.ts` keeps the pictures on the time of the voice, and `clips.ts` plays
+  the silent ones. `phrases.ts` breaks what is said into what fits on the screen.
+  `telling.ts` gives every scene its time. `plan.ts` works out how each box gets
+  from one scene to the next, and `draw.ts` puts them on the page, as plain HTML.
 - `StoryRoom` holds the one `<audio>` every topic plays in. An iPhone lets an
   element play by itself only after a tap has started it once.
-- `big-picture/topics/` has a folder for each topic: its pictures, its
-  `voice.m4a`, and `script.json` with the time of every word. A `beat` says on
-  which word it starts, what is written, and what is shown: `on: 'stops.the:2'` is
-  the second "the" of the line `stops`, and `-0.1` after it is a little sooner.
-  What is shown is drawn once, on a sheet of 340 by 290 around its centre, and made
-  to fit a phone and a wide window.
+- `big-picture/topics/` has a folder for each topic: its question and pictures,
+  its `voice.m4a`, and `script.json`, whose lines are the paragraphs of the post,
+  with a time for every word. `*Stars*` mark the words that matter. A `beat` says
+  on which word a picture is shown: `on: 'refuse.your:2'` is the second "your" of
+  the line `refuse`, and `-0.1` after it is a little sooner. Every line has at
+  least one, for its picture in the post. What is shown is drawn once, on a sheet
+  340 wide around its centre, and made to fit a phone and a wide window.
 - A box's part is named after what it sits on, `task.name` on `task`, and goes
   where it goes. A box in two scenes glides from one to the other; `from` grows it
   out of another box, and `into` sends it into one.
@@ -138,7 +144,8 @@ topic alone.
 
 The rules every page keeps:
 
-- **One idea at a time.** Each question grows out of the last answer.
+- **One idea at a time.** Each question grows out of the last answer, and each
+  answer starts by answering it in a full sentence.
 - **What is said is what moves, on the word that says it.** Nothing moves for show.
 - **A thing keeps its shape.** What becomes something else glides into it, so the
   eye never has to look for it again. It eases in and out, and never bounces.
@@ -146,7 +153,7 @@ The rules every page keeps:
   things, red refused, and grey asleep.
 - **Everything said is true.** It was checked against the package first.
 
-The voices are made outside this repo. A line that changes needs a new recording
+The voice is made outside this repo. A line that changes needs a new recording
 in its topic's `voice.m4a` and new times in its `script.json`.
 
 ## Usage

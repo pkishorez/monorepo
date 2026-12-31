@@ -1,6 +1,6 @@
-import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
-import { card, label, pill, row, table } from '../../shared/index.ts';
-import told from './script.json' with { type: 'json' };
+import type { Box, Topic } from '../../../../shared/story/index.ts';
+import { card, label, pill, row, shape, table } from '../../shared/index.ts';
+import script from './script.json' with { type: 'json' };
 import voice from './voice.m4a?url';
 
 const LEFT = -82;
@@ -36,8 +36,6 @@ const after = [
     isNew: true,
   }),
 ];
-const said = (boxes: readonly Box[], on: string) =>
-  boxes.map((box) => ({ ...box, on }));
 const whole = row('whole', 'Buy milk, Fri', [-86, 106], [156, 44], {
   align: 'center',
   size: 16,
@@ -133,30 +131,41 @@ const outOf = (boxes: readonly Box[], from: string) =>
       : box,
   );
 
+const places = ROWS.map((_, i) =>
+  shape(`place${i}`, [RIGHT, columnY(i)], [148, 46], {
+    radius: 14,
+    fill: 'notch',
+    layer: 2,
+  }),
+);
+
 export const breakingChanges: Topic = {
   id: 'breaking-changes',
   name: 'Breaking changes',
-  script: told as unknown as Script,
+  asks: 'What if I really need to break it?',
+  script,
   voice,
   beats: [
-    { on: 'mean.end', says: 'Then you say how.' },
+    { on: 'new', shows: [store, app(LEFT), ...firstVersion(false)] },
     {
-      on: 'steps.the',
-      says: 'The old table, the new table, and what each row becomes.',
+      on: 'new.new',
       shows: [
-        ...said(before, 'steps.old'),
-        ...said(after, 'steps.new'),
-        { ...whole, on: 'steps.row' },
+        store,
+        app(LEFT),
+        ...firstVersion(false),
+        heading(2, RIGHT, false),
+        ...places,
       ],
     },
+    { on: 'example', shows: before, into: { table: 'before' } },
+    { on: 'example.reminder', shows: [...before, ...after] },
+    { on: 'example.one', shows: [...before, ...after, whole] },
     {
-      on: 'steps.becomes-0.1',
+      on: 'example.becomes-0.1',
       shows: [...before, ...after, whole, ...halves],
     },
     {
       on: 'beside',
-      says: 'The new version is written beside the old one, in the same table.',
-      tints: { same: 'accent', table: 'accent' },
       shows: [store, app(LEFT), ...firstVersion(false)],
       into: {
         before: 'table',
@@ -168,7 +177,7 @@ export const breakingChanges: Topic = {
       },
     },
     {
-      on: 'beside.written',
+      on: 'beside.writes',
       shows: [
         store,
         app(LEFT),
@@ -177,8 +186,7 @@ export const breakingChanges: Topic = {
       ],
     },
     {
-      on: 'beside.then',
-      says: 'Then your app switches over,',
+      on: 'switch.switches',
       shows: [
         store,
         app(RIGHT),
@@ -187,8 +195,7 @@ export const breakingChanges: Topic = {
       ],
     },
     {
-      on: 'beside.and',
-      says: 'and the old one goes to sleep.',
+      on: 'switch.sleep-0.2',
       shows: [
         store,
         app(RIGHT),
@@ -197,18 +204,11 @@ export const breakingChanges: Topic = {
       ],
     },
     {
-      on: 'next',
-      says: 'When version three comes, version one is deleted.',
-      tints: { deleted: 'bad' },
-    },
-    {
       on: 'next.deleted-0.1',
       shows: [store, app(RIGHT), ...secondVersion(RIGHT, false)],
     },
     {
       on: 'next.two',
-      says: 'Two becomes three, and those two stay.',
-      tints: { stay: 'green' },
       shows: [store, app(LEFT), ...secondVersion(LEFT, false)],
     },
     {
@@ -221,7 +221,7 @@ export const breakingChanges: Topic = {
       ],
     },
     {
-      on: 'next.stay-0.2',
+      on: 'next.always',
       shows: [store, app(RIGHT), ...secondVersion(LEFT, true), ...thirdVersion],
     },
   ],

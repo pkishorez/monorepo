@@ -1,75 +1,48 @@
 {
-  "seconds": 16.85,
+  "seconds": 34.19,
   "lines": [
     {
-      "id": "catch",
-      "who": "asks",
-      "text": "There must be a catch.",
-      "at": 0.5,
-      "end": 1.709,
-      "words": [
-        ["there", 0.37],
-        ["must", 0.67],
-        ["be", 1.01],
-        ["a", 1.25],
-        ["catch", 1.37]
+      "id": "alone",
+      "text": "The catch is that every entity *stands alone*. The database doesn't know that a task belongs to a person. So there are no foreign keys, and no joins.",
+      "at": 0.4,
+      "end": 9.18,
+      "times": [
+        0.4, 0.54, 0.78, 1.02, 1.2, 1.54, 1.94, 2.36, 3.5, 3.62, 3.92, 4.34,
+        4.56, 4.76, 4.98, 5.5, 5.9, 6.18, 6.32, 7.08, 7.24, 7.38, 7.48, 7.62,
+        7.94, 8.48, 8.56, 8.7
       ]
     },
     {
-      "id": "alone",
-      "who": "explains",
-      "text": "There is. Every entity stands alone. No foreign keys, and no joins. You join them yourself.",
-      "at": 2.009,
-      "end": 7.506,
-      "words": [
-        ["there", 2.02],
-        ["is", 2.14],
-        ["every", 2.88],
-        ["entity", 3.06],
-        ["stands", 3.38],
-        ["alone", 3.74],
-        ["no", 4.62],
-        ["foreign", 4.7],
-        ["keys", 4.98],
-        ["and", 5.24],
-        ["no", 5.6],
-        ["joins", 5.76],
-        ["you", 6.54],
-        ["join", 6.68],
-        ["them", 6.82],
-        ["yourself", 6.98]
+      "id": "you",
+      "text": "When a screen needs both, your code reads the task, reads the person, and puts them together. It's a little more work, and it's yours to do.",
+      "at": 9.68,
+      "end": 17.02,
+      "times": [
+        9.68, 9.8, 9.92, 10.1, 10.38, 11.06, 11.2, 11.42, 11.66, 11.84, 12.36,
+        12.56, 12.74, 13.42, 13.58, 13.74, 13.94, 14.8, 15.02, 15.16, 15.32,
+        15.56, 16.02, 16.2, 16.46, 16.58, 16.8
       ]
     },
     {
       "id": "replica",
-      "who": "explains",
-      "text": "Or, let the browser do it. *replica-toolkit* syncs your entities to the front end, and joins them there, with TanStack DB.",
-      "at": 7.926,
-      "end": 15.045,
-      "words": [
-        ["or", 7.93],
-        ["let", 8.17],
-        ["the", 8.67],
-        ["browser", 8.79],
-        ["do", 8.97],
-        ["it", 9.23],
-        ["replica", 10.05],
-        ["toolkit", 10.23],
-        ["syncs", 10.73],
-        ["your", 11.15],
-        ["entities", 11.27],
-        ["to", 11.61],
-        ["the", 11.89],
-        ["front", 11.99],
-        ["end", 12.19],
-        ["and", 12.43],
-        ["joins", 12.83],
-        ["them", 13.07],
-        ["there", 13.29],
-        ["with", 13.61],
-        ["tan", 13.97],
-        ["stack", 14.33],
-        ["db", 14.63]
+      "text": "Or, you let the browser do it. *replica-toolkit* keeps a copy of your entities in the browser, and keeps that copy up to date.",
+      "at": 17.52,
+      "end": 24.45,
+      "times": [
+        17.52, 18.28, 18.4, 18.52, 18.66, 18.88, 19.14, 20.02, 20.64, 20.88,
+        21.04, 21.3, 21.52, 21.66, 21.98, 22.28, 22.42, 23.02, 23.22, 23.42,
+        23.64, 23.9, 24.08, 24.22
+      ]
+    },
+    {
+      "id": "joins",
+      "text": "There, TanStack DB joins them for you. So a screen can show a task with its person at once, without asking the server first.",
+      "at": 24.95,
+      "end": 32.59,
+      "times": [
+        25.32, 26.02, 26.32, 26.82, 26.94, 27.16, 27.38, 27.96, 28.2, 28.34,
+        28.64, 28.92, 29.1, 29.26, 29.52, 29.74, 29.92, 30.22, 30.38, 30.78,
+        31.24, 31.7, 31.88, 32.1
       ]
     }
   ]

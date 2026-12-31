@@ -1,57 +1,38 @@
 {
-  "seconds": 11.33,
+  "seconds": 25.97,
   "lines": [
     {
-      "id": "short",
-      "who": "asks",
-      "text": "So, in short?",
-      "at": 0.5,
-      "end": 2.033,
-      "words": [
-        ["so", 0.56],
-        ["in", 1.28],
-        ["short", 1.42]
-      ]
-    },
-    {
       "id": "say",
-      "who": "explains",
-      "text": "Say what your app needs, and change your mind whenever you like.",
-      "at": 2.333,
-      "end": 5.447,
-      "words": [
-        ["say", 2.13],
-        ["what", 2.47],
-        ["your", 2.63],
-        ["app", 2.75],
-        ["needs", 2.91],
-        ["and", 3.19],
-        ["change", 3.59],
-        ["your", 3.85],
-        ["mind", 4.01],
-        ["whenever", 4.23],
-        ["you", 4.53],
-        ["like", 4.83]
+      "text": "You use std-toolkit so you can start small, and change your mind. You describe what your app needs today, and add to it whenever you like.",
+      "at": 0.4,
+      "end": 7.65,
+      "times": [
+        0.62, 0.88, 1.14, 1.98, 2.22, 2.32, 2.46, 2.68, 3.0, 3.4, 3.64, 3.82,
+        4.48, 4.58, 4.86, 5.08, 5.24, 5.4, 5.68, 6.04, 6.4, 6.6, 6.76, 6.9,
+        7.16, 7.34
       ]
     },
     {
-      "id": "rest",
-      "who": "explains",
-      "text": "Your agents can move fast, because the table looks after itself.",
-      "at": 5.867,
-      "end": 9.534,
-      "words": [
-        ["your", 5.87],
-        ["agents", 5.93],
-        ["can", 6.25],
-        ["move", 6.51],
-        ["fast", 6.81],
-        ["because", 7.41],
-        ["the", 7.63],
-        ["table", 8.35],
-        ["looks", 8.57],
-        ["after", 8.77],
-        ["itself", 9.03]
+      "id": "looks",
+      "text": "Meanwhile, the table looks after itself. Old rows become new ones as they're read. A new way to look things up fills itself in. And a change that would break your data is refused.",
+      "at": 8.15,
+      "end": 17.5,
+      "times": [
+        8.15, 8.78, 8.94, 9.2, 9.46, 9.72, 10.9, 10.96, 11.18, 11.48, 11.7,
+        11.94, 12.06, 12.3, 13.04, 13.06, 13.16, 13.3, 13.42, 13.56, 13.78,
+        13.98, 14.2, 14.52, 15.18, 15.36, 15.48, 15.66, 15.84, 16.02, 16.2,
+        16.36, 16.62, 16.96
+      ]
+    },
+    {
+      "id": "agents",
+      "text": "That matters most when agents write your code. They can move fast and try things, and what you've saved stays *safe*.",
+      "at": 18.0,
+      "end": 24.37,
+      "times": [
+        18.0, 18.15, 18.43, 18.81, 19.17, 19.61, 19.89, 20.05, 20.71, 20.83,
+        20.95, 21.13, 21.49, 21.85, 22.03, 22.77, 22.81, 22.93, 23.15, 23.47,
+        23.91
       ]
     }
   ]

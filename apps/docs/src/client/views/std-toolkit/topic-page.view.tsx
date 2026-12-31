@@ -2,17 +2,12 @@ import { useCallback, useState } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon, LayoutGridIcon } from 'lucide-react';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
-import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
+import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { useSidebarState } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { routes } from '../../../routes.ts';
-import {
-  answersIn,
-  FilmPlayer,
-  questionIn,
-  type Topic,
-} from '../shared/story/index.ts';
+import { Story, type Topic, WatchOrRead } from '../shared/story/index.ts';
 import { TopicPage } from './actor.ts';
 import { bigPicture } from './big-picture/index.ts';
 import { MenuButton } from './menu.tsx';
@@ -54,7 +49,14 @@ function Neighbours({
           />
         }
       >
-        {after ? `Next: ${after.name}` : 'All topics'}
+        {after ? (
+          <span>
+            Next
+            <span className="hidden @md/page:inline">: {after.name}</span>
+          </span>
+        ) : (
+          'All topics'
+        )}
         {after ? (
           <ArrowRightIcon aria-hidden />
         ) : (
@@ -65,7 +67,7 @@ function Neighbours({
   );
 }
 
-function Watching({ topic }: { readonly topic: Topic }) {
+function Answer({ topic }: { readonly topic: Topic }) {
   const { open } = useSidebarState();
   const [isOver, setIsOver] = useState(false);
   const finish = useCallback(() => setIsOver(true), []);
@@ -78,35 +80,30 @@ function Watching({ topic }: { readonly topic: Topic }) {
           <MenuButton />
           <Button
             variant="ghost"
-            size="icon"
-            aria-label="All topics"
             render={<Router.Link to={routes.StdToolkit()} />}
           >
             <ArrowLeftIcon aria-hidden />
+            All topics
           </Button>
-          <HeaderTitle
-            subtitle={`Big picture · ${at + 1} of ${bigPicture.length}`}
-          >
-            {topic.name}
-          </HeaderTitle>
+          <HeaderActions className="mr-3 ml-auto">
+            <WatchOrRead />
+          </HeaderActions>
         </Header>
       }
     >
-      <article className="mx-auto flex w-full max-w-[max(28rem,calc((100dvh-15rem)*16/9))] flex-col gap-3 pt-2">
-        <FilmPlayer topic={topic} isHidden={open} onOver={finish} />
+      <article className="mx-auto flex w-full max-w-[max(28rem,calc((100dvh-19rem)*16/9))] flex-col gap-4 pt-2">
+        <header className="flex flex-col gap-1">
+          <p className="text-caption text-muted-foreground tabular-nums">
+            {topic.name} · {at + 1} of {bigPicture.length}
+          </p>
+          <h1 className="text-screen text-balance">{topic.asks}</h1>
+        </header>
+        <Story topic={topic} isHidden={open} onOver={finish} />
         <Neighbours
           before={bigPicture[at - 1]}
           after={bigPicture[at + 1]}
           isOver={isOver}
         />
-        <div className="flex max-w-prose flex-col gap-3 pt-5">
-          <h2 className="text-screen text-balance">{questionIn(topic)}</h2>
-          {answersIn(topic).map((answer) => (
-            <p key={answer} className="text-body text-pretty">
-              {answer}
-            </p>
-          ))}
-        </div>
       </article>
     </Page>
   );
@@ -115,7 +112,7 @@ function Watching({ topic }: { readonly topic: Topic }) {
 export default View.make(TopicPage, ({ props }) => {
   const topic = bigPicture.find(({ id }) => id === props.topic);
   return topic ? (
-    <Watching topic={topic} />
+    <Answer topic={topic} />
   ) : (
     <p className="p-6 text-lede">Nothing here.</p>
   );

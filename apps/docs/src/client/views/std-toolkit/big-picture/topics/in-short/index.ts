@@ -1,6 +1,6 @@
-import type { Script, Topic } from '../../../../shared/story/index.ts';
+import type { Topic } from '../../../../shared/story/index.ts';
 import { card, pill, row, table } from '../../shared/index.ts';
-import told from './script.json' with { type: 'json' };
+import script from './script.json' with { type: 'json' };
 import voice from './voice.m4a?url';
 
 const FIELDS = ['Title', 'Done', 'Due date', 'Owner'];
@@ -18,50 +18,37 @@ const agents = [-116, 0, 116].map((x, i) =>
     ink: 'onStrong',
   }),
 );
-const promises = [
-  ['Migrates its data', 'rest.table'],
-  ['Re-indexes itself', 'rest.looks'],
-  ['Refuses mistakes', 'rest.itself'],
+const PROMISES = [
+  ['Migrates its data', 'looks.old'],
+  ['Re-indexes itself', 'looks.new:2'],
+  ['Refuses mistakes', 'looks.change'],
 ] as const;
+const store = (y: number, isSafe = false) => [
+  table([0, y], [330, 212], isSafe ? { line: 'order', thick: 5 } : {}),
+  ...PROMISES.map(([text, on], i) =>
+    row(`promise${i}`, text, [0, y + (i - 1) * 64], [294, 54], {
+      size: 19,
+      align: 'center',
+      inset: 0,
+      fill: 'orderSoft',
+      line: 'order',
+      on,
+    }),
+  ),
+];
 
 export const inShort: Topic = {
   id: 'in-short',
   name: 'In short',
-  script: told as unknown as Script,
+  asks: 'Why would I use it?',
+  script,
   voice,
   beats: [
-    { on: 'short.end', says: 'Say what your app needs,', shows: task(2) },
-    {
-      on: 'say.and',
-      says: 'and change your mind whenever you like.',
-      tints: { whenever: 'accent' },
-    },
-    { on: 'say.mind', shows: task(3) },
-    { on: 'say.whenever+0.3', shows: task(4) },
-    {
-      on: 'rest',
-      says: 'Your agents can move fast,',
-      shows: [table([0, 36], [330, 212]), ...agents],
-      into: { task: 'table' },
-    },
-    {
-      on: 'rest.because',
-      says: 'because the table looks after itself.',
-      tints: { itself: 'green' },
-      shows: [
-        { ...table([0, 36], [330, 212]), line: 'order' },
-        ...agents,
-        ...promises.map(([text, on], i) =>
-          row(`promise${i}`, text, [0, -28 + i * 64], [294, 54], {
-            size: 19,
-            align: 'center',
-            inset: 0,
-            fill: 'orderSoft',
-            line: 'order',
-            on,
-          }),
-        ),
-      ],
-    },
+    { on: 'say', shows: task(2) },
+    { on: 'say.change', shows: task(3) },
+    { on: 'say.add', shows: task(4) },
+    { on: 'looks', shows: store(0), into: { task: 'table' } },
+    { on: 'agents.agents', shows: [...store(36), ...agents] },
+    { on: 'agents.safe-0.2', shows: [...store(36, true), ...agents] },
   ],
 };

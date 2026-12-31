@@ -44,6 +44,7 @@
   --primary: var(--foreground);
   --primary-foreground: var(--background);
   --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted: color-mix(in srgb, var(--foreground) 8%, transparent);
   --border: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 

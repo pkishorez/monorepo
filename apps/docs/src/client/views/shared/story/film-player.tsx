@@ -13,6 +13,7 @@ import {
 } from 'motion/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Slider } from '@kestack/web-platform/ui/components/slider';
+import { FilmStill } from './film-still.tsx';
 import { type Playback, type Playing, startPlayback } from './playback.ts';
 import { useRoom } from './room.tsx';
 import { clock, type Topic } from './telling.ts';
@@ -118,8 +119,11 @@ export function FilmPlayer({
           className={`pointer-events-none absolute inset-0 isolate select-none ${playing === 'playing' ? '*:will-change-transform' : ''}`}
         />
         {playing === 'waiting' && (
-          <div className="absolute bottom-[8%] left-[6.5%] transition-opacity delay-100 duration-200 ease-out starting:opacity-0">
-            <Button>
+          <div className="absolute inset-0 grid place-items-center transition-opacity delay-100 duration-200 ease-out starting:opacity-0">
+            <div className="col-start-1 row-start-1 w-full opacity-35 @xl/page:w-3/5">
+              <FilmStill topic={topic} />
+            </div>
+            <Button className="col-start-1 row-start-1">
               <PlayIcon aria-hidden />
               Play
             </Button>

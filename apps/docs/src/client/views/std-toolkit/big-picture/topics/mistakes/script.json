@@ -1,74 +1,48 @@
 {
-  "seconds": 15.29,
+  "seconds": 38.05,
   "lines": [
     {
-      "id": "agent",
-      "who": "asks",
-      "text": "What if my agent breaks the database?",
-      "at": 0.5,
-      "end": 2.253,
-      "words": [
-        ["what", 0.49],
-        ["if", 0.65],
-        ["my", 0.79],
-        ["agent", 0.97],
-        ["breaks", 1.25],
-        ["the", 1.53],
-        ["database", 1.69]
+      "id": "stops",
+      "text": "If your agent makes a change that would break saved data, the deploy stops. Nothing reaches the database.",
+      "at": 0.4,
+      "end": 5.77,
+      "times": [
+        0.4, 0.51, 0.63, 0.89, 1.07, 1.23, 1.51, 1.71, 1.87, 2.23, 2.51, 3.17,
+        3.35, 3.67, 4.67, 4.81, 5.11, 5.31
       ]
     },
     {
-      "id": "stops",
-      "who": "explains",
-      "text": "It won't get past the deploy. The table keeps a *snapshot* of everything you shipped, and every deploy is checked against it.",
-      "at": 2.553,
-      "end": 8.166,
-      "words": [
-        ["it", 2.35],
-        ["wont", 2.63],
-        ["get", 2.85],
-        ["past", 2.97],
-        ["the", 3.17],
-        ["deploy", 3.33],
-        ["the", 4.11],
-        ["table", 4.25],
-        ["keeps", 4.43],
-        ["a", 4.67],
-        ["snapshot", 4.87],
-        ["of", 5.23],
-        ["everything", 5.57],
-        ["you", 5.85],
-        ["shipped", 6.03],
-        ["and", 6.65],
-        ["every", 6.71],
-        ["deploy", 6.97],
-        ["is", 7.25],
-        ["checked", 7.43],
-        ["against", 7.63],
-        ["it", 7.91]
+      "id": "snap",
+      "text": "This works because the table remembers. Inside it, std-toolkit keeps a *snapshot*: every shape you ever shipped, version by version. Each deploy is compared with that snapshot, before anything else happens.",
+      "at": 6.27,
+      "end": 18.11,
+      "times": [
+        6.27, 6.41, 6.67, 6.97, 7.15, 7.47, 8.67, 8.93, 9.37, 10.07, 10.35,
+        10.55, 11.39, 11.67, 11.91, 12.13, 12.41, 12.91, 13.17, 13.49, 14.55,
+        14.73, 15.07, 15.25, 15.57, 15.79, 15.95, 16.41, 17.03, 17.39, 17.67
       ]
     },
     {
       "id": "fits",
-      "who": "explains",
-      "text": "Something new fits. Changing what you shipped is refused, before any data is touched.",
-      "at": 8.586,
-      "end": 13.492,
-      "words": [
-        ["something", 8.59],
-        ["new", 8.83],
-        ["fits", 9.03],
-        ["changing", 9.85],
-        ["what", 10.15],
-        ["you", 10.41],
-        ["shipped", 10.59],
-        ["is", 10.81],
-        ["refused", 11.11],
-        ["before", 11.91],
-        ["any", 12.33],
-        ["data", 12.67],
-        ["is", 12.91],
-        ["touched", 13.11]
+      "text": "Adding something is fine. A new version of the task fits beside the old ones, so it goes through.",
+      "at": 18.61,
+      "end": 23.06,
+      "times": [
+        18.61, 18.83, 19.11, 19.31, 19.55, 19.93, 20.07, 20.29, 20.49, 20.61,
+        20.87, 21.11, 21.49, 21.65, 21.83, 22.17, 22.39, 22.63, 22.77
+      ]
+    },
+    {
+      "id": "refuse",
+      "text": "Changing something you already shipped is not. Say your agent renames a field in version one. Tasks saved last year could no longer be read. So the change is *refused*, the agent is told why, and your data is never touched.",
+      "at": 23.56,
+      "end": 36.45,
+      "times": [
+        23.59, 23.77, 24.07, 24.25, 24.47, 24.83, 25.25, 26.21, 26.39, 26.51,
+        26.75, 27.23, 27.41, 27.61, 27.83, 27.97, 29.31, 29.51, 29.83, 30.07,
+        30.39, 30.63, 30.89, 31.09, 31.29, 31.93, 32.13, 32.29, 32.47, 32.63,
+        33.55, 33.71, 33.95, 34.13, 34.33, 34.71, 35.17, 35.31, 35.55, 35.75,
+        36.05
       ]
     }
   ]

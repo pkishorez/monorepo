@@ -1,6 +1,6 @@
-import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
+import type { Box, Topic } from '../../../../shared/story/index.ts';
 import { card, label, row, shape, table } from '../../shared/index.ts';
-import told from './script.json' with { type: 'json' };
+import script from './script.json' with { type: 'json' };
 import voice from './voice.m4a?url';
 
 const alone = [
@@ -32,8 +32,8 @@ const none = [
   ...missing('keys', 'Foreign keys', -106, 'alone.foreign'),
   ...missing('joins', 'Joins', 106, 'alone.joins'),
 ];
-const joined = (y: number, put: Partial<Box> = {}) => [
-  row('joined', 'Buy milk', [0, y], [296, 62], {
+const joined = (text: string, y: number, put: Partial<Box> = {}) => [
+  row('joined', text, [0, y], [296, 62], {
     size: 20,
     line: 'user',
     thick: 3,
@@ -59,86 +59,67 @@ const browser = [
   }),
   label('browser.name', 'Browser', [-114, -124]),
 ];
-const server = [
+const OLD = 'Buy milk';
+const NEW = 'Buy oat milk';
+const server = (text: string) => [
   table([0, 82], [334, 118]),
   label('table.name', 'Your server', [-102, 42]),
-  row('milk', 'Buy milk', [-78, 92], [144, 54]),
+  row('milk', text, [-78, 92], [144, 54]),
   row('ada', 'Ada', [78, 92], [144, 54]),
 ];
-const synced = [
-  row('milkCopy', 'Buy milk', [-78, -62], [144, 54], {
-    fill: 'userSoft',
-    line: 'user',
-    thick: 2,
-    from: 'milk',
-    layer: 5,
-  }),
-  row('adaCopy', 'Ada', [78, -62], [144, 54], {
-    fill: 'userSoft',
-    line: 'user',
-    thick: 2,
-    from: 'ada',
-    layer: 5,
-  }),
+const copied = { fill: 'userSoft', line: 'user', thick: 2, layer: 5 } as const;
+const synced = (text: string) => [
+  row('milkCopy', text, [-78, -62], [144, 54], { ...copied, from: 'milk' }),
+  row('adaCopy', 'Ada', [78, -62], [144, 54], { ...copied, from: 'ada' }),
 ];
+const tanstack = label('browser.with', 'TanStack DB', [98, -124]);
 
 export const theCatch: Topic = {
   id: 'the-catch',
   name: 'The catch',
-  script: told as unknown as Script,
+  asks: 'What’s the catch?',
+  script,
   voice,
   beats: [
+    { on: 'alone', shows: alone },
+    { on: 'alone.no', shows: [...alone, ...none] },
+    { on: 'you', shows: alone },
     {
-      on: 'catch.end',
-      says: 'There is. Every entity stands alone.',
-      tints: { alone: 'accent' },
-      shows: alone,
-    },
-    {
-      on: 'alone.no',
-      says: 'No foreign keys, and no joins.',
-      shows: [...alone, ...none],
-    },
-    {
-      on: 'alone.you',
-      says: 'You join them yourself.',
+      on: 'you.puts',
       shows: [
         label('joined.where', 'In your code', [0, -52], { size: 17 }),
-        ...joined(0),
+        ...joined(OLD, 0),
       ],
       into: { task: 'joined', person: 'joined' },
     },
     {
       on: 'replica',
-      says: 'Or, let the browser do it.',
-      shows: [...browser, ...server],
+      shows: [...browser, ...server(OLD)],
       into: { joined: 'browser' },
     },
     {
-      on: 'replica.replica',
-      says: 'replica-toolkit syncs your entities to the front end,',
-      tints: { replicatoolkit: 'accent' },
+      on: 'replica.keeps',
+      shows: [...browser, ...server(OLD), ...synced(OLD)],
     },
     {
-      on: 'replica.syncs',
-      shows: [...browser, ...server, ...synced],
+      on: 'replica.keeps:2-0.4',
+      shows: [...browser, ...server(NEW), ...synced(OLD)],
     },
     {
-      on: 'replica.and',
-      says: 'and joins them there, with TanStack DB.',
-      tints: { joins: 'green' },
+      on: 'replica.up',
+      shows: [...browser, ...server(NEW), ...synced(NEW)],
     },
     {
-      on: 'replica.joins',
+      on: 'joins.tanstack',
+      shows: [...browser, tanstack, ...server(NEW), ...synced(NEW)],
+    },
+    {
+      on: 'joins.joins',
       shows: [
         ...browser,
-        label('browser.with', 'TanStack DB', [98, -124], { on: 'replica.tan' }),
-        ...server,
-        ...joined(-62, {
-          line: 'order',
-          fill: 'orderSoft',
-          layer: 5,
-        }),
+        tanstack,
+        ...server(NEW),
+        ...joined(NEW, -62, { line: 'order', fill: 'orderSoft', layer: 5 }),
       ],
       into: { milkCopy: 'joined', adaCopy: 'joined' },
     },

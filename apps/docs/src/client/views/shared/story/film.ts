@@ -35,11 +35,10 @@ export interface Scene {
 
 export interface Line {
   readonly id: string;
-  readonly who: 'asks' | 'explains';
   readonly text: string;
   readonly at: number;
   readonly end: number;
-  readonly words: readonly (readonly [word: string, at: number])[];
+  readonly times: readonly number[];
 }
 
 export interface Script {

@@ -1,6 +1,6 @@
-import type { Script, Topic } from '../../../../shared/story/index.ts';
-import { card, label, row, shape, table } from '../../shared/index.ts';
-import told from './script.json' with { type: 'json' };
+import type { Box, Topic } from '../../../../shared/story/index.ts';
+import { card, label, pill, row, shape, table } from '../../shared/index.ts';
+import script from './script.json' with { type: 'json' };
 import voice from './voice.m4a?url';
 
 const FIELDS = ['Title', 'Done'];
@@ -23,45 +23,47 @@ const second = card({
   isNew: true,
   put: { layer: 2 },
 });
-const app = [
-  shape('app', [0, -80], [330, 118], {
+
+const taskRow = (
+  id: string,
+  y: number,
+  { isNew, put = {} }: { isNew: boolean; put?: Partial<Box> },
+) => [
+  row(id, 'Buy milk', [0, y], [290, 52], {
+    layer: id === 'now' ? 5 : 3,
+    ...(isNew && { fill: 'orderSoft', line: 'order', thick: 2.5 }),
+    ...put,
+  }),
+  ...(isNew ? [label(`${id}.due`, 'No due date', [36, y], { layer: 6 })] : []),
+  label(`${id}.version`, isNew ? 'v2' : 'v1', [118, y], {
+    weight: 700,
+    ink: isNew ? 'green' : 'quiet',
+    layer: 6,
+  }),
+];
+const old = taskRow('old', -76, { isNew: false });
+const places = [
+  shape('app', [0, -90], [330, 108], {
     radius: 26,
     fill: 'card',
     line: 'hair',
     shadow: 1,
   }),
-  label('app.name', 'Your app', [-112, -118]),
+  label('app.name', 'Your app', [-112, -126]),
+  table([0, 90], [330, 108]),
+  label('table.name', 'Table', [-121, 54]),
 ];
-const stored = [
-  table([0, 80], [330, 118]),
-  label('table.name', 'Table', [-121, 42]),
-  row('old', 'Buy milk', [0, 90], [290, 54]),
-  label('old.version', 'v1', [114, 90], { weight: 700 }),
-];
-const today = [
-  row('now', 'Buy milk', [0, -70], [290, 54], {
-    fill: 'orderSoft',
-    line: 'order',
-    thick: 2.5,
-    layer: 5,
-  }),
-  label('now.due', 'No due date', [36, -70], { layer: 6 }),
-  label('now.version', 'v2', [114, -70], {
-    weight: 700,
-    ink: 'green',
-    layer: 6,
-  }),
-];
+const stored = [...places, ...taskRow('old', 100, { isNew: false })];
 
 export const changes: Topic = {
   id: 'changes',
   name: 'Changes',
-  script: told as unknown as Script,
+  asks: 'What if a task needs more later?',
+  script,
   voice,
   beats: [
     {
-      on: 'more.end',
-      says: 'You add it.',
+      on: 'more',
       shows: card({
         id: 'one',
         name: 'Task',
@@ -73,8 +75,7 @@ export const changes: Topic = {
       }),
     },
     {
-      on: 'add.a',
-      says: 'A due date, say.',
+      on: 'more.version',
       shows: [
         ...first,
         ...second.map((box) =>
@@ -82,32 +83,61 @@ export const changes: Topic = {
         ),
       ],
     },
+    { on: 'step', shows: old, into: { one: 'old', two: 'old' } },
     {
-      on: 'add.the',
-      says: 'The entity keeps every version it ever had.',
-      tints: { every: 'accent', version: 'accent' },
-    },
-    {
-      on: 'read',
-      says: 'So an old task becomes today’s task when it’s read.',
-      shows: [...app, ...stored],
-      into: { one: 'table', two: 'app' },
-    },
-    {
-      on: 'read.becomes',
+      on: 'step.becomes',
       shows: [
-        ...app,
-        ...stored,
-        ...today.map((box) =>
-          box.id === 'now' ? { ...box, from: 'old' } : box,
+        ...old,
+        ...taskRow('now', 76, { isNew: true, put: { from: 'old' } }).map(
+          (box) => (box.id === 'now.due' ? { ...box, on: 'step.no' } : box),
         ),
       ],
     },
     {
-      on: 'read.the',
-      says: 'The data migrates itself.',
-      tints: { itself: 'green' },
-      shows: [...app, ...stored, ...today],
+      on: 'step.one',
+      shows: [
+        ...old,
+        pill('step', 'One small step', [0, 0], 176, {
+          fill: 'user',
+          ink: 'dark',
+        }),
+        ...taskRow('now', 76, { isNew: true }),
+      ],
+    },
+    { on: 'read', shows: stored, into: { now: 'app', step: 'app' } },
+    {
+      on: 'read.reads',
+      shows: [
+        ...stored,
+        ...taskRow('now', 0, { isNew: false, put: { from: 'old' } }),
+      ],
+    },
+    {
+      on: 'read.takes',
+      shows: [...stored, ...taskRow('now', 0, { isNew: true })],
+    },
+    {
+      on: 'read.hands',
+      shows: [...stored, ...taskRow('now', -80, { isNew: true })],
+    },
+    {
+      on: 'same.stored',
+      shows: [
+        ...places,
+        ...taskRow('old', 100, {
+          isNew: false,
+          put: { line: 'grey', thick: 3 },
+        }),
+        ...taskRow('now', -80, { isNew: true }),
+      ],
+    },
+    {
+      on: 'same.saves',
+      shows: [
+        ...places,
+        ...taskRow('old', 100, { isNew: true }),
+        ...taskRow('now', -80, { isNew: true }),
+      ],
     },
   ],
 };

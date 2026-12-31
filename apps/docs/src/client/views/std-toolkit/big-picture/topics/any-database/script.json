@@ -1,83 +1,48 @@
 {
-  "seconds": 18.29,
+  "seconds": 40.2,
   "lines": [
     {
-      "id": "which",
-      "who": "asks",
-      "text": "Okay. So which database is this?",
-      "at": 0.5,
-      "end": 2.351,
-      "words": [
-        ["okay", 0.36],
-        ["so", 1.02],
-        ["which", 1.1],
-        ["database", 1.42],
-        ["is", 1.8],
-        ["this", 2.06]
+      "id": "any",
+      "text": "std-toolkit works with the database you choose. It's a layer in between. Your code talks to std-toolkit, and std-toolkit talks to the database.",
+      "at": 0.4,
+      "end": 9.23,
+      "times": [
+        0.55, 1.19, 1.49, 1.83, 1.99, 2.31, 2.65, 3.37, 3.53, 3.65, 3.85, 4.03,
+        4.95, 5.09, 5.43, 5.77, 5.97, 6.79, 7.21, 8.07, 8.39, 8.61, 8.75
       ]
     },
     {
-      "id": "any",
-      "who": "explains",
-      "text": "Whichever you like. It's a layer above them. DynamoDB, SQLite and IndexedDB work out of the box.",
-      "at": 2.651,
-      "end": 9.483,
-      "words": [
-        ["whichever", 2.64],
-        ["you", 2.92],
-        ["like", 3.12],
-        ["its", 3.7],
-        ["a", 3.92],
-        ["layer", 4.1],
-        ["above", 4.42],
-        ["them", 4.78],
-        ["dynamo", 5.58],
-        ["db", 5.94],
-        ["sequel", 6.84],
-        ["light", 6.96],
-        ["and", 7.62],
-        ["indexed", 7.74],
-        ["db", 8.28],
-        ["work", 8.52],
-        ["out", 8.8],
-        ["of", 8.98],
-        ["the", 9.1],
-        ["box", 9.16]
+      "id": "names",
+      "text": "DynamoDB, SQLite and IndexedDB work out of the box. So that's the cloud, a file on a computer, and the browser. There's one in memory too, which is handy for tests.",
+      "at": 9.73,
+      "end": 20.18,
+      "times": [
+        10.09, 10.99, 11.97, 12.11, 12.83, 13.05, 13.19, 13.29, 13.35, 14.09,
+        14.15, 14.75, 14.87, 15.67, 15.73, 15.85, 16.05, 16.11, 16.65, 16.93,
+        17.03, 17.99, 18.17, 18.33, 18.55, 18.81, 19.27, 19.29, 19.39, 19.61,
+        19.81
       ]
     },
     {
       "id": "effect",
-      "who": "explains",
-      "text": "It's built on *Effect*. Give your app the SQLite layer, and it runs on SQLite. Swap the layer, and your code stays the same.",
-      "at": 9.903,
-      "end": 16.486,
-      "words": [
-        ["its", 9.7],
-        ["built", 10.07],
-        ["on", 10.21],
-        ["effect", 10.39],
-        ["give", 11.25],
-        ["your", 11.33],
-        ["app", 11.47],
-        ["the", 11.63],
-        ["sequel", 11.89],
-        ["light", 12.19],
-        ["layer", 12.45],
-        ["and", 12.71],
-        ["it", 13.01],
-        ["runs", 13.11],
-        ["on", 13.27],
-        ["sequel", 13.49],
-        ["light", 13.79],
-        ["swap", 14.47],
-        ["the", 14.63],
-        ["layer", 14.83],
-        ["and", 15.09],
-        ["your", 15.47],
-        ["code", 15.59],
-        ["stays", 15.79],
-        ["the", 16.03],
-        ["same", 16.23]
+      "text": "You can swap them, because it's built on *Effect*. There, an app is handed what it needs from outside, as a layer. Hand it the SQLite layer, and your tasks live in SQLite.",
+      "at": 20.68,
+      "end": 30.94,
+      "times": [
+        20.68, 20.78, 20.9, 21.14, 21.54, 21.88, 22.1, 22.22, 22.42, 23.44,
+        23.82, 23.84, 24.0, 24.16, 24.5, 24.84, 24.98, 25.28, 25.54, 26.28,
+        26.48, 26.68, 27.98, 27.98, 28.14, 28.3, 28.82, 29.12, 29.48, 29.7,
+        30.02, 30.3, 30.44
+      ]
+    },
+    {
+      "id": "swap",
+      "text": "Hand it the DynamoDB layer instead, and they live in DynamoDB. The code you wrote for your tasks stays exactly the same.",
+      "at": 31.44,
+      "end": 38.6,
+      "times": [
+        31.44, 31.6, 31.76, 31.98, 32.62, 32.98, 33.8, 33.96, 34.12, 34.3, 34.5,
+        35.84, 36.0, 36.16, 36.3, 36.5, 36.68, 36.84, 37.16, 37.58, 38.1, 38.34
       ]
     }
   ]
