@@ -166,7 +166,7 @@ export const useReel = (
     addEventListener('resize', resized);
     const tapped = ({ clientX, clientY, detail }: MouseEvent) => {
       if (still || detail === 0) return;
-      reel?.tap((clientX / across) * 2 - 1, 1 - (clientY / deep) * 2);
+      reel?.tap(clientX / across, 1 - clientY / deep);
     };
     addEventListener('click', tapped);
 

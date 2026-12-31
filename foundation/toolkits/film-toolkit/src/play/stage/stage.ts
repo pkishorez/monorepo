@@ -134,6 +134,7 @@ export const makeStage = (
   };
 
   return {
+    gl,
     canvas,
     wear,
     draw: (t: number, look: (shot: Shot) => Shot = (shot) => shot) => {

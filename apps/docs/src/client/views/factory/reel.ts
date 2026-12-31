@@ -2,6 +2,7 @@ import { makeStage, type Stage, writeScore } from '@kestack/film-toolkit';
 import { DOTS, rise as story } from './films/rise.ts';
 import { makeTour } from './films/tour.ts';
 import { LAND } from './films/city/plan.ts';
+import { makeRipples } from './ripples.ts';
 import { WORLD } from './scenes.ts';
 import { clamp, ease, framed, type Now, type Shape } from './shared/index.ts';
 import { HOMES, RIDGE } from './town.ts';
@@ -15,7 +16,6 @@ const SOFTENS = 5;
 const NEARLY = 0.002;
 const ARRIVES = 1.35;
 const DOTS_AT = 0.35;
-const TAPS = 4;
 const SETTLED = 0.14;
 const FACTORY = { long: 17.5, deep: 7.8 };
 
@@ -68,10 +68,10 @@ export const openReel = async (
     night: wanted,
     arrival: still || from > 0 ? 1 : 0,
     bounced: 0,
-    taps: [],
   };
   let isArriving = false;
   const tour = makeTour();
+  const ripples = makeRipples();
 
   let size = host.getBoundingClientRect();
   const measure = () => {
@@ -95,12 +95,14 @@ export const openReel = async (
   const build = (shape: Shape): Stage => {
     const canvas = document.createElement('canvas');
     canvas.className = 'absolute inset-0 size-full';
-    return makeStage(writeScore(story.film(now, shape)), {
+    const made = makeStage(writeScore(story.film(now, shape)), {
       canvas,
       ...measure(),
       theme: story.light(last, now.night),
       live: !still,
     });
+    if (!still) ripples.prepare(made.gl);
+    return made;
   };
 
   const darken = (seconds: number) => {
@@ -135,6 +137,7 @@ export const openReel = async (
       turn = (shot.turn * Math.PI) / 180;
       return framed(shot, shape, size);
     });
+    ripples.draw(stage.gl, now.clock);
   };
   const close = (old: Stage) => {
     old.dispose();
@@ -191,7 +194,10 @@ export const openReel = async (
       })),
     fit: () => (shapeNow() === shape ? resize() : rebuild()),
     night: () => now.night,
-    isMoving: () => now.night !== wanted || (!still && last < SETTLED),
+    isMoving: () =>
+      now.night !== wanted ||
+      ripples.isMoving(now.clock) ||
+      (!still && last < SETTLED),
     isArriving: () => now.arrival < 1,
     dots: () => {
       const { across, y } = DOTS[shape];
@@ -204,7 +210,7 @@ export const openReel = async (
       isArriving = true;
     },
     tap: (x, y) => {
-      now.taps = [...now.taps, { x, y, at: now.clock }].slice(-TAPS);
+      ripples.start(x, y, now.clock);
     },
     pace: (milliseconds) => {
       if (isSettled) return;
@@ -230,6 +236,7 @@ export const openReel = async (
     },
     dispose: () => {
       watcher.disconnect();
+      ripples.dispose();
       close(stage);
     },
   };

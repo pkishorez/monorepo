@@ -7,7 +7,6 @@ import {
   type Now,
   type Put,
   type Shape,
-  span,
   viewOf,
 } from '../shared/index.ts';
 
@@ -17,36 +16,10 @@ const EDGE = 1.12;
 const FALLS = 0.06;
 const DRIFTS = 0.035;
 const BIG = { wide: 0.00056, tall: 0.0005 } as const;
-const TAPS = 4;
-const PUFF = 34;
-const LASTS = 1.5;
 const APART = [0.7548776662, 0.5698402909] as const;
 
 const wrapped = (at: number) =>
   ((((at + EDGE) % (EDGE * 2)) + EDGE * 2) % (EDGE * 2)) - EDGE;
-
-const burst = (age: number) => 1 - (1 - span(age, 0, LASTS)) ** 4;
-
-const pushOf = (
-  taps: Now['taps'],
-  clock: number,
-  x: number,
-  y: number,
-  wide: number,
-) => {
-  let [right, up] = [0, 0];
-  for (const tap of taps) {
-    const age = span(clock - tap.at, 0, LASTS);
-    if (age === 1) continue;
-    const [dx, dy] = [(x - tap.x) * wide, y - tap.y];
-    const far = Math.hypot(dx, dy) + 0.001;
-    const much =
-      0.3 * Math.exp(-((far / 0.32) ** 2)) * Math.sin(Math.PI * Math.sqrt(age));
-    right += ((dx / far) * much) / wide;
-    up += (dy / far) * much;
-  }
-  return [right, up] as const;
-};
 
 export const letItSnow = (put: Put, now: Now, shape: Shape) => {
   const roll = dice(5);
@@ -60,11 +33,6 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
       sways: roll() * Math.PI * 2,
     })),
   );
-  const puff = Array.from({ length: PUFF }, (_, i) => ({
-    angle: ((i + roll() * 0.8) / PUFF) * Math.PI * 2,
-    reach: mix(0.03, 0.2, roll()),
-    size: mix(0.8, 2.1, roll() ** 2),
-  }));
   put(
     'snow',
     custom({
@@ -72,7 +40,7 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
       build: (workshop) => {
         const mesh = workshop.many(
           new THREE.OctahedronGeometry(1, 1),
-          flakes.length + TAPS * PUFF,
+          flakes.length,
           {
             colour: COLOURS.flake,
             glow: () => mix(0.35, 0.75, now.night),
@@ -119,48 +87,13 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
               );
               const deep = away * far;
               const big = size * BIG[shape] * far * Math.sqrt(away);
-              const [right, rise] = pushOf(
-                now.taps,
-                now.clock,
-                x,
-                y,
-                across / up,
-              );
               mesh.setMatrixAt(
                 i,
                 spot
                   .makeScale(big, big, big)
-                  .setPosition(
-                    (x + right) * across * deep,
-                    (y + rise) * up * deep,
-                    -deep,
-                  ),
+                  .setPosition(x * across * deep, y * up * deep, -deep),
               );
             });
-            for (let k = 0; k < TAPS; k += 1) {
-              const tap = now.taps[k];
-              const age = tap ? now.clock - tap.at : LASTS;
-              const twist = tap?.at ?? 0;
-              puff.forEach(({ angle, reach, size }, i) => {
-                const deep = 0.4 * far;
-                const left = 1 - span(age, 0.1, LASTS);
-                const big = size * left * BIG[shape] * far * Math.sqrt(0.4);
-                const out = reach * burst(age);
-                const x =
-                  (tap?.x ?? 0) * across + Math.cos(angle + twist) * out * up;
-                const y =
-                  ((tap?.y ?? 0) +
-                    Math.sin(angle + twist) * out -
-                    0.05 * age ** 2) *
-                  up;
-                mesh.setMatrixAt(
-                  flakes.length + k * PUFF + i,
-                  spot
-                    .makeScale(big, big, big)
-                    .setPosition(x * deep, y * deep, -deep),
-                );
-              });
-            }
             mesh.instanceMatrix.needsUpdate = true;
           },
         };
