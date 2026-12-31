@@ -4,7 +4,7 @@ import type { McpSchema } from 'effect/ai';
 import { Authz } from '@kestack/auth-toolkit';
 import type { Callers, GuardService } from '@kestack/auth-toolkit/server';
 import { serveTools } from '@kestack/auth-toolkit/server/mcp';
-import { MCP_PATH } from '@kestack/connect-contracts/mcp';
+import { MCP_PATH, offerPages } from '@kestack/connect-contracts/mcp';
 import manifest from '../../../package.json' with { type: 'json' };
 import { ComputerTools } from '../../services/computer-tools/contract/index.ts';
 
@@ -33,16 +33,20 @@ export const isForAi = (path: string) =>
 export const answerAi = (
   guard: GuardService,
   services: Layer.Layer<ComputerTools>,
-) =>
-  serveTools(
+) => {
+  const offered = Effect.gen(function* () {
+    const { user } = yield* Authz.User;
+    return yield* (yield* ComputerTools).list(user.id);
+  }).pipe(Effect.provide(services));
+  return serveTools(
     guard,
-    Effect.gen(function* () {
-      const { user } = yield* Authz.User;
-      const tools = yield* (yield* ComputerTools).list(user.id);
-      return tools.map((offered) => ({
-        ...offered,
-        permission: permissionFor(offered.tool),
-      }));
-    }).pipe(Effect.provide(services)),
-    { version: manifest.version, instructions: INSTRUCTIONS },
+    Effect.map(offered, (tools) =>
+      tools.map((one) => ({ ...one, permission: permissionFor(one.tool) })),
+    ),
+    {
+      version: manifest.version,
+      instructions: INSTRUCTIONS,
+      resources: offerPages(offered),
+    },
   );
+};

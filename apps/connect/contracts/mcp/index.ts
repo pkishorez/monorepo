@@ -1,6 +1,7 @@
 export { MCP_PATH } from './path.ts';
 export { offerTools, sayWhenToolsChange } from './offer.ts';
-export { askTool, askTools } from './remote.ts';
+export { offerPages, pageUri } from './page.ts';
+export { askPage, askTool, askTools } from './remote.ts';
 export { hasKey, mcpRoute } from './route.ts';
 export {
   askingWhich,

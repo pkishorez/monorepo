@@ -2,7 +2,10 @@ import { Effect, Fiber, Option, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Chat, Message, Session } from '@kestack/ai-toolkit/projection';
-import type { ChatSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type {
+  ChatSeen,
+  ChatSettings,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { ChatRecord } from '../services/assistant-data/contract/index.ts';
 import { connectOnFakeNet } from './connect.ts';
 import type { Started } from './connect.ts';
@@ -14,6 +17,7 @@ const STORED: ChatRecord = {
   list: 'all',
   title: 'My todos',
   agentId: 'claude',
+  settings: null,
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -22,6 +26,13 @@ const STORED: ChatRecord = {
   session: null,
   problem: null,
   without: [],
+};
+
+const SONNET: ChatSettings = {
+  _tag: 'Claude',
+  model: 'sonnet',
+  effort: 'low',
+  speed: null,
 };
 
 const WORKING: Session = {
@@ -62,6 +73,7 @@ const using = ({ ui }: Started) => {
     ui['Chats.Start']({
       chatId,
       agentId: 'claude',
+      settings: SONNET,
       without: [],
       promptId: text,
       text,
@@ -324,7 +336,60 @@ describe('a chat', () => {
     ));
 });
 
+describe('the settings of a chat', () => {
+  it('are its own: they change only when it is asked to, and count from the next message', () =>
+    connect(({ ui, start, send, drawn, seen, pressAgents }) =>
+      Effect.gen(function* () {
+        yield* start('One');
+        yield* drawn(ends(1));
+        yield* ui['Agents.Change']({
+          agentId: 'claude',
+          change: { model: 'haiku', effort: null },
+        });
+        expect((yield* seen(() => true))[0]?.settings).toEqual(SONNET);
+        const opus = { ...SONNET, model: 'opus', speed: 'fast' };
+        yield* ui['Chats.Change']({ chatId: 'todos', settings: opus });
+        expect((yield* seen(() => true))[0]?.settings).toEqual(opus);
+        yield* pressAgents('TakeModelAway', { home: HOME, model: 'opus' });
+        yield* send('Two');
+        expect(lines(yield* drawn(ends(2))).at(-1)).toBe(
+          'failed: There is no model opus.',
+        );
+      }),
+    ));
+
+  it('fit its kind of agent', () =>
+    connect(({ ui, start }) =>
+      Effect.gen(function* () {
+        yield* start('One');
+        const refused = yield* Effect.flip(
+          ui['Chats.Change']({
+            chatId: 'todos',
+            settings: { _tag: 'Antigravity', model: null, effort: null },
+          }),
+        );
+        expect(refused).toMatchObject({
+          why: 'These settings are for another kind of agent.',
+        });
+      }),
+    ));
+});
+
 describe('a chat once Connect starts again', () => {
+  it('that had no settings of its own is given those of its agent, for good', () =>
+    connect(
+      ({ seen }) =>
+        Effect.gen(function* () {
+          expect((yield* seen(() => true))[0]?.settings).toEqual({
+            _tag: 'Claude',
+            model: null,
+            effort: null,
+            speed: null,
+          });
+        }),
+      { chats: [STORED] },
+    ));
+
   it('that was cut off halfway rests, and goes on with what was asked and not begun', () =>
     connect(
       ({ drawn, seen }) =>

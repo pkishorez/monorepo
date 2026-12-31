@@ -19,7 +19,7 @@
 **Minor**
 
 - A Sign-in remembers the app that made it, and an API lets in only the apps it lists.
-- `server/mcp` serves an MCP server, also to clients that speak an older MCP, from 2025-03-26 on, such as Codex. `serveTools` answers tools that are only known when someone asks, each with its permission.
+- `server/mcp` serves an MCP server, also to clients that speak an older MCP, from 2025-03-26 on, such as Codex. `serveTools` answers tools that are only known when someone asks, each with its permission, and `resources` adds what may be read beside them, such as the pages of MCP Apps.
 - `server/rpc/websocket/long-running` guards the WebSockets of a program that keeps running, with the same checks as a Durable Object's: `serve(guard, group, handlers, { path })`.
 - Local development signs in without Google: `authWorker({ google: fakeGoogle() })`, from the new `worker/fake-google` door, opens a page to pick anyone at `kestack.test`, and `/api/auth/fake/sign-in?as=ada&return_to=<url>` signs in with no clicks.
 - A person sees each app's connections on the Home Page, and what each may do. They may keep a note on a sign-in or a connection.

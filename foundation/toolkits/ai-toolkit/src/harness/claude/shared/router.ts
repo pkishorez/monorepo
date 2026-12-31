@@ -28,6 +28,7 @@ export interface RouterConfig {
   readonly env: Record<string, string | undefined>;
   readonly executable: string | undefined;
   readonly home?: string;
+  readonly skillNames?: ClaudeService['skillNames'];
 }
 
 interface Entry {
@@ -246,6 +247,7 @@ export const makeRouter = (
 
     const service: ClaudeService = {
       harness: 'claude',
+      skillNames: config.skillNames ?? (() => []),
       run: (input) => {
         const session = crypto.randomUUID();
         return runOn(

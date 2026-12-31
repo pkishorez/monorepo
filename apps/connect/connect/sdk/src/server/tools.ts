@@ -1,8 +1,8 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
-import { McpServer, Tool, Toolkit } from 'effect/ai';
+import { McpApps, McpServer, Tool, Toolkit } from 'effect/ai';
 import type { Entity as Saved } from '@kestack/std-toolkit/core';
 import { ShownCards } from '../connect/index.ts';
-import { Refused } from '../app-contract/index.ts';
+import { Refused, rowSchema, TOOL_NAMES } from '../app-contract/index.ts';
 import type {
   AppContract,
   AppParts,
@@ -38,9 +38,6 @@ const Page = {
   }),
 };
 
-const inWords = (name: string) =>
-  name.replace(/(?<=[a-z0-9])(?=[A-Z])/g, '_').toLowerCase();
-
 const kept = (saved: ReadonlyArray<Saved<object>>) =>
   saved.filter(({ meta }) => !meta._d).map(({ value }) => value);
 
@@ -52,6 +49,12 @@ const pageOf = (saved: ReadonlyArray<Saved<object>>, skip: number) => {
 const objectOf = (fields: Schema.Struct.Fields): Tool.Any['parametersSchema'] =>
   Object.keys(fields).length === 0 ? Tool.EmptyParams : Schema.Struct(fields);
 
+/** The page an App's cards are drawn in, as `connect-app build` makes it. */
+export interface CardPage {
+  readonly uri: `ui://${string}`;
+  readonly html: string;
+}
+
 interface OwnTool {
   readonly tool: Tool.Any;
   readonly run: (
@@ -59,26 +62,38 @@ interface OwnTool {
   ) => (input: any) => Effect.Effect<unknown, Refused>;
 }
 
+const WITHOUT_A_PAGE =
+  ', each opening the App. Only in the Assistant of Connect; anywhere else, write them yourself.';
+
+const WITH_A_PAGE =
+  ', where they can change them right there. If your chat draws no cards, write them yourself.';
+
 const cardsTool = (
   name: string,
   { entity, mcp, card }: Collection,
+  page: CardPage | undefined,
 ): OwnTool | null => {
   if (card === null || mcp === null) return null;
   const { idField } = entity;
   const ids = `${idField}s`;
+  const encode = Schema.encodeUnknownSync(rowSchema(entity));
+  const tool = Tool.make(TOOL_NAMES.show(name), {
+    description: `Shows the User some of these as cards in their chat${page === undefined ? WITHOUT_A_PAGE : WITH_A_PAGE} ${mcp}`,
+    parameters: Schema.Struct({
+      [ids]: Schema.Array(Schema.String)
+        .check(Schema.isMinLength(1), Schema.isMaxLength(CARDS))
+        .annotate({
+          description: `The ${idField} of each, in the order to show them, ${CARDS} at most.`,
+        }),
+    }),
+    success: ShownCards,
+    failure: Refused,
+  }).annotate(Tool.Readonly, true);
   return {
-    tool: Tool.make(`show_${inWords(name)}`, {
-      description: `Shows the User some of these as cards in their chat, each opening the App: ${mcp} Only in the Assistant of Connect; anywhere else, write them yourself.`,
-      parameters: Schema.Struct({
-        [ids]: Schema.Array(Schema.String)
-          .check(Schema.isMinLength(1), Schema.isMaxLength(CARDS))
-          .annotate({
-            description: `The ${idField} of each, in the order to show them, ${CARDS} at most.`,
-          }),
-      }),
-      success: ShownCards,
-      failure: Refused,
-    }).annotate(Tool.Readonly, true),
+    tool:
+      page === undefined
+        ? tool
+        : tool.annotate(McpApps.ToolUi, { resourceUri: page.uri }),
     run:
       ({ feed }) =>
       ({ [ids]: asked = [] }: Readonly<Record<string, readonly string[]>>) =>
@@ -89,22 +104,28 @@ const cardsTool = (
               row,
             ]),
           );
-          const cards = [...new Set(asked)].flatMap((id) => {
+          const shown = [...new Set(asked)].flatMap((id) => {
             const row = rows.get(id);
-            if (row === undefined) return [];
+            return row === undefined ? [] : [{ id, row }];
+          });
+          const cards = shown.map(({ id, row }) => {
             const { title, line = null, picture = null } = card(row as never);
-            return [
-              {
-                id,
-                title: cutAt(TITLE, title),
-                line: line === null ? null : cutAt(LINE, line),
-                picture,
-              },
-            ];
+            return {
+              id,
+              title: cutAt(TITLE, title),
+              line: line === null ? null : cutAt(LINE, line),
+              picture,
+            };
           });
           return cards.length === 0
             ? yield* new Refused({ why: `None has such a ${idField}` })
-            : { collection: name, cards };
+            : {
+                collection: name,
+                cards,
+                ...(page !== undefined && {
+                  rows: shown.map(({ row }) => encode(row)),
+                }),
+              };
         }),
   };
 };
@@ -114,7 +135,7 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
   switch (part.kind) {
     case 'collection':
       return {
-        tool: Tool.make(`list_${inWords(name)}`, {
+        tool: Tool.make(TOOL_NAMES.list(name), {
           description: `${part.mcp} Gives ${PAGE} at a time, the last changed first.`,
           parameters: Schema.Struct(Page),
           success: Schema.Struct({
@@ -132,7 +153,7 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
       };
     case 'single':
       return {
-        tool: Tool.make(`read_${inWords(name)}`, {
+        tool: Tool.make(TOOL_NAMES.read(name), {
           description: part.mcp,
           parameters: objectOf(part.input),
           success: part.output,
@@ -152,7 +173,7 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
     case 'mutation': {
       const { changes } = part;
       return {
-        tool: Tool.make(inWords(name), {
+        tool: Tool.make(TOOL_NAMES.change(name), {
           description: part.mcp.description,
           parameters: objectOf(part.input),
           success: objectOf(changes === null ? {} : changes.fields),
@@ -169,13 +190,17 @@ const toolOf = (name: string, part: AppParts[string]): OwnTool | null => {
   }
 };
 
+const pageLayer = ({ uri, html }: CardPage) =>
+  McpApps.resource({ uri, name: 'Cards', content: Effect.succeed(html) });
+
 export const toolsLayer = <Parts extends AppParts>(
   contract: AppContract<Parts>,
+  page?: CardPage,
 ): Layer.Layer<never, never, AppHandlers<Parts> | McpServer.McpServer> => {
   const own = Object.entries(contract.parts).flatMap(([name, part]) =>
     [
       toolOf(name, part),
-      part.kind === 'collection' ? cardsTool(name, part) : null,
+      part.kind === 'collection' ? cardsTool(name, part, page) : null,
     ].filter((tool) => tool !== null),
   );
   const toolkit = Toolkit.make(...own.map(({ tool }) => tool));
@@ -191,5 +216,6 @@ export const toolsLayer = <Parts extends AppParts>(
         ),
       ),
     ),
+    Layer.merge(page === undefined ? Layer.empty : pageLayer(page)),
   ) as never;
 };

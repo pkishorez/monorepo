@@ -25,14 +25,24 @@ const APP = {
 const FILES = {
   'contract.ts': `
 import { Schema } from 'effect';
-import { defineAppContract, single } from '@kestack/connect-sdk/contract';
+import { collection, defineAppContract, single } from '@kestack/connect-sdk/contract';
+import { EntityESchema } from '@kestack/std-toolkit/eschema';
+
+const Greeting = EntityESchema.make('Greeting', 'greetingId', {
+  said: Schema.String,
+}).build();
 
 export const Hello = defineAppContract({
   Greeting: single({ output: Schema.Struct({ said: Schema.String }) }),
+  Greetings: collection({
+    entity: Greeting,
+    mcp: 'What was said.',
+    card: ({ said }) => ({ title: said }),
+  }),
 });
 `,
   'app-server.ts': `
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 import { appHandlersLayer, defineAppServer } from '@kestack/connect-sdk/server';
 import { StdTable } from '@kestack/std-toolkit/db';
 import { Hello } from './contract.ts';
@@ -42,6 +52,7 @@ export default defineAppServer({
   table: StdTable.make(StdTable.define('hello').primary('pk', 'sk').build(), {}),
   handlers: appHandlersLayer(Hello, {
     Greeting: () => Effect.succeed({ said: 'Hello from outside' }),
+    Greetings: { page: () => Effect.succeed([]), notices: Stream.empty },
   }),
 });
 `,
@@ -53,6 +64,19 @@ import './styles.css';
 export default defineAppUi({
   contract: Hello,
   app: () => () => <h1 className="hello">Drawn outside</h1>,
+});
+`,
+  'app-cards.tsx': `
+import { defineAppCards } from '@kestack/connect-sdk/cards';
+import { Hello } from './contract.ts';
+
+export default defineAppCards({
+  contract: Hello,
+  cards: {
+    Greetings: ({ rows }) => rows.map(({ greetingId, said }) => (
+      <p key={greetingId}>{said} in a card</p>
+    )),
+  },
 });
 `,
   'styles.css': '.hello { color: rebeccapurple; }',
@@ -146,6 +170,8 @@ it('builds an App outside the monorepo, with nothing but Node', () => {
   ]);
   expect(JSON.parse(inDist('app.json'))).toEqual({ ...APP, connect: CONNECT });
   expect(inDist('server.mjs')).toContain('Hello from outside');
+  expect(inDist('server.mjs')).toMatch(/ui:\/\/hello\/[0-9a-f]{16}\.html/);
+  expect(inDist('server.mjs')).toContain('in a card');
   expect(inDist('ui.mjs')).toContain('Drawn outside');
   expect(inDist('ui.mjs')).toContain('.hello');
 }, 60_000);

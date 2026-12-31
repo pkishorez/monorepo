@@ -2,10 +2,9 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddMemory,
-  ChangeMemory,
   ChangeSchedule,
   ChatSeen,
+  ChatSettings,
   Computer,
   ForgetMemory,
   KnownAgents,
@@ -29,7 +28,7 @@ import {
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
-import { AssistantTab, Went, YourApp } from '../../shared/index.ts';
+import { Went, YourApp } from '../../shared/index.ts';
 
 export const ChatId = Schema.String.annotate({
   examples: ['a-chat', 'another'],
@@ -53,6 +52,19 @@ export const AppSwitched = Schema.Struct({
   isOn: Schema.Boolean,
 });
 
+export const Settings = ChatSettings.annotate({
+  examples: [
+    { _tag: 'Claude', model: 'opus', effort: 'high', speed: null },
+    {
+      _tag: 'Codex',
+      model: null,
+      effort: null,
+      speed: null,
+      webSearch: false,
+    },
+  ],
+});
+
 const Without = Schema.Array(AppId);
 
 const PromptId = NewPrompt.fields.promptId;
@@ -61,6 +73,7 @@ export const NotSent = Schema.Struct({
   chatId: ChatId,
   ...NewPrompt.fields,
   agentId: AgentId,
+  settings: Settings,
   without: Without,
   why: Why,
 });
@@ -84,10 +97,6 @@ export const ScheduleRemoveAsked = Schema.Struct({
 }).annotate({
   title: 'Remove from Scheduled',
   description: 'Never does this again, until Undo puts it back.',
-});
-
-const Sentence = Schema.String.annotate({
-  examples: ['Always keep answers short.'],
 });
 
 export const ForgetAsked = Schema.Struct({ memoryId: MemoryId }).annotate({
@@ -127,8 +136,6 @@ export const AssistantShape = Actor.define('Assistant', {
       RemoveSchedule,
       RestoreSchedule,
       KnownMemories,
-      AddMemory,
-      ChangeMemory,
       ForgetMemory,
       RestoreMemory,
       MakePrimary,
@@ -141,12 +148,13 @@ export const AssistantShape = Actor.define('Assistant', {
     computers: Schema.Array(Computer),
     apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
-    tab: AssistantTab,
     chatId: Schema.NullOr(Schema.String),
+    isUses: Schema.Boolean,
     justClosed: Schema.NullOr(Schema.String),
   },
   model: {
     agentId: Schema.NullOr(AgentId),
+    settings: Schema.NullOr(Settings),
     without: Without,
     started: Schema.Array(Schema.String),
     unsent: Schema.Array(NotSent),
@@ -167,6 +175,11 @@ export const AssistantShape = Actor.define('Assistant', {
       title: 'Choose the agent of a new chat',
       description:
         'The next chat started here works with this agent, and stays with it.',
+    }),
+    SettingsChosen: Schema.Struct({ settings: Settings }).annotate({
+      title: 'Choose the settings of a new chat',
+      description:
+        'Gives the next chat started here its model, thinking and the rest. It keeps them, and its agent keeps its own.',
     }),
     AppSwitched: AppSwitched.annotate({
       title: 'Choose the Apps of a new chat',
@@ -195,21 +208,6 @@ export const AssistantShape = Actor.define('Assistant', {
     }),
     ScheduleChangeAsked,
     ScheduleRemoveAsked,
-    RememberAsked: Schema.Struct({
-      memoryId: MemoryId,
-      text: Sentence,
-    }).annotate({
-      title: 'Remember',
-      description:
-        'Keeps one sentence that every new chat on this Computer starts with. Its id is a new one.',
-    }),
-    MemoryChangeAsked: Schema.Struct({
-      memoryId: MemoryId,
-      text: Sentence,
-    }).annotate({
-      title: 'Change what it remembers',
-      description: 'Puts another sentence in place of one it remembers.',
-    }),
     ForgetAsked,
     UndoAsked,
     PrimaryAsked: Schema.Struct({}).annotate({

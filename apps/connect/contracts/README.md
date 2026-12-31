@@ -19,7 +19,7 @@ about/               the one call they all share, which never changes
 connect/             the Connect number an App is built for
 compatibility/       says whether a provider must be updated first
 mcp/                 how one part offers tools for an AI, and another passes them on
-cards/               what an App's tool answers for the cards of a chat
+cards/               what an App's tool answers for the cards of a chat, and the line to a card's page
 generate/            works out each new revision, and refuses a break
 contracts.json       the exact shape of every call, generated
 connect.json         each Connect number and the two revisions Apps get with it, generated

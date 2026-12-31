@@ -1,5 +1,9 @@
 import { Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
-import { KabukiSession, MoveRefused } from '@kestack/devtools-kabuki/devtools';
+import {
+  FlowRefused,
+  KabukiSession,
+  MoveRefused,
+} from '@kestack/devtools-kabuki/devtools';
 import type {
   Action,
   Branch,
@@ -161,6 +165,10 @@ export const shopSession = (isOnFakes: boolean) =>
         SubscriptionRef.set(cart, id === 'opens' ? 'Empty' : 'Filled').pipe(
           Effect.as({ id, ok: true, scenes: [], failure: null }),
         ),
+      flows: () => Effect.succeed({ flows: [], openings: [], steps: [] }),
+      playFlow: () =>
+        Stream.fail(new FlowRefused({ reason: 'This app has no flows' })),
+      setFlowSpeed: () => Effect.void,
       evaluate: () => Effect.never,
       takeOver: () => Effect.void,
       rename: () => Effect.void,

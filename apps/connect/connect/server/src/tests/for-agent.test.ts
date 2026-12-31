@@ -48,6 +48,7 @@ const CHAT: ChatRecord = {
   list: 'all',
   title: 'Errands',
   agentId: 'claude',
+  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -73,6 +74,8 @@ const CLAUDE: AgentRecord = {
 
 const MILK = { id: 'milk', title: 'Milk', line: null, picture: null };
 
+const PAGE = { uri: 'ui://todos/one.html', html: '<p>Todos</p>' };
+
 const answering = (done: string[], where: string, prefix = '') =>
   (
     [
@@ -86,7 +89,9 @@ const answering = (done: string[], where: string, prefix = '') =>
       name: `${prefix}${name}`,
       annotations,
       inputSchema: { type: 'object', properties: {} },
+      ...(name === 'show' && { _meta: { ui: { resourceUri: PAGE.uri } } }),
     }),
+    ...(name === 'show' && { page: Effect.succeed(PAGE.html) }),
     call: (args) =>
       Effect.sync(() => {
         const text = `${name} on ${where} ${JSON.stringify(args)}`;
@@ -180,7 +185,7 @@ const asAgent = (
   options: Omit<
     Parameters<typeof connectOnFakeNet>[0],
     'apps' | 'chats' | 'programs'
-  > & { readonly without?: ReadonlyArray<string> },
+  >,
   test: (
     asked: Asked,
   ) => Effect.Effect<
@@ -198,7 +203,7 @@ const asAgent = (
         ...options,
         apps: [wanted('todos')],
         agents: [CLAUDE],
-        chats: [{ ...CHAT, without: options.without ?? [] }],
+        chats: [CHAT],
         programs: { todos: appServer(done), stuck: () => Effect.never },
       },
       (started) =>
@@ -308,17 +313,23 @@ it('asks before it deletes, and deletes only after a yes', () =>
     }),
   ));
 
-it('asks before it uses an App this chat does without', () =>
-  asAgent(
-    { computers: [here(['todos'])], without: ['todos'] },
-    ({ ask, decide }) =>
-      Effect.gen(function* () {
-        const [allowed] = yield* Effect.all([ask('todos_list'), decide(true)], {
-          concurrency: 2,
-        });
-        expect(allowed).toBe('list on macbook {}');
-        expect(yield* ask('todos_list')).toBe('list on macbook {}');
-      }),
+it('hides an App this chat does without, as if it was not there, until it is on again', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask, names, done, ui }) =>
+    Effect.gen(function* () {
+      const use = (isOn: boolean) =>
+        ui['Chats.Use']({ chatId: CHAT.chatId, app: 'todos', isOn });
+      yield* use(false);
+      expect((yield* names).filter((name) => name.startsWith('todos'))).toEqual(
+        [],
+      );
+      expect(yield* ask('todos_list')).toBe(
+        'Failed: There is no tool todos_list.',
+      );
+      expect(done).toEqual([]);
+      yield* use(true);
+      expect(yield* names).toContain('todos_list');
+      expect(yield* ask('todos_list')).toBe('list on macbook {}');
+    }),
   ));
 
 it('reaches the Apps of another Computer, once it is said which', () =>
@@ -346,28 +357,32 @@ it('reaches the Apps of another Computer, once it is said which', () =>
       }),
   ));
 
-it('says which Computer the cards of an App are from', () =>
-  asAgent({ computers: [here(['todos']), mini('10.0.0.9')] }, ({ ask }) =>
+it('says which App and Computer cards are from', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ ask }) =>
     Effect.gen(function* () {
-      yield* serving(
-        '10.0.0.9',
-        undefined,
-        'mini-key',
-        answering([], 'mini', 'todos_'),
-      );
-      const cards = (onComputer: string) =>
-        Effect.map(ask('todos_show', { onComputer }), (text) =>
-          JSON.parse(text),
-        );
-      const shown = { collection: 'Todos', cards: [MILK] };
-      expect(yield* cards('Ada-MacBook')).toEqual({
-        ...shown,
+      expect(JSON.parse(yield* ask('todos_show'))).toEqual({
+        app: 'todos',
+        collection: 'Todos',
+        cards: [MILK],
         computerId: COMPUTER_ID,
       });
-      expect(yield* cards('Ada-Mini')).toEqual({
-        ...shown,
-        computerId: MINI_ID,
-      });
+    }),
+  ));
+
+it('gives the Connect UI the page of a card, and passes on what the card asks its own App', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ done, ui }) =>
+    Effect.gen(function* () {
+      const show = { appId: 'todos', tool: 'todos_show' };
+      expect(yield* ui['Cards.Page'](show)).toEqual({ html: PAGE.html });
+      const add = { appId: 'todos', tool: 'todos_add' };
+      expect(yield* ui['Cards.Page'](add)).toEqual({ html: null });
+      const added = yield* ui['Cards.Call']({ ...add, args: { title: 'Tea' } });
+      expect(textOf(added)).toBe('add on macbook {"title":"Tea"}');
+      const other = yield* Effect.flip(
+        ui['Cards.Call']({ appId: 'library', tool: 'todos_add', args: {} }),
+      );
+      expect(other).toMatchObject({ why: 'library is not running now' });
+      expect(done).toHaveLength(1);
     }),
   ));
 

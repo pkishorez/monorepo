@@ -19,6 +19,7 @@
 - **Breaking:** `primary` is blue, and only for the Button of a screen's one main action. What is on or selected, such as a Switch, a Checkbox or a Progress bar, is `foreground`. A drawing of your own in `primary` most likely wants `foreground`.
 - **Breaking:** the colors `sidebar`, its seven others and `chart-1` to `chart-5` are gone, and a `ThemeDefinition` no longer takes them. Use `background`, `border` and `foreground` for a sidebar.
 - **Breaking:** the `primary` Badge is gone: use the default, or put a `StatusDot` in it.
+- **Breaking:** in a browser, `--keyboard-height`, `keyboard-open:` and `useKeyboard()` no longer tell of the keyboard, and the Document no longer sets `interactive-widget=resizes-content`: the browser moves the whole page above it. In an app's shell they work as before. Take the key out of an `index.html` of your own.
 - **Breaking:** the themes `midnight` and `forest` are gone. Whoever had picked one gets the app's default theme.
 
 **Minor**
@@ -55,6 +56,8 @@
 
 **Patch**
 
+- In an app's shell a `Composer` glides with the keyboard, where it jumped.
+- A `Transcript` keeps its end in view when the keyboard makes it shorter, for a reader who is at the end.
 - Under a mouse a press goes a third as far and lands at once. A `Switch`, a `SwitchRow` and other rows keep their size.
 - A `Switch` slides as smoothly off as on. Its thumb started so fast that going off looked instant.
 - A `SwipeRow` and a held `ContextMenu` no longer make a browser buzz by themselves: `@kestack/plugin-haptics` plays them, so one switch turns all of it off.

@@ -16,6 +16,9 @@ const AgentModel = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   efforts: Schema.Array(Effort),
+  speeds: Schema.Array(
+    Schema.Struct({ id: Schema.String, name: Schema.String }),
+  ),
   isRecommended: Schema.Boolean,
 });
 

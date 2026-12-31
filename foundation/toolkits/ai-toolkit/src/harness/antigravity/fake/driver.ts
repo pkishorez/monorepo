@@ -12,25 +12,31 @@ import {
 import { Duration, Effect, Layer } from 'effect';
 import { AntigravityError } from '../contract/index.ts';
 import { Driver } from '../shared/index.ts';
-import type { Agent, Recording } from './recordings/index.ts';
+import type { Reply } from '../../shared/index.ts';
+import type { Agent, Recording, Step } from './recordings/index.ts';
+import { askedOf, makeSpeaker, type Given } from './speaker.ts';
 
 export interface Options {
   readonly agent: Agent;
   readonly recordings: Readonly<Record<string, Recording>>;
   readonly pick?: (prompt: ReadonlyArray<ContentBlock>) => string;
+  /** What answers each prompt, in place of the recording picked. */
+  readonly reply?: Reply;
   readonly pace?: Duration.Input;
   readonly signedIn?: boolean;
 }
-
-const sleep = (millis: number) =>
-  new Promise((resolve) => setTimeout(resolve, millis));
 
 const named = (prompt: ReadonlyArray<ContentBlock>) => {
   const first = prompt[0];
   return first?.type === 'text' ? first.text : '';
 };
 
-const makeAgent = (options: Options, exit: () => void) => {
+const INTERNAL_ERROR = -32603;
+
+type RunHere = <A>(effect: Effect.Effect<A>) => Promise<A>;
+
+const makeAgent = (options: Options, run: RunHere, exit: () => void) => {
+  const sleep = (millis: number) => run(Effect.sleep(millis));
   const pace = Duration.toMillis(Duration.fromInputUnsafe(options.pace ?? 0));
   const names = Object.keys(options.recordings);
   const pick = (prompt: ReadonlyArray<ContentBlock>) => {
@@ -43,11 +49,12 @@ const makeAgent = (options: Options, exit: () => void) => {
       }
     );
   };
+  const given = new Map<string, Given>();
   const running = new Map<string, (reason: StopReason) => void>();
   let configOptions = options.agent.session.configOptions ?? [];
 
   const opened = (sessionId: string, client: AgentContext) => {
-    setTimeout(() => {
+    void sleep(pace).then(() => {
       void client
         .notify(methods.client.session.update, {
           sessionId,
@@ -57,7 +64,7 @@ const makeAgent = (options: Options, exit: () => void) => {
           },
         })
         .catch(() => undefined);
-    }, pace);
+    });
     return { ...options.agent.session, configOptions };
   };
 
@@ -66,7 +73,6 @@ const makeAgent = (options: Options, exit: () => void) => {
     client: AgentContext,
   ): Promise<PromptResponse> => {
     running.get(sessionId)?.('end_turn');
-    const recording = pick(prompt);
     let stop: StopReason | undefined;
     const stopped = Promise.withResolvers<StopReason>();
     const mine = (reason: StopReason) => {
@@ -74,64 +80,96 @@ const makeAgent = (options: Options, exit: () => void) => {
       stopped.resolve(reason);
     };
     running.set(sessionId, mine);
-    const replay = async (): Promise<PromptResponse> => {
-      for (const step of recording.steps) {
+    const playStep = async (step: Step): Promise<unknown> => {
+      if ('wait' in step)
+        return Promise.race([sleep(step.wait), stopped.promise]);
+      if ('exit' in step) {
+        exit();
+        return new Promise(() => {});
+      }
+      if ('update' in step)
+        return client.notify(methods.client.session.update, {
+          sessionId,
+          update: step.update,
+        });
+      if ('permission' in step)
+        return client.request(methods.client.session.requestPermission, {
+          ...step.permission,
+          sessionId,
+        });
+      return client.request(methods.client.elicitation.create, {
+        ...step.elicitation,
+        sessionId,
+      });
+    };
+    const replay = async ({
+      steps,
+      response,
+    }: Recording): Promise<PromptResponse> => {
+      for (const step of steps) {
         await sleep(pace);
         if (stop) return { stopReason: stop };
-        if ('exit' in step) {
-          exit();
-          return new Promise(() => {});
-        }
-        if ('update' in step) {
-          await client.notify(methods.client.session.update, {
-            sessionId,
-            update: step.update,
-          });
-        } else if ('permission' in step) {
-          await client.request(methods.client.session.requestPermission, {
-            ...step.permission,
-            sessionId,
-          });
-        } else {
-          await client.request(methods.client.elicitation.create, {
-            ...step.elicitation,
-            sessionId,
-          });
-        }
+        await playStep(step);
       }
-      return recording.response;
+      return response;
     };
+    const speak = async (reply: Reply): Promise<PromptResponse> => {
+      const speaker = makeSpeaker({
+        play: (step) => Effect.promise(() => playStep(step)),
+        recorded: (name) =>
+          Effect.promise(async () => {
+            const recording = options.recordings[name];
+            if (recording !== undefined) await replay(recording);
+          }),
+      });
+      const why = await run(
+        reply(askedOf(named(prompt), given.get(sessionId) ?? {}), speaker).pipe(
+          Effect.as(null),
+          Effect.catch((error) => Effect.succeed(error)),
+          Effect.raceFirst(Effect.promise(() => stopped.promise)),
+        ),
+      );
+      if (stop === undefined && why !== null)
+        throw new RequestError(INTERNAL_ERROR, why);
+      return { stopReason: stop ?? 'end_turn' };
+    };
+    const recording = options.reply === undefined ? pick(prompt) : undefined;
     const response = await Promise.race([
-      replay(),
+      recording === undefined
+        ? speak(options.reply ?? (() => Effect.void))
+        : replay(recording),
       stopped.promise.then((stopReason) => ({ stopReason })),
     ]);
     stop ??= response.stopReason;
     if (running.get(sessionId) === mine) running.delete(sessionId);
-    setTimeout(async () => {
-      for (const update of recording.after ?? []) {
+    void sleep(pace).then(async () => {
+      for (const update of recording?.after ?? []) {
         await sleep(pace);
         await client
           .notify(methods.client.session.update, { sessionId, update })
           .catch(() => undefined);
       }
-    }, pace);
+    });
     return response;
   };
 
   return agent({ name: 'fake agy' })
     .onRequest(methods.agent.initialize, () => options.agent.initialize)
-    .onRequest(methods.agent.session.new, ({ client }) => {
+    .onRequest(methods.agent.session.new, ({ params, client }) => {
       if (options.signedIn === false) throw RequestError.authRequired();
       const sessionId = crypto.randomUUID();
+      given.set(sessionId, params);
       return { sessionId, ...opened(sessionId, client) };
     })
-    .onRequest(methods.agent.session.fork, ({ client }) => {
+    .onRequest(methods.agent.session.fork, ({ params, client }) => {
       const sessionId = crypto.randomUUID();
+      given.set(sessionId, params);
       return { sessionId, ...opened(sessionId, client) };
     })
-    .onRequest(methods.agent.session.resume, ({ params, client }) =>
-      opened(params.sessionId, client),
-    )
+    .onRequest(methods.agent.session.resume, ({ params, client }) => {
+      given.set(params.sessionId, params);
+      return opened(params.sessionId, client);
+    })
     .onRequest(methods.agent.session.list, () => options.agent.sessions)
     .onRequest(methods.agent.session.close, () => ({}))
     .onRequest(methods.agent.session.setConfigOption, ({ params }) => {
@@ -156,10 +194,10 @@ export const layer = (options: Options) =>
     Driver.of({
       connect: (app) =>
         Effect.acquireRelease(
-          Effect.sync(() => {
+          Effect.map(Effect.context<never>(), (context) => {
             const held: { connection?: ClientConnection } = {};
             held.connection = app.connect(
-              makeAgent(options, () =>
+              makeAgent(options, Effect.runPromiseWith(context), () =>
                 held.connection?.close(
                   new AntigravityError({ message: 'agy exited' }),
                 ),

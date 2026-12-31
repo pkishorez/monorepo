@@ -40,15 +40,16 @@ export const recordings: ReadonlyArray<Recording> = [
 
 export const answers: Answers = answersOf(answersJson);
 
+export interface RequestEntry {
+  readonly request: {
+    readonly toolName: string;
+    readonly input: Record<string, unknown>;
+    readonly options: Omit<Parameters<CanUseTool>[2], 'signal'>;
+  };
+}
 export type RecordingEntry =
   | { readonly message: SDKMessage }
-  | {
-      readonly request: {
-        readonly toolName: string;
-        readonly input: Record<string, unknown>;
-        readonly options: Omit<Parameters<CanUseTool>[2], 'signal'>;
-      };
-    }
+  | RequestEntry
   | {
       readonly elicitation: {
         readonly request: ElicitationRequest;

@@ -22,6 +22,7 @@ export type {
   Policy,
   SendInput,
   Setup,
+  Speed,
   Started,
   StartInput,
   Status,

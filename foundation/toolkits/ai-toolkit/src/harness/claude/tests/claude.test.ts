@@ -142,7 +142,10 @@ const spied = (
           void changes.push(['effort', effortLevel]),
       },
     });
-    const driver = fakeDriver([...recordings, ...more], answers);
+    const driver = fakeDriver({
+      recordings: [...recordings, ...more],
+      answers,
+    });
     const claude = yield* makeRouter({ env: {}, executable: undefined }).pipe(
       Effect.provideService(ClaudeDriver, {
         ...driver,

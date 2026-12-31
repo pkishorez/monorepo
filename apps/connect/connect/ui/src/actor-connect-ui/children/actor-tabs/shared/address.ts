@@ -1,5 +1,5 @@
 import { Route, Router } from '@kestack/kabuki/routing';
-import { AssistantTab, placeAbove } from './place.ts';
+import { placeAbove } from './place.ts';
 import type { Place } from './place.ts';
 
 const routes = Router.define({
@@ -15,9 +15,13 @@ const routes = Router.define({
     children: {
       On: Route.at('/:computerId', {
         children: {
-          Tab: Route.at('/:tab', {
-            params: { tab: AssistantTab },
-            children: { Chat: Route.at('/:chatId') },
+          Chats: Route.at('/chats', {
+            children: {
+              Uses: Route.at('/uses'),
+              Chat: Route.at('/:chatId', {
+                children: { Uses: Route.at('/uses') },
+              }),
+            },
           }),
         },
       }),
@@ -47,13 +51,15 @@ const routeTo = (at: Place) => {
         app: at.app,
       });
     case 'Assistant': {
-      const { computerId, tab, chatId } = at;
+      const { computerId, chatId, isUses } = at;
       if (computerId === null) return routes.Assistant();
       if (chatId !== null)
-        return routes.Assistant.On.Tab.Chat({ computerId, tab, chatId });
-      return tab === 'chats'
-        ? routes.Assistant.On({ computerId })
-        : routes.Assistant.On.Tab({ computerId, tab });
+        return isUses
+          ? routes.Assistant.On.Chats.Chat.Uses({ computerId, chatId })
+          : routes.Assistant.On.Chats.Chat({ computerId, chatId });
+      return isUses
+        ? routes.Assistant.On.Chats.Uses({ computerId })
+        : routes.Assistant.On({ computerId });
     }
     case 'OpenApp':
       return at.thing === null
@@ -90,12 +96,13 @@ export const placeAt = (address: string): Place => {
       }
     }
     case 'Assistant': {
-      const tab = route.child?.child;
+      const chats = route.child?.child;
+      const chat = chats?.child?._tag === 'Chat' ? chats.child : null;
       return {
         _tag: 'Assistant',
         computerId: route.child?.params.computerId ?? null,
-        tab: tab?.params.tab ?? 'chats',
-        chatId: tab?.child?.params.chatId ?? null,
+        chatId: chat?.params.chatId ?? null,
+        isUses: chats?.child?._tag === 'Uses' || chat?.child?._tag === 'Uses',
       };
     }
     case 'App':

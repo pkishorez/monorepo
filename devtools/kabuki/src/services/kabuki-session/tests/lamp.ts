@@ -11,6 +11,7 @@ import { View } from '@kestack/kabuki/react';
 import {
   Fake,
   FakeWorld,
+  Flow,
   Locator,
   Move,
   Scene,
@@ -107,8 +108,43 @@ export const lampMoves = [
   ]),
 ];
 
+const LIT_NOW = 'light';
+
+const dark = Flow.place(Lamp, 'dark', ({ model }) => !model.on);
+const bright = Flow.place(Lamp, 'bright', ({ model }) => model.on);
+
+const goesOn = dark.step('The lights go on', {
+  do: [lights.do.Switched({ on: true })],
+  to: bright,
+  gives: [LIT_NOW],
+});
+
+const goesOff = bright.step('The lights go off', {
+  do: [lights.do.Switched({ on: false })],
+  to: dark,
+  ends: [LIT_NOW],
+});
+
+const staysOn = bright.step('The lights stay on', {
+  do: [],
+  check: () => false,
+});
+
+const plugged = Flow.opens('The lamp is plugged in', { at: dark });
+
+export const lampFlows = {
+  power: Flow.group('Power', 'The power comes and goes.', {
+    'on-and-off': Flow.make('On, then off', plugged.next(goesOn).next(goesOff)),
+    'stays-on': Flow.make('Stays on', plugged.next(goesOn).next(staysOn)),
+  }),
+};
+
 export const lampWorld = () =>
-  FakeWorld.make([lights], { scenes: lampScenes, moves: lampMoves });
+  FakeWorld.make([lights], {
+    scenes: lampScenes,
+    moves: lampMoves,
+    flows: lampFlows,
+  });
 
 export const SWITCHED_ON = 'the-lamp-is-plugged-in/is-switched-on';
 export const DIMMED = `${SWITCHED_ON}/is-dimmed`;

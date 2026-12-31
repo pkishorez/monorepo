@@ -28,7 +28,6 @@ import {
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { makeTranslation } from './translate.ts';
-import { skillNames } from './skill-names.ts';
 
 const capabilities: Capabilities = {
   steer: true,
@@ -67,7 +66,10 @@ const mcpOf = (server: McpServer): McpServerConfig =>
         ...(server.env === undefined ? {} : { env: { ...server.env } }),
       };
 
-const setupOf = (setup: Setup | undefined): ClaudeOptions => {
+const setupOf = (
+  setup: Setup | undefined,
+  skillNames: ClaudeService['skillNames'],
+): ClaudeOptions => {
   if (setup === undefined) return {};
   const clean = setup.defaults === 'none';
   const roots = setup.skills ?? [];
@@ -115,9 +117,14 @@ const policyOf = (policy: Policy = { level: 'ask' }): ClaudeOptions => {
   };
 };
 
-const optionsOf = (input: StartInput<'claude'>): ClaudeOptions => {
+const FAST = { id: 'fast', name: 'Fast' };
+
+const optionsOf = (
+  input: StartInput<'claude'>,
+  skillNames: ClaudeService['skillNames'],
+): ClaudeOptions => {
   const native = (input.native ?? {}) as ClaudeOptions;
-  const setup = setupOf(input.setup);
+  const setup = setupOf(input.setup, skillNames);
   return {
     ...setup,
     ...policyOf(input.policy),
@@ -125,6 +132,9 @@ const optionsOf = (input: StartInput<'claude'>): ClaudeOptions => {
     ...(input.model?.effort === undefined
       ? {}
       : { effort: input.model.effort }),
+    ...(input.model?.speed === undefined
+      ? {}
+      : { settings: { fastMode: input.model.speed === FAST.id } }),
     includePartialMessages: true,
     ...native,
     ...(setup.mcpServers === undefined || native.mcpServers === undefined
@@ -291,7 +301,7 @@ export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => {
   const runOf = (input: StartInput<'claude'>, background: boolean) => ({
     cwd: input.cwd,
     prompt: promptOf(input),
-    options: optionsOf(input),
+    options: optionsOf(input, service.skillNames),
     background,
   });
   return {
@@ -354,6 +364,7 @@ export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => {
             id: model.id,
             name: model.name,
             efforts: model.efforts,
+            speeds: model.fastMode ? [FAST] : [],
             default: model.id === 'default',
           })),
         };

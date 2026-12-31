@@ -3,9 +3,14 @@ import { fileUrl } from '@kestack/connect-sdk/contract';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { appServer, reachOf } from '../../../../../../../shared/index.ts';
+import {
+  appOn,
+  appServer,
+  reachOf,
+} from '../../../../../../../shared/index.ts';
+import { goneModel } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isBegun, nameOf, promptKey } from './lines.ts';
+import { isBegun, linesOf, nameOf, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
 
 type Self = InstanceOf<typeof ChatShape>;
@@ -30,6 +35,32 @@ export const duesIn = ({
   );
 };
 
+interface Drawn {
+  readonly chat: Self['props']['chat'];
+  readonly apps: Self['props']['apps'];
+  readonly lines: ReadonlyArray<Line>;
+}
+
+const linesCache = new WeakMap<object, Drawn>();
+
+export const linesIn = ({
+  data,
+  props: { chat, apps },
+}: Pick<Self, 'data' | 'props'>): ReadonlyArray<Line> => {
+  if (chat === null) return [];
+  const read = data.messages.value;
+  const known = linesCache.get(read);
+  if (known?.chat === chat && known.apps === apps) return known.lines;
+  const lines = linesOf(
+    view(messagesOf({ data })),
+    chat,
+    apps,
+    duesIn({ data }),
+  );
+  linesCache.set(read, { chat, apps, lines });
+  return lines;
+};
+
 const LATE = 5 * 60 * 1000;
 
 export const ranLine = (due: number, at: number) =>
@@ -37,9 +68,62 @@ export const ranLine = (due: number, at: number) =>
     ? `${momentLine(new Date(due))} · done late, ${momentLine(new Date(at))}`
     : momentLine(new Date(due));
 
+type ShownLine = Extract<Line, { readonly kind: 'Shown' }>;
+
+export const cardPlace = (
+  { props }: Pick<Self, 'props'>,
+  { key }: Pick<ShownLine, 'key'>,
+  size: 'small' | 'large',
+) => `${size} card ${key} in ${props.chatId}`;
+
+export const liveCards = (self: Pick<Self, 'data' | 'props' | 'model'>) =>
+  linesIn(self).flatMap((line) => {
+    if (line.kind !== 'Shown' || line.shown.rows === undefined) return [];
+    const isLarge = self.model.enlarged === line.key;
+    if (line.isFolded && !isLarge) return [];
+    const { connections, computer: here, computers } = self.props;
+    const computerId = line.shown.computerId ?? here.computerId;
+    const computer = computers.find((one) => one.computerId === computerId);
+    const app = appOn(connections, computerId, line.app);
+    if (computer === undefined || app === null) return [];
+    if (appServer(connections, computer, app) === null) return [];
+    return [
+      {
+        line,
+        computer,
+        serverSha256: app.serverSha256 ?? '',
+        place: cardPlace(self, line, isLarge ? 'large' : 'small'),
+      },
+    ];
+  });
+
+export const liveKey = ({
+  place,
+  serverSha256,
+}: ReturnType<typeof liveCards>[number]) => `${place} ${serverSha256}`;
+
+export const cardSeen = (
+  self: Pick<Self, 'data' | 'props' | 'model'>,
+  line: ShownLine,
+) => {
+  const { height = null, shown = null } = self.model.cards[line.key] ?? {};
+  const isLive = liveCards(self).some((one) => one.line.key === line.key);
+  return {
+    ...shownFrom(self.props, shown === null ? line : { ...line, shown }),
+    name: nameOf(self.props.apps, line.app),
+    icon: self.props.apps.find(({ id }) => id === line.app)?.icon ?? '',
+    height: isLive ? height : null,
+    isEnlarged: self.model.enlarged === line.key,
+    small: cardPlace(self, line, 'small'),
+    large: cardPlace(self, line, 'large'),
+  };
+};
+
+export type CardSeen = ReturnType<typeof cardSeen>;
+
 export const shownFrom = (
   { apps, computer: here, computers, connections }: Self['props'],
-  { app: id, shown }: Extract<Line, { readonly kind: 'Shown' }>,
+  { app: id, shown }: ShownLine,
 ) => {
   const { collection, cards } = shown;
   const computerId = shown.computerId ?? here.computerId;
@@ -80,8 +164,14 @@ export const closedWhy = ({ computer, agent, hasAgents }: Self['props']) =>
     ? `The agent of this chat was removed from ${computer.name}. Start a new chat.`
     : null;
 
+export const modelGone = ({ chat, agent }: Self['props']) =>
+  goneModel(agent, chat?.settings ?? null);
+
 export const canSend = (props: Self['props']) =>
-  props.chat !== null && !isRunning(props) && reachOf(props) !== null;
+  props.chat !== null &&
+  !isRunning(props) &&
+  modelGone(props) === null &&
+  reachOf(props) !== null;
 
 export const nextPrompt = (self: Pick<Self, 'data' | 'props'>) => {
   const { items } = view(messagesOf(self));

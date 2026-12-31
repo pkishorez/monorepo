@@ -5,15 +5,17 @@ import {
   Message,
   MessageActions,
 } from '@kestack/web-platform/ui/blocks/chat';
+import type { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { usesLine } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { ranLine, shownFrom } from '../shared/index.ts';
+import { cardSeen, ranLine, shownFrom } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
 import { Ask } from './cards/ask.tsx';
+import { Live } from './cards/live.tsx';
 import { Planned } from './cards/planned.tsx';
 import { Remembered } from './cards/remembered.tsx';
 import { Shown } from './cards/shown.tsx';
@@ -21,7 +23,7 @@ import { Steps } from './steps.tsx';
 
 export function ChatLine({
   line,
-  self: { props, model, send },
+  self,
   isHere,
   picked,
   onPick,
@@ -29,12 +31,13 @@ export function ChatLine({
   readonly line: Line;
   readonly self: Pick<
     ViewPropsOf<typeof ChatShape>,
-    'props' | 'model' | 'send'
+    'data' | 'props' | 'model' | 'send'
   >;
   readonly isHere: boolean;
   readonly picked: Readonly<Record<string, Picked>>;
   readonly onPick: (request: string, picked: Picked) => void;
 }) {
+  const { props, model, send } = self;
   const { apps, agent, chat, schedules, memories, removed } = props;
   switch (line.kind) {
     case 'Said':
@@ -107,20 +110,25 @@ export function ChatLine({
           />
         </Message>
       );
-    case 'Shown':
+    case 'Shown': {
+      const open = (thing: Thing | null) =>
+        send({ _tag: 'Went', to: { _tag: 'OpenApp', app: line.app, thing } });
       return (
         <Message from="reply">
-          <Shown
-            {...shownFrom(props, line)}
-            onOpen={(thing) =>
-              send({
-                _tag: 'Went',
-                to: { _tag: 'OpenApp', app: line.app, thing },
-              })
-            }
-          />
+          {line.shown.rows === undefined ? (
+            <Shown {...shownFrom(props, line)} onOpen={open} />
+          ) : (
+            <Live
+              card={cardSeen(self, line)}
+              isFolded={line.isFolded}
+              onOpen={open}
+              onEnlarge={() => send({ _tag: 'CardEnlarged', card: line.key })}
+              onClose={() => send({ _tag: 'CardClosed' })}
+            />
+          )}
         </Message>
       );
+    }
     case 'Reply':
       return (
         <Message from="reply">
@@ -170,7 +178,12 @@ export function ChatLine({
           <Ask
             ask={line.ask}
             apps={apps}
-            uses={usesLine(agent, apps, chat?.without ?? [])}
+            uses={usesLine(
+              agent,
+              chat?.settings ?? null,
+              apps,
+              chat?.without ?? [],
+            )}
             isOff={!isHere}
             onDecide={(isYes, when) =>
               send({

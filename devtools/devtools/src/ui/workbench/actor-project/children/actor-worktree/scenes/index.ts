@@ -175,7 +175,7 @@ export const worktreeScenes = [
           'Open the tests of connect, 1 failed, 1 passed, 1 not played · 1 on fakes',
         ),
       ),
-      Step.click(link('Play the Scenes and Moves of ui · Browser 1')),
+      Step.click(link('Play the flows of ui · Browser 1')),
       Step.click(button('Play all')),
     ],
     see: [button('The cart is emptied'), Locator.text('2 passed')],

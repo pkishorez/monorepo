@@ -1,6 +1,7 @@
 import { Effect, Layer, Queue, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import {
+  FlowRefused,
   Link,
   ListedScene,
   MoveRefused,
@@ -10,6 +11,8 @@ import type {
   Action,
   Branch,
   FakeNow,
+  FlowReport,
+  ListedFlows,
   Looked,
   PossibleMove,
 } from '../../../server/rpc/session/contract/index.ts';
@@ -17,6 +20,7 @@ import { DEVTOOLS_PATH } from '../../../server/rpc/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 
 const App = Schema.Struct({
+  hasFlows: Schema.Boolean,
   scenes: Schema.Array(ListedScene),
   broken: Schema.Record(Schema.String, Schema.String),
   link: Link,
@@ -111,6 +115,104 @@ const movesWhile = (isSaving: boolean): ReadonlyArray<PossibleMove> =>
       ]
     : [];
 
+const NOTES = 'Notes (Notes)';
+
+const WRITING = 'Writing (Note)';
+
+const DRAFT = 'a draft';
+
+const FLOWS: ListedFlows = {
+  flows: [
+    {
+      id: 'notes',
+      kind: 'group',
+      name: 'Notes',
+      about: 'Writing notes, and losing them',
+      depth: 0,
+      parent: null,
+      story: [],
+    },
+    {
+      id: 'notes/keeps-one',
+      kind: 'flow',
+      name: 'Keeps a note',
+      about: null,
+      depth: 1,
+      parent: 'notes',
+      story: ['opens', 'notes/writes', 'writing/saves'],
+    },
+    {
+      id: 'notes/loses-one',
+      kind: 'flow',
+      name: 'Loses a note',
+      about: null,
+      depth: 1,
+      parent: 'notes',
+      story: ['opens', 'notes/writes', 'writing/throws-it-away'],
+    },
+  ],
+  openings: [
+    { id: 'opens', name: 'Opens the notes', at: NOTES, gives: [], do: [] },
+  ],
+  steps: [
+    {
+      id: 'notes/writes',
+      name: 'Writes a note',
+      from: NOTES,
+      to: WRITING,
+      needs: [],
+      gives: [DRAFT],
+      ends: [],
+      unless: [],
+      do: [
+        { label: 'Taps “New”', by: 'person' },
+        { label: 'Stays 2 s', by: 'time', seconds: 2 },
+      ],
+    },
+    {
+      id: 'writing/saves',
+      name: 'Saves it',
+      from: WRITING,
+      to: NOTES,
+      needs: [],
+      gives: [],
+      ends: [DRAFT],
+      unless: [],
+      do: [{ label: 'Taps “Save”', by: 'person' }],
+    },
+    {
+      id: 'writing/throws-it-away',
+      name: 'Throws it away',
+      from: WRITING,
+      to: NOTES,
+      needs: [],
+      gives: [],
+      ends: [DRAFT],
+      unless: [],
+      do: [{ label: 'Taps “Delete”', by: 'person' }],
+    },
+  ],
+};
+
+const reported = (
+  story: ReadonlyArray<string>,
+  broken: Readonly<Record<string, string>>,
+): FlowReport => {
+  const at = story.findIndex((id) => broken[id] !== undefined);
+  return {
+    ok: at === -1,
+    steps: story.map((id, index) => ({
+      id,
+      name: id,
+      ok: at === -1 || index < at,
+      from: at === -1 || index <= at ? index : null,
+      to: at === -1 || index <= at ? index + 1 : null,
+    })),
+    failure:
+      at === -1 ? null : { step: at, act: null, reason: broken[story[at]!]! },
+  };
+};
+
 const lookedAt = (address: string): Looked => ({
   at: 0,
   address,
@@ -137,6 +239,7 @@ export const session = Fake.make({
   name: 'session',
   state: App,
   initial: {
+    hasFlows: false,
     scenes: [
       listed('opens', 'Opens the notes', null, 'Notes'),
       listed('opens/writes-one', 'writes one', 'opens', 'Notes'),
@@ -176,11 +279,19 @@ export const session = Fake.make({
       ({ reason }, state) =>
         SubscriptionRef.update(state, (app) => ({ ...app, stuck: reason })),
     ),
+    HasFlows: Fake.control(
+      App,
+      Schema.Struct({}).annotate({
+        description: 'The app is one that has flows, on top of its Scenes',
+      }),
+      (_, state) =>
+        SubscriptionRef.update(state, (app) => ({ ...app, hasFlows: true })),
+    ),
     Broke: Fake.control(
       App,
       Schema.Struct({ id: Schema.String, reason: Schema.String }).annotate({
         description:
-          'One of the app’s Scenes stops on the way from now on, saying why',
+          'One of the app’s Scenes, or one step of its flows, stops from now on, saying why',
       }),
       ({ id, reason }, state) =>
         SubscriptionRef.update(state, (app) => ({
@@ -290,6 +401,38 @@ export const session = Fake.make({
                 : { scene: id, step: null, reason, address: null },
           };
         }),
+      flows: () =>
+        Effect.map(SubscriptionRef.get(state), ({ hasFlows }) =>
+          hasFlows ? FLOWS : { flows: [], openings: [], steps: [] },
+        ),
+      playFlow: ({ story, speed }) =>
+        Stream.callback((queue) =>
+          Queue.into(
+            Effect.gen(function* () {
+              const known = [...FLOWS.openings, ...FLOWS.steps];
+              if (!story.every((id) => known.some((one) => one.id === id)))
+                return yield* new FlowRefused({ reason: 'No such step' });
+              yield* SubscriptionRef.update(state, (app) => ({
+                ...app,
+                stepsLet: 0,
+              }));
+              const { broken } = yield* SubscriptionRef.get(state);
+              const report = reported(story, broken);
+              const last = report.failure?.step ?? story.length - 1;
+              for (const step of story.slice(0, last + 1).keys()) {
+                yield* Queue.offer(queue, {
+                  _tag: 'At',
+                  at: { step, act: null, at: step },
+                });
+                if (speed !== 'instant')
+                  yield* Fake.until(state, ({ stepsLet }) => stepsLet > step);
+              }
+              yield* Queue.offer(queue, { _tag: 'Ended', report });
+            }),
+            queue,
+          ),
+        ),
+      setFlowSpeed: () => Effect.void,
       evaluate: ({ code }) =>
         Effect.succeed(
           code.trimStart().startsWith('throw')

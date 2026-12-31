@@ -1,0 +1,74 @@
+import { Effect, Schema, Stream } from 'effect';
+import { Command } from '@kestack/kabuki';
+import type { SelfOf } from '@kestack/kabuki/types';
+import type { FlowReport } from '../../../../../../../server/rpc/session/contract/index.ts';
+import { KabukiSession } from '../../../../../../../services/kabuki-session/contract/index.ts';
+import type { FlowsShape } from './shape.ts';
+
+type Self = SelfOf<typeof FlowsShape>;
+
+const AWAY = 'The app did not answer.';
+
+export const playStory = (self: Self) => {
+  const refused = (why: string) => self.send({ _tag: 'Refused', why });
+  return Effect.gen(function* () {
+    const { story, speed } = (yield* self.get).model;
+    const session = yield* KabukiSession;
+    yield* Stream.runForEach(session.playFlow({ story, speed }), (news) =>
+      self.send(
+        news._tag === 'At'
+          ? { _tag: 'Reached', at: news.at }
+          : { _tag: 'Ended', report: news.report },
+      ),
+    );
+  }).pipe(
+    Effect.catchTags({
+      FlowRefused: ({ reason }) => refused(reason),
+      RpcClientError: () => refused(AWAY),
+    }),
+    Effect.catchDefect(() => refused(AWAY)),
+  );
+};
+
+export const setSpeed = Command.make('setSpeed', {
+  args: Schema.Struct({ speed: Schema.Number }),
+  run: ({ speed }) =>
+    Effect.flatMap(KabukiSession, (session) =>
+      session.setFlowSpeed({ speed }),
+    ).pipe(Effect.ignore),
+});
+
+const failedWith = (reason: string): FlowReport => ({
+  ok: false,
+  steps: [],
+  failure: { step: 0, act: null, reason },
+});
+
+export const check = Command.make('check', {
+  args: Schema.Struct({
+    id: Schema.String,
+    story: Schema.Array(Schema.String),
+  }),
+  run: ({ id, story }) => {
+    const checked = (report: FlowReport) => ({
+      _tag: 'Checked' as const,
+      id,
+      report,
+    });
+    return Effect.flatMap(KabukiSession, (session) =>
+      Stream.runLast(session.playFlow({ story, speed: 'instant' })),
+    ).pipe(
+      Effect.flatMap(Effect.fromOption),
+      Effect.map((news) =>
+        checked(news._tag === 'Ended' ? news.report : failedWith(AWAY)),
+      ),
+      Effect.catchTags({
+        FlowRefused: ({ reason }) =>
+          Effect.succeed(checked(failedWith(reason))),
+        RpcClientError: () => Effect.succeed(checked(failedWith(AWAY))),
+        NoSuchElementError: () => Effect.succeed(checked(failedWith(AWAY))),
+      }),
+      Effect.catchDefect(() => Effect.succeed(checked(failedWith(AWAY)))),
+    );
+  },
+});

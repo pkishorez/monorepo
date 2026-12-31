@@ -27,6 +27,7 @@ const choosing = (same: ReadonlyArray<ToolOnComputer>): OfferedTool => {
       }),
       computers,
     ),
+    ...(first.page !== undefined && { page: first.page }),
     call: (given) => {
       const { which, args } = whichAsked(given);
       const chosen =

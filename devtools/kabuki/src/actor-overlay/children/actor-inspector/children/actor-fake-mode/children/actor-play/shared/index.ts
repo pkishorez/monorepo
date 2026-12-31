@@ -3,6 +3,7 @@ export {
   cardProblem,
   eventGroups,
   flowGroups,
+  hasAny,
   isBusy,
   isGoing,
   places,

@@ -11,7 +11,6 @@ import {
 import { namedComputers } from '../../actor-server/index.ts';
 import type { Server } from '../../actor-server/index.ts';
 import { appOf, onceStarted } from '../shared/index.ts';
-import { cardsFrom } from './cards.ts';
 import { NO } from './no.ts';
 import { callThere, reach, reachAnew } from './other-computer.ts';
 
@@ -39,8 +38,15 @@ const askingFirst = (tool: McpSchema.Tool) =>
       })
     : tool;
 
-export const listTools = (server: RunningServer) =>
+const hiddenApps = (server: RunningServer, chatId: string) =>
+  Effect.orElseSucceed(
+    server.children.assistant.operations.without({ chatId }),
+    (): ReadonlyArray<string> => [],
+  );
+
+export const listTools = (server: RunningServer, chatId: string) =>
   Effect.gen(function* () {
+    const without = yield* hiddenApps(server, chatId);
     const here = (yield* onceStarted(server, LONGEST_START)).map(
       ({ tool }) => tool,
     );
@@ -62,7 +68,10 @@ export const listTools = (server: RunningServer) =>
         .toReversed()
         .map((tool) => [tool.name, tool]),
     );
-    return [...tools.values()].toReversed().map((tool) => {
+    const shown = [...tools.values()]
+      .toReversed()
+      .filter(({ name }) => !without.includes(appOf(name)));
+    return shown.map((tool) => {
       const has = places.filter(({ apps, isHere }) =>
         isHere
           ? here.some(({ name }) => name === tool.name)
@@ -87,11 +96,9 @@ export const callTool = (
       which,
       args: { [ASK]: question, ...args },
     } = whichAsked(given);
-    const { mayUse, mayDo } = server.children.assistant.operations;
-    if (!(yield* mayUse({ chatId, app })))
-      return failed(
-        `The User keeps this chat from using ${app}. Go on without it, and say so.`,
-      );
+    const { without, mayDo } = server.children.assistant.operations;
+    if ((yield* without({ chatId })).includes(app))
+      return failed(`There is no tool ${name}.`);
     const tools = yield* onceStarted(server, LONGEST_START, app);
     const here = tools.find(({ tool }) => tool.name === name);
     const places = namedComputers(server.model).filter(({ apps, isHere }) =>
@@ -119,8 +126,7 @@ export const callTool = (
     if (place === undefined || place.isHere)
       return here === undefined
         ? failed(`${app} is not running now.`)
-        : ((yield* refusalOf(here.tool)) ??
-            cardsFrom(server.model.computerId, yield* here.call(args)));
+        : ((yield* refusalOf(here.tool)) ?? (yield* here.call(args)));
     const reached = yield* reachAnew(server, place.computerId);
     if (reached === null) return failed(awayNow(place.name));
     const tool = reached.tools.find((one) => one.name === name);
@@ -133,10 +139,7 @@ export const callTool = (
       : reached;
     return now === null
       ? failed(awayNow(place.name))
-      : cardsFrom(
-          place.computerId,
-          yield* callThere(now, place.name, tool, args),
-        );
+      : yield* callThere(now, place.name, tool, args);
   }).pipe(
     Effect.catch((error) =>
       Effect.succeed(

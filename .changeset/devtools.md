@@ -19,4 +19,4 @@
 - The Tests page of the Workbench leads to each app open on its fakes, to play all its Scenes and its Moves, at the speed you pick.
 - The Sidebar lists every Kabuki app that is connected, web pages and programs alike, each with a dot for Connected or Reconnecting. Its page is the Kabuki Inspector, and waits for an app that is gone.
 - DevTools can be reached from your own production pages: `--token` guards every dial, `--host` names a tunnel it is reached at, and `--no-evaluate` refuses to run code in a page.
-- The MCP tools gain `js_eval`, `kabuki_instance`, `kabuki_moves` and `kabuki_move`, and `kabuki_play` without an `id` plays every Scene.
+- The MCP tools gain `js_eval`, `kabuki_instance`, `kabuki_flows`, `kabuki_play_flow`, `kabuki_moves` and `kabuki_move`, and `kabuki_play` without an `id` plays every Scene.

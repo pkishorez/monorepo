@@ -31,12 +31,14 @@ export const openAppServer = <Parts extends AppParts, Name extends string>(
     dataFolder = '/data',
     disk = fakeDisk(),
     bindTable = (table) => Memory.bind(table),
+    cardPage,
   }: {
     readonly dataFolder?: string;
     readonly disk?: Layer.Layer<
       FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform
     >;
     readonly bindTable?: AppServerGiven['bindTable'];
+    readonly cardPage?: AppServerGiven['cardPage'];
   } = {},
 ) =>
   Effect.gen(function* () {
@@ -47,6 +49,7 @@ export const openAppServer = <Parts extends AppParts, Name extends string>(
       {
         disk,
         bindTable,
+        cardPage,
         listen: (port) =>
           netHttpServerLayer(ADDRESS, port).pipe(
             Layer.provide(onNetwork as Layer.Layer<Net>),

@@ -171,15 +171,15 @@ server it runs. All answer CORS and, with `thirdParties`, the API's Protected
 Resource Metadata; the two WebSocket ones do neither. Both check a call the same
 way, and close a socket whose person signed out or changed.
 
-| Export                                             | What it does                                                                                                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                                 |
-| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`.                 |
-| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                                         |
-| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                                        |
-| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                                    |
-| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                                          |
-| `serveTools` from `mcp`                            | Answers tools that are read anew on each request, for the caller asking, such as another server's: each a `SharedTool`, with its `permission` and its `call`. |
+| Export                                             | What it does                                                                                                                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                                                                                |
+| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`.                                                                |
+| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                                                                                        |
+| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                                                                                       |
+| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                                                                                   |
+| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                                                                                         |
+| `serveTools` from `mcp`                            | Answers tools that are read anew on each request, for the caller asking, such as another server's: each a `SharedTool`, with its `permission` and its `call`. `resources` adds what may be read beside them. |
 
 ### `@kestack/auth-toolkit/client`
 

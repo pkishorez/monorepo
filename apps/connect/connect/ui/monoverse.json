@@ -38,6 +38,10 @@
     "src/**/actor-*/moves": {
       "for": ["src/actor-connect-ui/moves"],
       "why": "The root Actor's Moves hold every Actor's."
+    },
+    "src/**/actor-*/flows": {
+      "for": ["src/actor-connect-ui/flows"],
+      "why": "The app's Flows hold every Actor's."
     }
   },
   "exceptions": [
@@ -50,6 +54,11 @@
       "from": "src/**/actor-*/moves/index.ts",
       "to": "src/**/actor-*/index.ts",
       "why": "A Move names the Actor it is offered on."
+    },
+    {
+      "from": "src/**/actor-*/flows/places.ts",
+      "to": "src/**/actor-*/index.ts",
+      "why": "A place names the Actor it is read from."
     }
   ]
 }

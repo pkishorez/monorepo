@@ -12,6 +12,7 @@ import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
 import type { AppParts } from '../app-contract/index.ts';
 import type { AppServerDefinition } from './define.ts';
 import { runAppServer } from './run.ts';
+import type { CardPage } from './tools.ts';
 
 const DATABASE = 'app.sqlite';
 
@@ -24,10 +25,12 @@ const given = (name: string) => {
 
 export const runAppServerOnNode = <Parts extends AppParts, Name extends string>(
   definition: AppServerDefinition<Parts, Name>,
+  cardPage?: CardPage,
 ): void =>
   NodeRuntime.runMain(
     Effect.scoped(
       runAppServer(definition, {
+        cardPage,
         connect: { url: given('CONNECT_URL'), pass: given('APP_PASS') },
         listen: (port) =>
           NodeHttpServer.layer(createServer, {

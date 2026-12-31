@@ -53,6 +53,16 @@ export {
   SceneRefused,
 } from './fakes.ts';
 export {
+  FlowAsked,
+  FlowAt,
+  FlowNews,
+  FlowRefused,
+  FlowReport,
+  FlowSpeed,
+  FlowSpeedAsked,
+  ListedFlows,
+} from './flows.ts';
+export {
   DialAsked,
   EvaluateAsked,
   Evaluated,

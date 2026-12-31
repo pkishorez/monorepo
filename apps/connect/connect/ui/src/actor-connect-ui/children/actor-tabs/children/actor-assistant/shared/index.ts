@@ -16,7 +16,6 @@ export {
   removedLine,
   scheduleLine,
   schedulesSeen,
-  usesLine,
 } from './selectors.ts';
 export {
   dayOptions,
@@ -25,4 +24,5 @@ export {
   timeOptions,
   whenInDraft,
 } from './when.ts';
+export { goneModel, settingsForNew, usesLine, withModel } from './uses.ts';
 export { there } from './there.ts';

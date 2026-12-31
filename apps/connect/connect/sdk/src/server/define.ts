@@ -5,6 +5,7 @@ import type { Broadcaster } from '@kestack/std-toolkit/core';
 import type { StdTableHandle, StdTableService } from '@kestack/std-toolkit/db';
 import type { AppContract, AppParts } from '../app-contract/index.ts';
 import type { AppHandlers } from './handlers.ts';
+import type { CardPage } from './tools.ts';
 
 export class AppData extends Context.Service<
   AppData,
@@ -63,4 +64,5 @@ export interface AppServerGiven {
     table: StdTableHandle<Name>,
     dataFolder: string,
   ) => AppTableBinding<Name>;
+  readonly cardPage?: CardPage | undefined;
 }

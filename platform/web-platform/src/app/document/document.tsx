@@ -7,7 +7,7 @@ import { watchKeyboard } from '../../ui/foundations/keyboard/index.ts';
 import { FontPreload } from '../../ui/foundations/theme/index.ts';
 
 const VIEWPORT =
-  'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content';
+  'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
 
 const NO_ZOOM_SCRIPT = `for(const t of['gesturestart','gesturechange'])addEventListener(t,e=>e.preventDefault(),{passive:false})`;
 

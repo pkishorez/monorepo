@@ -471,6 +471,29 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect('a speed turns Fast mode on or off, and none leaves it', () =>
+    Effect.gen(function* () {
+      const claude = yield* makeClaude({ recordings });
+      const asked: Array<ClaudeOptions['settings']> = [];
+      const service = yield* makeAgent({
+        ...claude,
+        run: (given: Parameters<ClaudeService['run']>[0]) => {
+          asked.push(given.options?.settings);
+          return claude.run(given);
+        },
+      });
+      for (const speed of ['fast', 'standard', undefined])
+        yield* service.start(
+          input('create', speed === undefined ? {} : { model: { speed } }),
+        );
+      expect(asked).toEqual([
+        { fastMode: true },
+        { fastMode: false },
+        undefined,
+      ]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect('native adds to setup, and wins by name', () =>
     Effect.gen(function* () {
       const claude = yield* makeClaude({ recordings });

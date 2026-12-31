@@ -2,11 +2,8 @@ import { useState } from 'react';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import {
   List,
-  ListChevron,
   ListItem,
   ListSection,
-  ROW_DATA,
-  rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
@@ -21,29 +18,24 @@ import type {
   AgentSeen,
   AgentsSeen,
 } from '../../../../../../../../../../replica/index.ts';
-import { Choice, Rename } from '../../../../../../../view/shared/index.ts';
 import {
+  AUTOMATIC,
+  EFFORTS,
   effortsOf,
-  hasOwnFolder,
+  modelName,
   modelsByAge,
   modelsToChoose,
-  shortPath,
-  toModel,
-} from '../shared/index.ts';
+} from '../../../../../../../shared/index.ts';
+import {
+  Choice,
+  ModelChoice,
+  Rename,
+  ValueRow,
+} from '../../../../../../../view/shared/index.ts';
+import { hasOwnFolder, shortPath, toModel } from '../shared/index.ts';
 import { Account } from './account.tsx';
 import type { SignInAsks } from './account.tsx';
-import { ModelChoice } from './model-choice.tsx';
 import { Usage } from './usage.tsx';
-
-const EFFORTS = {
-  low: 'Low',
-  medium: 'Medium',
-  high: 'High',
-  xhigh: 'Very high',
-  max: 'Highest',
-} as const satisfies Record<NonNullable<AgentSeen['effort']>, string>;
-
-const AUTOMATIC = 'Automatic';
 
 type Asked = 'Name' | 'Model' | 'Thinking' | null;
 
@@ -104,7 +96,7 @@ function Agent({
   const { name, home, model, effort, isFirst } = agent;
   const isAway = away !== null;
   const models = modelsToChoose(agent);
-  const efforts = effortsOf(agent);
+  const efforts = effortsOf(agent, model);
   const close = () => setAsked(null);
   return (
     <>
@@ -116,11 +108,7 @@ function Agent({
             {models.length > 0 && (
               <ValueRow
                 name="Model"
-                value={
-                  model === null
-                    ? AUTOMATIC
-                    : (models.find(({ id }) => id === model)?.name ?? model)
-                }
+                value={modelName(agent, model)}
                 isOff={isAway}
                 onPress={() => setAsked('Model')}
               />
@@ -205,36 +193,5 @@ function Agent({
         onChoose={(value) => onChange({ effort: value })}
       />
     </>
-  );
-}
-
-function ValueRow({
-  name,
-  value,
-  isOff,
-  onPress,
-}: {
-  readonly name: string;
-  readonly value: string;
-  readonly isOff: boolean;
-  readonly onPress: () => void;
-}) {
-  return (
-    <ListItem>
-      <button
-        type="button"
-        {...ROW_DATA}
-        aria-label={`${name}, ${value}`}
-        disabled={isOff}
-        className={rowClass()}
-        onClick={onPress}
-      >
-        <span className="shrink-0 text-control font-medium">{name}</span>
-        <span className="min-w-0 flex-1 truncate text-right text-label text-muted-foreground">
-          {value}
-        </span>
-        {!isOff && <ListChevron />}
-      </button>
-    </ListItem>
   );
 }

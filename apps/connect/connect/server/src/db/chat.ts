@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import { SessionSchema } from '@kestack/ai-toolkit/projection';
-import { ChatPrompt } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import {
+  ChatPrompt,
+  ChatSettings,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
@@ -15,6 +18,11 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
   session: Schema.NullOr(SessionSchema),
   problem: Schema.NullOr(Schema.String),
   without: Schema.Array(Schema.String),
-}).build();
+})
+  .evolve('v2', { settings: Schema.NullOr(ChatSettings) }, (before) => ({
+    ...before,
+    settings: null,
+  }))
+  .build();
 
 export type ChatRecord = typeof ChatRecord.Type;

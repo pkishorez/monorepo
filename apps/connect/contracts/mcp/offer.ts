@@ -1,12 +1,14 @@
 import { Cause, Effect, Layer, Stream } from 'effect';
 import { McpServer } from 'effect/ai';
 import type { McpSchema } from 'effect/ai';
+import { offerPages } from './page.ts';
 
 export interface OfferedTool {
   readonly tool: McpSchema.Tool;
   readonly call: (
     args: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<McpSchema.CallToolResult>;
+  readonly page?: Effect.Effect<string | null>;
 }
 
 type Offered = ReadonlyArray<OfferedTool>;
@@ -46,6 +48,7 @@ export const offerTools = <RNow, RLists>(
                 Effect.fail(new Cause.NoSuchElementError(`${name} is gone`)),
             ),
         }),
+        offerPages(offered),
         sayWhenToolsChange(lists),
       );
     }),

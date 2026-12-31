@@ -1,5 +1,11 @@
 export { addressOf, placeAt, trailTo } from './address.ts';
-export { closedBy, isPrimary, shownChat, shownComputer } from './assistant.ts';
+export {
+  closedBy,
+  isPrimary,
+  isUsesShown,
+  shownChat,
+  shownComputer,
+} from './assistant.ts';
 export {
   addableApps,
   allApps,
@@ -20,6 +26,16 @@ export {
   yourApps,
 } from './known.ts';
 export {
+  AUTOMATIC,
+  EFFORTS,
+  effortsOf,
+  isModelGone,
+  modelName,
+  modelsByAge,
+  modelsToChoose,
+  speedsOf,
+} from './models.ts';
+export {
   goneApps,
   openedApps,
   placeInstead,
@@ -29,7 +45,6 @@ export {
 } from './opened.ts';
 export {
   AssistantPlace,
-  AssistantTab,
   Place,
   placeAbove,
   ThingOrNone,

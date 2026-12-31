@@ -88,13 +88,17 @@
     "playwright-core": "1.66.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "vitest": "^5.0.0"
   },
   "peerDependenciesMeta": {
     "playwright-core": {
       "optional": true
     },
     "vite": {
+      "optional": true
+    },
+    "vitest": {
       "optional": true
     }
   },

@@ -70,7 +70,6 @@ const setup = (onAsked?: OnAsked) =>
   Effect.gen(function* () {
     const agy = yield* makeAntigravity({
       linger: '1 minute',
-      pace: '5 millis',
       recordings: { ...recordings, chunks },
     });
     const created: Array<RunInput> = [];

@@ -3,8 +3,6 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { View } from '@kestack/kabuki/react';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddMemory,
-  ChangeMemory,
   ChangeSchedule,
   ForgetMemory,
   KnownAgents,
@@ -19,6 +17,7 @@ import {
   RestoreMemory,
   RestoreSchedule,
 } from '../../../../../replica/index.ts';
+import type { ChatSettings } from '../../../../../replica/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { arrived, ask, forgetChats, sendPrompt, startChat } from './effects.ts';
 import { AssistantShape } from './shape.ts';
@@ -36,6 +35,8 @@ import {
   nowThere,
   removedId,
   schedulesSeen,
+  goneModel,
+  settingsForNew,
   there,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -76,7 +77,7 @@ const restore = (
 
 const NOTHING_SAID = { refused: null, removed: null };
 
-const AS_USUAL = { agentId: null, without: [] };
+const AS_USUAL = { agentId: null, settings: null, without: [] };
 
 type Self = Pick<InstanceOf<typeof AssistantShape>, 'props' | 'model' | 'data'>;
 
@@ -92,6 +93,7 @@ const asking = (
     readonly promptId: string;
     readonly text: string;
     readonly agentId: string;
+    readonly settings: ChatSettings;
     readonly without: ReadonlyArray<string>;
   },
 ) => {
@@ -109,8 +111,8 @@ const asking = (
       to: {
         _tag: 'Assistant',
         computerId: at.computer,
-        tab: self.props.tab,
         chatId: asked.chatId,
+        isUses: false,
       },
     },
   } as const;
@@ -148,25 +150,36 @@ export const Assistant = AssistantShape.build({
       model:
         to._tag === 'Assistant' &&
         to.computerId === props.computer.computerId &&
-        to.chatId === null
+        to.chatId === null &&
+        !to.isUses
           ? { refused: null }
           : NOTHING_SAID,
       emit: { _tag: 'Went', to },
     }),
-    AgentChosen: ({ agentId }) => ({ model: { agentId } }),
+    AgentChosen: ({ agentId }) => ({ model: { agentId, settings: null } }),
+    SettingsChosen: ({ settings }, self) => {
+      const agent = agentForNew(self);
+      return agent?.kind === settings._tag
+        ? { model: { agentId: agent.agentId, settings } }
+        : {};
+    },
     AppSwitched: ({ app, isOn }, { model }) => {
       const others = model.without.filter((one) => one !== app);
       return { model: { without: isOn ? others : [...others, app] } };
     },
     StartAsked: (asked, self) => {
       const agent = agentForNew(self);
-      return agent === null
+      const settings = settingsForNew(self);
+      return agent === null ||
+        settings === null ||
+        goneModel(agent, settings) !== null
         ? {}
         : asking(self, {
             chatId: asked.chatId,
             promptId: asked.promptId,
             text: asked.text,
             agentId: agent.agentId,
+            settings,
             without: self.model.without,
           });
     },
@@ -181,6 +194,7 @@ export const Assistant = AssistantShape.build({
             promptId: asked.promptId,
             text: asked.text,
             agentId: chat.agentId,
+            settings: chat.settings,
             without: chat.without,
           });
     },
@@ -198,14 +212,14 @@ export const Assistant = AssistantShape.build({
       model: { started: model.started.filter((id) => id !== chatId) },
     }),
     NotSent: (
-      { chatId, promptId, text, agentId, without, why },
+      { chatId, promptId, text, agentId, settings, without, why },
       { model: { started, unsent } },
     ) => ({
       model: {
         started: started.filter((id) => id !== chatId),
         unsent: [
           ...others(unsent, promptId),
-          { chatId, promptId, text, agentId, without, why },
+          { chatId, promptId, text, agentId, settings, without, why },
         ],
       },
       ...(started.includes(chatId)
@@ -278,30 +292,6 @@ export const Assistant = AssistantShape.build({
             ),
           };
     },
-    RememberAsked: ({ memoryId, text }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: NOTHING_SAID,
-            command: AddMemory.run(
-              { ...at, memory: { memoryId, text } },
-              ANSWERED,
-            ),
-          };
-    },
-    MemoryChangeAsked: ({ memoryId, text }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: NOTHING_SAID,
-            command: ChangeMemory.run(
-              { ...at, memory: { memoryId, text } },
-              ANSWERED,
-            ),
-          };
-    },
     ForgetAsked: ({ memoryId }, self) => {
       const at = there(self.props);
       const memory = memoriesSeen(self)?.find(
@@ -354,8 +344,8 @@ export const Assistant = AssistantShape.build({
           apps: self.props.apps,
           chatId: self.row,
           chat,
-          agent:
-            chat === null ? null : (agentOf(self, chat.agentId)?.name ?? null),
+          agent: chat === null ? null : agentOf(self, chat.agentId),
+          isUses: self.props.isUses && self.props.chatId === self.row,
           hasAgents: agentsSeen(self) !== null,
           unsent: self.model.unsent.filter(({ chatId }) => chatId === self.row),
           refused: self.model.refused,

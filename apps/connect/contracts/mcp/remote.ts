@@ -2,6 +2,7 @@ import { Effect } from 'effect';
 import { McpClient, McpProtocol } from 'effect/ai';
 import type { McpClientError, McpSchema } from 'effect/ai';
 import type { HttpClient } from 'effect/http';
+import { pageUri } from './page.ts';
 
 export interface McpAddress {
   readonly url: string;
@@ -31,6 +32,28 @@ export const askTools = (
   Effect.scoped(
     Effect.flatMap(connected(address), (server) => server.listTools()),
   );
+
+export const askPage = (
+  address: McpAddress,
+  tool: McpSchema.Tool,
+): Effect.Effect<
+  string | null,
+  McpClientError.McpClientError,
+  HttpClient.HttpClient
+> => {
+  const uri = pageUri(tool);
+  return uri === null
+    ? Effect.succeed(null)
+    : Effect.scoped(
+        Effect.flatMap(connected(address), (server) =>
+          server.readResource({ uri }),
+        ),
+      ).pipe(
+        Effect.map(({ contents: [page] }) =>
+          page !== undefined && 'text' in page ? page.text : null,
+        ),
+      );
+};
 
 export const askTool = (
   address: McpAddress,

@@ -1,24 +1,30 @@
-import { Deferred, Effect, Fiber, Layer, Queue, Stream } from 'effect';
+import { Clock, Deferred, Effect, Fiber, Layer, Queue, Stream } from 'effect';
 import {
   CodexError,
+  type Answer,
   type Method,
   type InitializeResponse,
   type Params,
   type RequestId,
   type Result,
   type ThreadItem,
+  type ThreadStartParams,
   type ThreadStartResponse,
   type Turn,
   type TurnStartParams,
 } from '../contract/index.ts';
 import { Driver, type Connection, type Message } from '../shared/index.ts';
+import type { Reply } from '../../shared/index.ts';
 import type { Answers, Recording, Step } from './recordings/index.ts';
+import { askedOf, makeSpeaker } from './speaker.ts';
 
 type Terminal = Extract<ThreadItem, { readonly type: 'commandExecution' }>;
 
 export interface Options {
   readonly recordings: Readonly<Record<string, Recording>>;
   readonly answers: Answers;
+  /** What answers each prompt, in place of the recording named as it. */
+  readonly reply?: Reply;
 }
 
 const turnOf = (id: string, status: Turn['status']): Turn => ({
@@ -44,9 +50,9 @@ const about: InitializeResponse = {
 
 const choose = (options: Options, params: TurnStartParams) => {
   const first = params.input[0];
-  const named =
-    first?.type === 'text' ? options.recordings[first.text] : undefined;
-  const recording = named ?? Object.values(options.recordings)[0];
+  const prompt = first?.type === 'text' ? first.text : '';
+  const recording =
+    options.recordings[prompt] ?? Object.values(options.recordings)[0];
   return recording === undefined
     ? Effect.fail(
         new CodexError({ message: 'The fake Codex has no recordings' }),
@@ -63,8 +69,12 @@ const isSteerEcho = (step: Message) =>
 const start = (options: Options) => () =>
   Effect.gen(function* () {
     const messages = yield* Queue.unbounded<Message, CodexError>();
-    const waiting = new Map<RequestId, Deferred.Deferred<void>>();
+    const waiting = new Map<RequestId, Deferred.Deferred<Answer>>();
     let threadId = '';
+    let given: Pick<
+      ThreadStartParams,
+      'config' | 'developerInstructions' | 'cwd'
+    > = {};
     let turn:
       | { readonly id: string; readonly replay: Fiber.Fiber<void> }
       | undefined;
@@ -104,14 +114,16 @@ const start = (options: Options) => () =>
 
     const replay = (recording: Recording, turnId: string) =>
       Effect.gen(function* () {
-        const steps = JSON.parse(
-          JSON.stringify(recording.messages)
-            .replaceAll(recording.thread, threadId)
-            .replaceAll(recording.turn, turnId),
-        ) as ReadonlyArray<Step>;
-        const asked: Array<Deferred.Deferred<void>> = [];
-        for (const step of steps) {
+        const ours = (step: Step) =>
+          JSON.parse(
+            JSON.stringify(step)
+              .replaceAll(recording.thread, threadId)
+              .replaceAll(recording.turn, turnId),
+          ) as Step;
+        const asked: Array<Deferred.Deferred<Answer>> = [];
+        for (const next of recording.messages) {
           yield* Effect.yieldNow;
+          const step = ours(next);
           if ('exit' in step) {
             exited = new CodexError({ message: step.exit });
             yield* Queue.fail(messages, exited);
@@ -123,7 +135,7 @@ const start = (options: Options) => () =>
           }
           if (isSteerEcho(step)) continue;
           if ('id' in step) {
-            const answered = yield* Deferred.make<void>();
+            const answered = yield* Deferred.make<Answer>();
             waiting.set(step.id, answered);
             asked.push(answered);
             yield* offer(step);
@@ -135,6 +147,67 @@ const start = (options: Options) => () =>
         }
       });
 
+    const speak = (reply: Reply, params: TurnStartParams, turnId: string) =>
+      Effect.gen(function* () {
+        const { speaker, finish } = makeSpeaker({
+          threadId,
+          turnId,
+          cwd: given.cwd ?? '/',
+          offer,
+          ask: (request) =>
+            Effect.gen(function* () {
+              const answered = yield* Deferred.make<Answer>();
+              waiting.set(request.id, answered);
+              yield* offer(request);
+              return yield* Deferred.await(answered);
+            }),
+          play: (name) => {
+            const recording = options.recordings[name];
+            return recording === undefined
+              ? Effect.void
+              : replay(
+                  {
+                    ...recording,
+                    messages: recording.messages.filter(
+                      (step) =>
+                        !('method' in step) || step.method !== 'turn/started',
+                    ),
+                  },
+                  turnId,
+                );
+          },
+        });
+        yield* Effect.yieldNow;
+        yield* offer({
+          method: 'turn/started',
+          params: { threadId, turn: turnOf(turnId, 'inProgress') },
+        });
+        const why = yield* reply(askedOf(params, given), speaker).pipe(
+          Effect.as(null),
+          Effect.catch((error) => Effect.succeed(error)),
+        );
+        yield* finish;
+        if (turn?.id !== turnId) return;
+        yield* offer({
+          method: 'turn/completed',
+          params: {
+            threadId,
+            turn: {
+              ...turnOf(turnId, why === null ? 'completed' : 'failed'),
+              error:
+                why === null
+                  ? null
+                  : {
+                      message: why,
+                      codexErrorInfo: null,
+                      additionalDetails: null,
+                      misalignment: null,
+                    },
+            },
+          },
+        });
+      });
+
     const request = <M extends Method>(
       method: M,
       params: Params<M>,
@@ -144,17 +217,25 @@ const start = (options: Options) => () =>
         switch (method) {
           case 'thread/start':
           case 'thread/fork':
+            given = params as Params<'thread/start'>;
             return yield* thread(crypto.randomUUID());
           case 'thread/resume':
+            given = params as Params<'thread/resume'>;
             return yield* thread((params as Params<'thread/resume'>).threadId);
           case 'turn/start': {
-            const recording = yield* choose(
-              options,
-              params as Params<'turn/start'>,
-            );
+            const asked = params as Params<'turn/start'>;
+            const { reply } = options;
+            const recording =
+              reply === undefined ? yield* choose(options, asked) : undefined;
             const id = crypto.randomUUID();
             if (playing !== undefined) yield* Fiber.interrupt(playing);
-            playing = yield* Effect.forkDetach(replay(recording, id));
+            playing = yield* Effect.forkDetach(
+              reply !== undefined
+                ? speak(reply, asked, id)
+                : recording === undefined
+                  ? Effect.void
+                  : replay(recording, id),
+            );
             turn = { id, replay: playing };
             return { turn: turnOf(id, 'inProgress') };
           }
@@ -173,11 +254,19 @@ const start = (options: Options) => () =>
             const where = { threadId, turnId: turn.id };
             yield* offer({
               method: 'item/started',
-              params: { item, ...where, startedAtMs: Date.now() },
+              params: {
+                item,
+                ...where,
+                startedAtMs: yield* Clock.currentTimeMillis,
+              },
             });
             yield* offer({
               method: 'item/completed',
-              params: { item, ...where, completedAtMs: Date.now() },
+              params: {
+                item,
+                ...where,
+                completedAtMs: yield* Clock.currentTimeMillis,
+              },
             });
             return { turnId: turn.id };
           }
@@ -225,7 +314,7 @@ const start = (options: Options) => () =>
                 item: { ...terminal, status: 'failed', exitCode: null },
                 threadId,
                 turnId: '',
-                completedAtMs: Date.now(),
+                completedAtMs: yield* Clock.currentTimeMillis,
               },
             });
             return { terminated: true };
@@ -247,13 +336,13 @@ const start = (options: Options) => () =>
 
     return {
       request,
-      respond: (id) =>
+      respond: (id, answer) =>
         Effect.suspend(() => {
           const answered = waiting.get(id);
           waiting.delete(id);
           return answered === undefined
             ? Effect.void
-            : Deferred.succeed(answered, undefined);
+            : Deferred.succeed(answered, answer);
         }),
       messages: Stream.fromQueue(messages),
       about: options.answers.initialize ?? about,

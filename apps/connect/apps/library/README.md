@@ -51,7 +51,7 @@ unless one of their controls holds or breaks them.
 
 - `src/world.ts` joins the Fakes in `src/fakes/`, the Scenes and the Moves.
 - `pnpm test` plays every Scene and Move in Chrome, and keeps a picture of each
-  in `fake/dist/pictures`.
+  in `fake/dist/scenes/pictures`.
 
 ### Build it
 

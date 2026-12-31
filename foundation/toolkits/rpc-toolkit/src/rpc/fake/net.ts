@@ -223,6 +223,7 @@ export const net = Fake.make({
           readonly end: SocketEnd;
         }>();
         const scope = yield* Effect.scope;
+        const context = yield* Effect.context<never>();
 
         const waited = (host: string) =>
           Effect.acquireUseRelease(
@@ -255,7 +256,7 @@ export const net = Fake.make({
 
         const fetch = (input: RequestInfo | URL, init?: RequestInit) => {
           const request = new Request(input, init);
-          return Effect.runPromise(reached(new URL(request.url)), {
+          return Effect.runPromiseWith(context)(reached(new URL(request.url)), {
             signal: request.signal,
           }).then((server) => {
             if (server === undefined) throw unreachable(request.url);
@@ -317,7 +318,7 @@ export const net = Fake.make({
           const server = new SocketEnd();
           client.peer = server;
           server.peer = client;
-          Effect.runFork(
+          Effect.runForkWith(context)(
             Effect.forkIn(
               connect(url, protocolsOf(options), client, server),
               scope,

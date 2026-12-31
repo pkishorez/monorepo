@@ -2,6 +2,8 @@ export const SCENE = 'scene';
 
 export const MOVE = 'move';
 
+export const FLOW = 'flow';
+
 export const ANSWER = 'kabuki-played';
 
 export interface Answer {

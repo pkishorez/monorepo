@@ -25,3 +25,4 @@ export const layer = (options: Options = {}) =>
 
 export type { Agent, Recording, Step } from './recordings/index.ts';
 export interface Options extends RouterOptions, Partial<DriverOptions> {}
+export type { Asked, Reply, Speaker, Use, Used } from '../../shared/index.ts';

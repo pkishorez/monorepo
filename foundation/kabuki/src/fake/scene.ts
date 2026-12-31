@@ -1,5 +1,6 @@
 import type { AnyActor, Tagged, Types, Instance } from '../core/index.ts';
 import type { Seen } from './locator.ts';
+import { slug } from './slug.ts';
 import type { ControlStep, PropsStep, SendStep, Step } from './step.ts';
 import type { ChildOf, EachSlots, OneSlots } from './story/index.ts';
 
@@ -265,20 +266,6 @@ const of = <A extends AnyActor>(
     child: child as SceneChild<A>,
     route,
   }) as SceneOf<A>;
-};
-
-export const slug = (name: string): string => {
-  const made = name
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  if (made === '')
-    throw new Error(
-      `[@kestack/kabuki] Scene: ${JSON.stringify(name)} has no letter or digit to make its id from`,
-    );
-  return made;
 };
 
 export interface Placed extends ListedScene {

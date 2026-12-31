@@ -37,7 +37,7 @@ export const serveApp = <Parts extends AppParts, Name extends string>(
             path: APP_PATH,
             key: setup.key,
           }),
-          mcpRoute(toolsLayer(contract), {
+          mcpRoute(toolsLayer(contract, given.cardPage), {
             name: 'app',
             version: `${CONNECT}`,
             path: TOOLS_PATH,

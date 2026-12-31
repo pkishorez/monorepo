@@ -66,7 +66,7 @@ The UI's foundations; its guide is [src/ui/README.md](./src/ui/README.md) and ev
 | `schemeOf`                          | Whether a theme is light or dark.                                                                                                                         |
 | `cn`                                | Joins class names, the later winning where two set the same thing; it knows the text roles are sizes.                                                     |
 | `DEVICE_SCRIPT`                     | Inline script that marks `<html>` with `data-keyboard`, `data-touch` and `data-input` before the first paint; the Document adds it.                       |
-| `watchKeyboard`                     | Follows the software keyboard and puts how much it covers on `<html>`: `--keyboard-height` and `data-keyboard-open`. The Document starts it.              |
+| `watchKeyboard`                     | In an app's shell, puts how much the keyboard covers on `<html>`. A browser moves the page by itself. The Document starts it.                             |
 | `setKeyboard`                       | Says how much the keyboard covers; `watchKeyboard` calls it.                                                                                              |
 | `useKeyboard`                       | Whether the keyboard is up, and how much it covers: `{ open, height }`.                                                                                   |
 | `feedback`, `onFeedback`, `MOMENTS` | Says that a moment came, such as `sent`, and hears every one, to play an app's sounds in one place.                                                       |

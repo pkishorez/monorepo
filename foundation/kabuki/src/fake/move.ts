@@ -3,7 +3,7 @@ import type { AnyActor, LiveInstance, Path, Runtime } from '../core/index.ts';
 import { instancesIn, isOf } from './instances.ts';
 import { written } from './locator.ts';
 import { doOnScreen, later } from './on-screen.ts';
-import { slug } from './scene.ts';
+import { slug } from './slug.ts';
 import type { World } from './scene.ts';
 import type { ControlStep, MoveStep } from './step.ts';
 import type { FakeWorld } from './world.ts';

@@ -1,5 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
+import type { McpSchema } from 'effect/ai';
 import type {
   AgentChange,
   AgentKind,
@@ -7,6 +8,7 @@ import type {
   AppsSeen,
   ChatMessage,
   ChatSeen,
+  ChatSettings,
   FolderList,
   LookingFor,
   MemorySeen,
@@ -45,8 +47,6 @@ type AskChat = (at: Reach, chatId: string) => Asked;
 type AskSchedule = (at: Reach, scheduleId: string) => Asked;
 
 type AskMemory = (at: Reach, memoryId: string) => Asked;
-
-type SayMemory = (at: Reach, memory: MemorySeen) => Asked;
 
 type ChangeBuild = (
   at: Reach,
@@ -105,6 +105,7 @@ export class ConnectServer extends Context.Service<
         at: Reach,
         chat: NewPrompt & {
           readonly agentId: string;
+          readonly settings: ChatSettings;
           readonly without: ReadonlyArray<string>;
         },
       ) => Asked;
@@ -115,6 +116,11 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         request: string,
         reply: Reply,
+      ) => Asked;
+      readonly change: (
+        at: Reach,
+        chatId: string,
+        settings: ChatSettings,
       ) => Asked;
       readonly use: (
         at: Reach,
@@ -133,6 +139,23 @@ export class ConnectServer extends Context.Service<
       readonly remove: AskChat;
       readonly restore: AskChat;
     };
+    readonly cards: {
+      readonly page: (
+        at: Reach,
+        card: OneCard,
+      ) => Effect.Effect<
+        { readonly html: string | null },
+        AskRefused | ConnectServerUnreachable
+      >;
+      readonly call: (
+        at: Reach,
+        card: OneCard,
+        args: Readonly<Record<string, unknown>>,
+      ) => Effect.Effect<
+        McpSchema.CallToolResult,
+        AskRefused | ConnectServerUnreachable
+      >;
+    };
     readonly schedules: {
       readonly watch: (
         at: Reach,
@@ -149,8 +172,6 @@ export class ConnectServer extends Context.Service<
       readonly watch: (
         at: Reach,
       ) => Stream.Stream<ReadonlyArray<MemorySeen>, ConnectServerUnreachable>;
-      readonly add: SayMemory;
-      readonly change: SayMemory;
       readonly forget: AskMemory;
       readonly restore: AskMemory;
     };
@@ -181,6 +202,11 @@ export class ConnectServer extends Context.Service<
     };
   }
 >()('ConnectUi/service/ConnectServer') {}
+
+export interface OneCard {
+  readonly appId: string;
+  readonly tool: string;
+}
 
 export interface NewPrompt {
   readonly chatId: string;

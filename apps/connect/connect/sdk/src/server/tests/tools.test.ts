@@ -126,3 +126,22 @@ it('keeps what cards say short enough for a chat, and shows ten at most', () =>
       ).toMatchObject({ isError: true });
     }),
   ));
+
+it('gives the whole rows and a page to draw them in, once the App draws its own cards', () =>
+  run(
+    Effect.gen(function* () {
+      const uri = 'ui://notes/one.html';
+      const { askTool, tools } = yield* openAppServer(notesServer, {
+        cardPage: { uri, html: '<p>Notes</p>' },
+      });
+      expect(
+        tools.find(({ name }) => name === 'show_notes')?._meta,
+      ).toMatchObject({ ui: { resourceUri: uri } });
+      yield* askTool('add_note', { noteId: 'milk', text: 'Milk' });
+      const shown = yield* askTool('show_notes', { noteIds: ['milk'] });
+      expect(shown.structuredContent).toMatchObject({
+        cards: [{ id: 'milk', title: 'Milk' }],
+        rows: [{ noteId: 'milk', text: 'Milk' }],
+      });
+    }),
+  ));

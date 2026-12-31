@@ -18,7 +18,6 @@ export function Shown({
   rows,
   onOpen,
 }: ShownFrom & { readonly onOpen: (thing: Thing) => void }) {
-  const hasPictures = rows.some(({ hasPicture }) => hasPicture);
   return (
     <div role="group" aria-label={label}>
       {elsewhere !== null && (
@@ -26,39 +25,68 @@ export function Shown({
           On {elsewhere}
         </p>
       )}
-      <List card aria-label={label} navigable={isOpenable}>
-        {rows.map(({ thing, title, line, address }) => {
-          const inside = (
-            <>
-              {hasPictures && <Picture key={address} address={address} />}
-              <ListText>
-                <span className="line-clamp-2 text-control font-medium text-pretty wrap-anywhere">
-                  {title}
-                </span>
-                {line !== null && <ListCaption>{line}</ListCaption>}
-              </ListText>
-            </>
-          );
-          return (
-            <ListItem key={thing.id} divider={hasPictures ? 'media' : 'text'}>
-              {isOpenable ? (
-                <button
-                  type="button"
-                  {...ROW_DATA}
-                  className={rowClass()}
-                  onClick={() => onOpen(thing)}
-                >
-                  {inside}
-                  <ListChevron />
-                </button>
-              ) : (
-                <div className={rowClass({ press: false })}>{inside}</div>
-              )}
-            </ListItem>
-          );
-        })}
-      </List>
+      <Rows
+        card
+        label={label}
+        isOpenable={isOpenable}
+        rows={rows}
+        onOpen={onOpen}
+      />
     </div>
+  );
+}
+
+const IN_A_CARD_CLASS = 'mx-0 @3xl/page:mx-0 @3xl/page:[--gutter:1rem]';
+
+export function Rows({
+  card = false,
+  label,
+  isOpenable,
+  rows,
+  onOpen,
+}: Pick<ShownFrom, 'label' | 'isOpenable' | 'rows'> & {
+  readonly card?: boolean;
+  readonly onOpen: (thing: Thing) => void;
+}) {
+  const hasPictures = rows.some(({ hasPicture }) => hasPicture);
+  return (
+    <List
+      card={card}
+      className={card ? '' : IN_A_CARD_CLASS}
+      aria-label={label}
+      navigable={isOpenable}
+    >
+      {rows.map(({ thing, title, line, address }) => {
+        const inside = (
+          <>
+            {hasPictures && <Picture key={address} address={address} />}
+            <ListText>
+              <span className="line-clamp-2 text-control font-medium text-pretty wrap-anywhere">
+                {title}
+              </span>
+              {line !== null && <ListCaption>{line}</ListCaption>}
+            </ListText>
+          </>
+        );
+        return (
+          <ListItem key={thing.id} divider={hasPictures ? 'media' : 'text'}>
+            {isOpenable ? (
+              <button
+                type="button"
+                {...ROW_DATA}
+                className={rowClass()}
+                onClick={() => onOpen(thing)}
+              >
+                {inside}
+                <ListChevron />
+              </button>
+            ) : (
+              <div className={rowClass({ press: false })}>{inside}</div>
+            )}
+          </ListItem>
+        );
+      })}
+    </List>
   );
 }
 

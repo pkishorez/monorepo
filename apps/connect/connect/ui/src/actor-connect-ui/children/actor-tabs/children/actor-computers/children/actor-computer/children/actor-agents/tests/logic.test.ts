@@ -7,17 +7,19 @@ import { Agents } from '../index.ts';
 import {
   NOT_SAID,
   agentLine,
-  effortsOf,
   asksForYou,
   extraLine,
   kindsToAdd,
-  modelsByAge,
-  modelsToChoose,
   nameFor,
   shortPath,
   toModel,
   usageRows,
 } from '../shared/index.ts';
+import {
+  effortsOf,
+  modelsByAge,
+  modelsToChoose,
+} from '../../../../../../../shared/index.ts';
 
 const USER_HOME = '/Users/ada';
 const WORK = `${USER_HOME}/.claude-work`;
@@ -78,9 +80,16 @@ const claude: AgentSeen = {
         id: 'sonnet',
         name: 'Sonnet',
         efforts: ['low', 'high'],
+        speeds: [],
         isRecommended: true,
       },
-      { id: 'haiku', name: 'Haiku', efforts: [], isRecommended: false },
+      {
+        id: 'haiku',
+        name: 'Haiku',
+        efforts: [],
+        speeds: [],
+        isRecommended: false,
+      },
     ],
   },
 };
@@ -309,6 +318,7 @@ describe('its models', () => {
       id: 'default',
       name: 'Default',
       efforts: [],
+      speeds: [],
       isRecommended: true,
     };
     const status = claude.status?._tag === 'Ready' ? claude.status : null;
@@ -328,6 +338,7 @@ describe('older models', () => {
       id: name,
       name,
       efforts: [],
+      speeds: [],
       isRecommended: false,
     });
     const { newest, older } = modelsByAge({
@@ -346,8 +357,8 @@ describe('older models', () => {
 
 describe('thinking', () => {
   it('follows the recommended model until one is chosen', () => {
-    expect(effortsOf(claude)).toEqual(['low', 'high']);
-    expect(effortsOf({ ...claude, model: 'haiku' })).toEqual([]);
+    expect(effortsOf(claude, null)).toEqual(['low', 'high']);
+    expect(effortsOf(claude, 'haiku')).toEqual([]);
   });
 
   it('is dropped with a model that cannot do it', () => {

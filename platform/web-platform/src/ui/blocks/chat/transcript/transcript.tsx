@@ -100,6 +100,7 @@ type Live = {
   anchor: Anchor;
   seen: number;
   size: string;
+  tall: number;
   heights: Map<string, number>;
   guess: number;
   guessed: boolean;
@@ -137,6 +138,7 @@ export function Transcript<T>({
     anchor: END,
     seen: 0,
     size: '',
+    tall: 0,
     heights: new Map(),
     guess: GUESSED_HEIGHT_PX,
     guessed: false,
@@ -227,11 +229,10 @@ export function Transcript<T>({
       if (Math.abs(wanted - now) >= 0.5) spacer.style.height = `${wanted}px`;
     };
 
-    const restore = () => {
+    const restore = (staysAtEnd: boolean) => {
       const most = outer.scrollHeight - outer.clientHeight;
       let target: number;
-      if (live.anchor.at === 'end' || (live.follow && live.atEnd))
-        target = most;
+      if (live.anchor.at === 'end' || staysAtEnd) target = most;
       else {
         const element = mounted.get(live.anchor.key);
         if (!element) return record();
@@ -265,6 +266,8 @@ export function Transcript<T>({
     const most = outer.scrollHeight - outer.clientHeight;
     const browserCutToEnd =
       live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
+    const isShorter = outer.clientHeight < live.tall;
+    live.tall = outer.clientHeight;
     const size = `${outer.clientWidth} ${outer.clientHeight}`;
     const isShownAgain = live.size === '';
     const isResized = size !== live.size;
@@ -279,7 +282,9 @@ export function Transcript<T>({
       if (moved) record();
       if (!takePin()) return;
       layRoom();
-      restore();
+      const keepsEnd = isShorter && live.atEnd;
+      restore(keepsEnd || (live.follow && live.atEnd));
+      if (keepsEnd && live.anchor.at === 'item') record();
     }
     live.seen = outer.scrollTop;
 

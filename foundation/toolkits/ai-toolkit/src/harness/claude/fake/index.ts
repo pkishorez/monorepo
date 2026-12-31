@@ -2,6 +2,7 @@ import { Effect, Layer } from 'effect';
 import type { Duration, Scope } from 'effect';
 import { Claude, type ClaudeService } from '../contract/index.js';
 import { makeRouter } from '../shared/index.js';
+import type { Reply } from '../../shared/index.ts';
 import { layerFake } from './driver.js';
 import {
   answers,
@@ -21,17 +22,24 @@ export const makeClaude = (
     executable: 'claude',
   }).pipe(
     Effect.provide(
-      layerFake(options.recordings ?? recordings, options.answers ?? answers),
+      layerFake({
+        recordings: options.recordings ?? recordings,
+        answers: options.answers ?? answers,
+        ...(options.reply && { reply: options.reply }),
+      }),
     ),
   );
 
 export const layer = (options: Options = {}) =>
   Layer.effect(Claude, makeClaude(options));
 
-export type { Answers, Recording, RecordingEntry } from './recordings/index.js';
+export type { Answers, RecordingEntry, Recording } from './recordings/index.js';
 
 export interface Options {
   readonly linger?: Duration.Input;
   readonly recordings?: ReadonlyArray<Recording>;
   readonly answers?: Answers;
+  /** What answers each prompt, in place of the recording named as it. */
+  readonly reply?: Reply;
 }
+export type { Asked, Reply, Speaker, Use, Used } from '../../shared/index.ts';

@@ -35,8 +35,8 @@ const notes = { _tag: 'OpenApp', app: 'notes', thing: null } as const;
 const chat = {
   _tag: 'Assistant',
   computerId: 'ada-mini',
-  tab: 'chats',
   chatId: 'a-chat',
+  isUses: false,
 } as const;
 
 const milk = {
@@ -86,6 +86,7 @@ describe('Tabs', () => {
   });
 
   it('goes back from a chat to the chats of its Computer, and from there to Computers', () => {
+    expect(placeAbove({ ...chat, isUses: true })).toEqual(chat);
     expect(placeAbove(chat)).toEqual({ ...chat, chatId: null });
     expect(placeAbove({ ...chat, chatId: null })).toEqual({
       _tag: 'Computers',
@@ -128,13 +129,21 @@ describe('Tabs', () => {
         '/computers/ada-mini/apps/todos',
       ],
       [
-        { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
+        {
+          _tag: 'Assistant',
+          computerId: null,
+          chatId: null,
+          isUses: false,
+        },
         '/assistant',
       ],
       [{ ...chat, chatId: null }, '/assistant/ada-mini'],
-      [{ ...chat, tab: 'memory', chatId: null }, '/assistant/ada-mini/memory'],
       [chat, '/assistant/ada-mini/chats/a-chat'],
-      [{ ...chat, tab: 'scheduled' }, '/assistant/ada-mini/scheduled/a-chat'],
+      [{ ...chat, isUses: true }, '/assistant/ada-mini/chats/a-chat/uses'],
+      [
+        { ...chat, chatId: null, isUses: true },
+        '/assistant/ada-mini/chats/uses',
+      ],
       [todos, '/apps/todos'],
       [milk, '/apps/todos/ada-mini/Todos/milk'],
     ];

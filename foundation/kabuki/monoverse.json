@@ -6,6 +6,10 @@
       "for": "*",
       "why": "Every other layer is built on Actors, the Runtime that runs them and the Snapshots it gives, and core knows none of them."
     },
+    "src/fake/*.ts": {
+      "for": ["src/fake/flow"],
+      "why": "A Flow is played with the same Fakes, locators, clock and Stage as a Scene."
+    },
     "src/renderers/**/shared": {
       "for": "*",
       "why": "What the folders beside it share."

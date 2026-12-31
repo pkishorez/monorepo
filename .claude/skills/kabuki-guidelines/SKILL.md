@@ -48,7 +48,7 @@ few named folders, the **doors**. A file may import:
 | `server/db/`                                     | a server's table, for its services' `real/`     |
 | `mcp/*/contract/`                                | a server's MCP tools, for that server only      |
 | `http/*/contract/`                               | a server's non-RPC routes, for that server only |
-| `src/fakes/`                                     | the app's Fakes, for its Scenes and Moves       |
+| `src/fakes/`                                     | the app's Fakes, for its Flows                  |
 
 A door is open to everything inside the folder that holds it:
 `actor-tree/shared/` is open to all of `actor-tree/`, its `view/` and its
@@ -66,8 +66,8 @@ src/
 ├── replica/         the backend data several Actors read, when there is any
 ├── kabuki/          one folder per feature, named for it
 ├── fakes/           index.ts: every Fake the app runs on, and the people in them
-├── world.ts         the FakeWorld: those Fakes, the Scenes, the Moves, and the Layer
-└── tests/           scenes.test.ts plays every Scene and Move
+├── world.ts         the FakeWorld: those Fakes, the Flows, and the Layer
+└── tests/           flows.test.ts plays every Flow
 fake/                the page of `dev:fake`: index.html and vite.config.ts
 ```
 
@@ -112,64 +112,58 @@ included. So every app runs, and is tested, alone.
 - That a Fake acts as the real thing is a contract test. That the real ones work
   together is a Scenario.
 
-### Fakes, Scenes and Moves
+### Fakes and Flows
 
-Four words, and each does one job:
+Three words, and each does one job:
 
-| Word         | What it is                                              | Used for                        |
-| ------------ | ------------------------------------------------------- | ------------------------------- |
-| **Fake**     | One thing outside the app, and what it can do           | everything below                |
-| **Scene**    | One place in the app, reached at once, and how it looks | tests, and jumping there        |
-| **Move**     | What may happen now, from wherever the app is           | watching it, at a person's pace |
-| **Scenario** | The real apps, together                                 | the main journeys, by hand      |
+| Word         | What it is                                                | Used for                                      |
+| ------------ | --------------------------------------------------------- | --------------------------------------------- |
+| **Fake**     | One thing outside the app, and what it can do             | everything below                              |
+| **Flow**     | What a person does, from opening the app to a story's end | tests, at once; and watching it, at any speed |
+| **Scenario** | The real apps, together                                   | the main journeys, by hand                    |
 
-How Scenes and Moves are written and played is in
-[docs/scenes.md](../../../foundation/kabuki/docs/scenes.md).
+How Flows are written and played is in
+[docs/flows.md](../../../foundation/kabuki/docs/flows.md).
+[Scenes and Moves](../../../foundation/kabuki/docs/scenes.md) are what they
+replace. An app that has them keeps them until it moves over: write no new one,
+and when you change a screen that has them, move that screen to Flows.
 
 **Fakes**
 
 - A Fake lives in `fake/`, beside the `contract/` and `real/` it stands for.
   One used by several apps lives in the package that owns the real thing.
+- **Fake as far out as you can.** Only what is outside is faked, and it speaks
+  the real thing's own messages. A coding agent is faked below ai-toolkit, so
+  all that reads it is real.
 - A control is something the outside does, in plain words: `GoAway`, `SignInAs`,
-  `HoldAnswers`. Never what the app does about it. Each one stands alone, and
+  `Answer`. Never what the app does about it. Each one stands alone, and
   does one thing.
 - Few controls. Before adding one, ask whether two that exist make it together:
-  that is a Move, not a control.
-- A Fake answers at once, or holds until a control lets it go. It never waits
-  for a time.
+  that is a Step, not a control.
+- A Fake answers at once, or takes as long as the control said, with
+  `Effect.sleep`. It never picks a time of its own, and never reads `Date.now()`.
 
-**Scenes**
+**Flows**
 
-- Each Actor has its Scenes in `scenes/index.ts`, and goes on into a Child's
-  with `scene.child`. The tree is Actor → State → what happens next, and no
-  other grouping is added.
-- One Scene for each thing a person can tell apart on the screen. Two that
-  would look the same are one.
-- The root Actor's list is its openings, each a `scene.opens`, named for what
-  is there: "Signed out", "Signed in before". Nothing else is an opening.
-- Every other name is one thing that happens next, in the present tense:
-  "Goes to Google", then "Closes Google". At most three follow a Scene.
-- A Scene has no gap: it is instant, and nothing in it depends on time.
-- A Scene acts as a person does, with `Step.click` and `Step.type`, and checks
-  with `see`. `scene.send` is only for what no button does.
-- An Actor worth drawing alone writes `Scene.for(Account, { view: AccountView })`.
-
-**Moves**
-
-- Each Actor has its Moves in `moves/index.ts`, and the root's list holds them
-  all.
-- `Move.for(Actor, (self, world) => […])` is a pure function. It tells the
-  cases apart with the function the View uses, from `shared/`.
-- Offer only what makes sense right now: about five at most in one place. If
-  more fit, the Actor is likely two.
-- Name it as what a person sees happen, and put the whole journey first: "Signs
-  in as Ada, all the way", then the ways it goes wrong.
-- A Move with several steps has a `Step.gap` wherever someone needs to see what
-  happened. Gaps are the only time in the fake world.
-
-**Both** change the world only through a Fake's typed steps, `signIn.do.GoAway()`,
-imported from `src/fakes/`. A situation no control reaches gets a control for
-something that really happens.
+- Each Actor worth a story has its Flows in `flows/index.ts`, in groups. The
+  root's `flows/index.ts` joins them. Its Places and Steps are in files beside
+  it, named for what they are about.
+- **A Flow is a story** a person would tell: "Leaves while it writes, asks
+  something else, and goes back to each". One for each that could break, not one
+  for each screen.
+- **A Step is one whole interaction**, in the present tense, and its name says all
+  that sets it apart: "Asks “Plan my week”: Claude writes for 10 s". What it
+  takes is a parameter.
+- A Place tells the cases apart with the function the View uses, from `shared/`.
+- **Say what a Step `needs`, `gives` and `ends`,** so that DevTools never offers one
+  that can't happen. A Step that fails when picked lacks a fact.
+- A Step acts as a person does, on what is on the screen, and says what must
+  then be seen. `check` is only for what no screen shows.
+- `Act.waitFor` waits for what happens. `Act.wait` is only for how long a person
+  stays.
+- **What goes wrong has Flows too**: it is slow, breaks, is signed out, the line
+  drops, the Computer is off, and each comes back.
+- A bug that was found becomes a Flow that fails without its fix.
 
 ### A new screen
 
@@ -177,12 +171,11 @@ One screen at a time, in this order:
 
 1. **Name its cases**, as a pure function in the Actor's `shared/`:
    `openingStep(self)` is `'finding' | 'getting' | 'opening'` or `'away'`. The View, the
-   Scenes and the Moves all read that one function.
-2. **Agree on the list** of Scenes and Moves with the user, before any code.
-3. **Build it with the Moves**, watching each at normal and at slow speed, on a
-   phone and on a desktop.
-4. **Write the Scenes.** They are its tests from then on.
-5. **A Scenario** only if the journey crosses into another app.
+   Places of its Flows all read that one function.
+2. **Agree on the list** of Flows with the user, before any code.
+3. **Write its Steps and Flows, and build it with them**, watching each at 1 and at
+   0.5, on a phone and on a desktop. They are its tests from then on.
+4. **A Scenario** only if the journey crosses into another app.
 
 ## A feature
 
@@ -302,8 +295,7 @@ actor-folder-viewer/
 ├── children/
 │   ├── actor-file-viewer/   a Child only this Actor places, in the same shape
 │   └── shared/              door: Actors that several Actors below this one place
-├── scenes/         index.ts: its Scenes, and its Children's placed with scene.child
-├── moves/          index.ts: what may happen in each of its States
+├── flows/          index.ts: its Flows in groups; beside it, their Places and Steps
 └── tests/          named for what they test: logic.test.ts (its Stories), view.test.tsx
 ```
 
@@ -400,7 +392,7 @@ file needs it, such as the State union or a literal. A Child never names
 its parent's Shape: what it needs from its parent comes as Input or Props.
 
 **Logic lives in the Actor; only what is purely visual lives in the View.** If a
-Scene, a Move or an agent would need to know it, it is the Actor's: which step
+Flow or an agent would need to know it, it is the Actor's: which step
 the sign-in is at, whether a retry is due. If it changes nothing but how
 something is drawn, it is the View's: how far a drawer is pulled, a hover, an
 animation, how long words stay up so they can be read. When a View waits on a timer to decide what to show, that is logic
@@ -451,9 +443,9 @@ The rest are for review.
    inside of `view/` and `shared/`, and the implementations beside a
    `contract/`, are free-form.
 2. **Every folder is private.** Imports follow the three cases at the top:
-   own module, any barrel below, a door beside or above. `scenes/` and
-   `moves/` may also import their own Actor's `index.ts`, and the same folder
-   of any Actor below it.
+   own module, any barrel below, a door beside or above. `flows/` may
+   also import its own Actor's `index.ts`, and the `flows/` of any Actor below
+   it.
 3. **Contracts are contexts.** A `capabilities/*/contract/` or
    `services/*/contract/` exports one `Context.Service` as a value, named
    for its folder (`selection/` → `Selection`), the errors it fails with
@@ -482,7 +474,7 @@ The rest are for review.
    by its `actor.tsx`; a Service's only by the app's Layer, or a server
    Service's by `server/index.ts`; a group's or a Toolkit's `real/`
    only by `server/index.ts`. A `fake/` is imported only by `src/fakes/` and
-   by tests; Scenes and Moves take their Fakes from `src/fakes/`.
+   by tests; Flows take their Fakes from `src/fakes/`.
 8. **No comments.** If code needs a comment to be understood, change the
    code: a name, a type, a function, a test. A limit the code cannot show,
    one set by a browser, a library or a protocol, goes in the package's
@@ -519,7 +511,7 @@ here; lint does not.
    from `current`.
 6. **Say how it comes back.** An Actor whose state outlives the process
    has a `Recovering` State that loads its rows and sends `Recovered`,
-   with Scenes for "crashed while Running" and "a message arrives while
+   with Stories for "crashed while Running" and "a message arrives while
    Ending".
 7. **Reads are cached.** What was shown once shows at once next time, and
    is refreshed behind it:
@@ -567,7 +559,7 @@ The review checks, one per rule:
 5. A `get` then `set` on storage with an `await` or `yield*` between,
    outside the owning Actor; an atomic update that ignores `current`.
 6. An Actor with stored state and no `Recovering` State, or without the
-   two Scenes.
+   two Stories.
 7. A fetch in a Worker or Command whose answer is put in the Model for a
    View to show; table rows read by a request instead of a Replica; a
    spinner or `Loading…` drawn for anything but `Pending`.
@@ -579,13 +571,13 @@ written is in
 [testing.md](../../../foundation/kabuki/docs/testing.md). Review checks
 every rule here.
 
-| What is tested          | Tool                     | File                                                    |
-| ----------------------- | ------------------------ | ------------------------------------------------------- |
-| An Actor's logic        | `Story`                  | `actor-*/tests/logic.test.ts`                           |
-| What a person sees      | app and isolated Scenes  | `scenes/index.ts`, played by `src/tests/scenes.test.ts` |
-| A Service's Fake        | a contract test          | `services/<name>/tests/contract.test.ts`                |
-| A server's RPC handlers | a real client and server | `rpc/<group>/tests/`, beside the group                  |
-| The whole real program  | Scenarios                | the Scenarios folders `workbench.ts` names              |
+| What is tested          | Tool                     | File                                          |
+| ----------------------- | ------------------------ | --------------------------------------------- |
+| An Actor's logic        | `Story`                  | `actor-*/tests/logic.test.ts`                 |
+| What a person does      | `Flow`                   | `flows/`, played by `src/tests/flows.test.ts` |
+| A Service's Fake        | a contract test          | `services/<name>/tests/contract.test.ts`      |
+| A server's RPC handlers | a real client and server | `rpc/<group>/tests/`, beside the group        |
+| The whole real program  | Scenarios                | the Scenarios folders `workbench.ts` names    |
 
 An RPC group's tests live beside it, in `rpc/<group>/tests/`: under
 `server/` in a feature with a server half, and at `src/rpc/` in a server
@@ -598,16 +590,15 @@ package, such as Connect's launcher.
    test's name says why.
 2. **A Message field the code decides on carries `examples`** on its
    Schema, unless it is a Literal or a boolean, so `explore` can try it.
-3. **A Scene acts as a person does.** It clicks and types what a person
-   would, with `Step.click` and `Step.type`, and checks the screen with
-   `see`. `scene.send` is only for what no button does.
-4. **Every Fake can succeed, fail, hold back a reply and let it go**, each
-   by a control.
+3. **A Flow acts as a person does.** It clicks and types what a person
+   would, with `Act.click` and `Act.type`, and checks the screen with
+   `see`.
+4. **Every Fake can succeed, fail and take its time**, each by a control.
 5. **Every Service with a `fake/` has a contract test**, written against
    its `contract/` and run on the Fake. A Fake that disagrees with its
    `real/` is fixed, not the test.
    Start with the main calls, and add what each bug teaches.
-6. **A bug found in production gets a Story or a Scene** that fails
+6. **A bug found in production gets a Story or a Flow** that fails
    without its fix.
 
 The review checks, one per rule:
@@ -617,13 +608,13 @@ The review checks, one per rule:
    an `explore` that is not closed with no reason in the test's name.
 2. A non-Literal Message field an Update branches on, with no
    `examples`.
-3. A Scene that `send`s what a button or field on the screen does, or
-   checks only its Instance where the screen shows the change.
-4. A Fake with no control to fail, or none to hold a reply and let it
-   go.
+3. A Flow whose Step uses `check` where the screen shows the change, or a
+   Step that needs something and does not say so; a new Scene or Move.
+4. A Fake with no control to fail or to take its time, or one that picks a
+   time itself.
 5. A Service with a `fake/` and no `tests/contract.test.ts`; a check
    changed to match the Fake when `real/` does otherwise.
-6. A fix for a production bug with no Story or Scene that fails without
+6. A fix for a production bug with no Story or Flow that fails without
    it.
 
 ## The loop
@@ -632,14 +623,14 @@ The review checks, one per rule:
    the new `actor-*` folder it needs. Mark each piece as a Command, a
    Worker, or an Actor, the smallest that fits.
 2. **Build.** Follow this file. Give every new State and failure a Story
-   test, and a Scene and a Move where a person sees it.
+   test, and a Flow where a person sees it.
    Get lint, types and tests green before you stop. Never silence a check
    to pass it.
 3. **Review.** A fresh subagent, given this skill and the diff (not your
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
 4. **Verify.** Run the app with `pnpm dev:fake`, open it in the browser with
-   DevTools running, play each new Scene and Move from DevTools, and use the change
+   DevTools running, play each new Flow from DevTools, and use the change
    as a user would. Write what you did and saw in the PR's
    `## Verification`.
 

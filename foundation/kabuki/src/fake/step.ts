@@ -1,5 +1,8 @@
 import type { Tagged } from '../core/index.ts';
-import type { Locator } from './locator.ts';
+import { Act } from './act.ts';
+import type { ClickStep, ControlStep, TypeStep } from './act.ts';
+
+export type { ClickStep, ControlStep, TypeStep };
 
 export interface SendStep {
   readonly _tag: 'Send';
@@ -11,24 +14,6 @@ export interface SendStep {
 export interface PropsStep {
   readonly _tag: 'Props';
   readonly props: unknown;
-}
-
-export interface ControlStep {
-  readonly _tag: 'Control';
-  readonly fake: string;
-  readonly control: string;
-  readonly payload: unknown;
-}
-
-export interface ClickStep {
-  readonly _tag: 'Click';
-  readonly locator: Locator;
-}
-
-export interface TypeStep {
-  readonly _tag: 'Type';
-  readonly locator: Locator;
-  readonly text: string;
 }
 
 export interface GapStep {
@@ -46,19 +31,12 @@ const control = (
   payload: unknown,
 ): ControlStep => ({ _tag: 'Control', fake, control, payload });
 
-const on = (machine: string, step: ControlStep): ControlStep => ({
-  ...step,
-  fake: `${machine}.${step.fake}`,
-});
-
-const click = (locator: Locator): ClickStep => ({ _tag: 'Click', locator });
-
-const type = (locator: Locator, text: string): TypeStep => ({
-  _tag: 'Type',
-  locator,
-  text,
-});
-
 const gap = (seconds: number): GapStep => ({ _tag: 'Gap', seconds });
 
-export const Step = { control, on, click, type, gap };
+export const Step = {
+  control,
+  on: Act.on,
+  click: Act.click,
+  type: Act.type,
+  gap,
+};

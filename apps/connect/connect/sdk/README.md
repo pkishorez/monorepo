@@ -77,6 +77,19 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | `fileUrl`           | The address of one of an App server's files, key included.                  |
 | `CONNECT`           | The Connect number this SDK builds an App for.                              |
 
+### `@kestack/connect-sdk/cards`
+
+| Export           | What it does                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `defineAppCards` | Defines how an App draws its own cards: its contract, and a component for each collection.  |
+| `CardProps`      | What such a component is given: its `rows`, and `change` to run one of the App's mutations. |
+
+### `@kestack/connect-sdk/cards/browser`
+
+| Export          | What it does                                                                         |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `mountAppCards` | Draws a cards definition in the page of an MCP App, as `connect-app build` calls it. |
+
 ### `@kestack/connect-sdk/server`
 
 | Export             | What it does                                                                                                          |
@@ -173,9 +186,43 @@ export const TodosContract = defineAppContract({
   and where to look for how it went.
 - **`card` puts a collection in the Assistant's chats**, and adds `show_todos`: the AI
   gives ids, and each shows with its `title`, `line` and `picture`, a path your `files`
-  answers. It needs `mcp`. Then open the thing it names: see `Things` below.
+  answers. It needs `mcp`. Then open the thing it names: see `Things` below. To have them
+  changed right in the chat, [draw them yourself](#draw-an-apps-own-cards).
 - What makes a good contract is in
   [docs/apps.md](../../docs/apps.md#3-what-an-app-can-do).
+
+### Draw an App's own cards
+
+`src/app-cards.tsx`, when an App has one, is the default export of what its cards look like:
+one component for each collection with a `card`.
+
+```tsx
+import { defineAppCards } from '@kestack/connect-sdk/cards';
+import { TodosContract } from './contract.ts';
+
+export default defineAppCards({
+  contract: TodosContract,
+  cards: {
+    Todos: ({ rows, change }) =>
+      rows.map(({ todoId, title, done }) => (
+        <button
+          key={todoId}
+          onClick={() => change('UpdateTodo', { todoId, done: !done })}
+        >
+          {done ? '✓ ' : ''}
+          {title}
+        </button>
+      )),
+  },
+});
+```
+
+- **A card is a function of its `rows`.** Keep nothing else in it: no fetch, no storage, no
+  address. It has 16px at its sides and none at its top.
+- **`change` runs a mutation that has an `mcp`.** The rows show it at once, and go back, with
+  the reason under them, when the App did not do it.
+- `connect-app build` puts the page inside `server.mjs`, so an App stays three files. It is
+  an MCP App: Connect draws it, and so does any AI's chat that draws those.
 
 ### Write an App's server
 

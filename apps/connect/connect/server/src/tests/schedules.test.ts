@@ -18,6 +18,7 @@ const CHAT: ChatRecord = {
   list: 'all',
   title: 'Errands',
   agentId: 'claude',
+  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,

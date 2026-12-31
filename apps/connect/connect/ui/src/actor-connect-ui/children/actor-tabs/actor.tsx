@@ -33,6 +33,7 @@ import {
   goneApps,
   isLoading,
   isPrimary,
+  isUsesShown,
   openedApps,
   placeAt,
   placeInstead,
@@ -65,8 +66,8 @@ const NOWHERE_YET = {
   assistant: {
     _tag: 'Assistant',
     computerId: null,
-    tab: 'chats',
     chatId: null,
+    isUses: false,
   },
   justClosed: null,
   opened: [],
@@ -135,7 +136,7 @@ export const Tabs = TabsShape.build({
     ChatGone: ({ chatId }, { model: { at, assistant, justClosed } }) => {
       if (justClosed === chatId) return { model: { justClosed: null } };
       if (assistant.chatId !== chatId) return {};
-      const closed = { ...assistant, chatId: null };
+      const closed = { ...assistant, chatId: null, isUses: false };
       return {
         model: {
           assistant: closed,
@@ -226,7 +227,9 @@ export const Tabs = TabsShape.build({
           shownComputer(self)?.computerId === self.row.computerId
             ? shownChat(self)
             : null,
-        tab: self.model.assistant.tab,
+        isUses:
+          shownComputer(self)?.computerId === self.row.computerId &&
+          isUsesShown(self),
         justClosed:
           shownComputer(self)?.computerId === self.row.computerId
             ? self.model.justClosed

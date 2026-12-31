@@ -16,6 +16,7 @@ export {
   ControlRefused,
   InstanceNotFound,
   MessageRefused,
+  FlowRefused,
   MoveRefused,
   Previewing,
   StepNotFound,

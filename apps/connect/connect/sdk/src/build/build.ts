@@ -1,4 +1,11 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import viteReact from '@vitejs/plugin-react';
@@ -16,6 +23,9 @@ import type { AppManifest } from '../connect/index.ts';
 
 const SERVER_ENTRY = 'virtual:connect-app/server';
 const UI_ENTRY = 'virtual:connect-app/ui';
+const CARDS_ENTRY = 'virtual:connect-app/cards';
+
+const CARDS_SOURCE = 'src/app-cards.tsx';
 
 const virtualEntry = (id: string, code: string): Plugin => ({
   name: `connect-app:${id}`,
@@ -50,7 +60,20 @@ const buildScript = async (config: InlineConfig): Promise<string> => {
   return built.output[0].code;
 };
 
-const buildServer = (folder: string, conditions: ReadonlyArray<string>) =>
+const inHtml = (script: string) =>
+  script.replaceAll('</script', '<\\/script').replaceAll('<!--', '\\x3C!--');
+
+const pageOf = (app: string, script: string) => {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body><script type="module">${inHtml(script)}</script></body></html>`;
+  const version = createHash('sha256').update(html).digest('hex').slice(0, 16);
+  return { uri: `ui://${app}/${version}.html`, html };
+};
+
+const buildServer = (
+  folder: string,
+  conditions: ReadonlyArray<string>,
+  cardPage: ReturnType<typeof pageOf> | null,
+) =>
   buildScript({
     root: folder,
     configFile: false,
@@ -58,7 +81,7 @@ const buildServer = (folder: string, conditions: ReadonlyArray<string>) =>
     plugins: [
       virtualEntry(
         SERVER_ENTRY,
-        `import app from ${JSON.stringify(join(folder, 'src/app-server.ts'))};\nimport { runAppServerOnNode } from '@kestack/connect-sdk/server/node';\nrunAppServerOnNode(app);\n`,
+        `import app from ${JSON.stringify(join(folder, 'src/app-server.ts'))};\nimport { runAppServerOnNode } from '@kestack/connect-sdk/server/node';\nrunAppServerOnNode(app${cardPage === null ? '' : `, ${JSON.stringify(cardPage)}`});\n`,
       ),
     ],
     ssr: {
@@ -74,7 +97,19 @@ const buildServer = (folder: string, conditions: ReadonlyArray<string>) =>
     },
   });
 
-const buildUi = (folder: string, conditions: ReadonlyArray<string>) =>
+const buildPage = (
+  folder: string,
+  conditions: ReadonlyArray<string>,
+  {
+    entry,
+    code,
+    file,
+  }: {
+    readonly entry: string;
+    readonly code: string;
+    readonly file: string;
+  },
+) =>
   buildScript({
     root: folder,
     configFile: false,
@@ -84,27 +119,46 @@ const buildUi = (folder: string, conditions: ReadonlyArray<string>) =>
       conditions: [...conditions, ...defaultClientConditions],
     },
     plugins: [
-      virtualEntry(
-        UI_ENTRY,
-        `import app from ${JSON.stringify(join(folder, 'src/app-ui.tsx'))};\nimport { mountAppUi } from '@kestack/connect-sdk/ui/browser';\nmountAppUi(app);\n`,
-      ),
+      virtualEntry(entry, code),
       tailwindcss(),
       viteReact(),
-      stylesInScript(UI_FILE),
+      stylesInScript(file),
     ],
     build: {
       cssCodeSplit: false,
       assetsInlineLimit: () => true,
       rolldownOptions: {
-        input: UI_ENTRY,
+        input: entry,
         output: {
           format: 'es',
-          entryFileNames: UI_FILE,
+          entryFileNames: file,
           codeSplitting: false,
         },
       },
     },
   });
+
+const buildUi = (folder: string, conditions: ReadonlyArray<string>) =>
+  buildPage(folder, conditions, {
+    entry: UI_ENTRY,
+    file: UI_FILE,
+    code: `import app from ${JSON.stringify(join(folder, 'src/app-ui.tsx'))};\nimport { mountAppUi } from '@kestack/connect-sdk/ui/browser';\nmountAppUi(app);\n`,
+  });
+
+const buildCards = async (
+  app: string,
+  folder: string,
+  conditions: ReadonlyArray<string>,
+) => {
+  const source = join(folder, CARDS_SOURCE);
+  if (!existsSync(source)) return null;
+  const script = await buildPage(folder, conditions, {
+    entry: CARDS_ENTRY,
+    file: 'cards.mjs',
+    code: `import cards from ${JSON.stringify(source)};\nimport { mountAppCards } from '@kestack/connect-sdk/cards/browser';\nmountAppCards(cards);\n`,
+  });
+  return pageOf(app, script);
+};
 
 /** Makes an App's three files, or leaves the last ones as they were when it fails. */
 export const buildApp = async (
@@ -116,7 +170,9 @@ export const buildApp = async (
   );
   const manifest = appManifest(found);
   const [server, ui] = await Promise.all([
-    buildServer(folder, conditions),
+    buildCards(manifest.id, folder, conditions).then((cardPage) =>
+      buildServer(folder, conditions, cardPage),
+    ),
     buildUi(folder, conditions),
   ]);
   const dist = join(folder, 'dist');

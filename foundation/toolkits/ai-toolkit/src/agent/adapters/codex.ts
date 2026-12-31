@@ -257,6 +257,7 @@ const prepare = (
     const { sandboxPolicy, sandbox, ...approvals } =
       RULES[input.policy?.level ?? 'ask'];
     const roots = input.setup?.skills ?? [];
+    const speed = input.model?.speed;
     const thread: Shared = {
       cwd: input.cwd,
       sandbox,
@@ -274,6 +275,9 @@ const prepare = (
       sandboxPolicy,
       ...approvals,
       ...settings,
+      ...(speed === undefined
+        ? {}
+        : { serviceTier: speed === 'standard' ? 'default' : speed }),
       ...native.turn,
     };
     return {
@@ -460,6 +464,10 @@ const statusOf = (service: CodexService): Effect.Effect<Status, Failed> =>
                       (effort) => effort.reasoningEffort,
                     ),
                   ),
+                  speeds: model.serviceTiers.map(({ id, name }) => ({
+                    id,
+                    name,
+                  })),
                   default: model.isDefault,
                 })),
             };

@@ -50,7 +50,7 @@ so tuning it is one file.
 - Escape closes it, unless a menu or a list is open over it.
 - On a touch screen, sending from a Composer lets go of the field, so the
   keyboard goes down and the reply can be read.
-- On a phone its whole screen keeps the room over the software keyboard
+- On a phone, in an app's shell, its whole screen keeps the room over the software keyboard
   (`keyboard-room`, in [touch.md](./touch.md#the-keyboard)): the dock moves
   up over the keyboard and back down, and the header stays where it is.
 - Under reduced motion nothing travels: it crossfades in 200ms, and a

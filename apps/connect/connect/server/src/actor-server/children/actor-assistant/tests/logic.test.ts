@@ -22,6 +22,7 @@ const CHAT: Chat = {
   list: 'all',
   title: 'My todos',
   agentId: 'claude',
+  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -49,8 +50,6 @@ const OPTIONS = {
   input: { connect: 'http://connect.test' },
   props: { computers: [] },
 };
-
-const USE: ChatAsk = { _tag: 'Use', askId: 'use todos', app: 'todos' };
 
 const DELETE: ChatAsk = {
   _tag: 'Delete',
@@ -302,39 +301,31 @@ describe('Ready', () => {
       kept(s, 1);
       expect(seenChats(s.model)[0]?.title).toBe('Errands');
     }));
-});
 
-describe('What it asks the User first', () => {
-  const working = { ...CHAT, session: session('working'), without: ['todos'] };
-
-  it('lets a chat use an App from the moment the User allows it', () =>
-    story((s) => {
-      recovered(s, [working]).send(leave(USE));
-      expect(seenChats(s.model)[0]).toMatchObject({
-        status: 'Waiting',
-        asks: [{ askId: 'use todos' }],
-      });
-      s.send(decide(USE, true));
-      kept(s, 1);
-      expect(found(s, USE)?.answer).toBe(true);
-      expect(seenChats(s.model)[0]).toMatchObject({
-        status: 'Working',
-        without: [],
-        asks: [],
-      });
-    }));
-
-  it('takes the switch of an App as the answer, and asks again once it is off', () =>
+  it('turns an App off and on, and takes back a change that could not be kept', () =>
     story((s) => {
       const use = (isOn: boolean) =>
         s.send({ _tag: 'UseAsked', chatId: 'todos', app: 'todos', isOn });
-      recovered(s, [working]).send(leave(USE));
-      use(true);
-      expect(found(s, USE)?.answer).toBe(true);
+      recovered(s);
       use(false);
-      expect(found(s, USE)).toBeUndefined();
+      use(false);
       expect(only(s).without).toEqual(['todos']);
+      use(true);
+      expect(only(s).without).toEqual([]);
+      kept(s, 3);
+      s.send({
+        _tag: 'ChangeAsked',
+        chatId: 'todos',
+        settings: { ...CHAT.settings, model: 'opus' },
+      });
+      expect(only(s).settings.model).toBe('opus');
+      notKept(s, 4);
+      expect(only(s).settings.model).toBeNull();
     }));
+});
+
+describe('What it asks the User first', () => {
+  const working = { ...CHAT, session: session('working') };
 
   it('asks the same question once, and keeps the answer until the chat rests', () =>
     story((s) => {
@@ -357,8 +348,8 @@ describe('What it asks the User first', () => {
   it('forgets an answer when the next message begins, and not a question still open', () =>
     story((s) => {
       recovered(s, [{ ...working, prompts: [SECOND] }]);
-      s.send(leave(USE));
-      s.send(decide(USE, true));
+      s.send(leave(PLAN));
+      s.send(decide(PLAN, true));
       s.send(leave(DELETE));
       s.send({ _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' });
       expect(s.model.asks).toMatchObject([{ ask: DELETE }]);
@@ -402,15 +393,6 @@ describe('What it asks the User first', () => {
       s.send(leave(DELETE));
       expect(s.model.asks).toEqual([]);
       expect(seenChats(s.model)[0]?.status).toBe('Resting');
-    }));
-
-  it('forgets that an App is allowed when that could not be kept', () =>
-    story((s) => {
-      recovered(s, [working]).send(leave(USE));
-      s.send(decide(USE, true));
-      notKept(s, 1);
-      expect(found(s, USE)).toBeUndefined();
-      expect(only(s).without).toEqual(['todos']);
     }));
 
   it('asks nothing more for a chat that broke or was removed', () =>
@@ -460,9 +442,9 @@ describe('every order of events', () => {
         { _tag: 'RunDue', chatId: 'todos', prompt: { ...SECOND, due: 5 } },
         { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
         { _tag: 'RestoreAsked', chatId: 'todos' },
-        leave(USE),
-        drop(USE),
-        decide(USE, true),
+        leave(DELETE),
+        drop(DELETE),
+        decide(DELETE, true),
       ],
       depth: 4,
     });

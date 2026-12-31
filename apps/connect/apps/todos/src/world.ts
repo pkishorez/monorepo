@@ -1,11 +1,10 @@
 import { Layer } from 'effect';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { connectLayer, fakes } from './fakes/index.ts';
-import { moves } from './ui/actor-todos/moves/index.ts';
-import { scenes } from './ui/actor-todos/scenes/index.ts';
+import { flows } from './ui/actor-todos/flows/index.ts';
 import { replicaLayer } from './ui/replica/index.ts';
 
-export const world = FakeWorld.make(fakes, { scenes, moves });
+export const world = FakeWorld.make(fakes, { flows });
 
 export const layer = replicaLayer.pipe(
   Layer.provideMerge(connectLayer),

@@ -5,16 +5,23 @@ import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { connect, makeLink } from '../app.tsx';
 import { Over } from '../over.tsx';
-import { ANSWER, MOVE, SCENE } from './address.ts';
+import { ANSWER, FLOW, MOVE, SCENE } from './address.ts';
 import type { Answer } from './address.ts';
+import { flowPlayed } from './flow-played.ts';
 import { played } from './played.ts';
 
 type App = ComponentType & { readonly useRuntime: () => AppRuntime };
 
-const asked = () => {
+type Play = (app: AppRuntime, world: FakeWorld) => Promise<Answer>;
+
+const asked = (): Play | null => {
   const address = new URLSearchParams(location.search);
+  const flow = address.get(FLOW);
+  if (flow !== null) return (app, world) => flowPlayed(app, world, flow);
   const scene = address.get(SCENE);
-  return scene === null ? null : { scene, move: address.get(MOVE) };
+  if (scene === null) return null;
+  const move = address.get(MOVE);
+  return (app, world) => played(app, world, { scene, move });
 };
 
 export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
@@ -37,17 +44,11 @@ export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
     );
   };
 
-  const Played = ({
-    App,
-    ask,
-  }: {
-    readonly App: App;
-    readonly ask: NonNullable<ReturnType<typeof asked>>;
-  }) => {
+  const Played = ({ App, ask }: { readonly App: App; readonly ask: Play }) => {
     const runtime = App.useRuntime();
     const [answer, setAnswer] = useState<Answer | null>(null);
     useEffect(() => {
-      void played(runtime, given, ask).then(setAnswer);
+      void ask(runtime, given).then(setAnswer);
     }, [runtime]);
     return (
       <>

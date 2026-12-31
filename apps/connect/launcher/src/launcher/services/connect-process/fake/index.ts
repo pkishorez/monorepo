@@ -1,9 +1,11 @@
 import {
   Cause,
+  Clock,
   Context,
   Effect,
   Fiber,
   Layer,
+  Scheduler,
   Schema,
   Semaphore,
   SubscriptionRef,
@@ -90,9 +92,11 @@ export const connectProcess = <
     layer: (state) =>
       Layer.effect(ConnectProcess)(
         Effect.gen(function* () {
-          const given = Context.pick(...(gives ?? []))(
-            yield* Effect.context<Context.Service.Identifier<Gives[number]>>(),
-          );
+          const given = Context.pick(
+            Clock.Clock,
+            Scheduler.Scheduler,
+            ...(gives ?? []),
+          )(yield* Effect.context<Context.Service.Identifier<Gives[number]>>());
           const oneAtATime = yield* Semaphore.make(1);
           return {
             start: (program) =>

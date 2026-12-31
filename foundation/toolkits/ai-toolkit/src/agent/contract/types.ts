@@ -83,6 +83,7 @@ export interface Policy {
 export interface Model {
   readonly id?: string;
   readonly effort?: Effort;
+  readonly speed?: string;
 }
 
 export interface Image {
@@ -143,10 +144,16 @@ export interface Capabilities {
   };
 }
 
+export interface Speed {
+  readonly id: string;
+  readonly name: string;
+}
+
 export interface ModelInfo {
   readonly id: string;
   readonly name: string;
   readonly efforts: ReadonlyArray<Effort>;
+  readonly speeds: ReadonlyArray<Speed>;
   readonly default: boolean;
 }
 

@@ -233,6 +233,20 @@ describe('Transcript', () => {
     expect(jump()).not.toBe(null);
   });
 
+  it('keeps its end in view as the view gets shorter, and stays put for a reader further up', () => {
+    const items = itemsOf(0, 50);
+    show(items);
+    scrollTo(1000);
+    scrollTo(10_000);
+    view = VIEW - 300;
+    show(items);
+    expect(atEnd()).toBe(true);
+    scrollTo(1000);
+    view = VIEW;
+    show(items);
+    expect(scroller().scrollTop).toBe(1000);
+  });
+
   it('follows a reply that grows while the reader is at the end', () => {
     const items = itemsOf(0, 50);
     show(items, { follow: true });

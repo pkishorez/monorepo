@@ -5,7 +5,7 @@ Session and answers its calls, and DevTools, its CLI and the Inspector in
 the page ask it only through them. Kabuki's own words (Snapshot,
 History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
-Settled, Fake, FakeWorld, Scene, Move) are defined in the
+Settled, Fake, FakeWorld, Flow, Path, Place, Act, Scene, Move) are defined in the
 [Kabuki context](../../foundation/kabuki/CONTEXT.md); DevTools' in the
 [DevTools context](../devtools/CONTEXT.md).
 
@@ -36,7 +36,7 @@ Where a Kabuki Session runs, as DevTools lists it: the one `connect` is given, e
 _Avoid_: host, origin, stage
 
 **The calls**:
-Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `moves`, `move`, `startOver`, `scenes` and `play`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
+Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `flows`, `playFlow`, `setFlowSpeed`, `moves`, `move`, `startOver`, `scenes` and `play`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
@@ -55,6 +55,14 @@ _Avoid_: snapshot (that is Kabuki's whole value), frame
 One Instance at one Step, whole, as `look` answers it: its State's data and Model as its Actor's Schemas encode them, not trimmed, its Props, its Actor's description and States, the Workers it wants, live only at the Head, what it Provides, and the Messages it takes, from its State or always, each with its payload's Shape.
 _Avoid_: graph, node, detail
 
+**Story** (in the card):
+The Path a person tells by picking: how the app opens, then what happens next, each time only from what may. Shown as a column, with how each Step went and what goes on behind it; **Play** opens the app anew and plays it. A ready Flow opened is a Story too, to cut back and go on from. Not Kabuki's Story, a test of one Actor's logic.
+_Avoid_: timeline, recording, queue
+
+**Check**:
+Playing one Flow, a group or all of them at Instant, each then marked passed or failed, with why.
+_Avoid_: run, test (that is Vitest's)
+
 **Scene**:
 Kabuki's Scene, as `scenes` lists it, from each of the app's openings: its id, the path of slugs from its opening's, a Child's slot between; its name; its depth; its parent's id; and the Actor it is played on, depth first. `play` plays the path to one by its id: the app opened anew, as a page load would, on a world built again, its opening's controls run first, then each Scene's steps run and its `expect` checked, and answers the Report, each Scene on the path with each step and whether its `expect` held, and the first failure, or `SceneRefused` when the app runs no FakeWorld, has no Scenes or no Scene has the id. The app is then whoever's to drive. Scenes exist only in fake mode.
 _Avoid_: scenario, fixture, preset
@@ -64,7 +72,7 @@ Kabuki's Move, as `moves` lists it: something that can happen from where the app
 _Avoid_: wait, answer, scenario, action (that is a Message)
 
 **Speed**:
-What the gaps of a Move are multiplied by: 0 for none, 0.5, 1 as written, or 3 for slow, shown as Instant, Fast, Normal and Slow. It changes the gaps alone, never the steps or the app's own animations.
+How fast a Flow plays: Instant, as a test, or 0.5 to 3, where 1 is as it would really be. It is the speed of the app's whole clock. For a Move it is less: what its gaps are multiplied by: 0 for none, 0.5, 1 as written, or 3 for slow, shown as Instant, Fast, Normal and Slow. It changes the gaps alone, never the steps or the app's own animations.
 _Avoid_: delay, playback rate
 
 **Shape**:
@@ -84,7 +92,7 @@ The round floating button that shows and hides the Overlay, dragged anywhere on 
 _Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
 
 **Card**:
-The Overlay small, beside its Button: the Moves, the Speed and **Go to**, a menu of the Scenes. **All of DevTools** makes it whole, and **Make it small** brings it back.
+The Overlay small, beside its Button: the Story and the ready Flows, or for an app without Flows the Moves, the Speed and **Go to**, a menu of the Scenes. **All of DevTools** makes it whole, and **Make it small** brings it back.
 _Avoid_: popup, mini mode, widget
 
 **Link**:
@@ -124,7 +132,7 @@ Finding an Instance by tapping it: the next tap or click on the page does nothin
 _Avoid_: select, inspect element, choose
 
 **Play**:
-The tab with what the app can play: under Flows, the Moves with gaps between their steps, and the Speed, each opened to see its steps and where it is as it plays; under Events, the Moves that happen at once; under Scenes, its Scenes as a tree, to go to one at once or **Play all**, each then marked passed or failed, with why. It is what the Card shows a small part of.
+The tab with what the app can play: the Story and the ready Flows. For an app without Flows, its Moves and Scenes: under Flows, the Moves with gaps between their steps, and the Speed, each opened to see its steps and where it is as it plays; under Events, the Moves that happen at once; under Scenes, its Scenes as a tree, to go to one at once or **Play all**, each then marked passed or failed, with why. It is what the Card shows a small part of.
 _Avoid_: live, scenes panel, scenarios
 
 **Fakes**:

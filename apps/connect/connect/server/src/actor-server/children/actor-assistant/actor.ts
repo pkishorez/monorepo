@@ -80,17 +80,6 @@ const sent = (
   latest: latestWith(model.latest, chatId),
 });
 
-const used = (model: Model, chatId: string, app: string, isOn: boolean) => ({
-  ...asked(model, chatId, ({ without }) => ({
-    without: [...without.filter((one) => one !== app), ...(isOn ? [] : [app])],
-  })),
-  asks: model.asks.flatMap((one) => {
-    if (one.chatId !== chatId || one.ask._tag !== 'Use' || one.ask.app !== app)
-      return [one];
-    return isOn ? [{ ...one, answer: true }] : [];
-  }),
-});
-
 export const Assistant = AssistantShape.build({
   init: ({ connect }) => ({
     model: {
@@ -187,8 +176,16 @@ export const Assistant = AssistantShape.build({
         RenameAsked: ({ chatId, title }, { model }) => ({
           model: asked(model, chatId, () => ({ title })),
         }),
+        ChangeAsked: ({ chatId, settings }, { model }) => ({
+          model: asked(model, chatId, () => ({ settings })),
+        }),
         UseAsked: ({ chatId, app, isOn }, { model }) => ({
-          model: used(model, chatId, app, isOn),
+          model: asked(model, chatId, ({ without }) => ({
+            without: [
+              ...without.filter((one) => one !== app),
+              ...(isOn ? [] : [app]),
+            ],
+          })),
         }),
         LeaveAsked: ({ asked: { chatId, ask }, call }, { model }) => {
           if (isResting(find(model, chatId))) return {};
@@ -230,8 +227,6 @@ export const Assistant = AssistantShape.build({
           const found = findAsk(model, { chatId, askId });
           if (found === undefined || found.answer !== null) return {};
           const { ask } = found;
-          if (isYes && ask._tag === 'Use')
-            return { model: used(model, chatId, ask.app, true) };
           const decided =
             ask._tag === 'Schedule' && when !== null ? { ...ask, when } : ask;
           return {
@@ -290,12 +285,6 @@ export const Assistant = AssistantShape.build({
             model: {
               keeping: settled(model, chatId),
               refused: refusedFor(model, chatId, why),
-              asks: model.asks.filter(
-                (one) =>
-                  one.chatId !== chatId ||
-                  one.ask._tag !== 'Use' ||
-                  one.answer === null,
-              ),
               chats:
                 keeping.before === null
                   ? model.chats.filter((one) => one.chatId !== chatId)
@@ -318,6 +307,8 @@ export const Assistant = AssistantShape.build({
           props: ({ model, props, row }) => ({
             computers: props.computers,
             agentId: row.agentId,
+            settings: row.settings,
+            without: row.without,
             prompts: keptPrompts(model, row),
             session: row.session,
           }),

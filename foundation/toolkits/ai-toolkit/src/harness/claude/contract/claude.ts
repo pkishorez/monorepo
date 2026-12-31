@@ -30,6 +30,8 @@ export type FlagSettings = Parameters<Query['applyFlagSettings']>[0];
 
 export interface ClaudeService {
   readonly harness: 'claude';
+  /** The names of the skills in a folder of them. */
+  readonly skillNames: (root: string) => ReadonlyArray<string>;
   readonly run: (input: RunInput) => Stream.Stream<Out, ClaudeError>;
   readonly fork: (input: ForkInput) => Stream.Stream<Out, ClaudeError>;
   readonly send: (input: SendInput) => Stream.Stream<Out, ClaudeError>;

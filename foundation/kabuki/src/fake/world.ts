@@ -9,6 +9,8 @@ import {
 import type { ErrorOf, Fake, NeedsOf, OutOf } from './fake.ts';
 import { placed } from './scene.ts';
 import type { Opening } from './scene.ts';
+import { Flow } from './flow/index.ts';
+import type { Flows } from './flow/index.ts';
 import type { MovesFor } from './move.ts';
 
 type Codec<T> = Schema.Codec<T, unknown, never, never>;
@@ -85,6 +87,8 @@ export interface FakeWorld<
    */
   readonly scenes: ReadonlyArray<Opening>;
   readonly moves: ReadonlyArray<MovesFor>;
+  /** The app's Flows, by the ids of their groups. */
+  readonly flows: Flows;
 }
 
 type Known<F> =
@@ -174,6 +178,7 @@ const make = <
     readonly machines?: Machines;
     readonly scenes?: ReadonlyArray<Opening>;
     readonly moves?: ReadonlyArray<MovesFor>;
+    readonly flows?: Flows;
   } = {},
 ): FakeWorld<
   | OutOf<Fakes[number]>
@@ -212,6 +217,8 @@ const make = <
   const scenes = options.scenes ?? [];
   placed({ scenes });
   const moves = options.moves ?? [];
+  const flows = options.flows ?? {};
+  Flow.list({ flows });
 
   const builds = Effect.runSync(SubscriptionRef.make<ReadonlyArray<Build>>([]));
 
@@ -321,6 +328,7 @@ const make = <
     control,
     scenes,
     moves,
+    flows,
   };
 };
 

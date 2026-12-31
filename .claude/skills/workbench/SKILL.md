@@ -62,25 +62,28 @@ says.
 8. **Say what you did and saw**, with the screenshot's path. If you could not
    check something, say that.
 
-## Scenes and Moves
+## Flows
 
 An app that runs the `fake` way needs no other app and no sign-in, so it is the
-quickest way to see one app's screens. Its Scenes say whether each place looks
-right; its Moves show what may happen there, to watch.
+quickest way to see one app's screens. Its Flows are what a person does there,
+from opening it: each is a test at Instant, and something to watch at a speed.
 
 1. `workbench_start` the app the `fake` way, and open your browser on it: the
    page itself plays them.
-2. `kabuki_play` with the browser's name plays every Scene, and with an `id`
-   from `kabuki_scenes` it takes the app to that one.
-3. `kabuki_moves` lists what may happen from there, and `kabuki_move` plays one,
-   at the speed you give. Take a screenshot of where it ends.
+2. `kabuki_flows` with the browser's name lists them in their groups, and
+   `kabuki_play_flow` plays one, a group, or without an `id` all of them.
+3. **To tell a story of your own**, give `kabuki_flows` a `story`, `[]` at first.
+   It says what may come next. Add the id you pick and ask again, then give the
+   `story` to `kabuki_play_flow`, at Instant or at a speed. Take a screenshot of
+   where it ends.
 
-The user has the same in DevTools: **Tests** in the worktree, then the app under
-**On fakes**. It is listed while a browser is open on it.
+The user has the same in DevTools' button on the page.
 
 - Play the ones of each Actor you changed, at phone size and at desktop size.
 - `pnpm test` in the app plays all of them in Chrome, so a green test needs no
-  second play by hand.
+  second play by hand. `vitest -t "<group>"` plays one group.
+- An app with no Flows yet has Scenes and Moves: `kabuki_scenes` and
+  `kabuki_play`, `kabuki_moves` and `kabuki_move`.
 
 ## Scenarios
 

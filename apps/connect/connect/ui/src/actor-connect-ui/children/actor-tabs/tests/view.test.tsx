@@ -49,7 +49,12 @@ const assistantWhen = (computers: object) => {
     props,
   }).send({
     _tag: 'Went',
-    to: { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
+    to: {
+      _tag: 'Assistant',
+      computerId: null,
+      chatId: null,
+      isUses: false,
+    },
   });
   const data = {
     computers,

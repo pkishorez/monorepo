@@ -7,7 +7,8 @@ of their own that read and move the app only through `KabukiSession`, so the
 Inspector is the same over the app, placed in a page with `KabukiPanel`, and
 in DevTools, for an app open on another device. Why it is so is in
 [ADR 0006](./adr/0006-an-overlay-with-the-inspector.md) and
-[ADR 0013](./adr/0013-a-button-and-a-card-that-asks-one-question.md).
+[ADR 0013](./adr/0013-a-button-and-a-card-that-asks-one-question.md) and
+[ADR 0014](./adr/0014-a-story-told-by-picking-what-happens-next.md).
 
 ## The Overlay
 
@@ -18,7 +19,8 @@ in DevTools, for an app open on another device. Why it is so is in
   step by step. `Ctrl /` does the same, or
   the keys the app gives as `shortcut`: `mod+shift+d`, where `mod` is Ctrl or
   ⌘.
-- **Over an app on fakes it is a card** beside the button: a button for
+- **Over an app on fakes it is a card** beside the button: the story, what may
+  happen next, and the ready flows. For an app without Flows, a button for
   each Move, how fast they go, and **Go to**, a menu of the Scenes. The app
   stays in sight. **All of DevTools**, at its corner, shows the
   whole Inspector, and **Make it small** brings the card back.
@@ -48,6 +50,9 @@ in DevTools, for an app open on another device. Why it is so is in
   starts the first time it reads the History, unless `connect` started it
   when it dialed.
 
+- It is above all else on the page. When the app opens a dialog or a popover,
+  DevTools comes back over it.
+
 ## The Inspector
 
 Tabs: **Play**, **Fakes**, **Actors** and **Console**. Play and Fakes are
@@ -57,7 +62,23 @@ it shows a spinner where the tabs go, so no tab appears late. Placed with
 
 ### Play
 
-What the app can play. A Move is what can happen now, watched at the speed a
+What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md).
+
+- **How does it start?** lists the ways the app is opened. Tap one, and **What
+  happens next?** lists only what may follow. Each tap adds a step to the story.
+- **The story** is a column. Tap a step to see what it does, **Go on from here**
+  to drop what follows, or **Take it away** at its end. A bar beside the steps
+  shows what goes on behind them.
+- **Play** opens the app anew on fresh Fakes and plays it, at **Instant** or 0.5
+  to 3 times as fast as it would really be. Each step is marked as it ends, with
+  how long it took. **Pause** stops the app's time.
+- **Ready flows** are in groups. Tap one to open it as the story. **Check all**,
+  on a group or on everything, plays each at Instant and marks it passed or
+  failed, with why.
+
+#### An app without Flows
+
+A Move is what can happen now, watched at the speed a
 person would see it; a Scene is a place to look at, reached at once.
 
 - **Now** has a button for each [Move](../../../foundation/kabuki/docs/scenes.md#moves)

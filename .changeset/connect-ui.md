@@ -9,7 +9,8 @@
 - Another Computer shows up by itself while you wait for it.
 - An agent's page says what is left of its usage, and signs in to Claude, Codex or Antigravity from any device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
-- The Assistant has its chats, what is **Scheduled** and its **Memory**. It shows things of your Apps as cards: press one, and the App opens on it.
+- The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
+- The line under a chat's field says what the chat uses, and opens a page to change it: its model, how much it thinks, its speed, and which Apps. A new chat starts with what its agent is set to, and keeps what it has.
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
 - Connect and each App are updated on their own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.

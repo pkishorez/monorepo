@@ -1,13 +1,20 @@
 import { View } from '@kestack/kabuki/react';
 import {
+  ChangeChat,
   DecideAsk,
   MessagesOfChat,
   UseApp,
 } from '../../../../../../../replica/index.ts';
 import { there } from '../../shared/index.ts';
-import { answerChat, stopChat } from './effects.ts';
+import { answerChat, showCard, stopChat } from './effects.ts';
 import { ChatShape } from './shape.ts';
-import { canSend, isRunning, nextPrompt } from './shared/index.ts';
+import {
+  canSend,
+  isRunning,
+  liveCards,
+  liveKey,
+  nextPrompt,
+} from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const CHANGED = {
@@ -18,7 +25,13 @@ const CHANGED = {
 
 export const Chat = ChatShape.build({
   init: () => ({
-    model: { pinned: null, answered: [], refused: null },
+    model: {
+      pinned: null,
+      answered: [],
+      refused: null,
+      enlarged: null,
+      cards: {},
+    },
     state: { _tag: 'Still' },
   }),
   data: {
@@ -70,6 +83,18 @@ export const Chat = ChatShape.build({
         answered: model.answered.filter((one) => one !== request),
       },
     }),
+    SettingsChosen: ({ settings }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: { refused: null },
+            command: ChangeChat.run(
+              { ...at, chatId: props.chatId, settings },
+              CHANGED,
+            ),
+          };
+    },
     AppSwitched: ({ app, isOn }, { props }) => {
       const at = there(props);
       return at === null
@@ -94,6 +119,24 @@ export const Chat = ChatShape.build({
             ),
           };
     },
+    CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
+    CardClosed: () => ({ model: { enlarged: null } }),
+    CardSized: ({ card, height }, { model: { cards } }) => ({
+      model: {
+        cards: {
+          ...cards,
+          [card]: { shown: cards[card]?.shown ?? null, height },
+        },
+      },
+    }),
+    CardRead: ({ card, shown }, { model: { cards } }) => ({
+      model: {
+        cards: {
+          ...cards,
+          [card]: { height: cards[card]?.height ?? 0, shown },
+        },
+      },
+    }),
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
@@ -114,6 +157,9 @@ export const Chat = ChatShape.build({
       model: { refused: null },
       emit: { _tag: 'Undone' },
     }),
+  },
+  workers: {
+    card: { each: (self) => liveCards(self).map(liveKey), run: showCard },
   },
   states: {
     Still: {

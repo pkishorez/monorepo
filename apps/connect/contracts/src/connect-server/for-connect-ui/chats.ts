@@ -1,6 +1,7 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
+import { ChatSettings } from './chat-settings.ts';
 import { Refused } from './refused.ts';
 import { When } from './when.ts';
 
@@ -16,7 +17,6 @@ export const ChatStatus = Schema.Literals(['Resting', 'Working', 'Waiting']);
 const AskId = { askId: Schema.String };
 
 export const ChatAsk = Schema.TaggedUnion({
-  Use: { ...AskId, app: Schema.String },
   Delete: {
     ...AskId,
     app: Schema.String,
@@ -34,6 +34,7 @@ export const ChatSeen = Schema.Struct({
   status: ChatStatus,
   problem: Schema.NullOr(Schema.String),
   prompts: Schema.Array(ChatPrompt),
+  settings: ChatSettings,
   without: Schema.Array(Schema.String),
   asks: Schema.Array(ChatAsk),
 });
@@ -65,6 +66,7 @@ export const ChatsCalls = RpcGroup.make(
     payload: {
       ...OneChat,
       agentId: Schema.String,
+      settings: ChatSettings,
       without: Schema.Array(Schema.String),
       ...Prompt,
     },
@@ -74,6 +76,10 @@ export const ChatsCalls = RpcGroup.make(
   Rpc.make('Stop', { payload: OneChat, error: Refused }),
   Rpc.make('Answer', {
     payload: { ...OneChat, request: Schema.String, reply: ReplySchema },
+    error: Refused,
+  }),
+  Rpc.make('Change', {
+    payload: { ...OneChat, settings: ChatSettings },
     error: Refused,
   }),
   Rpc.make('Use', {

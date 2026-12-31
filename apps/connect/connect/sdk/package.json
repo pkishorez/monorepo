@@ -56,6 +56,16 @@
       "types": "./dist/ui/frame/browser.d.ts",
       "default": "./dist/ui/frame/browser.js"
     },
+    "./cards": {
+      "@kestack/source": "./src/cards/index.ts",
+      "types": "./dist/cards/index.d.ts",
+      "default": "./dist/cards/index.js"
+    },
+    "./cards/browser": {
+      "@kestack/source": "./src/cards/browser.tsx",
+      "types": "./dist/cards/browser.d.ts",
+      "default": "./dist/cards/browser.js"
+    },
     "./fake": {
       "@kestack/source": "./src/fake/index.ts",
       "types": "./dist/fake/index.d.ts",

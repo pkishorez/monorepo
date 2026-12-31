@@ -1,6 +1,7 @@
 import type { Scope } from 'effect';
 import {
   type Cause,
+  Clock,
   Deferred,
   Effect,
   Fiber,
@@ -84,6 +85,7 @@ export const makeCore = <H extends Harness>(
   Effect.gen(function* () {
     const { harness } = adapter;
     const scope = yield* Effect.scope;
+    const clock = yield* Clock.Clock;
     const fork = yield* FiberSet.makeRuntime();
     const events = yield* Queue.unbounded<Event, Cause.Done>();
     const states = new Map<string, State>();
@@ -95,7 +97,7 @@ export const makeCore = <H extends Harness>(
         type: 'record',
         session: state.id,
         run: run?.id ?? null,
-        at: Date.now(),
+        at: clock.currentTimeMillisUnsafe(),
         harness,
         version,
         data,

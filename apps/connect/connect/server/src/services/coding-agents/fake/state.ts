@@ -10,8 +10,53 @@ const HomeState = Schema.Struct({
   left: Schema.Finite,
 });
 
+const seconds = Schema.optional(Schema.Finite);
+
+const when = Schema.optional(Schema.String);
+
+const Said = Schema.Struct({ says: Schema.String, seconds, when });
+
+const Thought = Schema.Struct({ thinks: Schema.String, seconds, when });
+
+const Ran = Schema.Struct({
+  runs: Schema.String,
+  prints: Schema.optional(Schema.String),
+  isError: Schema.optional(Schema.Boolean),
+  seconds,
+  when,
+});
+
+const UsedApp = Schema.Struct({
+  uses: Schema.String,
+  args: Schema.optional(Schema.Record(Schema.String, Schema.Json)),
+  when,
+});
+
+const AskedUser = Schema.Struct({
+  asks: Schema.String,
+  options: Schema.Array(Schema.String),
+  when,
+});
+
+const Played = Schema.Struct({ plays: Schema.String, when });
+
+const Broke = Schema.Struct({ fails: Schema.String, when });
+
+export const Part = Schema.Union([
+  Said,
+  Thought,
+  Ran,
+  UsedApp,
+  AskedUser,
+  Played,
+  Broke,
+]);
+
+export type Part = typeof Part.Type;
+
 export const State = Schema.Struct({
   homes: Schema.Record(Schema.String, HomeState),
+  answers: Schema.Array(Schema.Array(Part)),
   checksHeld: Schema.Boolean,
   startsHeld: Schema.Boolean,
   repliesHeld: Schema.Boolean,

@@ -31,6 +31,13 @@ import {
   SceneRefused,
 } from './fakes.ts';
 import {
+  FlowAsked,
+  FlowNews,
+  FlowRefused,
+  FlowSpeedAsked,
+  ListedFlows,
+} from './flows.ts';
+import {
   DialAsked,
   EvaluateAsked,
   Evaluated,
@@ -84,6 +91,14 @@ export const KabukiSessionRpcs = RpcGroup.make(
     success: Report,
     error: SceneRefused,
   }),
+  Rpc.make('flows', { success: ListedFlows }),
+  Rpc.make('playFlow', {
+    payload: FlowAsked,
+    success: FlowNews,
+    error: FlowRefused,
+    stream: true,
+  }),
+  Rpc.make('setFlowSpeed', { payload: FlowSpeedAsked }),
   Rpc.make('evaluate', { payload: EvaluateAsked, success: Evaluated }),
   Rpc.make('takeOver'),
   Rpc.make('rename', { payload: RenameAsked }),

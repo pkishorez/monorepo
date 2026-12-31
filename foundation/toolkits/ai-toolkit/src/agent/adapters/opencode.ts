@@ -30,7 +30,6 @@ import {
 import { Step, type Adapter, type Piece, type Steps } from './adapter.ts';
 import { effortsOf } from './status.ts';
 import { makeTranslation } from './translate.ts';
-import { skillNames } from './skill-names.ts';
 
 interface Rule {
   readonly action: string;
@@ -234,7 +233,7 @@ const prepare = (
         "OpenCode leaves out the user's settings and MCP servers only for its whole host: make it with makeOpenCode({ defaults: 'none' })",
       );
     const location = { directory: input.cwd };
-    const skills = (setup.skills ?? []).flatMap(skillNames);
+    const skills = (setup.skills ?? []).flatMap(service.skillNames);
     if (skills.length > 0) {
       const absent = yield* loaded(service.skills({ location }), 'id', skills);
       if (absent.length > 0)
@@ -591,6 +590,7 @@ const statusOf = (service: OpenCodeService): Effect.Effect<Status, Failed> =>
             id,
             name: model.name,
             efforts: effortsOf(model.variants.map((variant) => variant.id)),
+            speeds: [],
             default:
               chosen.data !== undefined &&
               `${chosen.data.providerID}/${chosen.data.id}` === id,

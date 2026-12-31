@@ -27,6 +27,7 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { hasNoComputer, isThing, todoRows } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
+import { TodoTitle } from '../../shared/index.ts';
 
 const keepInView = (row: HTMLElement | null) => {
   if (row === null) return undefined;
@@ -150,16 +151,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
                   >
                     <CheckboxRow
                       className="min-h-row px-(--gutter) not-data-disabled:hover:bg-transparent"
-                      title={
-                        <span
-                          className={cn(
-                            'transition-colors duration-150 ease-out',
-                            done && 'text-muted-foreground line-through',
-                          )}
-                        >
-                          {title}
-                        </span>
-                      }
+                      title={<TodoTitle title={title} isDone={done} />}
                       caption={
                         namesComputers
                           ? reachable

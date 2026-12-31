@@ -394,6 +394,7 @@ export const antigravityAdapter = (
             id: choice.value,
             name: choice.name,
             efforts,
+            speeds: [],
             default: current === choice.value,
           })),
         };

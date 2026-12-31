@@ -1,5 +1,6 @@
-import { Scene } from '@kestack/kabuki/fake';
+import { Locator, Scene, Step } from '@kestack/kabuki/fake';
 import { scenes as controlled } from '../children/actor-fakes/scenes/index.ts';
+import { scenes as told } from '../children/actor-flows/scenes/index.ts';
 import {
   carded as played,
   whole as all,
@@ -14,6 +15,22 @@ export const carded = [
 
 export const whole = [
   scene('plays from the tab', { next: [scene.child('play', all)] }),
+];
+
+const button = (name: string) => Locator.role('button', { name });
+
+export const storied = [
+  scene('tells a story', { next: [scene.child('flows', told)] }),
+  scene('turns to the Scenes it still has', {
+    steps: [Step.click(button('Scenes and Moves'))],
+    see: [button('Go to')],
+    next: [
+      scene('and back', {
+        steps: [Step.click(button('Flows'))],
+        see: [button('Check all')],
+      }),
+    ],
+  }),
 ];
 
 export const fakes = [

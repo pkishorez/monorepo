@@ -1,1 +1,1 @@
-export { fakesHeard, hasFakes } from './selectors.ts';
+export { canTurn, fakesHeard, hasFakes, shownToPlay } from './selectors.ts';

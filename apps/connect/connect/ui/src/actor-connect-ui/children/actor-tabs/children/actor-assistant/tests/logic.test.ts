@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
+import type { AgentSeen } from '../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../shared/index.ts';
 import { Assistant } from '../index.ts';
 import {
@@ -9,7 +10,9 @@ import {
   removedLine,
   scheduleLine,
   timeOptions,
+  usesLine,
   whenInDraft,
+  withModel,
 } from '../shared/index.ts';
 
 const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
@@ -37,16 +40,58 @@ const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
     apps: [],
     isPrimary: true,
     chatId,
-    tab: 'chats' as const,
+    isUses: false,
     justClosed: null,
   };
 };
+
+const CLAUDE: AgentSeen = {
+  agentId: 'claude',
+  kind: 'Claude',
+  name: 'Claude',
+  home: '/Users/ada/.claude',
+  model: null,
+  effort: null,
+  isFirst: true,
+  isChecking: false,
+  usage: null,
+  signIn: null,
+  status: {
+    _tag: 'Ready',
+    account: null,
+    plan: null,
+    models: [
+      {
+        id: 'opus',
+        name: 'Opus',
+        efforts: ['low', 'max'],
+        speeds: [{ id: 'fast', name: 'Fast' }],
+        isRecommended: false,
+      },
+      {
+        id: 'sonnet',
+        name: 'Sonnet',
+        efforts: ['low'],
+        speeds: [],
+        isRecommended: true,
+      },
+    ],
+  },
+};
+
+const CHOSEN = {
+  _tag: 'Claude',
+  model: 'opus',
+  effort: 'max',
+  speed: 'fast',
+} as const;
 
 const ASKED = {
   chatId: 'a-chat',
   promptId: 'first',
   text: 'What is on my list?',
   agentId: 'claude',
+  settings: CHOSEN,
   without: ['library'],
 };
 
@@ -64,6 +109,7 @@ const CHAT = {
   status: 'Resting' as const,
   problem: null,
   prompts: [],
+  settings: CHOSEN,
   without: [],
   asks: [],
 };
@@ -86,7 +132,12 @@ const SHORT = {
 const place = (chatId: string | null) =>
   ({
     _tag: 'Went',
-    to: { _tag: 'Assistant', computerId: 'ada-mini', tab: 'chats', chatId },
+    to: {
+      _tag: 'Assistant',
+      computerId: 'ada-mini',
+      chatId,
+      isUses: false,
+    },
   }) as const;
 
 const commands = (s: {
@@ -136,8 +187,10 @@ describe('Assistant', () => {
 
   it('starts nothing before it knows which agents are there', () => {
     const s = Story.start(Assistant, { props: props(null) });
-    const { agentId: _, without: __, ...asked } = ASKED;
-    s.send({ _tag: 'StartAsked', ...asked });
+    const { chatId, promptId, text } = ASKED;
+    s.send({ _tag: 'StartAsked', chatId, promptId, text });
+    s.send({ _tag: 'SettingsChosen', settings: CHOSEN });
+    expect(s.model.settings).toBeNull();
     expect(commands(s)).not.toContain('startChat');
   });
 
@@ -158,7 +211,11 @@ describe('Assistant', () => {
     s.send({ _tag: 'AppSwitched', app: 'todos', isOn: false });
     s.send({ _tag: 'AgentChosen', agentId: 'codex' });
     s.send(NOT_SENT).send(AGAIN).emitted(place('a-chat'));
-    expect(s.model).toMatchObject({ agentId: null, without: [] });
+    expect(s.model).toMatchObject({
+      agentId: null,
+      settings: null,
+      without: [],
+    });
     s.resolve('startChat', NOT_SENT);
     s.emitted({ _tag: 'ChatGone', chatId: 'a-chat' });
     expect(s.model.unsent).toEqual([UNSENT]);
@@ -214,8 +271,8 @@ describe('Assistant', () => {
       to: {
         _tag: 'Assistant',
         computerId: 'other',
-        tab: 'chats',
         chatId: null,
+        isUses: false,
       },
     } as const;
     s.send(away).emitted(away);
@@ -233,8 +290,6 @@ describe('Assistant', () => {
       change: { isOn: false },
     });
     s.send({ _tag: 'ScheduleRemoveAsked', scheduleId: 'cleanup' });
-    s.send({ _tag: 'RememberAsked', ...SHORT });
-    s.send({ _tag: 'MemoryChangeAsked', ...SHORT });
     s.send({ _tag: 'ForgetAsked', memoryId: 'short' });
     expect(commands(s)).toEqual(before);
     expect(s.model.removed).toEqual(REMOVED);
@@ -250,14 +305,6 @@ describe('Assistant', () => {
     s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });
     s.childEmit('chat', 'a-chat', { _tag: 'Undone' });
     s.expectRunning('RestoreChat.run');
-  });
-
-  it('remembers a sentence, and changes it', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    s.send({ _tag: 'RememberAsked', ...SHORT });
-    s.expectRunning('AddMemory.run');
-    s.send({ _tag: 'MemoryChangeAsked', ...SHORT, text: 'Answer in one line' });
-    s.expectRunning('ChangeMemory.run');
   });
 
   it('starts a chat only while it can be shown as coming, in random Stories', () =>
@@ -343,5 +390,39 @@ describe('what is scheduled', () => {
       '08:10',
       '08:30',
     ]);
+  });
+});
+
+describe('what a chat uses', () => {
+  it('keeps the thinking and speed another model has too, and drops the rest', () => {
+    expect(withModel(CLAUDE, CHOSEN, 'sonnet')).toEqual({
+      ...CHOSEN,
+      model: 'sonnet',
+      effort: null,
+      speed: null,
+    });
+    expect(withModel(CLAUDE, { ...CHOSEN, effort: 'low' }, null)).toMatchObject(
+      { model: null, effort: 'low', speed: null },
+    );
+    expect(
+      withModel(
+        CLAUDE,
+        { _tag: 'Antigravity', model: null, effort: null },
+        'pro',
+      ),
+    ).toEqual({ _tag: 'Antigravity', model: 'pro', effort: null });
+  });
+
+  it('is said in one line, with the model only when one was picked', () => {
+    const apps = [
+      { id: 'todos', name: 'Todos' },
+      { id: 'library', name: 'Library' },
+    ];
+    expect(usesLine(CLAUDE, CHOSEN, apps, ['library'])).toBe(
+      'Claude · Opus · Todos',
+    );
+    expect(
+      usesLine(CLAUDE, { ...CHOSEN, model: null }, apps, ['todos', 'library']),
+    ).toBe('Claude · no Apps');
   });
 });

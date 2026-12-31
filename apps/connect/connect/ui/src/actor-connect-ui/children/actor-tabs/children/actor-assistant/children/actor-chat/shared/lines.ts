@@ -39,7 +39,9 @@ export type Line = { readonly key: string } & (
   | {
       readonly kind: 'Shown';
       readonly app: string;
-      readonly shown: typeof ShownCards.Type;
+      readonly tool: string;
+      readonly shown: ShownCards;
+      readonly isFolded: boolean;
     }
   | {
       readonly kind: 'Note';
@@ -137,7 +139,9 @@ const cardIn = (item: ChatItem): Line | null => {
           key: item.id,
           kind: 'Shown',
           app: appOf(tool),
+          tool,
           shown,
+          isFolded: false,
         })),
       );
   }
@@ -160,6 +164,18 @@ const withNewestCards = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
     const id = cardId(line);
     return id === null || newest.get(id) === line.key;
   });
+};
+
+const isAsked = ({ kind }: Line) => kind === 'Said' || kind === 'Run';
+
+const withOldFolded = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
+  const newest = lines.findLastIndex(isAsked);
+  const before = lines.slice(0, Math.max(newest, 0)).findLastIndex(isAsked);
+  return lines.map((line, index) =>
+    line.kind === 'Shown' && line.shown.rows !== undefined && index < before
+      ? { ...line, isFolded: true }
+      : line,
+  );
 };
 
 const stepOf = (
@@ -305,5 +321,5 @@ export const linesOf = (
       text: waiting.length > 0 ? 'Starting…' : doing(last, apps),
       since: workingSince(items, waiting[0]),
     });
-  return withNewestCards(lines);
+  return withOldFolded(withNewestCards(lines));
 };

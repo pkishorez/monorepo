@@ -1,5 +1,5 @@
 import { Effect, Schema } from 'effect';
-import { McpSchema, Tool, Toolkit } from 'effect/ai';
+import { McpSchema, McpServer, Tool, Toolkit } from 'effect/ai';
 import {
   afterEach,
   beforeAll,
@@ -149,6 +149,31 @@ describe('MCP', () => {
     expect(
       toolsOf(await rpc('tools/list', {}, { authorization: 'Bearer abc' })),
     ).toEqual(['read_todos', 'add_todo']);
+  });
+
+  it('gives what is read beside the tools to the person asking', async () => {
+    tokens.stubKeys();
+    const uri = 'ui://todos/one.html';
+    const page = serveTools(guard, Effect.succeed([]), {
+      version: '1.0.0',
+      resources: McpServer.resource({
+        uri,
+        name: 'Page',
+        content: Effect.map(Authz.User, ({ user }) => `Page of ${user.id}`),
+      }),
+    });
+    const read = await rpc(
+      'resources/read',
+      { uri },
+      {
+        authorization: `Bearer ${await tokens.mint('todos:read')}`,
+        'mcp-name': uri,
+      },
+      page,
+    );
+    expect(JSON.stringify(read.body)).toContain('Page of u1');
+    const nobody = await rpc('resources/read', { uri }, {}, page);
+    expect(nobody.response.status).toBe(401);
   });
 
   it('relays a refreshed cookie to a website it lists', async () => {

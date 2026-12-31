@@ -1,5 +1,4 @@
-import { Cause, Effect, Exit, Layer, Scope } from 'effect';
-import type { Context } from 'effect';
+import { Cause, Clock, Context, Effect, Exit, Layer, Scope } from 'effect';
 import { Runtime, Snapshot } from '../../core/index.ts';
 import type {
   AnyActor,
@@ -470,17 +469,20 @@ export const createApp = <A extends AnyActor>(
         : Exit.void;
       unmounted();
       const shown = reopening.alone;
+      const clock = Context.get(context, Clock.Clock);
       const made = shown
         ? (Runtime.make(shown.actor, {
             input: shown.input,
             props: shown.props,
             emitted: shown.emitted,
             layer: Layer.succeedContext(context),
+            clock,
             running: false,
           } as never) as unknown as Runtime<A>)
         : Runtime.make(actor, {
             snapshot: fresh(),
             layer: Layer.succeedContext(context),
+            clock,
             running: false,
           } as never);
       reopened = scope;

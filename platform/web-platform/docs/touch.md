@@ -55,19 +55,24 @@ glossary's: see [CONTEXT.md](../CONTEXT.md) and, for Code, `apps/code/CONTEXT.md
 
 ## The keyboard
 
-In an app's shell the page is never resized for the keyboard: it makes the
-room itself, so its header never moves. A browser is asked to shrink the page
-instead (`interactive-widget=resizes-content`), and where it does, the top
-and the foot both stay in sight and there is no room left to make. Where it
-does not, as in an older Safari, the page makes the room as in the shell.
+The page never fights the phone. Who moves it depends on where it runs:
 
-- `watchKeyboard`, which the Document starts, and a page without one starts
-  itself, puts how much of the page the
-  keyboard covers on `<html>`: `--keyboard-height`, and `data-keyboard-open`
-  while it is up. In an app's shell the shell says so as the keyboard starts
-  to move; in a browser the visual viewport shows it once it has moved. A
-  browser that shrank the page for it has `data-keyboard-open` with a
-  `--keyboard-height` of `0px`.
+- **In a browser, a PWA included, the browser moves the whole page** up with the
+  keyboard and back down, header and all, as it does by itself. The page makes no
+  room, and is asked nothing: no `interactive-widget`, no `preventScroll`, no drag held
+  back. Never guess the keyboard's height or scroll the page back: a browser says how tall it is
+  only once it has stopped.
+- **In an app's shell, the page makes the room itself**, so its header never moves.
+  The shell says how tall the keyboard is as it starts to move.
+
+`watchKeyboard` follows the shell. The Document starts it, and a page without one starts it
+itself.
+
+- It puts how much of the page the keyboard covers on `<html>`: `--keyboard-height`,
+  and `data-keyboard-open` while it is up. A browser sets neither. A page made shorter
+  for it, such as a frame, has `data-keyboard-open` with a height of `0px`.
+- What has `data-keyboard-rides`, such as a `Composer`, glides to its new place as the
+  page makes room, by a transform alone. Under reduced motion it is simply there.
 - A page in a frame starts `watchKeyboard` too. The page around it keeps the
   frame above the keyboard, by a padding of `--keyboard-height`, and the page
   inside sees its frame shrink. `keyboard-room` is too little there: the frame
@@ -81,9 +86,6 @@ does not, as in an older Safari, the page makes the room as in the shell.
   other.
 - `keyboard-open:` styles anything else while the keyboard is up, and
   `useKeyboard()` gives `{ open, height }` to code that needs it.
-- A Safari that does not shrink the page scrolls the page to show the field before the
-  keyboard's height is known, so there a header can slide out of sight while
-  typing. The field always stays above the keyboard.
 
 ## Choosing from a list
 

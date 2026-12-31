@@ -17,6 +17,7 @@ import {
   isLoading,
   isReading,
   isUnknown,
+  isUsesShown,
   shownApp,
   shownChat,
   shownComputer,
@@ -71,7 +72,8 @@ export function Body({
     model.at._tag === 'OpenApp' && shown === undefined && isLoading(self);
   const isAway =
     !isWide && shown !== undefined && fullScreen.includes(shown.id);
-  const isCovered = !isWide && isAssistant && shownChat(self) !== null;
+  const isCovered =
+    !isWide && isAssistant && (shownChat(self) !== null || isUsesShown(self));
   const [over, setOver] = useState<HTMLElement | null>(null);
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
@@ -97,8 +99,8 @@ export function Body({
       onPress: go({
         _tag: 'Assistant',
         computerId: shownComputer(self)?.computerId ?? null,
-        tab: model.assistant.tab,
         chatId: isAssistant ? null : shownChat(self),
+        isUses: !isAssistant && isUsesShown(self),
       }),
     },
     ...apps.map((app) => ({

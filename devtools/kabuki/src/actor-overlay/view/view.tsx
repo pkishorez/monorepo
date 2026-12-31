@@ -15,6 +15,7 @@ import {
 } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { Edge } from './edge.tsx';
+import { keepOnTop } from './keep-on-top.ts';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly isCard: boolean;
@@ -24,15 +25,6 @@ type BodyProps = ViewPropsOf<typeof OverlayShape> & {
 
 const hasFocus = (element: HTMLElement | null) =>
   element?.contains(document.activeElement) === true;
-
-const raiseOver = (frame: HTMLElement, { target }: Event) => {
-  if (!(target instanceof Node) || frame.contains(target)) return;
-  const focused = document.activeElement;
-  frame.hidePopover();
-  frame.showPopover();
-  if (focused instanceof HTMLElement && frame.contains(focused))
-    focused.focus({ preventScroll: true });
-};
 
 export function Body(props: BodyProps) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
@@ -67,12 +59,9 @@ function Frame({ model, state, send, isCard, link, inspector }: BodyProps) {
     if (at === null) return;
     at.showPopover?.();
     const release = bindPersistentLayer(at);
-    const raise = (event: Event) => {
-      if ((event as ToggleEvent).newState === 'open') raiseOver(at, event);
-    };
-    document.addEventListener('toggle', raise, true);
+    const letGo = keepOnTop(at);
     return () => {
-      document.removeEventListener('toggle', raise, true);
+      letGo();
       release();
     };
   }, []);

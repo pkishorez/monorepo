@@ -4,6 +4,7 @@ import { NodeServices } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
 import type { Duration, Scope } from 'effect';
 import { Claude, type ClaudeService } from '../contract/index.js';
+import { skillNames } from '../../shared/index.ts';
 import { makeRouter } from '../shared/index.js';
 import { layer as driverLayer } from './driver.js';
 
@@ -28,6 +29,7 @@ export const makeClaude = (
       ...(options.linger === undefined ? {} : { linger: options.linger }),
       ...(options.home === undefined ? {} : { home: options.home }),
       env,
+      skillNames,
       executable: options.executable ?? installed(env['PATH']),
     }).pipe(Effect.provide(driver));
   });

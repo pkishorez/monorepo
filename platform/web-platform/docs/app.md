@@ -27,8 +27,8 @@ head, `<Start.Scripts />` last in the body.
 
 - The page is drawn under the notch and the home bar
   (`viewport-fit=cover`); the App Shell pads for them.
-- The on-screen keyboard shrinks the page rather than covering it
-  (`interactive-widget=resizes-content`).
+- A browser moves the page up for the on-screen keyboard, and an app's shell has the
+  page make room: see [touch.md](./touch.md#the-keyboard).
 - The page never zooms, as an app does not: no pinch, no double tap, no
   zoom into a focused field.
 - iOS Safari zooms on a pinch whatever the viewport says. Its gesture

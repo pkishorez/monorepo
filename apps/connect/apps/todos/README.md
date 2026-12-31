@@ -14,6 +14,8 @@ replica-toolkit Collection of their own, fed by that Computer's subscription
 and kept on the device, so the list opens with no Computer reachable. A row
 whose Computer is away says so and cannot change.
 
+In a chat, its cards are drawn by `src/app-cards.tsx`, so a todo is ticked right there.
+
 What is
 not done yet is in [docs/apps.md](../../docs/apps.md#the-connect-sdk-and-todos).
 
@@ -29,9 +31,10 @@ Todos's own UI and server, real and in one page, with Kabuki DevTools over them.
 Connect is a Fake: two Computers, Ada-MacBook and Ada-Mini, that can go away and come
 back.
 
-- `src/world.ts` joins the Fakes in `src/fakes/`, the Scenes and the Moves.
-- `pnpm test` plays every Scene and Move in Chrome, and keeps a picture of each
-  in `fake/dist/pictures`.
+- `src/world.ts` joins the Fakes in `src/fakes/` and the
+  [Flows](../../../../foundation/kabuki/docs/flows.md).
+- `pnpm test` plays every Flow in Chrome, and keeps a picture of each in
+  `fake/dist/flows/pictures`.
 
 ### Build it
 
@@ -48,5 +51,5 @@ Builds the SDK and what else it uses, then writes `dist/app.json`,
 pnpm -F @kestack/connect-app-todos test
 ```
 
-Runs the handlers on a real client and server, the App's Stories, and its Scenes in
+Runs the handlers on a real client and server, the App's Stories, and its Flows in
 Chrome.

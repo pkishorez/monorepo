@@ -1,6 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { AgentSeen } from '../../../../../../../../../../replica/index.ts';
 import {
+  effortsOf,
   firstNeedsSignIn,
   isSignedOut,
 } from '../../../../../../../shared/index.ts';
@@ -8,8 +9,6 @@ import type { AgentsShape } from '../shape.ts';
 import { leftLine, usedUpLine } from './usage.ts';
 
 export const NOT_SAID = 'It hasn’t said yet how it is.';
-
-const SAME_AS_AUTOMATIC = 'default';
 
 type Seen = Pick<InstanceOf<typeof AgentsShape>, 'data'>;
 
@@ -89,43 +88,7 @@ export const shortPath = (path: string, userHome: string) =>
     ? `~${path.slice(userHome.length)}`
     : path;
 
-const models = ({ status }: AgentSeen) =>
-  status?._tag === 'Ready' ? status.models : [];
-
-export const modelsToChoose = (agent: AgentSeen) =>
-  models(agent).filter(({ id }) => id !== SAME_AS_AUTOMATIC);
-
-const VERSION = /\d+(\.\d+)*/;
-
-const familyOf = (name: string) => name.replace(VERSION, '').trim();
-
-const newest = new Intl.Collator('en', { numeric: true });
-
-export const modelsByAge = (agent: AgentSeen) => {
-  const all = modelsToChoose(agent);
-  const isOlder = ({ name }: (typeof all)[number]) =>
-    all.some(
-      (other) =>
-        familyOf(other.name) === familyOf(name) &&
-        newest.compare(
-          VERSION.exec(other.name)?.[0] ?? '',
-          VERSION.exec(name)?.[0] ?? '',
-        ) > 0,
-    );
-  return {
-    newest: all.filter((model) => !isOlder(model)),
-    older: all.filter(isOlder),
-  };
-};
-
-const effortsWith = (agent: AgentSeen, model: string | null) =>
-  models(agent).find(({ id, isRecommended }) =>
-    model === null ? isRecommended : id === model,
-  )?.efforts ?? [];
-
-export const effortsOf = (agent: AgentSeen) => effortsWith(agent, agent.model);
-
 export const toModel = (agent: AgentSeen, model: string | null) =>
-  agent.effort === null || effortsWith(agent, model).includes(agent.effort)
+  agent.effort === null || effortsOf(agent, model).includes(agent.effort)
     ? { model }
     : { model, effort: null };

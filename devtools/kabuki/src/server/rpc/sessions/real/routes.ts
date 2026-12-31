@@ -76,6 +76,19 @@ const reaching = (
     link: () => along((client) => client.link()),
     scenes: () => on((client) => client.scenes()),
     play: (asked) => on((client) => client.play(asked)),
+    flows: () => on((client) => client.flows()),
+    playFlow: (asked) =>
+      Stream.callback((queue) =>
+        Queue.into(
+          on((client) =>
+            Stream.runForEach(client.playFlow(asked), (news) =>
+              Queue.offer(queue, news),
+            ),
+          ),
+          queue,
+        ),
+      ),
+    setFlowSpeed: (asked) => on((client) => client.setFlowSpeed(asked)),
     evaluate: (asked) => on((client) => client.evaluate(asked)),
     takeOver: () => on((client) => client.takeOver()),
     rename: (asked) => on((client) => client.rename(asked)),

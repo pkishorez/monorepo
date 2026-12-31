@@ -22,6 +22,8 @@
 - A FakeWorld holds Machines: sets of Fakes apart, whose services `world.machine(name)` gives to the programs that run on that Machine.
 - `Fake.until(state, holds)` waits until the Fake's state holds: a reply held back until a control lets it go.
 - `Move` says what may happen now, from wherever the app is: `Move.for(Actor, (self, world) => […])` gives the Moves possible, `Move.possible` lists them and `Move.play` plays one at a speed. `FakeWorld.make` takes them as `moves`.
+- `Flow` is what a person does with the app, from opening it, played in full on its Fakes: at once, as a test, or at a speed to watch. `Flow.place` names where the app is and its `step` one interaction from there, so a step that can't follow does not compile. `Act` is what a step does: `click`, `hold`, `type`, `wait`, `waitFor` and `on`. `FakeWorld.make` takes them as `flows`, in groups. Scenes and Moves still work, and go in a later release.
+- An app on fakes has one clock: what its Fakes and servers sleep on follows the speed a Flow plays at. `Runtime.make` takes a `clock`.
 - `Step` holds what Scenes and Moves are made of: `click`, `type`, `control`, `on` for a Machine's Fake, and `gap`, which only a Move has. A Fake gives a typed step for each control under `fake.do`, and its state in a world with `fake.now`.
 - An app given `startsFresh` in `View.app` starts from init at each mount.
 - A service worker tells every open page how far it has downloaded a newer build: the page's Status gains `UpdateDownloading` and `UpdateFailed`. `versionOf` asks a worker which build it holds, with each file's size, `builtAt` and `downloadedAt`, and `pwaClient` is the page's one PWA client as an Effect. Start's `pwaWritten` tells a platform what the PWA build wrote.

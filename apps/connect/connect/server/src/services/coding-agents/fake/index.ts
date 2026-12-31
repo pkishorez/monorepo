@@ -12,8 +12,8 @@ import type {
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Fake } from '@kestack/kabuki/fake';
 import { CodingAgents, NotSignedIn } from '../contract/index.ts';
-import { pretendAgent } from './pretend.ts';
-import { State } from './state.ts';
+import { openAgent } from './open-agent.ts';
+import { Part, State } from './state.ts';
 
 const HOME = '/Users/ada';
 
@@ -31,28 +31,92 @@ const LINKS: Readonly<Record<AgentKind, string>> = {
   Antigravity: 'https://accounts.google.com/o/oauth2/auth',
 };
 
-const CLAUDE_MODELS = [
-  {
-    id: 'opus',
-    name: 'Opus',
-    efforts: ['low', 'medium', 'high', 'max'],
-    isRecommended: false,
-  },
-  {
-    id: 'sonnet',
-    name: 'Sonnet',
-    efforts: ['low', 'medium', 'high'],
-    isRecommended: true,
-  },
-  { id: 'haiku', name: 'Haiku', efforts: [], isRecommended: false },
-] as const;
+type Ready = Extract<AgentStatus, { readonly _tag: 'Ready' }>;
 
-const ready = (account: string, plan: string): AgentStatus => ({
+const MODELS: Readonly<Record<AgentKind, Ready['models']>> = {
+  Claude: [
+    {
+      id: 'opus',
+      name: 'Opus',
+      efforts: ['low', 'medium', 'high', 'max'],
+      speeds: [{ id: 'fast', name: 'Fast' }],
+      isRecommended: false,
+    },
+    {
+      id: 'sonnet',
+      name: 'Sonnet',
+      efforts: ['low', 'medium', 'high'],
+      speeds: [],
+      isRecommended: true,
+    },
+    {
+      id: 'haiku',
+      name: 'Haiku',
+      efforts: [],
+      speeds: [],
+      isRecommended: false,
+    },
+  ],
+  Codex: [
+    {
+      id: 'gpt',
+      name: 'GPT',
+      efforts: ['low', 'medium', 'high', 'xhigh'],
+      speeds: [{ id: 'priority', name: 'Fast' }],
+      isRecommended: true,
+    },
+    {
+      id: 'gpt-mini',
+      name: 'GPT Mini',
+      efforts: ['low', 'medium'],
+      speeds: [],
+      isRecommended: false,
+    },
+  ],
+  Antigravity: [
+    {
+      id: 'gemini-pro',
+      name: 'Gemini Pro',
+      efforts: [],
+      speeds: [],
+      isRecommended: true,
+    },
+    {
+      id: 'gemini-flash',
+      name: 'Gemini Flash',
+      efforts: [],
+      speeds: [],
+      isRecommended: false,
+    },
+  ],
+};
+
+const ready = (kind: AgentKind, account: string, plan: string): Ready => ({
   _tag: 'Ready',
   account,
   plan,
-  models: CLAUDE_MODELS,
+  models: MODELS[kind],
 });
+
+const offering = (
+  state: State,
+  home: string,
+  models: (offered: Ready['models'], kind: AgentKind) => Ready['models'],
+): State => {
+  const found = state.homes[home];
+  if (found?.status._tag !== 'Ready') return state;
+  const { status, kind } = found;
+  return {
+    ...state,
+    homes: {
+      ...state.homes,
+      [home]: {
+        ...found,
+        status: { ...status, models: models(status.models, kind) },
+      },
+    },
+  };
+};
 
 const At = { home: Schema.String };
 
@@ -86,6 +150,7 @@ export const codingAgents = Fake.make({
   name: 'codingAgents',
   state: State,
   initial: {
+    answers: [],
     checksHeld: false,
     startsHeld: false,
     repliesHeld: false,
@@ -95,7 +160,7 @@ export const codingAgents = Fake.make({
     homes: {
       [HOMES.Claude]: {
         kind: 'Claude',
-        status: ready('ada@kestack.dev', 'Max'),
+        status: ready('Claude', 'ada@kestack.dev', 'Max'),
         left: 85,
       },
       [HOMES.Codex]: {
@@ -105,7 +170,7 @@ export const codingAgents = Fake.make({
       },
       [`${HOME}/.claude-work`]: {
         kind: 'Claude',
-        status: ready('ada@work.kestack.dev', 'Team'),
+        status: ready('Claude', 'ada@work.kestack.dev', 'Team'),
         left: 60,
       },
     },
@@ -122,7 +187,12 @@ export const codingAgents = Fake.make({
           'Signs in to the agent in a home folder, in a terminal. A new folder becomes a home of Claude.',
       }),
       ({ home, account, plan }, state) =>
-        SubscriptionRef.update(state, now(home, ready(account, plan))),
+        SubscriptionRef.update(state, (before) =>
+          now(
+            home,
+            ready(before.homes[home]?.kind ?? 'Claude', account, plan),
+          )(before),
+        ),
     ),
     SignOut: at(
       { _tag: 'SignedOut' },
@@ -135,6 +205,30 @@ export const codingAgents = Fake.make({
     Break: at(
       { _tag: 'Failed', why: 'Claude Code did not start' },
       'Makes the agent in a home folder fail when asked how it is.',
+    ),
+    TakeModelAway: Fake.control(
+      State,
+      Schema.Struct({ ...At, model: Schema.String }).annotate({
+        description:
+          'Stops offering one model to the account of a home folder.',
+      }),
+      ({ home, model }, state) =>
+        SubscriptionRef.update(state, (before) =>
+          offering(before, home, (offered) =>
+            offered.filter(({ id }) => id !== model),
+          ),
+        ),
+    ),
+    OfferEveryModel: Fake.control(
+      State,
+      Schema.Struct(At).annotate({
+        description:
+          'Offers every model again to the account of a home folder.',
+      }),
+      ({ home }, state) =>
+        SubscriptionRef.update(state, (before) =>
+          offering(before, home, (_, kind) => MODELS[kind]),
+        ),
     ),
     UseUp: Fake.control(
       State,
@@ -170,6 +264,18 @@ export const codingAgents = Fake.make({
     LetChecksEnd: press(
       { checksHeld: false },
       'Ends the checks held, and later ones.',
+    ),
+    Answer: Fake.control(
+      State,
+      Schema.Struct({ parts: Schema.Array(Part) }).annotate({
+        description:
+          'Says how the next prompt without an answer is answered: what the agent says, thinks, runs, uses, asks or fails with, and how long each takes.',
+      }),
+      ({ parts }, state) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          answers: [...now.answers, parts],
+        })),
     ),
     HoldStarts: press(
       { startsHeld: true },
@@ -232,7 +338,7 @@ export const codingAgents = Fake.make({
         Effect.gen(function* () {
           yield* Fake.until(state, ({ signInsHeld }) => !signInsHeld);
           const refused = yield* Deferred.make<never, NotSignedIn>();
-          const signedIn = ready('ada@kestack.dev', 'Pro');
+          const signedIn = ready(kind, 'ada@kestack.dev', 'Pro');
           return {
             link: LINKS[kind],
             code: kind === 'Codex' ? 'ABCD-12345' : null,
@@ -261,6 +367,6 @@ export const codingAgents = Fake.make({
             ),
           };
         }),
-      open: ({ home }) => pretendAgent(state, home),
+      open: (agentHome) => openAgent(state, agentHome),
     }),
 });

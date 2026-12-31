@@ -4,6 +4,7 @@ import { FetchHttpClient, HttpRouter } from 'effect/http';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { fakeGuard } from '@kestack/auth-toolkit/fake';
 import {
+  askPage,
   askTool,
   askTools,
   MCP_PATH,
@@ -56,6 +57,7 @@ const connectOn = (id: string, tools: ReadonlyArray<McpSchema.Tool>): Answer =>
         Effect.succeed(
           tools.map((offered) => ({
             tool: offered,
+            page: Effect.succeed(`<p>Cards of ${id}</p>`),
             call: (args) =>
               Effect.succeed(
                 new McpSchema.CallToolResult({
@@ -137,6 +139,11 @@ const asAi = (...scopes: ReadonlyArray<string>) => {
         Effect.provide(FetchHttpClient.layer),
         Effect.runPromise,
       ),
+    page: (asked: McpSchema.Tool) =>
+      askPage(address, asked).pipe(
+        Effect.provide(FetchHttpClient.layer),
+        Effect.runPromise,
+      ),
     call: (asked: McpSchema.Tool, args: Readonly<Record<string, unknown>>) =>
       askTool(address, asked, args).pipe(
         Effect.map(({ content, isError }) => ({
@@ -163,6 +170,18 @@ it("offers an AI the tools of a person's computer, and passes a call on", async 
     isError: false,
     text: 'todos_add on macbook: {"title":"Milk"}',
   });
+});
+
+it('gives an AI the page its cards are drawn in', async () => {
+  const show = new McpSchema.Tool({
+    ...LIST,
+    name: 'todos_show',
+    _meta: { ui: { resourceUri: 'ui://todos/one.html' } },
+  });
+  await checkIn('macbook', { tools: [show] });
+  const ai = asAi(SEE);
+  const [offered] = await ai.tools();
+  expect(await ai.page(offered!)).toBe('<p>Cards of macbook</p>');
 });
 
 it('lets an AI that may only see use only the tools that say they change nothing', async () => {

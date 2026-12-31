@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, RcMap, Stream } from 'effect';
+import { Cause, Context, Effect, Layer, RcMap, Stream } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import {
@@ -71,6 +71,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         Effect.scoped,
         Effect.catchTag('RpcClientError', () => Effect.fail(dropped(at))),
         Effect.catchDefect((defect) => Effect.fail(unreachable(`${defect}`))),
+        Effect.catchCauseIf(Cause.hasInterruptsOnly, () =>
+          Effect.fail(dropped(at)),
+        ),
         Effect.timeoutOrElse({
           duration: patience,
           orElse: () =>
@@ -90,6 +93,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           error._tag === 'Refused' ? unreachable(error.why) : dropped(at),
         ),
         Stream.catchDefect((defect) => Stream.fail(unreachable(`${defect}`))),
+        Stream.catchCauseIf(Cause.hasInterruptsOnly, () =>
+          Stream.fail(dropped(at)),
+        ),
       );
     const asked = <A>(
       at: Reach,
@@ -146,6 +152,10 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.Answer']({ chatId, request, reply }),
           ),
+        change: (at, chatId, settings) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.Change']({ chatId, settings }),
+          ),
         use: (at, chatId, app, isOn) =>
           asked(at, TO_READ, (server) =>
             server['Chats.Use']({ chatId, app, isOn }),
@@ -162,6 +172,14 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) => server['Chats.Remove']({ chatId })),
         restore: (at, chatId) =>
           asked(at, TO_READ, (server) => server['Chats.Restore']({ chatId })),
+      },
+      cards: {
+        page: (at, card) =>
+          asked(at, TO_FINISH, (server) => server['Cards.Page'](card)),
+        call: (at, card, args) =>
+          asked(at, TO_FINISH, (server) =>
+            server['Cards.Call']({ ...card, args }),
+          ),
       },
       schedules: {
         watch: (at) => watch(at, (server) => server['Schedules.Watch']()),
@@ -180,10 +198,6 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
       },
       memories: {
         watch: (at) => watch(at, (server) => server['Memories.Watch']()),
-        add: (at, memory) =>
-          asked(at, TO_READ, (server) => server['Memories.Add'](memory)),
-        change: (at, memory) =>
-          asked(at, TO_READ, (server) => server['Memories.Change'](memory)),
         forget: (at, memoryId) =>
           asked(at, TO_READ, (server) =>
             server['Memories.Forget']({ memoryId }),

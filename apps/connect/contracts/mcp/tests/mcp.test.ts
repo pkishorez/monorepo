@@ -4,16 +4,24 @@ import {
   Context,
   Effect,
   Layer,
+  Option,
   Schema,
   Stream,
   SubscriptionRef,
 } from 'effect';
 import type { Scope } from 'effect';
-import { McpServer, Tool, Toolkit } from 'effect/ai';
+import { McpSchema, McpServer, Tool, Toolkit } from 'effect/ai';
 import { FetchHttpClient, HttpRouter, HttpServer } from 'effect/http';
 import type { HttpClient } from 'effect/http';
 import { describe, expect, it } from 'vitest';
-import { askTool, askTools, mcpRoute, offerTools } from '../index.ts';
+import {
+  askPage,
+  askTool,
+  askTools,
+  mcpRoute,
+  offerTools,
+  pageUri,
+} from '../index.ts';
 import type { McpAddress, OfferedTool } from '../index.ts';
 
 const KEY = 'the-right-key';
@@ -145,6 +153,39 @@ describe('offerTools', () => {
         yield* SubscriptionRef.set(list, [passedOn]);
         yield* Effect.sleep('20 millis');
         expect(yield* askTools(near)).toHaveLength(1);
+      }),
+    ));
+
+  it('serves the page of a tool’s cards, for as long as that tool is there', () =>
+    run(
+      Effect.gen(function* () {
+        const uri = 'ui://todos/one.html';
+        const withPage: OfferedTool = {
+          tool: new McpSchema.Tool({
+            name: 'todos_show',
+            inputSchema: { type: 'object', properties: {} },
+            _meta: { ui: { resourceUri: uri } },
+          }),
+          call: () =>
+            Effect.succeed(new McpSchema.CallToolResult({ content: [] })),
+          page: Effect.succeed('<p>Todos</p>'),
+        };
+        const list = yield* SubscriptionRef.make<ReadonlyArray<OfferedTool>>([
+          withPage,
+        ]);
+        const near = yield* serving(
+          offerTools(SubscriptionRef.get(list), Stream.empty),
+        );
+        const [show] = yield* askTools(near);
+        expect(pageUri(show!)).toBe(uri);
+        expect(yield* askPage(near, show!)).toBe('<p>Todos</p>');
+        yield* SubscriptionRef.set(list, []);
+        expect(
+          yield* askPage(near, show!).pipe(
+            Effect.option,
+            Effect.map(Option.getOrNull),
+          ),
+        ).toBeNull();
       }),
     ));
 });

@@ -29,14 +29,20 @@ export const closedBy = (
   { computerId, chatId }: typeof AssistantPlace.Type,
   to: Place,
 ) =>
-  to._tag === 'Assistant' && to.computerId === computerId && to.chatId === null
+  to._tag === 'Assistant' &&
+  to.computerId === computerId &&
+  to.chatId === null &&
+  !to.isUses
     ? chatId
     : null;
 
-export const shownChat = (tabs: Tabs) => {
-  const { computerId, chatId } = tabs.model.assistant;
-  const shown = shownComputer(tabs);
-  return computerId === null || computerId === shown?.computerId
-    ? chatId
-    : null;
+const isItsPlace = (tabs: Tabs) => {
+  const { computerId } = tabs.model.assistant;
+  return computerId === null || computerId === shownComputer(tabs)?.computerId;
 };
+
+export const shownChat = (tabs: Tabs) =>
+  isItsPlace(tabs) ? tabs.model.assistant.chatId : null;
+
+export const isUsesShown = (tabs: Tabs) =>
+  isItsPlace(tabs) && tabs.model.assistant.isUses;

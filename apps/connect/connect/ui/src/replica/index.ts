@@ -12,6 +12,7 @@ import {
   AgentsSeen,
   ChatMessage,
   ChatSeen,
+  ChatSettings,
   FolderList,
   LookingFor,
   MemorySeen,
@@ -511,18 +512,52 @@ export const MessagesOfChat = Replica.query('MessagesOfChat', {
         .orderBy(({ message }) => message.id, 'asc'),
 });
 
+export const CardPage = Replica.single('card-page', {
+  group: ComputerGroup,
+  args: Schema.Struct({
+    app: Schema.String,
+    tool: Schema.String,
+    serverSha256: Schema.String,
+  }),
+  schema: Schema.Struct({ html: Schema.NullOr(Schema.String) }),
+  persist: false,
+  staleTime: '1 day',
+  fetch: ({ account, computer, app, tool }) =>
+    reachIn(account, computer).pipe(
+      Stream.filter((at) => at !== null),
+      Stream.runHead,
+      Effect.flatMap(Effect.fromOption),
+      Effect.flatMap((at) =>
+        Effect.flatMap(ConnectServer, ({ cards }) =>
+          cards.page(at, { appId: app, tool }),
+        ),
+      ),
+    ),
+});
+
 export const StartChat = Replica.mutation('StartChat', {
   requires: { chats: Chats },
   args: Schema.Struct({
     ...OneChat,
     ...NewPrompt,
     agentId: Schema.String,
+    settings: ChatSettings,
     without: Schema.Array(Schema.String),
     at: Schema.Finite,
   }),
   error: NotDone,
   optimistic: (
-    { account, computer, chatId, agentId, without, promptId, text, at },
+    {
+      account,
+      computer,
+      chatId,
+      agentId,
+      settings,
+      without,
+      promptId,
+      text,
+      at,
+    },
     { chats },
   ) => {
     chats.at({ account, computer }).insert({
@@ -533,15 +568,16 @@ export const StartChat = Replica.mutation('StartChat', {
       status: 'Working',
       problem: null,
       prompts: [{ promptId, text, at, due: null }],
+      settings,
       without,
       asks: [],
     });
   },
-  run: ({ address, key, chatId, agentId, without, promptId, text }) =>
+  run: ({ address, key, chatId, agentId, settings, without, promptId, text }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
       chats.start(
         { address, key },
-        { chatId, agentId, without, promptId, text },
+        { chatId, agentId, settings, without, promptId, text },
       ),
     ).pipe(Effect.mapError(notDone)),
 });
@@ -564,6 +600,21 @@ export const SendToChat = Replica.mutation('SendToChat', {
   run: ({ address, key, chatId, promptId, text }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
       chats.send({ address, key }, { chatId, promptId, text }),
+    ).pipe(Effect.mapError(notDone)),
+});
+
+export const ChangeChat = Replica.mutation('ChangeChat', {
+  requires: { chats: Chats },
+  args: Schema.Struct({ ...OneChat, settings: ChatSettings }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, settings }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.settings = settings;
+    });
+  },
+  run: ({ address, key, chatId, settings }) =>
+    Effect.flatMap(ConnectServer, ({ chats }) =>
+      chats.change({ address, key }, chatId, settings),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -740,38 +791,6 @@ export const RestoreSchedule = Replica.mutation('RestoreSchedule', {
 
 const OneMemory = Schema.Struct({ ...OnComputer, memory: MemorySeen });
 
-export const AddMemory = Replica.mutation('AddMemory', {
-  requires: { known: KnownMemories },
-  args: OneMemory,
-  error: NotDone,
-  optimistic: ({ account, computer, memory }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.memories = [memory, ...now.memories];
-    });
-  },
-  run: ({ address, key, memory }) =>
-    Effect.flatMap(ConnectServer, ({ memories }) =>
-      memories.add({ address, key }, memory),
-    ).pipe(Effect.mapError(notDone)),
-});
-
-export const ChangeMemory = Replica.mutation('ChangeMemory', {
-  requires: { known: KnownMemories },
-  args: OneMemory,
-  error: NotDone,
-  optimistic: ({ account, computer, memory }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.memories = now.memories.map((one) =>
-        one.memoryId === memory.memoryId ? memory : one,
-      );
-    });
-  },
-  run: ({ address, key, memory }) =>
-    Effect.flatMap(ConnectServer, ({ memories }) =>
-      memories.change({ address, key }, memory),
-    ).pipe(Effect.mapError(notDone)),
-});
-
 export const ForgetMemory = Replica.mutation('ForgetMemory', {
   requires: { known: KnownMemories },
   args: Schema.Struct({ ...OnComputer, memoryId: Schema.String }),
@@ -826,6 +845,7 @@ export const replicaLayer = Layer.mergeAll(
   KnownMemories.layer,
   Chats.layer,
   ChatMessages.layer,
+  CardPage.layer,
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -847,6 +867,7 @@ export {
   Apps,
   ChatMessage,
   ChatSeen,
+  ChatSettings,
   Computer,
   MemorySeen,
   ReduceMotion,

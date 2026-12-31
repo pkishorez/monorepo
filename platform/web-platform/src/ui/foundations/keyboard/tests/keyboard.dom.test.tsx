@@ -1,20 +1,40 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { setKeyboard, useKeyboard, watchKeyboard } from '../keyboard.ts';
+import {
+  keyboardHeight,
+  setKeyboard,
+  useKeyboard,
+  watchKeyboard,
+} from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const html = document.documentElement;
 
-const view = Object.assign(new EventTarget(), { height: 852, offsetTop: 0 });
+const view = Object.assign(new EventTarget(), {
+  height: 852,
+  offsetTop: 0,
+});
 
 const shell = (name: string, keyboardHeight?: number) =>
   dispatchEvent(Object.assign(new Event(name), { keyboardHeight }));
 
-const viewAt = (height: number, offsetTop = 0) => {
-  Object.assign(view, { height, offsetTop });
-  view.dispatchEvent(new Event('resize'));
+const pageAt = (height: number, width = innerWidth) => {
+  vi.stubGlobal('innerWidth', width);
+  vi.stubGlobal('innerHeight', height);
+  dispatchEvent(new Event('resize'));
+};
+
+const onTouch = () =>
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(pointer: coarse)',
+  }));
+
+const typing = () => {
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
 };
 
 let stop = () => undefined as void;
@@ -28,6 +48,9 @@ beforeEach(() => {
 
 afterEach(() => {
   stop();
+  document.body.replaceChildren();
+  html.removeAttribute('style');
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -51,66 +74,40 @@ describe('watching the keyboard', () => {
     expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
   });
 
-  it('in a browser, measures what the visual viewport no longer shows, a scrolled page included', () => {
+  it('makes no room in a browser, which moves the page itself', () => {
+    onTouch();
+    typing();
     stop = watchKeyboard();
-    viewAt(516);
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('336px');
-    viewAt(516, 100);
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('236px');
-    viewAt(852);
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
-  });
-
-  it('is up and covers nothing in a browser that shrinks the page for it', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const field = document.createElement('input');
-    document.body.append(field);
-    field.focus();
-    stop = watchKeyboard();
-    vi.stubGlobal('innerHeight', 516);
-    viewAt(516);
-    expect(html.hasAttribute('data-keyboard-open')).toBe(true);
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
-    vi.stubGlobal('innerHeight', 852);
-    viewAt(852);
+    Object.assign(view, { height: 516, offsetTop: 100 });
+    view.dispatchEvent(new Event('resize'));
+    view.dispatchEvent(new Event('scroll'));
+    expect(keyboardHeight()).toBe(0);
     expect(html.hasAttribute('data-keyboard-open')).toBe(false);
-    field.remove();
   });
 
-  it('is up in a frame that shrinks for it', () => {
-    vi.stubGlobal('parent', {});
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const field = document.createElement('input');
-    document.body.append(field);
-    field.focus();
+  it('is up and covers nothing in a page made shorter for it, such as a frame', () => {
+    onTouch();
+    typing();
     stop = watchKeyboard();
-    vi.stubGlobal('innerHeight', 516);
-    viewAt(516);
+    pageAt(516);
     expect(html.hasAttribute('data-keyboard-open')).toBe(true);
     expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
-    field.remove();
+    pageAt(852);
+    expect(html.hasAttribute('data-keyboard-open')).toBe(false);
   });
 
-  it('covers nothing once the page has shrunk, even when the page shrinks last', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
-    const field = document.createElement('input');
-    document.body.append(field);
-    field.focus();
+  it('is not up when the phone is turned', () => {
+    onTouch();
+    typing();
     stop = watchKeyboard();
-    viewAt(516);
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('336px');
-    vi.stubGlobal('innerHeight', 516);
-    dispatchEvent(new Event('resize'));
-    expect(html.style.getPropertyValue('--keyboard-height')).toBe('0px');
-    expect(html.hasAttribute('data-keyboard-open')).toBe(true);
-    field.remove();
+    pageAt(393, 852);
+    expect(html.hasAttribute('data-keyboard-open')).toBe(false);
   });
 
   it('trusts the shell once it has spoken, so a web view the shell resizes never cancels it', () => {
     stop = watchKeyboard();
     shell('keyboardWillShow', 300);
-    vi.stubGlobal('innerHeight', 552);
-    viewAt(552);
+    pageAt(552);
     expect(html.style.getPropertyValue('--keyboard-height')).toBe('300px');
   });
 
@@ -119,6 +116,26 @@ describe('watching the keyboard', () => {
     shell('keyboardWillShow', 336);
     expect(html.hasAttribute('data-keyboard-open')).toBe(false);
   });
+});
+
+it('makes what rides the keyboard glide up with it, and down again', () => {
+  const box = document.createElement('div');
+  box.toggleAttribute('data-keyboard-rides', true);
+  const animate = vi.fn();
+  Object.assign(box, {
+    animate,
+    getBoundingClientRect: () => ({
+      top: 700 - keyboardHeight(),
+    }),
+  });
+  document.body.append(box);
+  stop = watchKeyboard();
+  shell('keyboardWillShow', 336);
+  shell('keyboardWillHide');
+  expect(animate.mock.calls.map(([frames]) => frames[0].transform)).toEqual([
+    'translateY(336px)',
+    'translateY(-336px)',
+  ]);
 });
 
 function Shown() {

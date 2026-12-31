@@ -3,6 +3,8 @@ import { Written } from './scene.ts';
 
 export { Fake } from './fake.ts';
 export { FakeMachines, FakeWorld } from './world.ts';
+export { Act } from './act.ts';
+export { Flow } from './flow/index.ts';
 export { Locator } from './locator.ts';
 export { Move } from './move.ts';
 export { Step } from './step.ts';

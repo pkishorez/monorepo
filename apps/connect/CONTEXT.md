@@ -101,15 +101,15 @@ The part of Connect a User asks for anything. An agent on one of their Computers
 _Avoid_: bot, copilot, AI App
 
 **Chat**:
-One conversation with the Assistant. It lives on one Computer and stays with one agent.
+One conversation with the Assistant. It lives on one Computer, stays with one agent, and keeps its own settings.
 _Avoid_: thread, session, conversation
 
 **Ask**:
-What a chat waits for a yes or no to: using an App switched off for it, deleting something, or doing something later.
+What a chat waits for a yes or no to: deleting something, or doing something later.
 _Avoid_: permission, approval, confirmation
 
 **Card**:
-One thing of an App shown in a chat, by its title, a line and a picture. Pressing it opens the App there.
+Things of an App shown in a chat: each by its title, a line and a picture, which opens the App there, or as the App draws them, to change right in the chat.
 _Avoid_: widget, embed, preview
 
 **Address**:

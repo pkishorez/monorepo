@@ -3,24 +3,25 @@
 Every test of a Kabuki app fits one slot, chosen by the kind of code it
 tests. Each slot has one tool and one file name, so there is no test to
 place by taste. Why it is split this way is
-[ADR 0063](adr/0063-a-story-tests-logic-and-a-scene-what-you-see.md).
+[ADR 0063](adr/0063-a-story-tests-logic-and-a-scene-what-you-see.md) and
+[ADR 0065](adr/0065-one-flow-to-test-and-to-watch.md).
 
-| What is tested          | Tool                                 | File                                                            |
-| ----------------------- | ------------------------------------ | --------------------------------------------------------------- |
-| An Actor's logic        | `Story`                              | `actor-*/tests/logic.test.ts`                                   |
-| What a person sees      | Scenes, app and isolated             | `actor-*/scenes/index.ts`, played by `src/tests/scenes.test.ts` |
-| A Service's Fake        | a contract test                      | `services/<name>/tests/contract.test.ts`                        |
-| A server's RPC handlers | a test over a real client and server | `rpc/<group>/tests/`, beside the group                          |
-| The whole real program  | a few end-to-end tests               | where the app keeps them                                        |
+| What is tested          | Tool                                 | File                                                  |
+| ----------------------- | ------------------------------------ | ----------------------------------------------------- |
+| An Actor's logic        | `Story`                              | `actor-*/tests/logic.test.ts`                         |
+| What a person does      | `Flow`                               | `actor-*/flows/`, played by `src/tests/flows.test.ts` |
+| A Service's Fake        | a contract test                      | `services/<name>/tests/contract.test.ts`              |
+| A server's RPC handlers | a test over a real client and server | `rpc/<group>/tests/`, beside the group                |
+| The whole real program  | a few end-to-end tests               | where the app keeps them                              |
 
 - **An Actor's logic** is its `init` and its Updates: what each Message does
   to the State and Model, which Workers it then wants, which Commands it
   asks for, and what it Emits. A Story runs them pure, in Node: no Worker,
   Command, Fake or screen.
-- **What a person sees** is the app on its Fake World. An app Scene opens
-  the whole app, from `scene.opens`; an isolated Scene mounts one Actor
-  alone, from `scene.isolated`. The same Scenes are played by a test and
-  by DevTools. They are in [scenes.md](scenes.md).
+- **What a person does** is the whole app on its Fake World, from opening it
+  to where the story ends. A test plays each Flow at once, and DevTools plays
+  the same ones at a speed to watch. They are in [flows.md](flows.md). An app
+  that has not moved over has [Scenes and Moves](#scenes) in their place.
 - **A Service's Fake** is checked against the contract the app relies on.
   The checks are written once against the `contract/`, run on the Fake,
   and on `real/` once there is infrastructure to run it on. See
@@ -32,7 +33,7 @@ place by taste. Why it is split this way is
 - **The whole real program**: a few end-to-end tests, for what only the
   real pieces together can show. Every other test fails closer to its cause.
 
-A bug found in production gets a Story or a Scene that fails without its
+A bug found in production gets a Story or a Flow that fails without its
 fix.
 
 ## Story
@@ -274,9 +275,28 @@ it('keeps its rules in every Story of ten steps: never closed, as each failed tr
   passing explore says only that no step threw. Write the rules the Actor
   must keep.
 
+## Flows
+
+What a person does is tested with Flows, in Chrome, on a phone and on a
+desktop. One file plays all an app has:
+
+```ts
+import { flowTests } from '@kestack/devtools-kabuki/fake-tests';
+
+flowTests(join(import.meta.dirname, '../../fake'), world);
+```
+
+- Each group is a `describe` and each Flow a test, so `vitest -t` plays one Flow,
+  a group, or a group of groups.
+- Flows take no time of their own: an answer of ten seconds is there at once.
+- Each leaves a picture of where it ended in `fake/dist/flows/pictures/`.
+- It also fails on any error in the page.
+
+How they are written is in [flows.md](flows.md).
+
 ## Scenes
 
-What a person sees is tested with Scenes, on the Fake World: app Scenes
+For an app that has not moved to Flows. What a person sees is tested with Scenes, on the Fake World: app Scenes
 from the root's `scene.opens`, and isolated Scenes, one Actor mounted alone,
 from `scene.isolated`. Each Actor writes its own in `scenes/index.ts`. The
 app's `src/tests/scenes.test.ts` plays every one, and every

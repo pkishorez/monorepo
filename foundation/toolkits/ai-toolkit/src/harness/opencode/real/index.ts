@@ -5,6 +5,7 @@ import {
   OpenCode,
   type OpenCodeService,
 } from '../contract/index.js';
+import { skillNames } from '../../shared/index.ts';
 import { makeRouter } from '../shared/index.js';
 import { layerReal } from './driver.js';
 
@@ -16,6 +17,7 @@ export const makeOpenCode = (
     return yield* makeRouter({
       linger: options.linger,
       clean: options.defaults === 'none',
+      skillNames,
     }).pipe(Effect.provide(driver));
   });
 

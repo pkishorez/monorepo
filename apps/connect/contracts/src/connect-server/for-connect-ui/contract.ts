@@ -1,6 +1,7 @@
 import { AgentsCalls } from './agents.ts';
 import { AppDataCalls } from './app-data.ts';
 import { AppsCalls } from './apps.ts';
+import { CardsCalls } from './cards.ts';
 import { ChatsCalls } from './chats.ts';
 import { CloudCalls } from './cloud.ts';
 import { FoldersCalls } from './folders.ts';
@@ -22,6 +23,7 @@ export const ConnectServerForConnectUi = AppsCalls.merge(
   CloudCalls,
   AgentsCalls,
   ChatsCalls,
+  CardsCalls,
   SchedulesCalls,
   MemoriesCalls,
 );

@@ -1,8 +1,15 @@
 import { Clock, Effect, Schedule, Stream } from 'effect';
-import { momentLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import {
+  firstSettings,
+  momentLine,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
+import type {
+  AgentRecord,
+  ChatRecord,
+} from '../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
 import { goesOn, nextAfter, PASSED } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape, Chat } from './shape.ts';
@@ -12,24 +19,41 @@ type Self = SelfOf<typeof AssistantShape>;
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
 
+const OTHER_KIND = 'These settings are for another kind of agent.';
+
 const GONE = 'This chat is not here any more.';
 
 const refused = (why: string) => ({ _tag: 'Refused', why }) as const;
 
 const refuse = (why: string) => Effect.fail(refused(why));
 
+const UNKNOWN_AGENT = { kind: 'Claude', model: null, effort: null } as const;
+
+const withSettings = (
+  agents: ReadonlyArray<AgentRecord>,
+  chat: ChatRecord,
+): Chat => ({
+  ...chat,
+  settings:
+    chat.settings ??
+    firstSettings(
+      agents.find(({ agentId }) => agentId === chat.agentId) ?? UNKNOWN_AGENT,
+    ),
+});
+
 export const recover = (self: Self) =>
   Effect.gen(function* () {
     const data = yield* AssistantData;
-    const [stored, schedules] = yield* Effect.all([
+    const [stored, agents, schedules] = yield* Effect.all([
       data.chats,
+      data.agents,
       data.schedules,
     ]).pipe(
       Effect.tapError(({ message }) => Effect.logWarning(message)),
       Effect.retry({ schedule: AGAIN_LATER }),
       Effect.orDie,
     );
-    const isScheduled = ({ chatId }: Chat) =>
+    const isScheduled = ({ chatId }: ChatRecord) =>
       schedules.some((one) => one.chatId === chatId && goesOn(one));
     yield* Effect.forEach(
       stored.filter(({ removedAt }) => removedAt !== null),
@@ -41,11 +65,19 @@ export const recover = (self: Self) =>
           ({ message }) => Effect.logWarning(message),
         ),
     );
+    const chats = stored
+      .filter((chat) => chat.removedAt === null || isScheduled(chat))
+      .map((chat) => ({ before: chat, now: withSettings(agents, chat) }));
+    yield* Effect.forEach(
+      chats.filter(({ before }) => before.settings === null),
+      ({ now }) =>
+        Effect.catch(data.keepChat(now), ({ message }) =>
+          Effect.logWarning(message),
+        ),
+    );
     yield* self.send({
       _tag: 'Recovered',
-      chats: stored.filter(
-        (chat) => chat.removedAt === null || isScheduled(chat),
-      ),
+      chats: chats.map(({ now }) => now),
     });
   });
 
@@ -117,12 +149,11 @@ const agentHere = (agentId: string) =>
     const agents = yield* (yield* AssistantData).agents.pipe(
       Effect.mapError(({ message }) => refused(message)),
     );
-    if (
-      !agents.some(
+    return (
+      agents.find(
         (agent) => agent.agentId === agentId && agent.removedAt === null,
-      )
-    )
-      return yield* refuse('The agent of this chat was removed.');
+      ) ?? (yield* refuse('The agent of this chat was removed.'))
+    );
   });
 
 const said = (text: string) =>
@@ -138,17 +169,19 @@ export const operations = {
       ),
       Stream.toQueue({ capacity: 'unbounded' }),
     ),
-  start: (self, { chatId, agentId, without, promptId, text }) =>
+  start: (self, { chatId, agentId, settings, without, promptId, text }) =>
     Effect.gen(function* () {
       yield* said(text);
       yield* ready(self);
-      yield* agentHere(agentId);
+      const { kind } = yield* agentHere(agentId);
+      if (kind !== settings._tag) return yield* refuse(OTHER_KIND);
       const at = yield* Clock.currentTimeMillis;
       yield* self.send({
         _tag: 'StartAsked',
         chat: newChat({
           chatId,
           agentId,
+          settings,
           without,
           prompt: { promptId, text, at, due: null },
         }),
@@ -171,24 +204,22 @@ export const operations = {
       });
       yield* onceKept(self, chatId);
     }),
+  change: (self, { chatId, settings }) =>
+    Effect.gen(function* () {
+      const chat = yield* chatAt(self, chatId);
+      if (chat.settings._tag !== settings._tag)
+        return yield* refuse(OTHER_KIND);
+      yield* self.send({ _tag: 'ChangeAsked', chatId, settings });
+      yield* onceKept(self, chatId);
+    }),
   use: (self, { chatId, app, isOn }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
       yield* self.send({ _tag: 'UseAsked', chatId, app, isOn });
       yield* onceKept(self, chatId);
     }),
-  mayUse: (self, { chatId, app }) =>
-    Effect.gen(function* () {
-      const { without } = yield* chatAt(self, chatId);
-      if (!without.includes(app)) return true;
-      const isAllowed =
-        (yield* decided(self, {
-          chatId,
-          ask: { _tag: 'Use', askId: `use ${app}`, app },
-        })) !== null;
-      if (isAllowed) yield* onceKept(self, chatId);
-      return isAllowed;
-    }),
+  without: (self, { chatId }) =>
+    Effect.map(chatAt(self, chatId), ({ without }) => without),
   mayDo: (self, { chatId, app, computer, question }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);

@@ -188,7 +188,14 @@ export const serve = <T extends Tools>(
 export const serveTools = (
   guard: Guard,
   tools: Effect.Effect<ReadonlyArray<SharedTool>, never, User>,
-  options: ServeOptions,
+  options: ServeOptions & {
+    /**
+     * What a caller may read beside the tools, such as the pages of MCP Apps.
+     *
+     * Its handlers may ask for `Authz.User`.
+     */
+    readonly resources?: Layer.Layer<never, never, any>;
+  },
 ): Answer => {
   const known = sharedNames(guard);
 
@@ -202,16 +209,19 @@ export const serveTools = (
   return answering(
     guard,
     () =>
-      McpServer.toolSource({
-        list: Effect.map(allowed, (list) => list.map(({ tool }) => tool)),
-        call: (name, args) =>
-          Effect.flatMap(allowed, (list) => {
-            const found = list.find(({ tool }) => tool.name === name);
-            return found === undefined
-              ? Effect.fail(new Cause.NoSuchElementError(name))
-              : found.call(args);
-          }),
-      }) as unknown as Layer.Layer<never, unknown>,
+      Layer.merge(
+        options.resources ?? Layer.empty,
+        McpServer.toolSource({
+          list: Effect.map(allowed, (list) => list.map(({ tool }) => tool)),
+          call: (name, args) =>
+            Effect.flatMap(allowed, (list) => {
+              const found = list.find(({ tool }) => tool.name === name);
+              return found === undefined
+                ? Effect.fail(new Cause.NoSuchElementError(name))
+                : found.call(args);
+            }),
+        }),
+      ) as unknown as Layer.Layer<never, unknown>,
     options,
   );
 };

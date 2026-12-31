@@ -17,6 +17,8 @@ import type {
 export interface OpenCodeService extends Methods {
   readonly harness: 'opencode';
   readonly clean: boolean;
+  /** The names of the skills in a folder of them. */
+  readonly skillNames: (root: string) => ReadonlyArray<string>;
   readonly run: (input: RunInput) => Stream.Stream<Out, OpenCodeError>;
   readonly fork: (input: ForkInput) => Stream.Stream<Out, OpenCodeError>;
   readonly send: (input: SendInput) => Stream.Stream<Out, OpenCodeError>;

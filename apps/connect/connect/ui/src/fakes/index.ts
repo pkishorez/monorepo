@@ -31,11 +31,12 @@ export const cloud = cloudServer({
 
 export const cloudUi = cloudUiFake({ cloud: CLOUD, email: ada.email });
 
-export { codingAgents } from '@kestack/connect-server/fake';
+export { assistantData, codingAgents } from '@kestack/connect-server/fake';
 export { computer, launcherLayer, signIn } from './computer.ts';
 export { ada } from './people.ts';
 export { downloads } from '@kestack/plugin-downloads/fake';
 export { net } from '@kestack/rpc-toolkit/rpc/fake';
 export { address } from '../services/address/fake/index.ts';
 export { appFrames } from '../services/app-frames/fake/index.ts';
+export { cardFrames } from '../services/card-frames/fake/index.ts';
 export { screenEdges } from '../services/screen-edges/fake/index.ts';

@@ -2,6 +2,8 @@ import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import {
   ControlRefused,
+  FlowRefused,
+  FlowSpeed,
   InstanceNotFound,
   MessageRefused,
   MoveRefused,
@@ -110,9 +112,31 @@ export const SessionsTools = Toolkit.make(
     success: Text,
     failure: Schema.Union([KabukiSessionNotFound, ControlRefused]),
   }),
+  Tool.make('kabuki_flows', {
+    description:
+      'In fake mode, read first: the app’s ready flows in their groups. With story, step ids of one of your own so far, what may happen next instead; [] for how it opens.',
+    parameters: Schema.Struct({
+      session: Schema.String,
+      story: Schema.optionalKey(Schema.Array(Schema.String)),
+    }),
+    success: Text,
+    failure: KabukiSessionNotFound,
+  }).annotate(Tool.Readonly, true),
+  Tool.make('kabuki_play_flow', {
+    description:
+      'Opens the app anew on fresh Fakes and plays one flow by id or last part, every flow of a group, your own story, or without either every flow. speed is instant by default, or 1 for as a person sees it. Answers ✓/✗.',
+    parameters: Schema.Struct({
+      session: Schema.String,
+      id: Schema.optionalKey(Schema.String),
+      story: Schema.optionalKey(Schema.Array(Schema.String)),
+      speed: Schema.optionalKey(FlowSpeed),
+    }),
+    success: Text,
+    failure: Schema.Union([KabukiSessionNotFound, FlowRefused]),
+  }),
   Tool.make('kabuki_scenes', {
     description:
-      'In fake mode, read first: the app’s named moments as a tree. Play the nearest with kabuki_play rather than walking there by hand.',
+      'In fake mode, for an app with no flows yet: its named moments as a tree. Play the nearest with kabuki_play rather than walking there by hand.',
     parameters: Schema.Struct({ session: Schema.String }),
     success: Text,
     failure: KabukiSessionNotFound,

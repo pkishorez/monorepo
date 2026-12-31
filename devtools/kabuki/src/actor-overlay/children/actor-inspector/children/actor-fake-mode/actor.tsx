@@ -1,13 +1,20 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChild } from '@kestack/kabuki/react';
 import { Fakes, FakesView } from './children/actor-fakes/index.ts';
-import { Play, PlayView } from './children/actor-play/index.ts';
-import { hearFakes } from './effects.ts';
+import { Flows, FlowsView } from './children/actor-flows/index.ts';
+import { hasAny, Play, PlayView } from './children/actor-play/index.ts';
+import { hearFakes, listFlows } from './effects.ts';
 import { FakeModeShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
 export const FakeMode = FakeModeShape.build({
-  init: () => ({ model: { fakes: null } }),
+  init: () => ({
+    model: {
+      fakes: null,
+      flows: { flows: [], openings: [], steps: [] },
+      shows: 'Flows',
+    },
+  }),
   on: {
     Heard: ({ fakes }, { model }) =>
       fakes.length === 0
@@ -18,6 +25,8 @@ export const FakeMode = FakeModeShape.build({
               ? { emit: { _tag: 'Found' as const } }
               : {}),
           },
+    FlowsListed: ({ flows }) => ({ model: { flows } }),
+    Turned: ({ to }) => ({ model: { shows: to } }),
     Widened: () => ({ emit: { _tag: 'Widened' } }),
     Acted: () => ({ emit: { _tag: 'Acted' } }),
     Failed: () => ({ emit: { _tag: 'Failed' } }),
@@ -26,8 +35,21 @@ export const FakeMode = FakeModeShape.build({
   },
   workers: {
     fakes: { run: hearFakes },
+    flows: { run: listFlows },
   },
   children: {
+    flows: Actor.child(Flows, {
+      props: ({ model, props: { isCard } }) => ({
+        isCard,
+        listed: model.flows,
+      }),
+      emits: {
+        Widened: () => ({ _tag: 'Widened' }),
+        Acted: () => ({ _tag: 'Acted' }),
+        Failed: () => ({ _tag: 'Failed' }),
+        Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
+      },
+    }),
     play: Actor.child(Play, {
       props: ({ props: { isCard, speed } }) => ({ isCard, speed }),
       emits: {
@@ -47,6 +69,8 @@ export const FakeMode = FakeModeShape.build({
 export const FakeModeView = View.make(FakeMode, (self) => (
   <Body
     {...self}
+    hasScenes={useChild(self.children.play, hasAny) ?? false}
+    flows={<FlowsView instance={self.children.flows} />}
     play={<PlayView instance={self.children.play} />}
     fakes={<FakesView instance={self.children.fakes} />}
   />

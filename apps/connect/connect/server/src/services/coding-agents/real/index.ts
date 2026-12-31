@@ -21,10 +21,11 @@ const seenIn = (status: Status): AgentStatus => {
     account: status.account ?? null,
     plan: status.plan ?? null,
     models: status.models.map(
-      ({ id, name, efforts, default: isRecommended }) => ({
+      ({ id, name, efforts, speeds, default: isRecommended }) => ({
         id,
         name,
         efforts,
+        speeds,
         isRecommended,
       }),
     ),

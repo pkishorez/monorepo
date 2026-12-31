@@ -21,8 +21,15 @@ closed on every device.
 
 - **It begins with the first message**, and is called after its first line until
   the User renames it.
-- **It stays with its agent.** Another model or account is another chat. When the agent
+- **It stays with its agent.** Another account is another chat. When the agent
   is removed, the chat can be read and not gone on with.
+- **It keeps its own settings.** A new chat starts with the model and thinking its agent is
+  set to. From then on only the User changes them, in the chat, and what the agent is set
+  to later is for new chats. A change counts from the next message.
+- **Which settings there are depends on the agent.** All have a model and
+  thinking, Claude and Codex a speed too, and Codex web search.
+- **A model its account no longer offers is said, and never replaced quietly.** Nothing can be
+  sent until the User picks another.
 - **The agent runs in the User's home folder and asks for no permission.** It may still
   ask the User a question, and the chat is **Waiting** until it is answered, on any device.
 - **Remove** can be undone. A removed chat is deleted when Connect next starts. When
@@ -38,6 +45,10 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
 
 - **A chat may use every App on every Computer of the User**, but for those switched
   off for it. An App added later is on. `without` holds what is off, never what is on.
+- **An App switched off is hidden.** The agent is given none of its tools and hears nothing of
+  it, from the next message on, and a tool it still calls before that is refused.
+  Antigravity is told which Apps there are only as a chat starts, so there it may still name
+  one. That is not a lock: an agent can read every file in the User's home folder.
 - **Each chat has an address and a key of its own**, on this Computer only. The key
   is made from the secret of this run, so it ends when Connect stops, and an agent
   never sees a Computer's key.
@@ -55,15 +66,12 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
 
 ### What waits for the User
 
-Three things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
+Two things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
 agent's call stays open until the User answers on any device, and the chat is **Waiting**.
 
-- **An App switched off for this chat**, when the agent wants it. Allowing it
-  switches it on.
 - **Anything an App calls a delete.** The agent writes the question itself, in
   `askFirst`, which every such tool must be given. Calls with the same question are
   asked once.
-
 - **Anything to be scheduled.** The User sees what and when, and may choose another time
   with the yes.
 
@@ -80,16 +88,31 @@ one opens the App on that thing.
 
 - **The App says what is on a card**, once, in its contract: a title, a line and a picture,
   the first two cut short when they are long.
-  Connect draws it, so every App's cards look alike. How is in
+  Connect draws it, so Apps' cards look alike. How is in
   [what an App can do](apps.md#3-what-an-app-can-do).
 - **The agent chooses which to show, never what they say.** It gives ids to the App's `show`
   tool, and the App answers from its own rows.
-- **A card keeps what was true when it was shown.** Its App has what is true now.
+- **A card Connect draws keeps what was true when it was shown.** Its App has what is true now.
 - **It opens on its own Computer.** An App that was showing another one switches to it, and
   stays there.
 - **Gone or away, the App says so**, over its list: “This todo isn’t there any more”, or
   “This todo shows once Ada-Mini is back”. When the App runs on no Computer any more, its
   cards can be read and not pressed.
+
+### Cards an App draws itself
+
+Todos draws its own, so a todo is ticked in the chat.
+
+- **The page comes from the App's server**, through the Connect server, and is kept while
+  Connect is open. Until it is there, and while its Computer is away, Connect draws the
+  things as any other cards.
+- **It runs in a frame of its own**, with no address and no storage. All it can do is ask the
+  tools of its own App, on the Computer the card is from: `Cards.Call` refuses any other.
+- **It shows what is true now**: it asks again each time it is seen. The chat keeps what was
+  shown first, and that is all the agent knows.
+- **It stays small.** A tall one is cut, with **Show all**. One from two messages ago is a
+  single line. Either opens the whole card over the chat.
+- **Other chats draw it too**, such as Claude's, over Cloud's `/mcp` or the Computer's own.
 
 ### From a chat to an App, and back
 
@@ -103,13 +126,13 @@ one opens the App on that thing.
 ## Scheduled
 
 A chat can have things done later, once or on days of the week. The agent schedules them with
-a tool of its own, beside those of the Apps, and the User pauses, changes or removes them under
-**Scheduled**, in the chat, or by saying so.
+a tool of its own, beside those of the Apps, and the User pauses, changes or removes them on
+their card in the chat, or by saying so. No page lists them.
 
 - **Each is of a chat, and of the Computer of that chat.** Its answers land there, and it
   uses the agent and Apps of that chat.
 - **It outlives its chat.** Once that chat is removed, the next run starts a new one with the
-  same agent and Apps, and later runs land there. It ends only when it is removed itself.
+  same agent, settings and Apps, and later runs land there. It ends only when it is removed itself.
 - **Each time starts afresh.** The agent gets only the words that were scheduled and what it
   remembers, never the chat before. What the User writes next goes on from there.
 - **The time is a time of day on that Computer**, so it stays 09:00 when the clocks change.
@@ -128,9 +151,9 @@ a tool of its own, beside those of the Apps, and the User pauses, changes or rem
 ## What it remembers
 
 Short sentences the User asked it to keep in mind, one list for each Computer. Every chat there
-starts with them, and an open chat hears of a change with its next message. Under **Memory** the
-User reads them, adds one without a chat, edits one, or has one forgotten, with Undo. The agent
-adds and forgets them too, when the User says so in a chat.
+starts with them, and an open chat hears of a change with its next message. The agent adds and
+forgets them when the User says so in a chat, and its card there forgets one too, with Undo. No
+page lists them.
 
 ## What Connect keeps
 

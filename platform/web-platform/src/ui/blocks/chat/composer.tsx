@@ -124,6 +124,7 @@ export function Composer({
         )
           focused.blur();
       }}
+      data-keyboard-rides=""
       className={cn(COMPOSER_CLASS, className)}
     >
       <div className={COMPOSER_COLUMN_CLASS}>

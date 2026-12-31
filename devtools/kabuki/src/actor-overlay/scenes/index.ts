@@ -1,5 +1,8 @@
 import { Locator, Scene, Step } from '@kestack/kabuki/fake';
-import { scenes as inspected } from '../children/actor-inspector/scenes/index.ts';
+import {
+  scenes as inspected,
+  storied,
+} from '../children/actor-inspector/scenes/index.ts';
 import { scenes as linked } from '../children/actor-link/scenes/index.ts';
 import { Overlay } from '../index.ts';
 
@@ -36,6 +39,11 @@ export const scenes = [
         next: [scene.child('link', linked)],
       }),
     ],
+  }),
+  scene.opens('Opens over the notes app, which has stories', {
+    steps: [Step.control('session', 'HasFlows', {})],
+    see: [Locator.text('How does it start?'), GO_TO.absent()],
+    next: [scene.child('inspector', storied)],
   }),
   scene.opens('Opens over the notes app while another tab has its name', {
     steps: [Step.control('session', 'Linked', { status: 'Taken' })],

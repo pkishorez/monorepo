@@ -73,6 +73,7 @@ const program = Effect.gen(function* () {
 - Claude Code gives up on a tool call after a minute, and may make it again. An MCP server with a `url` whose tools take longer, such as one that asks a person, gives a `callTimeout`. Claude and Codex use it; the others ignore it.
 - `native` takes the harness's own options, typed for the harness the agent drives, and is applied last: it adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, and wins by name.
 - Every `start`, `send` and `fork` carries the full settings. What is left out is the default, not what the session had.
+- `model.speed` is the id of one of the model's `speeds`, or `'standard'`: Claude's Fast mode, or a service tier of Codex. A model with no `speeds` has one speed.
 
 ### Check the machine before asking
 
@@ -83,7 +84,7 @@ if (status.signedIn === false) return showSignIn(agent.harness);
 showModels(status.models);
 ```
 
-- `status` is the common part only: installed, version, signed in, account, plan and models with their efforts.
+- `status` is the common part only: installed, version, signed in, account, plan and models with their efforts and speeds.
 - Limits and everything else a harness alone knows come from its own Service.
 
 ### Run a chat

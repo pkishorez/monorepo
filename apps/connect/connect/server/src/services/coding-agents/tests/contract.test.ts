@@ -114,7 +114,7 @@ describe('fake', () => {
         expect(
           yield* Effect.flip(live.respond(session, asked.request, null)),
         ).toMatchObject({ _tag: 'NoRequest' });
-        expect((yield* until('idle')).at(-2)).toEqual({
+        expect((yield* until('idle')).at(-2)).toMatchObject({
           type: 'ended',
           status: 'completed',
         });
@@ -122,7 +122,7 @@ describe('fake', () => {
         yield* live.send({ cwd: '/', prompt: 'Again', session });
         yield* until('text');
         yield* live.cancel(session);
-        expect((yield* until('idle')).at(-2)).toEqual({
+        expect((yield* until('idle')).at(-2)).toMatchObject({
           type: 'ended',
           status: 'cancelled',
         });
@@ -134,6 +134,41 @@ describe('fake', () => {
         expect(
           yield* Effect.flip(live.start({ cwd: '/', prompt: 'Hello' })),
         ).toMatchObject({ _tag: 'Failed' });
+      }).pipe(Effect.scoped),
+    ));
+
+  it('answers as it was told to, one prompt after the other', () =>
+    played(
+      Effect.gen(function* () {
+        const live = yield* (yield* CodingAgents).open(CLAUDE);
+        const answered = live.events.pipe(
+          Stream.map((event) => (event.type === 'record' ? event.data : null)),
+          Stream.takeUntil((data) => data?.type === 'ended'),
+          Stream.runCollect,
+          Effect.map((all) => ({
+            said: all
+              .map((data) => (data?.type === 'text' ? data.text : ''))
+              .join(''),
+            end: all.at(-1),
+          })),
+        );
+        yield* press('Answer', {
+          parts: [
+            { runs: 'ls', prints: 'todos.db' },
+            { says: 'one two three four', seconds: 0.1 },
+          ],
+        });
+        yield* press('Answer', { parts: [{ says: 'Hm' }, { fails: 'Down' }] });
+        const { session } = yield* live.start({ cwd: '/', prompt: 'Hello' });
+        expect(yield* answered).toMatchObject({
+          said: 'one two three four',
+          end: { status: 'completed' },
+        });
+        yield* live.send({ cwd: '/', prompt: 'Again', session });
+        expect(yield* answered).toMatchObject({
+          said: 'Hm',
+          end: { status: 'failed', error: 'Down' },
+        });
       }).pipe(Effect.scoped),
     ));
 });

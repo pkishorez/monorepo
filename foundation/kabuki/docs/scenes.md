@@ -1,5 +1,9 @@
 # Scenes and Moves
 
+**[Flows](flows.md) replace both.** What is here is for an app that still has
+them, until it moves over. Write nothing new with them. What it says of
+[Locators](#on-the-screen) holds for Flows too.
+
 A **Scene** is one moment in an app's life in fake mode: what happens, and
 what must then be true. A **Move** is what may happen now, from wherever the
 app is. A Scene is for tests, and for jumping to a place at once. A Move is for

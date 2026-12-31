@@ -185,6 +185,9 @@ export const places = ({
     isLast: model.last === id,
   }));
 
+export const hasAny = ({ model }: Pick<Data, 'model'>): boolean =>
+  model.scenes.length > 0 || model.moves.length > 0;
+
 export const isBusy = ({ state }: Data): boolean => state._tag !== 'Idle';
 
 export const isGoing = ({ state }: Data): boolean => state._tag === 'Going';

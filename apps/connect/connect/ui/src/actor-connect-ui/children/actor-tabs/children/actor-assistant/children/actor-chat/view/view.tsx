@@ -1,6 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { EllipsisIcon } from 'lucide-react';
-import { view } from '@kestack/ai-toolkit/projection';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Composer,
@@ -16,6 +15,7 @@ import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
   TrailBack,
+  TrailNext,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -31,18 +31,21 @@ import { Rename } from '../../../../../view/shared/index.ts';
 import {
   AboveComposer,
   ChatActions,
+  FixIt,
   readPrompt,
   Unsent,
   Uses,
+  UsesPage,
+  useWasOpen,
 } from '../../../view/shared/index.ts';
+import { usesLine } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import {
   canSend,
   closedWhy,
-  duesIn,
   isRunning,
-  linesOf,
-  messagesOf,
+  linesIn,
+  modelGone,
 } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import type { Picked } from './asked.tsx';
@@ -52,19 +55,25 @@ const keyOf = ({ key }: Line) => key;
 
 export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const { root, state, model, props, data, send } = self;
-  const { chat, computer, agent, apps, isComing } = props;
+  const { chat, computer, agent, apps, isComing, isUses } = props;
   const [isNaming, setNaming] = useState(false);
   const [picked, setPicked] = useState<Readonly<Record<string, Picked>>>({});
   const read = data.messages.value;
-  const lines = useMemo(
-    () =>
-      chat === null
-        ? []
-        : linesOf(view(messagesOf({ data })), chat, apps, duesIn({ data })),
-    [data, chat, apps],
-  );
+  const lines = linesIn(self);
   const isHere = reachOf(props) !== null;
   const why = closedWhy(props);
+  const gone = isRunning(props) ? null : modelGone(props);
+  const wasUses = useWasOpen(isUses);
+  const showUses = (isShown: boolean) =>
+    send({
+      _tag: 'Went',
+      to: {
+        _tag: 'Assistant',
+        computerId: computer.computerId,
+        chatId: props.chatId,
+        isUses: isShown,
+      },
+    });
   const away = awayLine(props.connections, computer);
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
@@ -156,18 +165,21 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                   stopLabel={away ?? 'Stop the Assistant'}
                   stopDisabled={state._tag === 'Stopping' || !isHere}
                   sendDisabled={!canSend(props)}
-                  reason={why}
+                  reason={
+                    why ??
+                    (gone === null ? null : (
+                      <FixIt
+                        why={gone}
+                        fix="Pick another"
+                        onFix={() => showUses(true)}
+                      />
+                    ))
+                  }
                   chips={
                     <Uses
                       title="This chat uses"
-                      computer={computer.name}
-                      agent={agent}
-                      apps={apps}
-                      without={chat.without}
-                      isOff={!isHere}
-                      onApp={(app, isOn) =>
-                        send({ _tag: 'AppSwitched', app, isOn })
-                      }
+                      line={usesLine(agent, chat.settings, apps, chat.without)}
+                      onOpen={() => showUses(true)}
                     />
                   }
                   onStop={() => send({ _tag: 'StopAsked' })}
@@ -189,6 +201,33 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             )}
           </Page>
         </TrailScreen>
+        <TrailNext open={isUses} onOpenChange={showUses}>
+          {chat !== null && wasUses && (
+            <UsesPage
+              title="This chat uses"
+              back={`Back to ${title}`}
+              line={
+                agent === null
+                  ? props.hasAgents
+                    ? 'Its agent was removed.'
+                    : '…'
+                  : `It stays with ${agent.name}. A change counts from your next message.`
+              }
+              away={away}
+              agent={agent}
+              settings={chat.settings}
+              agents={[]}
+              apps={apps}
+              without={chat.without}
+              isOff={!isHere}
+              onAgent={() => {}}
+              onSettings={(settings) =>
+                send({ _tag: 'SettingsChosen', settings })
+              }
+              onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
+            />
+          )}
+        </TrailNext>
       </Trail>
       <Rename
         isOpen={isNaming}

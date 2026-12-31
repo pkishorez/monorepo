@@ -1,16 +1,54 @@
 import { describe, expect, it } from 'vitest';
 import type { Chat as Talk, ChatItem } from '@kestack/ai-toolkit/projection';
 import { Story } from '@kestack/kabuki/fake';
-import type { ChatSeen } from '../../../../../../../../replica/index.ts';
+import type {
+  AgentSeen,
+  ChatSeen,
+} from '../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../shared/index.ts';
 import { Chat } from '../index.ts';
 import {
   closedWhy,
   duesIn,
   linesOf,
+  modelGone,
   ranLine,
   shownFrom,
 } from '../shared/index.ts';
+
+const CLAUDE: AgentSeen = {
+  agentId: 'claude',
+  kind: 'Claude',
+  name: 'Claude',
+  home: '/Users/ada/.claude',
+  model: null,
+  effort: null,
+  isFirst: true,
+  isChecking: false,
+  usage: null,
+  signIn: null,
+  status: {
+    _tag: 'Ready',
+    account: null,
+    plan: null,
+    models: [
+      {
+        id: 'opus',
+        name: 'Opus',
+        efforts: ['low', 'max'],
+        speeds: [{ id: 'fast', name: 'Fast' }],
+        isRecommended: false,
+      },
+      {
+        id: 'sonnet',
+        name: 'Sonnet',
+        efforts: ['low'],
+        speeds: [],
+        isRecommended: true,
+      },
+    ],
+  },
+};
 
 const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   chatId: 'a-chat',
@@ -20,6 +58,7 @@ const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   status,
   problem: null,
   prompts: [],
+  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
   without: [],
   asks: [],
 });
@@ -58,7 +97,8 @@ const props = (
   ],
   chatId: 'a-chat',
   chat: seen,
-  agent: 'Claude',
+  agent: CLAUDE as AgentSeen | null,
+  isUses: false,
   hasAgents: true,
   isComing: false,
   unsent: [],
@@ -67,6 +107,14 @@ const props = (
   schedules: [],
   memories: [],
 });
+
+const DELETE = {
+  _tag: 'Delete',
+  askId: 'delete',
+  app: 'todos',
+  computer: null,
+  question: 'Delete Milk?',
+} as const;
 
 const start = (...given: Parameters<typeof props>) =>
   Story.start(Chat, { props: props(...given) });
@@ -133,10 +181,10 @@ describe('Chat', () => {
   });
 
   it('decides only what is asked now, and says when that failed', () => {
-    const ask = { _tag: 'Use', askId: 'use todos', app: 'todos' } as const;
+    const ask = DELETE;
     const yes = {
       _tag: 'DecideAsked',
-      askId: 'use todos',
+      askId: 'delete',
       isYes: true,
       when: null,
     } as const;
@@ -200,6 +248,18 @@ describe('why nothing can be said', () => {
     );
     expect(closedWhy({ ...gone, hasAgents: false })).toBeNull();
     expect(closedWhy(props())).toBeNull();
+  });
+
+  it('is that its model is gone, until another is picked', () => {
+    const old = { ...chat().settings, model: 'haiku' };
+    const given = props({ ...chat(), settings: old });
+    const s = Story.start(Chat, { props: given });
+    expect(modelGone(given)).toBe('Claude doesn’t offer haiku any more.');
+    s.send({ _tag: 'SendAsked', promptId: 'first', text: 'Go' });
+    expect(s.model.pinned).toBeNull();
+    s.send({ _tag: 'SettingsChosen', settings: { ...old, model: 'opus' } });
+    s.expectRunning('ChangeChat.run');
+    expect(modelGone(props())).toBeNull();
   });
 });
 
@@ -347,10 +407,10 @@ describe('what a chat shows', () => {
   });
 
   it('ends with what waits for a yes or no, and says nothing is being done', () => {
-    const ask = { _tag: 'Use', askId: 'use todos', app: 'todos' } as const;
+    const ask = DELETE;
     expect(
       lines([prompt('p', 'Go')], { status: 'Waiting', asks: [ask] }).at(-1),
-    ).toEqual({ key: 'ask/use todos', kind: 'Ask', ask });
+    ).toEqual({ key: 'ask/delete', kind: 'Ask', ask });
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {
@@ -440,9 +500,23 @@ describe('what a chat shows', () => {
         key,
         kind: 'Shown',
         app: 'todos',
+        tool: 'todos_show_items',
         shown: cards('ada-mini'),
+        isFolded: false,
       })),
     );
+  });
+
+  it('folds a card that may be changed once two more things were said', () => {
+    const interactive = { ...cards('ada-mini'), rows: [{}, {}] };
+    const shown = own('1', 'todos_show_items', interactive);
+    const folded = (...items: ReadonlyArray<ChatItem>) =>
+      lines([prompt('a', 'First'), shown, ...items]).flatMap((line) =>
+        line.kind === 'Shown' ? [line.isFolded] : [],
+      );
+    expect(folded()).toEqual([false]);
+    expect(folded(prompt('b', 'Second'))).toEqual([false]);
+    expect(folded(prompt('b', 'Second'), prompt('c', 'Third'))).toEqual([true]);
   });
 
   const from = (
@@ -472,7 +546,14 @@ describe('what a chat shows', () => {
           { ...given.computer, computerId: 'ada-macbook', name: 'Ada-MacBook' },
         ],
       },
-      { key: '1', kind: 'Shown', app: 'todos', shown: cards(computerId) },
+      {
+        key: '1',
+        kind: 'Shown',
+        app: 'todos',
+        tool: 'todos_show_items',
+        shown: cards(computerId),
+        isFolded: false,
+      },
     );
   };
 

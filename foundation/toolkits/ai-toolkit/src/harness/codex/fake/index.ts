@@ -5,7 +5,10 @@ import {
   make as makeRouter,
   type Options as RouterOptions,
 } from '../shared/index.ts';
-import { layer as driverLayer } from './driver.ts';
+import {
+  layer as driverLayer,
+  type Options as DriverOptions,
+} from './driver.ts';
 import {
   answers,
   recordings,
@@ -23,6 +26,7 @@ export const makeCodex = (
       driverLayer({
         recordings: options.recordings ?? recordings,
         answers: options.answers ?? answers,
+        ...(options.reply && { reply: options.reply }),
       }),
     );
     return yield* makeRouter(options).pipe(Effect.provide(built));
@@ -35,4 +39,6 @@ export type { Answers, Recording, Step } from './recordings/index.ts';
 export interface Options extends RouterOptions {
   readonly recordings?: Readonly<Record<string, Recording>>;
   readonly answers?: Answers;
+  readonly reply?: DriverOptions['reply'];
 }
+export type { Asked, Reply, Speaker, Use, Used } from '../../shared/index.ts';

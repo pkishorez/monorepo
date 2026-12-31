@@ -11,8 +11,13 @@ import type {
   EvaluateAsked,
   Evaluated,
   FakeNow,
+  FlowAsked,
+  FlowNews,
+  FlowRefused,
+  FlowSpeedAsked,
   HistoryAsked,
   InstanceNotFound,
+  ListedFlows,
   ListedScene,
   LookAsked,
   Looked,
@@ -75,6 +80,13 @@ export interface KabukiSessionCalls {
   readonly play: (
     asked: PlayAsked,
   ) => Effect.Effect<Report, SceneRefused | Unreachable>;
+  readonly flows: () => Effect.Effect<ListedFlows, Unreachable>;
+  readonly playFlow: (
+    asked: FlowAsked,
+  ) => Stream.Stream<FlowNews, FlowRefused | Unreachable>;
+  readonly setFlowSpeed: (
+    asked: FlowSpeedAsked,
+  ) => Effect.Effect<void, Unreachable>;
   readonly evaluate: (
     asked: EvaluateAsked,
   ) => Effect.Effect<Evaluated, Unreachable>;
@@ -107,9 +119,17 @@ export type {
   Failed,
   FakeNow,
   Field,
+  FlowAsked,
+  FlowAt,
+  FlowNews,
+  FlowRefused,
+  FlowReport,
+  FlowSpeed,
+  FlowSpeedAsked,
   From,
   HistoryAsked,
   InstanceNotFound,
+  ListedFlows,
   ListedScene,
   LookAsked,
   Looked,

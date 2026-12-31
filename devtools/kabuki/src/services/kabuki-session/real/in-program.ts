@@ -10,6 +10,7 @@ import {
 import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
+import { withoutFlows } from './fakes/flows.ts';
 
 const reason = 'A program runs no FakeWorld';
 
@@ -62,6 +63,8 @@ export const inProgram = (
     scenes: () => Effect.succeed([]),
 
     play: ({ id }) => Effect.fail(new SceneRefused({ id, reason })),
+
+    ...withoutFlows(reason),
 
     ...link,
   });

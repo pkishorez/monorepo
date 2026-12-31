@@ -3,7 +3,7 @@ export {
   onKeyboard,
   setKeyboard,
   useKeyboard,
-  watchKeyboard,
 } from './keyboard.ts';
+export { watchKeyboard } from './watch.ts';
 
 export type { KeyboardShown } from './keyboard.ts';

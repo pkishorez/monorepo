@@ -40,7 +40,12 @@ export const placeInstead = (
   const computers = computersSeen(tabs);
   if (!computers.some((one) => one.computerId === computerId))
     return at._tag === 'Assistant'
-      ? { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null }
+      ? {
+          _tag: 'Assistant',
+          computerId: null,
+          chatId: null,
+          isUses: false,
+        }
       : { _tag: 'Computers' };
   return at._tag === 'Computer' && computers.length === 1
     ? { _tag: 'Computers' }

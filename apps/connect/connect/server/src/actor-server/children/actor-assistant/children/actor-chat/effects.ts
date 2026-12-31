@@ -19,6 +19,7 @@ import {
   instructionsFor,
   isAsked,
   isInterrupted,
+  runsWith,
   toolsPath,
   unsent,
 } from './shared/index.ts';
@@ -64,13 +65,12 @@ const agentOf = (self: Self) =>
 
 const inputFor = (
   self: Self,
-  { model, effort }: AgentRecord,
   { text, due }: ChatPrompt,
 ): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | CodingAgents> =>
   Effect.gen(function* () {
     const {
       model: { chatId, connect },
-      props: { computers },
+      props: { computers, settings, without },
     } = yield* self.get;
     const key = yield* (yield* AppKeys).forChat(chatId);
     const memories = yield* (yield* AssistantData).memories;
@@ -81,6 +81,7 @@ const inputFor = (
         defaults: 'user',
         instructions: instructionsFor({
           computers,
+          without,
           memories: memories
             .filter(({ removedAt }) => removedAt === null)
             .toSorted((one, other) => one.addedAt - other.addedAt),
@@ -95,10 +96,7 @@ const inputFor = (
         },
       },
       policy: { level: 'full' },
-      model: {
-        ...(model === null ? {} : { id: model }),
-        ...(effort === null ? {} : { effort }),
-      },
+      ...runsWith(settings),
     };
   });
 
@@ -247,7 +245,7 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
           (yield* hand(
             self,
             live,
-            yield* inputFor(self, agent, prompt),
+            yield* inputFor(self, prompt),
             prompt,
             isFresh ? null : session,
             stops,

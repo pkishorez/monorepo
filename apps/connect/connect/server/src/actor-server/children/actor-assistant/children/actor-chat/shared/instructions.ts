@@ -2,6 +2,7 @@ import type { NamedComputer } from '../../../../../shared/index.ts';
 
 interface Known {
   readonly computers: ReadonlyArray<NamedComputer>;
+  readonly without: ReadonlyArray<string>;
   readonly memories: ReadonlyArray<{
     readonly memoryId: string;
     readonly text: string;
@@ -27,10 +28,20 @@ const ALONE =
 const SEVERAL =
   'The User has several computers, and an App keeps other data on each. When asked about all of it, ask every computer that has the App, and say which computer a thing is on. Add something new on this computer when it has the App, unless the User names another. A computer can be away: then say that what it holds is not included.';
 
-const appsOn = ({ name, apps, isHere }: NamedComputer) =>
-  `- ${name}${isHere ? ' (this computer)' : ''}: ${apps.length === 0 ? 'no Apps' : apps.join(', ')}`;
+const appsOn = (
+  { name, apps, isHere }: NamedComputer,
+  without: ReadonlyArray<string>,
+) => {
+  const has = apps.filter((app) => !without.includes(app));
+  return `- ${name}${isHere ? ' (this computer)' : ''}: ${has.length === 0 ? 'no Apps' : has.join(', ')}`;
+};
 
-export const instructionsFor = ({ computers, memories, isScheduled }: Known) =>
+export const instructionsFor = ({
+  computers,
+  without,
+  memories,
+  isScheduled,
+}: Known) =>
   [
     WHO,
     APPS,
@@ -39,7 +50,9 @@ export const instructionsFor = ({ computers, memories, isScheduled }: Known) =>
     ...(isScheduled ? [ALONE] : []),
     ...(computers.length > 1 ? [SEVERAL] : []),
     ...(computers.length > 0
-      ? [`The Apps now:\n${computers.map(appsOn).join('\n')}`]
+      ? [
+          `The Apps now:\n${computers.map((one) => appsOn(one, without)).join('\n')}`,
+        ]
       : []),
     ...(memories.length > 0
       ? [

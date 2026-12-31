@@ -276,6 +276,20 @@ describe('the Agent over the fake Codex', () => {
     }).pipe(Effect.scoped),
   );
 
+  it.effect('a speed is the tier of that turn, and none asks for none', () =>
+    Effect.gen(function* () {
+      const { calls, service } = yield* setup();
+      const asked = [];
+      for (const speed of ['priority', 'standard', undefined]) {
+        yield* service.start(
+          input('create', speed === undefined ? {} : { model: { speed } }),
+        );
+        asked.push(turnOf(calls)?.serviceTier);
+      }
+      expect(asked).toEqual(['priority', 'default', undefined]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect('each level sets the sandbox, approvals and reviewer', () =>
     Effect.gen(function* () {
       const { calls, service } = yield* setup();

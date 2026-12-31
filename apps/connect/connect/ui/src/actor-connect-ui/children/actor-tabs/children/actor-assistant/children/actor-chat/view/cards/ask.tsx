@@ -29,25 +29,12 @@ export function Ask({
   readonly uses: string;
 }) {
   switch (ask._tag) {
-    case 'Use':
-      return (
-        <YesOrNo
-          {...deciding}
-          title={`Let this chat use ${nameOf(apps, ask.app)}?`}
-          line="You switched it off for this chat."
-          yes="Allow"
-          no="Not now"
-        />
-      );
     case 'Delete':
       return (
-        <YesOrNo
+        <Delete
           {...deciding}
-          isDelete
-          title={ask.question}
-          line={`From ${nameOf(apps, ask.app)}${ask.computer === null ? '' : ` on ${ask.computer}`}`}
-          yes="Delete"
-          no="Keep"
+          question={ask.question}
+          from={`From ${nameOf(apps, ask.app)}${ask.computer === null ? '' : ` on ${ask.computer}`}`}
         />
       );
     case 'Schedule':
@@ -55,43 +42,37 @@ export function Ask({
   }
 }
 
-function YesOrNo({
-  title,
-  line,
-  yes,
-  no,
-  isDelete = false,
+function Delete({
+  question,
+  from,
   isOff,
   onDecide,
 }: Deciding & {
-  readonly title: string;
-  readonly line: string;
-  readonly yes: string;
-  readonly no: string;
-  readonly isDelete?: boolean;
+  readonly question: string;
+  readonly from: string;
 }) {
   return (
-    <Card label={title}>
+    <Card label={question}>
       <div className="flex flex-col gap-1">
         <p className="text-control font-medium text-pretty wrap-anywhere">
-          {title}
+          {question}
         </p>
-        <p className="text-label text-pretty text-muted-foreground">{line}</p>
+        <p className="text-label text-pretty text-muted-foreground">{from}</p>
       </div>
       <div className="flex gap-3">
         <Button
-          variant={isDelete ? 'destructive' : 'primary'}
+          variant="destructive"
           disabled={isOff}
           onClick={() => onDecide(true)}
         >
-          {yes}
+          Delete
         </Button>
         <Button
           variant="quiet"
           disabled={isOff}
           onClick={() => onDecide(false)}
         >
-          {no}
+          Keep
         </Button>
       </div>
     </Card>

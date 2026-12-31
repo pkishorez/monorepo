@@ -24,6 +24,7 @@ import { type Run, stream } from './run.js';
 export interface RouterOptions {
   readonly linger?: Duration.Input | undefined;
   readonly clean?: boolean | undefined;
+  readonly skillNames?: OpenCodeService['skillNames'];
 }
 
 export const makeRouter = (options: RouterOptions = {}) =>
@@ -113,6 +114,7 @@ export const makeRouter = (options: RouterOptions = {}) =>
       ...driver.methods,
       harness: 'opencode',
       clean: options.clean ?? false,
+      skillNames: options.skillNames ?? (() => []),
       run: ({ options: session, prompt }) =>
         Stream.unwrap(
           driver

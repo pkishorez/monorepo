@@ -19,6 +19,8 @@
 - `OpenCode.send` and `fork` take `prepare`, an Effect run just before their Run starts.
 - `makeClaude` takes `env`: what Claude Code runs with, on top of the env of the program that starts it. In its `env` and in `makeCodex`'s, a name set to `undefined` is left out.
 - An MCP server with a `url` in `setup.mcp` takes a `callTimeout`: how long Claude Code and Codex wait for one of its tools.
+- `model` takes a `speed`, and each model in a `status` lists its `speeds`: Claude's Fast mode, and Codex's service tiers.
+- `makeClaude`, `makeCodex` and `makeAntigravity` of `harness/*/fake` take a `reply`: a program that says words, uses tools, asks questions and fails, told in that harness's own messages. So an app's Fake can run the real `makeAgent`. They wait on Effect's clock, so a test can move it.
 - Codex's protocol types are those of Codex 0.177.3, from 0.164.0.
 
 **Patch**

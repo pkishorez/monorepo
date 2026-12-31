@@ -1,4 +1,5 @@
 import {
+  Clock,
   Context,
   Effect,
   Equal,
@@ -17,6 +18,8 @@ import type {
   Instance,
 } from '../core/index.ts';
 import { Runtime } from '../core/index.ts';
+import { makeClock } from './clock.ts';
+import type { WorldClock } from './clock.ts';
 import { instancesIn, isOf } from './instances.ts';
 import { failing } from './locator.ts';
 import { Move } from './move.ts';
@@ -50,6 +53,8 @@ export interface Stage {
   readonly world: FakeWorld;
   /** The work of the app it opens: what `open` builds runs on its Scheduler. */
   readonly queue: Queue;
+  /** The time of what `open` builds: real time, until a Flow plays at another. */
+  readonly clock: WorldClock;
   /**
    * Opens the app anew, or, given `alone`, that Actor alone with its Input and Props.
    *
@@ -628,10 +633,12 @@ export interface Reopens {
   draw(): void;
 }
 
-const playing = (queue: Queue) =>
-  Layer.merge(
-    Layer.succeed(FakeWorld.Playing, true),
-    Layer.succeed(Scheduler.Scheduler, queue.scheduler),
+const playing = (queue: Queue, clock: WorldClock) =>
+  Layer.succeedContext(
+    Context.make(FakeWorld.Playing, true).pipe(
+      Context.add(Scheduler.Scheduler, queue.scheduler),
+      Context.add(Clock.Clock, clock),
+    ),
   );
 
 /**
@@ -646,9 +653,11 @@ const playing = (queue: Queue) =>
  */
 const stage = (app: Reopens, world: FakeWorld): Stage => {
   const queue = makeQueue();
+  const clock = makeClock();
   return {
     world,
     queue,
+    clock,
     draw: () => app.draw(),
     ...(typeof document === 'undefined' ? {} : { screen: document }),
     open: (before, alone) =>
@@ -669,7 +678,7 @@ const stage = (app: Reopens, world: FakeWorld): Stage => {
                   Effect.sync(() => void (refused = reason)),
                 ),
               ),
-              provide: playing(queue),
+              provide: playing(queue, clock),
               running: false,
               drawn: false,
               ...(alone && { alone: { ...alone, view: alone.view } }),
@@ -778,6 +787,7 @@ const headless = <A extends AnyActor, L = never>(
     const input =
       options.url !== undefined ? root.startAt!(options.url) : options.input;
     const queue = makeQueue();
+    const clock = makeClock();
     const outer = yield* Effect.scope;
     let last: Scope.Closeable | undefined;
     let opened: Runtime<any> | undefined;
@@ -786,7 +796,7 @@ const headless = <A extends AnyActor, L = never>(
         if (last) yield* Scope.close(last, Exit.void);
         const scope = yield* Scope.fork(outer, 'sequential');
         last = scope;
-        const built = Layer.provideMerge(world.layer, playing(queue));
+        const built = Layer.provideMerge(world.layer, playing(queue, clock));
         const context = yield* Layer.buildWithScope(
           options.layer ? Layer.merge(built, options.layer) : built,
           scope,
@@ -811,6 +821,7 @@ const headless = <A extends AnyActor, L = never>(
                 } as never),
         ).pipe(
           Scope.provide(scope),
+          Effect.provideService(Clock.Clock, clock),
           Effect.catchDefect((error) => Effect.fail(messageOf(error))),
         );
         opened = made;
@@ -820,6 +831,7 @@ const headless = <A extends AnyActor, L = never>(
     return {
       world: world as FakeWorld,
       queue,
+      clock,
       open,
       ...(screen && {
         screen: screen.element,

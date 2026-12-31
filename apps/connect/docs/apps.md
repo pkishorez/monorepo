@@ -10,11 +10,11 @@ and how one is built from a folder instead. What is not done yet is gathered at 
 
 Three files, which its build makes:
 
-| File         | What it is                                                                              | Who reads it           |
-| ------------ | --------------------------------------------------------------------------------------- | ---------------------- |
-| `app.json`   | `id`, `name`, `icon`, `description`, and `connect`, the Connect number it is built for. | publishing a release   |
-| `server.mjs` | The App server: one Node 24 program, every dependency inside it.                        | the Connect server     |
-| `ui.mjs`     | The App UI: one ES module, its styles and fonts inside it.                              | the Connect UI's frame |
+| File         | What it is                                                                                                             | Who reads it           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `app.json`   | `id`, `name`, `icon`, `description`, and `connect`, the Connect number it is built for.                                | publishing a release   |
+| `server.mjs` | The App server: one Node 24 program, every dependency inside it, and the page its cards are drawn in, when it has one. | the Connect server     |
+| `ui.mjs`     | The App UI: one ES module, its styles and fonts inside it.                                                             | the Connect UI's frame |
 
 An App has no version. An id is lowercase letters, digits and dashes, so it can
 never be `.` or `..` and leave its folder: the SDK's build, publishing and the
@@ -37,6 +37,8 @@ Every official App is a private package in `apps/connect/apps/<id>/`, named
 - **The App UI** is `defineAppUi({ contract, app })`: the component to draw,
   given a Layer to reach its server on every Computer, with its rows and files
   kept on the device.
+- **The App's cards**, when it draws its own, are `defineAppCards({ contract, cards })`:
+  one component for each collection, given its rows and a `change`.
 - **`connect-app build`** writes the three files into `dist/`. The Connect
   number is the one the SDK carries, so nobody writes it by hand.
 
@@ -75,7 +77,13 @@ apart from it.
    a picture, the path of one of the App's own files. The
    [Assistant](assistant.md#cards) shows it in a chat, and pressing it opens the App with
    that thing in `Things`. The App shows the thing, or says that it is gone.
-10. **A thing the App opens itself has an [address](addresses.md) too**: the App says which with
+10. **An App may draw its own cards**, in `src/app-cards.tsx`, so they can be changed right in
+    the chat, as Todos does. A card is a function of its rows, and changes them only with the
+    App's own mutations. The SDK does the rest: it follows the theme, shows a change at once,
+    puts it back when it failed, and asks for the newest rows when it is seen. It is an
+    [MCP App](https://modelcontextprotocol.io/extensions/apps/overview), so an AI's own chat
+    that draws those shows the same card.
+11. **A thing the App opens itself has an [address](addresses.md) too**: the App says which with
     `Things.show`, and `Things.leave` once it is closed.
 
 ## 4. How an App is released

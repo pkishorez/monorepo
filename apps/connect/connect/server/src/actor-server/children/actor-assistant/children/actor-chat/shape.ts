@@ -1,6 +1,9 @@
 import { Schema } from 'effect';
 import { ReplySchema, SessionSchema } from '@kestack/ai-toolkit/projection';
-import { ChatPrompt } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import {
+  ChatPrompt,
+  ChatSettings,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
@@ -23,6 +26,8 @@ export const ChatShape = Actor.define('Chat', {
   props: {
     computers: Schema.Array(NamedComputer),
     agentId: Schema.String,
+    settings: ChatSettings,
+    without: Schema.Array(Schema.String),
     prompts: Schema.Array(ChatPrompt),
     session: Schema.NullOr(SessionSchema),
   },

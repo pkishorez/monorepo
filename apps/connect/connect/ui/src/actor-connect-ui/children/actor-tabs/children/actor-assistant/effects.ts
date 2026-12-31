@@ -7,6 +7,7 @@ import {
   SendToChat,
   StartChat,
 } from '../../../../../replica/index.ts';
+import type { ChatSettings } from '../../../../../replica/index.ts';
 import type { AssistantShape } from './shape.ts';
 import { chatsSeen } from './shared/index.ts';
 
@@ -22,6 +23,7 @@ const notSent =
     readonly promptId: string;
     readonly text: string;
     readonly agentId: string;
+    readonly settings: ChatSettings;
     readonly without: ReadonlyArray<string>;
   }) =>
   ({ message }: { readonly message: string }) =>
@@ -31,6 +33,7 @@ const notSent =
       promptId: asked.promptId,
       text: asked.text,
       agentId: asked.agentId,
+      settings: asked.settings,
       without: asked.without,
       why: message,
     } as const);
@@ -47,12 +50,12 @@ export const startChat = Command.make('startChat', {
 
 export const sendPrompt = Command.make('sendPrompt', {
   args: Schema.Struct(NewChat),
-  run: ({ agentId, without, ...prompt }) =>
+  run: ({ agentId, settings, without, ...prompt }) =>
     Effect.gen(function* () {
       const at = yield* Clock.currentTimeMillis;
       yield* SendToChat.effect.run({ ...prompt, at });
       return { _tag: 'Done' } as const;
-    }).pipe(Effect.catch(notSent({ ...prompt, agentId, without }))),
+    }).pipe(Effect.catch(notSent({ ...prompt, agentId, settings, without }))),
 });
 
 export const arrived = (self: Self, promptId: string) =>

@@ -130,6 +130,8 @@ export type RuntimeOptions<A> = Starting<A> &
          * has no parent, so without this its Emits go nowhere.
          */
         readonly emitted?: (emit: Types<A>['emits']) => void;
+        /** What its Time is read from and its work sleeps on: the real one, unless given. */
+        readonly clock?: Clock.Clock;
       } & ([Needs<A>] extends [never]
         ? { readonly layer?: Layer.Layer<never> }
         : { readonly layer: Layer.Layer<Needs<A>> }))
@@ -281,6 +283,7 @@ type Made = {
   readonly mode?: Mode;
   readonly layer?: Layer.Layer<any>;
   readonly emitted?: (emit: Tagged) => void;
+  readonly clock?: Clock.Clock;
 };
 
 const open = <A extends AnyActor>(
@@ -640,8 +643,10 @@ const checked = (actor: AnyActor, snapshot: Snapshot<any>): Snapshot => {
 const make = <A extends AnyActor>(
   actor: A,
   ...[options]: OptionsFor<A>
-): Runtime<A> =>
-  open(actor, (options ?? {}) as Made, environmentOf(realClock()));
+): Runtime<A> => {
+  const made = (options ?? {}) as Made;
+  return open(actor, made, environmentOf(made.clock ?? realClock()));
+};
 
 /** Make a Runtime for Effect code: on the clock it runs with, and let go when its Scope closes. */
 const scoped = <A extends AnyActor>(

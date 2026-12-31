@@ -12,9 +12,9 @@ nothing: the Snapshot
 it started from and each entry after, in one line, folding the oldest into
 its start past a window of 500. Only the tab the app runs in has the
 Actors' code to replay them, so the tab answers for itself. Everything DevTools
-asks of a running app is twenty-one calls behind one Service, `KabukiSession`:
+asks of a running app is twenty-four calls behind one Service, `KabukiSession`:
 the app's tree of Actors, what one can do now, a box around it on the page,
-the one under a tap, Sending it a Message; the app's Fakes, running a control on one, what can happen now and playing it, its Scenes,
+the one under a tap, Sending it a Message; the app's Fakes, running a control on one, its Flows, playing one and at what speed, what can happen now and playing it, its Scenes,
 playing one, and starting everything over; whether DevTools sees the app,
 taking its name over, using another, dialing again now or at another URL;
 and, for an agent, the History, one
@@ -46,10 +46,12 @@ Inspector's Actor to place as a Child, the routes and the `KabukiSessions` they 
 the live list, and the Schemas and errors of the calls. The Fakes are
 [`@kestack/kabuki/fake`](../../foundation/kabuki/README.md)'s: a FakeWorld
 given to `connect` is shown and driven through `world` and `control`, its
+[Flows](../../foundation/kabuki/docs/flows.md) through `flows`, `playFlow` and
+`setFlowSpeed`, and, in an app that has not moved over, its
 [Moves](../../foundation/kabuki/docs/scenes.md#moves) through `moves` and
 `move`, and its [Scenes](../../foundation/kabuki/docs/scenes.md) through
 `scenes` and `play`. The words used here (Kabuki Session,
-Environment, the calls, Shape, Scene, Move, Speed, Attachment, Overlay,
+Environment, the calls, Shape, Story, Check, Scene, Move, Speed, Attachment, Overlay,
 Inspector, Play, Fakes, Actors, Pick, Console, Link) are defined in [CONTEXT.md](./CONTEXT.md).
 
 ## Install
@@ -100,7 +102,7 @@ too.
 | `InspectorTab`                 | The Schema of its tabs, to check a kept one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `InspectorSpeed`               | The Schema of the speed Moves play at, 0, 0.5, 1 or 3, to check a kept one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `startRecorder`                | An app's Recorder: its entries, and Seeking and Forking through them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `KabukiSession`                | The Service of one Kabuki Session's calls: `outline`, `actions`, `mark`, `pick`, `send`, `world`, `control`, `moves`, `move`, `startOver`, `scenes`, `play`, `link`, `takeOver`, `rename`, `retry`, `dialAt`, `history`, `step`, `look`, `evaluate`.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `KabukiSession`                | The Service of one Kabuki Session's calls: `outline`, `actions`, `mark`, `pick`, `send`, `world`, `control`, `flows`, `playFlow`, `setFlowSpeed`, `moves`, `move`, `startOver`, `scenes`, `play`, `link`, `takeOver`, `rename`, `retry`, `dialAt`, `history`, `step`, `look`, `evaluate`.                                                                                                                                                                                                                                                                                                                                                                                                |
 | `remoteKabukiSessionLayer`     | The `KabukiSession` Layer of one live Kabuki Session, by name, through a DevTools Server's `/kabuki/session/:name`: `remoteKabukiSessionLayer(origin, name)`. `remote` is its old name, kept until DevTools moves to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `KabukiSessions`               | The Service of every live Kabuki Session on a DevTools Server: `list`, `watch`, `ask` and `follow` one by name, `waitFor(name, timeout)` until one is Connected, `waitGone`, and what `/kabuki/connect` uses to dial, drop and move one.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `kabukiSessionsLayer`          | The one `KabukiSessions` a DevTools Server builds, owned by the `Sessions` Actor, for `kabukiRoutes` and its own code alike.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -117,6 +119,7 @@ too.
 | `MessageRefused`               | The error for a Message its Instance's Actor does not take, or its Schema refuses; says why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `Previewing`                   | The error for a Message Sent while the app Previews a past Step: go back to now to send.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `ControlRefused`               | The error for a control the FakeWorld would not run: no FakeWorld, no such Fake or control, a payload refused, or its own reason.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `FlowRefused`                  | The error for a Flow that cannot be played: no FakeWorld, or a story that cannot be told; says why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `MoveRefused`                  | The error for a Move that cannot be played: it cannot happen now, or a step could not be taken; says which, `at`, and why.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `SceneRefused`                 | The error for a Scene `play` cannot play: no FakeWorld, no Scenes, or no Scene with the id.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
@@ -132,8 +135,9 @@ For a test, in Node, with Chrome installed.
 
 | Export           | What it does                                                                                                       |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `flowTests`      | A test of each Flow of a FakeWorld at phone and desktop size, its groups nested: `flowTests(folder, world)`.       |
 | `playEverything` | Builds the app's `fake/` page, plays every Scene and every Move at phone and desktop size, and gives the problems. |
-| `openFakeApp`    | The same page, to play one Scene or Move of your choice.                                                           |
+| `openFakeApp`    | The same page, to play one Flow, Scene or Move of your choice: `openFakeApp(folder, 'flows')`, or `'scenes'`.      |
 
 ### `@kestack/devtools-kabuki/styles.css`
 
@@ -188,7 +192,7 @@ Wrap the app in `KabukiDevtools`: its floating button, or `Ctrl /`, shows
 the Overlay, answered in the page. Attach `connect` to the app as well, and
 each time Kabuki starts it in a browser it dials DevTools and answers its
 calls there until the app stops. Given the app's FakeWorld, both show each
-Fake, run its controls, and play its Moves and Scenes.
+Fake, run its controls, and play its Flows.
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -233,9 +237,10 @@ How it works:
   app's. `KabukiPanel` draws the Inspector alone, inline, to place anywhere.
 - The button is dragged out of the way, and stays there. `shortcut` changes
   the keys, such as `mod+shift+d`, where `mod` is Ctrl or ⌘.
-- Over an app on fakes it opens as a card with what can happen now: flows,
-  which play step by step, and events, which happen at once. Give the FakeWorld
-  [Moves](../../foundation/kabuki/docs/scenes.md#moves) to fill it.
+- Over an app on fakes it opens as a card to tell a story: pick how the app
+  starts, then what happens next, and play it. Give the FakeWorld
+  [Flows](../../foundation/kabuki/docs/flows.md) to fill it. An app with only
+  Scenes and Moves shows those.
 - The same `link` given to `connect` and `KabukiDevtools` puts what
   DevTools sees of the page in the Overlay's header. Without one it says
   "Not connected to DevTools."
@@ -322,20 +327,20 @@ Its page needs this package's `styles.css`. A built page has DevTools too, so it
 can be shared and tried on a phone. Its one test plays all it has:
 
 ```ts
-it('plays every Scene and every Move', async () => {
-  const { problems } = await playEverything(
-    join(import.meta.dirname, '../../fake'),
-    world,
-  );
-  expect(problems).toEqual([]);
-});
+flowTests(join(import.meta.dirname, '../../fake'), world);
 ```
 
-- It fails when a Scene's `see` or `expect` never holds, when a Move can't be
-  played, on any error in the page, and when the page opened with no Scene
-  draws nothing.
-- Each leaves a picture in `fake/dist/pictures/`.
-- One Scene is at `?scene=<id>`, and a Move played after it at `&move=<id>`.
+- Each group is a `describe` and each Flow a test, at phone and at desktop size,
+  so `vitest -t "<name>"` plays one or a group.
+- A Flow fails when a Step can't be taken, when what it must show is not there,
+  and on any error in the page. One more test opens the page by itself.
+- Each leaves a picture in `fake/dist/flows/pictures/`.
+- One Flow is at `?flow=<id>`.
+
+An app that still has Scenes and Moves plays them with `playEverything(folder,
+world)`, which gives the `problems`. Its pictures are in
+`fake/dist/scenes/pictures/`, one Scene is at `?scene=<id>`, and a Move after it at
+`&move=<id>`.
 
 ### Call a live Kabuki Session through DevTools
 
@@ -432,6 +437,12 @@ How it works:
   state, its state now and as it began, encoded, and its controls with a Shape of each payload;
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
+- `flows()` gives the FakeWorld's Flows, openings and Steps as plain data; none
+  without a FakeWorld. `playFlow({ story, speed })` opens the app anew and plays
+  the opening and Steps with those ids, streaming the Step and act it is at, and
+  last its Report. It fails with `FlowRefused` when the story can't be told. It
+  stops when its stream is let go. `setFlowSpeed({ speed })` changes the speed as
+  it plays, and 0 pauses.
 - `moves()` streams the FakeWorld's Moves that can happen now: each with its
   id, name, what it is about, its Actor, and its steps in words; none without
   a FakeWorld. An app whose Moves function throws has none, and its own

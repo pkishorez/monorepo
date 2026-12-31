@@ -11,6 +11,8 @@ export {
 } from './agents.ts';
 export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
+export { CardsCalls } from './cards.ts';
+export { ChatSettings, firstSettings } from './chat-settings.ts';
 export {
   ChatMessage,
   ChatPrompt,

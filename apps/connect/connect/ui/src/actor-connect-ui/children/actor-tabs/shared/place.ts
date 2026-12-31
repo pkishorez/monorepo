@@ -8,12 +8,10 @@ export const ThingOrNone = Schema.NullOr(Thing).annotate({
   ],
 });
 
-export const AssistantTab = Schema.Literals(['chats', 'scheduled', 'memory']);
-
 export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
-  tab: AssistantTab,
   chatId: Schema.NullOr(Schema.String),
+  isUses: Schema.Boolean,
 });
 
 export const Place = Schema.Union([
@@ -40,18 +38,29 @@ export const Place = Schema.Union([
     { _tag: 'Computer', computerId: 'ada-macbook' },
     { _tag: 'Agent', computerId: 'ada-macbook', agent: 'claude' },
     { _tag: 'AppSettings', computerId: 'ada-macbook', app: 'todos' },
-    { _tag: 'Assistant', computerId: null, tab: 'chats', chatId: null },
     {
       _tag: 'Assistant',
-      computerId: 'ada-macbook',
-      tab: 'scheduled',
+      computerId: null,
       chatId: null,
+      isUses: false,
     },
     {
       _tag: 'Assistant',
       computerId: 'ada-macbook',
-      tab: 'chats',
+      chatId: null,
+      isUses: false,
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
       chatId: 'a-chat',
+      isUses: false,
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      chatId: 'a-chat',
+      isUses: true,
     },
     { _tag: 'OpenApp', app: 'todos', thing: null },
     {
@@ -62,19 +71,18 @@ export const Place = Schema.Union([
   ],
 });
 
-export type AssistantTab = typeof AssistantTab.Type;
-
 export type Place = typeof Place.Type;
 
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer, one of its tabs or one of its chats, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, what that chat or a new one uses, or an App, perhaps on one thing of it.',
 });
 
 export const placeAbove = (at: Place): Place => {
   if (at._tag === 'Agent' || at._tag === 'AppSettings')
     return { _tag: 'Computer', computerId: at.computerId };
+  if (at._tag === 'Assistant' && at.isUses) return { ...at, isUses: false };
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
   if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };

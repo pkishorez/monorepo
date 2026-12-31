@@ -31,15 +31,17 @@ export const titleFor = (text: string) => {
 export const newChat = ({
   chatId,
   agentId,
+  settings,
   without,
   prompt,
-}: Pick<Chat, 'chatId' | 'agentId' | 'without'> & {
+}: Pick<Chat, 'chatId' | 'agentId' | 'settings' | 'without'> & {
   readonly prompt: Chat['prompts'][number];
 }): Chat => ({
   chatId,
   list: 'all',
   title: titleFor(prompt.text),
   agentId,
+  settings,
   startedAt: prompt.at,
   saidAt: prompt.at,
   removedAt: null,
@@ -138,6 +140,7 @@ export const seenChats = (model: Model): ReadonlyArray<ChatSeen> =>
       status: statusOf(model, chat),
       problem: chat.problem,
       prompts: seenPrompts(chat),
+      settings: chat.settings,
       without: chat.without,
       asks: openAsks(model, chat),
     }));

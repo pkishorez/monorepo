@@ -139,16 +139,21 @@ const isOutside = (screen: ParentNode, element: Element) =>
   screen.nodeType === screen.DOCUMENT_NODE &&
   element.closest('[data-outside-app]') !== null;
 
-export const find = (
+export const findAll = (
   screen: ParentNode,
   locator: Locator,
-): Element | undefined =>
-  [...screen.querySelectorAll('*')].find(
+): ReadonlyArray<Element> =>
+  [...screen.querySelectorAll('*')].filter(
     (element) =>
       matches(element, locator) &&
       !hidden(element) &&
       !isOutside(screen, element),
   );
+
+export const find = (
+  screen: ParentNode,
+  locator: Locator,
+): Element | undefined => findAll(screen, locator)[0];
 
 export const written = ({ by, value, name }: Locator): string =>
   by === 'role'
@@ -203,6 +208,47 @@ export const usable = (
   return { element };
 };
 
+const isDrawn = (element: Element) =>
+  element.checkVisibility?.({ visibilityProperty: true }) ?? true;
+
+const isIn = (element: Element, hit: Element) =>
+  element.contains(hit) ||
+  hit.contains(element) ||
+  hit.closest('label')?.contains(element) === true;
+
+const covering = (element: Element): string | undefined => {
+  const page = element.ownerDocument;
+  const { left, top, width, height } = element.getBoundingClientRect();
+  if (width === 0 || height === 0 || page.elementsFromPoint === undefined)
+    return undefined;
+  const hit = page
+    .elementsFromPoint(left + width / 2, top + height / 2)
+    .find((one) => one.closest('[data-outside-app]') === null);
+  if (hit === undefined) return 'is off the screen';
+  return isIn(element, hit) ? undefined : 'has something over it';
+};
+
+const bringIntoView = (element: Element) => {
+  const { top, bottom } = element.getBoundingClientRect();
+  if (top < 0 || bottom > element.ownerDocument.defaultView!.innerHeight)
+    element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+};
+
+export const reachable = (
+  screen: ParentNode,
+  locator: Locator,
+): { readonly element: Element } | { readonly reason: string } => {
+  const what = written(locator);
+  const [element, ...others] = findAll(screen, locator).filter(isDrawn);
+  if (element === undefined) return { reason: `no ${what}` };
+  if (others.length > 0)
+    return { reason: `${others.length + 1} of ${what}: tell them apart` };
+  if (disabled(element)) return { reason: `${what} is disabled` };
+  bringIntoView(element);
+  const over = covering(element);
+  return over === undefined ? { element } : { reason: `${what} ${over}` };
+};
+
 const fire = (element: Element, event: Event) =>
   void element.dispatchEvent(event);
 
@@ -212,6 +258,20 @@ export const clickOn = (element: Element): void => {
   fire(
     element,
     new window.MouseEvent('click', { bubbles: true, cancelable: true }),
+  );
+};
+
+export const holdOn = (element: Element): void => {
+  const window = element.ownerDocument.defaultView!;
+  const { left, top, width, height } = element.getBoundingClientRect();
+  fire(
+    element,
+    new window.MouseEvent('contextmenu', {
+      bubbles: true,
+      cancelable: true,
+      clientX: left + width / 2,
+      clientY: top + height / 2,
+    }),
   );
 };
 

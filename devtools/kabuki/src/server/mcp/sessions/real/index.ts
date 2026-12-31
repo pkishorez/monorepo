@@ -59,6 +59,8 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     kabuki_send: text,
     kabuki_fakes: text,
     kabuki_control: text,
+    kabuki_flows: text,
+    kabuki_play_flow: text,
     kabuki_scenes: text,
     kabuki_play: text,
     kabuki_moves: text,

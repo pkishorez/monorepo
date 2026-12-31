@@ -17,6 +17,10 @@ export class AppTools extends Context.Service<
       tool: McpSchema.Tool,
       args: Readonly<Record<string, unknown>>,
     ) => Effect.Effect<McpSchema.CallToolResult, AppNotReached>;
+    readonly page: (
+      app: RunningApp,
+      tool: McpSchema.Tool,
+    ) => Effect.Effect<string | null, AppNotReached>;
   }
 >()('Server/service/AppTools') {}
 

@@ -6,7 +6,7 @@ import type {
   ScheduleSeen,
 } from '../../../../../../replica/index.ts';
 import { firstNeedsSignIn } from '../../../shared/index.ts';
-import type { YourApp } from '../../../shared/index.ts';
+
 import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AssistantShape, Removed } from '../shape.ts';
 
@@ -140,20 +140,4 @@ export const chatLine = (
   if (status === 'Waiting') return 'Waiting for your answer';
   if (status === 'Working') return 'Working…';
   return problem ?? agent?.name ?? 'Its agent was removed';
-};
-
-export const usesLine = (
-  agent: string | null,
-  apps: ReadonlyArray<Pick<YourApp, 'id' | 'name'>>,
-  without: ReadonlyArray<string>,
-) => {
-  const used = apps.filter(({ id }) => !without.includes(id));
-  const names =
-    used.length > 2
-      ? `${used.length} Apps`
-      : used.map(({ name }) => name).join(', ');
-  return [
-    agent ?? 'No agent',
-    ...(apps.length === 0 ? [] : [names === '' ? 'no Apps' : names]),
-  ].join(' · ');
 };

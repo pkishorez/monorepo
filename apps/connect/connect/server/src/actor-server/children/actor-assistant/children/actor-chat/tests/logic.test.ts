@@ -24,6 +24,8 @@ const OPTIONS = {
   props: {
     computers: [],
     agentId: 'claude',
+    settings: { _tag: 'Antigravity', model: null, effort: null } as const,
+    without: [],
     prompts: [FIRST, SECOND],
     session: null,
   },

@@ -39,7 +39,8 @@ export type Step =
   | { readonly update: SessionUpdate }
   | { readonly permission: RequestPermissionRequest }
   | { readonly elicitation: CreateElicitationRequest }
-  | { readonly exit: true };
+  | { readonly exit: true }
+  | { readonly wait: number };
 export interface Recording {
   readonly steps: ReadonlyArray<Step>;
   readonly response: Answered;

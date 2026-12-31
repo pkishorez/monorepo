@@ -180,10 +180,10 @@ function OnFakes({
                           tab: 'play',
                         })
                   }
-                  aria-label={`Play the Scenes and Moves of ${title}`}
+                  aria-label={`Play the flows of ${title}`}
                   className={cn(ROW_TEXT, ROW_LINK)}
                 >
-                  <RowText tone="ready" title={title} note="Scenes and Moves" />
+                  <RowText tone="ready" title={title} note="Flows" />
                 </Router.Link>
               }
               action={<ListChevron />}
@@ -360,7 +360,7 @@ export function Body(self: Self) {
                     <EmptyDescription>
                       Give {props.group} a file of Scenarios in this worktree’s
                       workbench.ts and they show here. So does an app open on
-                      fakes, with its Scenes and Moves.
+                      fakes, with its flows.
                     </EmptyDescription>
                   </Empty>
                 )}

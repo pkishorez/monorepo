@@ -19,8 +19,8 @@
       "why": "What the real service and its Fake both do."
     },
     "src/http/shared": {
-      "for": ["src/http"],
-      "why": "An AI is offered the tools of the Apps here in two ways."
+      "for": ["src/http", "src/rpc"],
+      "why": "An AI is offered the tools of the Apps here in two ways, and the cards in a chat use them too."
     },
     "src/services/*/contract": {
       "for": ["../../.."],

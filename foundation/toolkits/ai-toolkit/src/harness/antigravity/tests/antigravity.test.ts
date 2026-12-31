@@ -21,7 +21,7 @@ import {
 } from '../fake/index.ts';
 import { Driver, make as makeRouter } from '../shared/index.ts';
 
-const fakeDriver = driverLayer({ agent, recordings, pace: '5 millis' });
+const fakeDriver = driverLayer({ agent, recordings });
 
 const base = recordings['create'] ?? {
   steps: [],
@@ -30,7 +30,6 @@ const base = recordings['create'] ?? {
 
 const layer = antigravityFakeLayer({
   linger: '100 millis',
-  pace: '5 millis',
   recordings: {
     ...recordings,
     dies: { ...base, steps: [...base.steps.slice(0, 1), { exit: true }] },

@@ -6,6 +6,10 @@
       "for": ["src/ui"],
       "why": "The todos the server holds, read and changed by any Actor."
     },
+    "src/ui/shared": {
+      "for": ["src"],
+      "why": "What the App's list and its card in a chat both draw."
+    },
     "src/server/rpc/*/contract": {
       "for": ["src"],
       "why": "What the screens and the server agree on."
@@ -21,19 +25,14 @@
     },
     "src/fakes": {
       "for": ["src/ui"],
-      "why": "Scenes and Moves change the world only through the Fakes."
+      "why": "Flows change the world only through the Fakes."
     }
   },
   "exceptions": [
     {
-      "from": "src/ui/actor-*/scenes/index.ts",
+      "from": "src/ui/actor-*/flows/index.ts",
       "to": "src/ui/actor-*/index.ts",
-      "why": "A Scene names the Actor it is played on."
-    },
-    {
-      "from": "src/ui/actor-*/moves/index.ts",
-      "to": "src/ui/actor-*/index.ts",
-      "why": "A Move names the Actor it is offered on."
+      "why": "A place names the Actor it is read from."
     },
     {
       "from": "src/fakes/index.ts",

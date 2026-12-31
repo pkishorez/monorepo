@@ -4,6 +4,7 @@ import { scenes as consoleScenes } from '../children/actor-console/scenes/index.
 import {
   carded,
   fakes,
+  storied as stories,
   whole,
 } from '../children/actor-fake-mode/scenes/index.ts';
 import { Inspector } from '../index.ts';
@@ -15,6 +16,12 @@ const button = (name: string) => Locator.role('button', { name });
 const tab = (name: string) => Locator.role('tab', { name });
 
 const shows = (name: string) => Step.click(tab(name));
+
+export const storied = [
+  scene('shows its stories on the card', {
+    next: [scene.child('fakeMode', stories)],
+  }),
+];
 
 export const scenes = [
   scene('shows the card of an app on fakes', {

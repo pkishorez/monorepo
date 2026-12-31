@@ -1,11 +1,13 @@
 import { Effect, Layer } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import {
+  askPage,
   askTool,
   askTools,
   failed,
   MCP_PATH,
   nameApart,
+  pageUri,
 } from '@kestack/connect-contracts/mcp';
 import type { McpAddress } from '@kestack/connect-contracts/mcp';
 import { Computers } from '../../computers/contract/index.ts';
@@ -65,6 +67,13 @@ const toolsOn = ({
             ),
             Effect.provide(http),
           ),
+        ...(pageUri(tool) !== null && {
+          page: askPage(address, tool).pipe(
+            Effect.timeout(LONGEST_CALL),
+            Effect.orElseSucceed(() => null),
+            Effect.provide(http),
+          ),
+        }),
       })),
     ),
     Effect.catch(() =>

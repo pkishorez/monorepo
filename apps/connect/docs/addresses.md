@@ -11,9 +11,7 @@ Every place in Connect has an address, on the web and in the phone app. The word
 | `/computers/<computer>/agents/<agent>`     | an agent                                      | its Computer |
 | `/assistant`                               | the Assistant, on whichever Computer it opens | `/`          |
 | `/assistant/<computer>`                    | the chats of a Computer                       | `/`          |
-| `/assistant/<computer>/scheduled`          | what is scheduled there                       | `/`          |
-| `/assistant/<computer>/memory`             | what it remembers there                       | `/`          |
-| `/assistant/<computer>/<tab>/<chat>`       | a chat, opened from that tab                  | that tab     |
+| `/assistant/<computer>/chats/<chat>`       | a chat                                        | the chats    |
 | `/apps/<app>`                              | an App                                        | `/`          |
 | `/apps/<app>/<computer>/<collection>/<id>` | a thing in an App, such as a todo or a video  | the App      |
 
