@@ -108,7 +108,7 @@ const words = (put: Put, now: Now, shape: Shape) => {
   ): Title => ({
     colour: WORD.day,
     atNight: WORD.night,
-    lines: [{ text, wide: 11.4, most: 2.15, y: y + 0.35, z: -1.4, ...more }],
+    lines: [{ text, wide: 11.8, most: 2.4, y: y + 0.35, z: -1.4, ...more }],
   });
   put(
     'title',
@@ -131,12 +131,12 @@ const words = (put: Put, now: Now, shape: Shape) => {
             },
           ],
         },
-        title('EFFECT', FLOOR),
-        title('GIANTS', FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
-        title('TOOLKITS', KABUKI_AT),
-        title('KABUKI', HALL_AT),
-        title('PLATFORMS', DEVTOOLS_AT),
-        title('DEVTOOLS', ROOF_AT),
+        title('Effect', FLOOR),
+        title('Giants', FLOOR + GIANT, { wide: 9.4, x: EACH / 2 }),
+        title('Toolkits', KABUKI_AT),
+        title('Kabuki', HALL_AT),
+        title('Platforms', DEVTOOLS_AT),
+        title('DevTools', ROOF_AT),
         {
           colour: '#ffffff',
           atNight: '#ffffff',
@@ -169,8 +169,8 @@ const factory = (put: Put, now: Now) => {
       ink: INK,
       glow: scanned(FLOOR / 2),
       label: {
-        text: 'Effect',
-        tall: 0.4,
+        text: 'effect',
+        tall: 0.62,
         seen: (t) => pop(t, 1.15, 1.4),
       },
     }),
@@ -193,7 +193,7 @@ const factory = (put: Put, now: Now) => {
         sizeAt,
         ...paint,
         glow: scanned(at.y + size[1] / 2),
-        label: { text: name, seen, ...label },
+        label: { text: name.toLowerCase(), seen, ...label },
       }),
       (t) => {
         const { y, scale } = pose(t);
@@ -211,7 +211,7 @@ const factory = (put: Put, now: Now) => {
         1.26 + late,
         { x, y: FLOOR },
         { colour: OTHERS.soft, ink: INK },
-        { tall: 0.32 },
+        { tall: 0.34 },
       );
     const tall = giant ? TOOL : TOOL + GIANT;
     layer(
@@ -220,7 +220,7 @@ const factory = (put: Put, now: Now) => {
       2.26 + late,
       { x, y: giant ? FLOOR + GIANT : FLOOR },
       mine,
-      { tall: 0.44, middle: tall - TOOL / 2 },
+      { tall: 0.58, middle: tall - TOOL / 2 },
     );
     const opens = 4.26 + late;
     layer(
@@ -229,7 +229,7 @@ const factory = (put: Put, now: Now) => {
       opens,
       { x, y: HALL_AT },
       { colour: MINE.pale, ink: INK },
-      { tall: 0.42, middle: HALL - 0.62 },
+      { tall: 0.52, middle: HALL - 0.62 },
     );
     for (const side of [1, -1])
       put(
@@ -258,7 +258,7 @@ const factory = (put: Put, now: Now) => {
     3.26,
     { y: KABUKI_AT },
     { colour: MINE.strong, ink: INK },
-    { tall: 0.46 },
+    { tall: 0.78 },
     [3, KABUKI, 3],
   );
   put(
@@ -305,7 +305,7 @@ const factory = (put: Put, now: Now) => {
     5.46,
     { y: DEVTOOLS_AT },
     mine,
-    { tall: 0.46 },
+    { tall: 0.8 },
     [LONG + 0.3, DEVTOOLS, DEEP + 0.3],
   );
   const roof: Size = [LONG + 0.9, ROOF, DEEP + 0.7];

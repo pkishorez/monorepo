@@ -1,4 +1,4 @@
-@import '@fontsource/google-sans/700.css';
+@import '@fontsource-variable/google-sans-flex/rond.css';
 @import '@kestack/web-platform/ui/styles.css';
 
 [data-ui-theme] {
@@ -44,9 +44,10 @@
 }
 
 @utility font-loud {
-  font-family: 'Google Sans', var(--font-sans);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-family: 'Google Sans Flex Variable', var(--font-sans);
+  font-weight: 800;
+  font-variation-settings: 'ROND' 100;
+  letter-spacing: -0.02em;
 }
 
 .mist {

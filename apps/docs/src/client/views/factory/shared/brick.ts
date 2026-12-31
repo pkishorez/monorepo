@@ -75,7 +75,7 @@ export const brick = ({
       });
       mesh.position.y = -SUNK;
       mesh.frustumCulled = false;
-      const name = workshop.solid(lettering(text, tall, 0.12), {
+      const name = workshop.solid(lettering(text, tall, 0.16), {
         colour: ink,
         rough: 1,
         small: true,

@@ -12,7 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/google-sans": "catalog:",
+    "@fontsource-variable/google-sans-flex": "catalog:",
     "@kestack/brand": "workspace:*",
     "@kestack/film-toolkit": "workspace:*",
     "@kestack/kabuki": "workspace:*",

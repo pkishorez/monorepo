@@ -117,7 +117,7 @@ function Caption({
       {by && (
         <motion.p
           style={{ opacity }}
-          className="flex items-center gap-2 text-label will-change-[opacity]"
+          className="flex items-center gap-2 font-loud text-control font-bold will-change-[opacity]"
         >
           <span
             style={{ background: strong }}
@@ -140,7 +140,7 @@ function Caption({
       {at === 0 && (
         <motion.p
           style={{ opacity }}
-          className="text-lede will-change-[opacity]"
+          className="font-loud text-lede font-bold will-change-[opacity]"
         >
           Scroll to build it
         </motion.p>

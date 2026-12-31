@@ -87,6 +87,9 @@ catalogs:
     '@electron/packager':
       specifier: 20.3.1
       version: 20.3.1
+    '@fontsource-variable/google-sans-flex':
+      specifier: 6.0.0
+      version: 6.0.0
     '@fontsource-variable/inter':
       specifier: 6.0.0
       version: 6.0.0
@@ -1200,7 +1203,7 @@ importers:
 
   apps/docs:
     dependencies:
-      '@fontsource/google-sans':
+      '@fontsource-variable/google-sans-flex':
         specifier: 'catalog:'
         version: 6.0.0
       '@kestack/brand':
@@ -4003,6 +4006,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource-variable/google-sans-flex@6.0.0':
+    resolution: {integrity: sha512-NFyMqhy62ojEKOapAbgnHH+zPOX+1w3Ny0nxMCGjw9Vth7M6c6Kf/5KxLky+hxcGyeA/CRxkNKtTD/fYrH4Q+w==}
 
   '@fontsource-variable/inter@6.0.0':
     resolution: {integrity: sha512-sMmOXLk3u91uicB3uoUosbHxmCsVDkUmoLLWerjtW84E7GM7+l7UWnL88QpLGBu+Q+LSVGRUAke1POLzaTCFng==}
@@ -11672,6 +11678,8 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource-variable/google-sans-flex@6.0.0': {}
 
   '@fontsource-variable/inter@6.0.0': {}
 

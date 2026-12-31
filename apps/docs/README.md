@@ -48,8 +48,11 @@ A click anywhere sends a ripple through the whole picture, as if it lay under
 water. `ripples.ts` copies the finished picture and draws it again, bent and
 lit along the rings, and does nothing while no ripple moves.
 
+Names on the blocks are lowercase, like kestack; only the big title on top starts
+with a capital.
+
 The letters that stand in the picture are `shared/google-sans.json`: outlines of
-Google Sans for only the letters used. A title with a new letter needs that file
+Google Sans Flex (weight 800, `ROND` 100) for only the letters used. A title with a new letter needs that file
 made again.
 
 The page opens on web-platform's `Spinner`, which is in the built HTML and needs
