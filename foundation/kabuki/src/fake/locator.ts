@@ -202,9 +202,12 @@ export const usable = (
   screen: ParentNode,
   locator: Locator,
 ): { readonly element: Element } | { readonly reason: string } => {
-  const element = find(screen, locator);
-  if (!element) return { reason: `no ${written(locator)}` };
-  if (disabled(element)) return { reason: `${written(locator)} is disabled` };
+  const what = written(locator);
+  const all = findAll(screen, locator);
+  if (all.length === 0) return { reason: `no ${what}` };
+  const element = all.find((one) => one.closest('[inert]') === null);
+  if (!element) return { reason: `${what} is inert` };
+  if (disabled(element)) return { reason: `${what} is disabled` };
   return { element };
 };
 

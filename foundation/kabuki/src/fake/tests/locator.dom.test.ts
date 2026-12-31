@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { find, Locator } from '../locator.ts';
+import { find, Locator, usable } from '../locator.ts';
 
 describe('a role found by its name', () => {
   it('goes by what a screen reader says, without what is hidden from it', () => {
@@ -39,5 +39,24 @@ describe('a role found by its name', () => {
     expect(
       find(document.body, Locator.role('button', { name: 'Send' })),
     ).toBeDefined();
+  });
+});
+
+describe('what a Scene may press', () => {
+  const send = Locator.role('button', { name: 'Send' });
+
+  it('is never inert, as nobody can press that', () => {
+    document.body.innerHTML = '<div inert><button>Send</button></div>';
+    expect(usable(document.body, send)).toEqual({
+      reason: 'button "Send" is inert',
+    });
+  });
+
+  it('is the one in front, when an inert one has the same name', () => {
+    document.body.innerHTML =
+      '<div inert><button>Send</button></div><button>Send</button>';
+    expect(usable(document.body, send)).toEqual({
+      element: document.querySelectorAll('button')[1],
+    });
   });
 });

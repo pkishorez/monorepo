@@ -16,7 +16,7 @@
 
 - Direct HTML is a new browser renderer with typed HTML and SVG, keyed Child Views and client routing, from `@kestack/kabuki/direct/html` and `@kestack/kabuki/direct/html/routing`.
 - `Story` tests one Actor's logic with no Worker or Command run. `Story.make` gives a cursor to `send`, `resolve` what a Worker or Command reports, and check what was emitted. `Story.check` runs generated Stories against an `invariant` and shrinks a failing one. `Story.explore` tries every Story up to a `depth` and gives the shortest failing one.
-- A Scene can act on and check the screen: `Step.click(locator)` and `Step.type(locator, text)`, and `see`, a list of Locators and their checks. `Locator` finds by `role`, `label` or `text`. `Scene.headless` takes `screen` to draw on a DOM, such as jsdom.
+- A Scene can act on and check the screen: `Step.click(locator)` and `Step.type(locator, text)`, and `see`, a list of Locators and their checks. What is `inert` can't be clicked, as a person couldn't. `Locator` finds by `role`, `label` or `text`. `Scene.headless` takes `screen` to draw on a DOM, such as jsdom.
 - `scene.isolated(name, …)` mounts one Actor alone, with the Input and Props given and its Emits recorded. `scene.props` hands it new Props, `emitted` checks its Emits, and `Scene.for(Actor, { view })` lets a browser draw it alone.
 - A root Instance may take Props: `Runtime.make` and `Runtime.scoped` take `props` and `emitted`, and `runtime.setProps(props)` hands the root new ones. `AppRuntime.reopen({ alone })` draws one Actor in place of the app's root.
 - A FakeWorld holds Machines: sets of Fakes apart, whose services `world.machine(name)` gives to the programs that run on that Machine.

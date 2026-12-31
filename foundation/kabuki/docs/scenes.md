@@ -312,8 +312,8 @@ scene('renames it', {
 - `Step.click(locator)` clicks what the Locator finds, with a real `click`
   event; `Step.type(locator, text)` puts `text` in the field in place of
   what it held, with real `input` and `change` events. Each waits for its
-  element, then fails, saying why, when it is not there, is disabled, or is
-  not a field.
+  element, then fails, saying why, when it is not there, is disabled, is
+  `inert`, or is not a field.
 - What sits inside `[data-outside-app]` is not the app's, so a step on the page
   never finds it. DevTools marks its own button and card so.
 
