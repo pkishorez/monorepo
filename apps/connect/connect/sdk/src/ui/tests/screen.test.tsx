@@ -2,11 +2,14 @@ import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Effect, Layer, Stream } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
+import { defineAppContract } from '../../app-contract/index.ts';
 import { ConnectUi } from '../connect-ui.ts';
 import { AppTitle } from '../computers/index.ts';
 import type { AppComputers } from '../computers/index.ts';
 import { safeAreaLayer } from '../device/index.ts';
 import type { AppRelease } from '../device/index.ts';
+import { AppUi } from '../frame/index.ts';
 
 const MACBOOK = {
   computerId: 'ada-macbook',
@@ -254,6 +257,28 @@ describe('AppTitle of a Local App', () => {
 });
 
 describe('the App’s page', () => {
+  it('draws the parts that follow a finger on a phone, with nothing to set', async () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    const definition = {
+      contract: defineAppContract({}),
+      app: () => () => (
+        <Trail>
+          <TrailScreen name="Notes">Buy milk</TrailScreen>
+        </Trail>
+      ),
+    };
+    await act(async () =>
+      createRoot(page).render(
+        <AppUi
+          definition={definition}
+          port={new MessageChannel().port1}
+          page={page}
+        />,
+      ),
+    );
+    expect(page.textContent).toContain('Buy milk');
+  });
+
   it('has the safe areas Connect tells', async () => {
     const page = document.createElement('div');
     const connectUi = {

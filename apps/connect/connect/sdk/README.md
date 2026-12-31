@@ -367,10 +367,10 @@ StopAsked: () => ({ command: Updates.stop({}) }),
   person presses Back on their phone or browser: close that screen then.
   Interrupt it to let go sooner, as a Worker does when its State or `while`
   ends. Run one for each screen opened over another.
-- The page's theme and safe areas are already set: web-platform's parts read
-  them. What a person feels is set too: each press, change, swipe and toast is
-  played on their device, unless they turned **Haptics** off in Connect. An App
-  makes no sound.
+- The page's theme, safe areas and `GestureProvider` are already set:
+  web-platform's parts read them. What a person feels is set too: each press,
+  change, swipe and toast is played on their device, unless they turned
+  **Haptics** off in Connect. An App makes no sound.
   `Haptics` plays one when no part says it, such as at each step of a drag:
   `haptics.play('light')`, `firm`, `success`, `warning` or `error`, or a list
   of taps, each with `at` in milliseconds, `strength` and `crispness`.

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Layer } from 'effect';
 import type { Socket } from 'effect/socket';
 import type { Port } from '@kestack/rpc-toolkit/rpc/message-port';
+import { GestureProvider } from '@kestack/use-gesture';
 import type { AppUiDefinition } from '../define.ts';
 import { appUiLayer } from './layer.ts';
 
@@ -25,5 +26,9 @@ export function AppUi({
       sockets === undefined ? sdk : sdk.pipe(Layer.provide(sockets)),
     );
   });
-  return <App />;
+  return (
+    <GestureProvider>
+      <App />
+    </GestureProvider>
+  );
 }
