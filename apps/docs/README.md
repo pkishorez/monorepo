@@ -40,10 +40,11 @@ One number says how dark it is, from 0 to 1: `night`, eased by `darken` in
 included (`fades: false`). Halfway, `SafariBars` in `factory.view.tsx` makes iOS
 Safari recolour its bars.
 
-`films/snow.ts` spreads the flakes evenly over the picture, not over the ground,
-so no corner is empty wherever the camera looks. Most are tiny and a few are
-bigger, and each sways and flutters at its own pace. Only time moves them:
-scrolling and the turning camera change nothing about the snow.
+`films/snow.ts` gives each flake a place around the factory, so as the camera
+turns, near flakes pass one way and far ones the other, like everything else in
+the scene. Only time makes them fall. Distances are shares of how far the camera
+stands, so the snow looks the same close up and over the city. Most flakes are
+tiny and a few are bigger, and each sways and flutters at its own pace.
 
 A click anywhere sends a ripple through the whole picture, as if it lay under
 water. `ripples.ts` copies the finished picture and draws it again, bent and
