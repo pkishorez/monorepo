@@ -13,3 +13,4 @@
 - Each Computer keeps its own Claude, Codex and Antigravity accounts, each with a name, a home folder, a model and how much it thinks. It says what is left of their usage, and signs in to one with a link and a code, which it never keeps.
 - One address, `/mcp`, gives an AI the tools of every App that runs on the Computer, and the pages of the cards they draw.
 - It tells its address only once the name exists, so your devices reach it at the first try after a restart.
+- An App that can’t be downloaded says why while the Computer goes on trying, and so does an update, while the old one keeps running.

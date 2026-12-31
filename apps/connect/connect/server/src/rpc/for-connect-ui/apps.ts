@@ -29,6 +29,7 @@ export const appsHandlers = (server: RunningServer) =>
             return Effect.map(keys.key({ id, start: status.start }), (key) => ({
               _tag: 'Updating',
               key,
+              problem: status.problem,
             }));
           default:
             return Effect.succeed(status);

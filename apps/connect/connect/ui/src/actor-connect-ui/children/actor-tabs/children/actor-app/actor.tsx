@@ -63,8 +63,8 @@ export const App = AppShape.build({
     FrameShown: ({ sha256 }) => ({
       state: { _tag: 'Shown', sha256, isFullScreen: false },
     }),
-    FrameFailed: ({ sha256, why }) => ({
-      state: { _tag: 'Failed', sha256, why },
+    FrameFailed: ({ sha256, what, why }) => ({
+      state: { _tag: 'Failed', sha256, what, why },
     }),
   },
   states: {

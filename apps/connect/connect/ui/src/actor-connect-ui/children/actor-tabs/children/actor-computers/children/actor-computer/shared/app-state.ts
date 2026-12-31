@@ -5,21 +5,21 @@ import type { Connections } from '../../../../../../../shared/index.ts';
 export interface AppState {
   readonly line: string;
   readonly isWrong: boolean;
-  readonly crash: string | null;
+  readonly why: string | null;
   readonly buildingSince: number | null;
 }
 
 const quiet = (line: string): AppState => ({
   line,
   isWrong: false,
-  crash: null,
+  why: null,
   buildingSince: null,
 });
 
-const wrong = (line: string, crash: string | null = null): AppState => ({
+const wrong = (line: string, why: string | null = null): AppState => ({
   ...quiet(line),
   isWrong: true,
-  crash,
+  why,
 });
 
 export const appState = (
@@ -47,7 +47,14 @@ export const appState = (
       return hasFailed ? wrong('Build failed') : quiet('Not built');
     case 'Downloading':
       return quiet('Downloading…');
+    case 'NotDownloaded':
+      return wrong(
+        isLocal ? 'Didn’t start' : 'Download failed',
+        there.status.why,
+      );
     case 'Updating':
+      if (there.status.problem !== null)
+        return wrong('Update failed', there.status.problem);
       return quiet(isLocal ? 'Starting…' : 'Updating…');
     case 'Crashed':
       return wrong('Crashed', there.status.why);

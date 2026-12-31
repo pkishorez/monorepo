@@ -89,6 +89,40 @@ describe('Computer', () => {
   });
 });
 
+describe('the line under an App of Connect', () => {
+  const official = {
+    ...computer,
+    apps: [{ id: 'todos', state: 'Running' as const, local: null }],
+  };
+
+  it.each([
+    [{ _tag: 'Downloading' }, 'Downloading…', null],
+    [
+      { _tag: 'NotDownloaded', why: 'No internet' },
+      'Download failed',
+      'No internet',
+    ],
+    [{ _tag: 'Updating', key: 'k', problem: null }, 'Updating…', null],
+    [
+      { _tag: 'Updating', key: 'k', problem: 'No internet' },
+      'Update failed',
+      'No internet',
+    ],
+    [{ _tag: 'Crashed', why: 'Oh no' }, 'Crashed', 'Oh no'],
+  ] as ReadonlyArray<[AppSeen['status'], string, string | null]>)(
+    'of %j',
+    (status, line, why) => {
+      expect(
+        appState(
+          connected({ id: 'todos', status, local: null }),
+          official,
+          'todos',
+        ),
+      ).toMatchObject({ line, why, isWrong: why !== null });
+    },
+  );
+});
+
 describe('the line under a Local App', () => {
   it.each([
     [{}, ['Running', false]],

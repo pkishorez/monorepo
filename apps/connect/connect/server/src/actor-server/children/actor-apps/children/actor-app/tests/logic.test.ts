@@ -39,6 +39,11 @@ const downloaded = (s: Steps<typeof App>) =>
     }),
   );
 
+const notDownloaded = (s: Steps<typeof App>, sha256 = 'aaaa') =>
+  s
+    .resolve('download', { _tag: 'DownloadFailed', sha256, why: 'Not found' })
+    .emitted({ _tag: 'NotDownloaded', sha256, why: 'Not found' });
+
 const running = (s: Steps<typeof App>, start = 1, sha256 = 'aaaa') =>
   s
     .resolve('run', { _tag: 'Launched', start, port: 41000 })
@@ -70,17 +75,16 @@ describe('Downloading', () => {
       s.expectRunning('run', 'aaaa#1');
     }));
 
-  it('downloads again, ever more slowly, while the download fails', () =>
+  it('says why the download failed, and downloads again, ever more slowly', () =>
     story((s) => {
-      s.resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
+      notDownloaded(s);
       expect(s.state._tag).toBe('Downloading');
       s.expectRunning('download', 'aaaa#1');
     }));
 
   it('keeps downloading at the longest wait, however often the download fails', () =>
     story((s) => {
-      for (let tries = 0; tries < 8; tries++)
-        s.resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
+      for (let tries = 0; tries < 8; tries++) notDownloaded(s);
       s.expectRunning('download', 'aaaa#8');
     }));
 
@@ -206,9 +210,7 @@ describe('Updating', () => {
 
   it('keeps the old one running when the new one fails to download', () =>
     story((s) => {
-      running(downloaded(s))
-        .props(release('bbbb'))
-        .resolve('download', { _tag: 'DownloadFailed', why: 'Not found' });
+      notDownloaded(running(downloaded(s)).props(release('bbbb')), 'bbbb');
       expect(s.state).toMatchObject({ _tag: 'Running', sha256: 'aaaa' });
       s.expectRunning('download', 'bbbb#1');
     }));
@@ -232,7 +234,11 @@ describe('in any order', () => {
     workers: {
       download: (key = '') => [
         { _tag: 'Downloaded', sha256: key.split('#')[0] ?? '', file: FILE },
-        { _tag: 'DownloadFailed', why: 'Not found' },
+        {
+          _tag: 'DownloadFailed',
+          sha256: key.split('#')[0] ?? '',
+          why: 'Not found',
+        },
       ],
       run: (key?: string) => [
         { _tag: 'Launched', start: startInKey(key), port: 41000 },

@@ -62,8 +62,9 @@ export const App = AppShape.build({
             }),
           }
         : {},
-    DownloadFailed: (_, { model }) => ({
+    DownloadFailed: ({ sha256, why }, { model }) => ({
       model: { downloads: model.downloads + 1 },
+      emit: { _tag: 'NotDownloaded', sha256, why },
     }),
   },
   workers: {

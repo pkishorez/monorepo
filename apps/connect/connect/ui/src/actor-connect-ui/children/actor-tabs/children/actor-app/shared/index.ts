@@ -3,6 +3,7 @@ export {
   appUi,
   buildAt,
   failure,
+  failureTitle,
   filesKept,
   frameElement,
   frameFiles,
@@ -12,5 +13,6 @@ export {
   isFrameShown,
   isUnbuilt,
   lastBuiltAt,
+  localReport,
   releaseSeen,
 } from './selectors.ts';

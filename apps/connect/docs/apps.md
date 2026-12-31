@@ -149,9 +149,14 @@ files and its data stay as they are.
   the prefix taken off, plain HTTP and WebSocket alike. An unknown id is
   answered 404, an App that is down 502.
 - **Status**: the Connect UI subscribes to `Apps.Watch` on
-  `connect-server/for-connect-ui`: each App is `Downloading`, `Starting`,
-  `Running` with its key, `Updating` with its key, `Crashed` with why, or
-  `Stopped`. Data left behind is listed beside, and `AppData.Delete` removes it.
+  `connect-server/for-connect-ui`: each App is `Downloading`, `NotDownloaded`
+  with why, `Starting`, `Running` with its key, `Updating` with its key and why
+  its update did not download, `Crashed` with why, or `Stopped`. A Local App is
+  also `Building` or `NotBuilt`. Data left behind is listed beside, and
+  `AppData.Delete` removes it. A download that failed is tried again by itself.
+- **Its screen** says which of three went wrong, and why: it was not downloaded,
+  it crashed, or it showed nothing in 20 seconds. It crashed when an error left
+  nothing on the screen, also after it had opened.
 - **Update**: only an App whose `server.mjs` has another sha256 restarts. The new
   one downloads while the old one runs, and starts once the old program has
   ended, as both use the same data. The old folder is then deleted; `data/`

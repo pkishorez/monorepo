@@ -41,9 +41,13 @@ const AppStatus = Schema.Union([
   Schema.TaggedStruct('Building', {}),
   Schema.TaggedStruct('NotBuilt', {}),
   Schema.TaggedStruct('Downloading', {}),
+  Schema.TaggedStruct('NotDownloaded', { why: Schema.String }),
   Schema.TaggedStruct('Starting', {}),
   Schema.TaggedStruct('Running', { key: Schema.String }),
-  Schema.TaggedStruct('Updating', { key: Schema.String }),
+  Schema.TaggedStruct('Updating', {
+    key: Schema.String,
+    problem: Schema.NullOr(Schema.String),
+  }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Stopped', {}),
 ]);

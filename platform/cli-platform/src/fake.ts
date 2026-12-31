@@ -5,6 +5,7 @@ import { folder } from './services/folder/fake/index.ts';
 import { network } from './services/network/fake/index.ts';
 import { singleInstance } from './services/single-instance/fake/index.ts';
 
+export { downloads };
 export { Network } from './services/network/fake/index.ts';
 export { processes } from './services/processes/fake/index.ts';
 

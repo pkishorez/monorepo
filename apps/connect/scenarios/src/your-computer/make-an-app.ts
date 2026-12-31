@@ -11,6 +11,10 @@ import {
 } from '../shared/index.ts';
 
 const VIEW = 'src/ui/view.tsx';
+const BODY = 'export function Body(self: ViewPropsOf<typeof AppShape>) {';
+const SERVER = 'src/app-server.ts';
+const ENTITIES = 'const { notes } = appTable.entities;';
+const CRASH = "if (Date.now() > 0) throw new Error('No more moods');";
 
 export default scenario(
   {
@@ -62,6 +66,24 @@ export default scenario(
       await button(page, 'Open').click();
       await see(screen.getByPlaceholder('How was today?'));
       await see(screen.getByRole('button', { name: 'Delete A good day' }));
+    });
+    await run.step('Its screen crashes, and Connect says so', async () => {
+      changeCode(folder, VIEW, BODY, `${BODY}\n  ${CRASH}`);
+      await settings();
+      await button(page, 'Reload').click();
+      await button(page, 'Open').click();
+      await see(page.getByText('No more moods').first());
+    });
+    await run.step('Put right, it opens again', async () => {
+      changeCode(folder, VIEW, CRASH, '');
+      await button(page, 'Reload').click();
+      await see(screen.getByPlaceholder('How was today?'));
+    });
+    await run.step('Its server crashes, and Connect says so', async () => {
+      changeCode(folder, SERVER, ENTITIES, `${ENTITIES}\n${CRASH}`);
+      await settings();
+      await button(page, 'Reload').click();
+      await see(page.getByText('No more moods').first());
     });
     await run.step('Remove it, and its code stays', async () => {
       await settings();

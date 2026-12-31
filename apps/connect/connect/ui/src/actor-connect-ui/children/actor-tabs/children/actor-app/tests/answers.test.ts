@@ -120,7 +120,10 @@ const inApp = <A, E>(
       yield* Effect.forkScoped(
         showFrame(self, 'ui-1').pipe(
           Effect.provideService(AppFrames, {
-            show: (_, __, port) => Effect.asVoid(Queue.offer(ports, port)),
+            show: (_, __, port) =>
+              Effect.as(Queue.offer(ports, port), {
+                untilCrash: Effect.never,
+              }),
           }),
         ),
       );
@@ -200,14 +203,13 @@ describe('what Connect answers an App', () => {
         expect(opened[0]).toContain(mine?.id);
         yield* connect['Files.Forget'](file);
         expect(
-          (yield* kept).map(({ path, forgotten }) => [
-            path,
-            forgotten === true,
-          ]),
-        ).toEqual([
-          [file.path, true],
-          [other.path, false],
-        ]);
+          Object.fromEntries(
+            (yield* kept).map(({ path, forgotten }) => [
+              path,
+              forgotten === true,
+            ]),
+          ),
+        ).toEqual({ [file.path]: true, [other.path]: false });
       }),
     ));
 

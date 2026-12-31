@@ -46,19 +46,26 @@ const seenStatus = (app: Wanted, model: Model): Seen['status'] => {
       ? { _tag: 'NotBuilt' }
       : { _tag: 'Building' };
   const status = model.statuses[app.id];
+  const failed = model.notDownloaded[app.id];
+  const problem = failed?.sha256 === server.sha256 ? failed.why : null;
   switch (status?._tag) {
     case undefined:
-      return { _tag: 'Downloading' };
+      return problem === null
+        ? { _tag: 'Downloading' }
+        : { _tag: 'NotDownloaded', why: problem };
     case 'Crashed':
       return { _tag: 'Crashed', why: status.why };
     case 'Starting':
       return { _tag: 'Starting' };
     case 'Running':
-      return {
-        _tag: status.sha256 === server.sha256 ? 'Running' : 'Updating',
-        start: status.start,
-        tools: status.tools,
-      };
+      return status.sha256 === server.sha256
+        ? { _tag: 'Running', start: status.start, tools: status.tools }
+        : {
+            _tag: 'Updating',
+            start: status.start,
+            tools: status.tools,
+            problem,
+          };
   }
 };
 

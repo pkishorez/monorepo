@@ -27,6 +27,8 @@ const Why = Schema.String.annotate({
   examples: ['No UI for todos in this page'],
 });
 
+const What = Schema.Literals(['NotDownloaded', 'Crashed', 'NotShown']);
+
 const NotBuilt = Schema.Struct({
   why: Why,
   lastBuiltAt: Schema.NullOr(Schema.Finite),
@@ -69,11 +71,11 @@ export const AppShape = Actor.define('App', {
   state: {
     Opening: {},
     Shown: { sha256: Sha256, isFullScreen: Schema.Boolean },
-    Failed: { sha256: Sha256, why: Why },
+    Failed: { sha256: Sha256, what: What, why: Why },
   },
   message: {
     FrameShown: { sha256: Sha256 },
-    FrameFailed: { sha256: Sha256, why: Why },
+    FrameFailed: { sha256: Sha256, what: What, why: Why },
     FullScreenSaid: { isOn: Schema.Boolean },
     CheckAsked: Schema.Struct({}).annotate({
       title: 'Check for updates',

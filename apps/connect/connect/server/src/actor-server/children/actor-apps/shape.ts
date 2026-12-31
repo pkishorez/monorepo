@@ -25,6 +25,7 @@ const Seen = Schema.Union([
   Schema.TaggedStruct('Building', {}),
   Schema.TaggedStruct('NotBuilt', {}),
   Schema.TaggedStruct('Downloading', {}),
+  Schema.TaggedStruct('NotDownloaded', { why: Schema.String }),
   Schema.TaggedStruct('Starting', {}),
   Schema.TaggedStruct('Running', {
     start: Schema.Finite,
@@ -33,6 +34,7 @@ const Seen = Schema.Union([
   Schema.TaggedStruct('Updating', {
     start: Schema.Finite,
     tools: Schema.NullOr(Tools),
+    problem: Schema.NullOr(Schema.String),
   }),
   Schema.TaggedStruct('Crashed', { why: Schema.String }),
   Schema.TaggedStruct('Stopped', {}),
@@ -65,6 +67,10 @@ export const AppsShape = Actor.define('Apps', {
     onDisk: Schema.Array(Installed),
     deleting: Schema.Array(Schema.String),
     statuses: Schema.Record(Schema.String, AppStatus),
+    notDownloaded: Schema.Record(
+      Schema.String,
+      Schema.Struct({ sha256: Sha256, why: Schema.String }),
+    ),
     built: Schema.Record(Schema.String, LocalStatus),
     starts: Schema.Record(Schema.String, Schema.Finite),
   },
@@ -81,6 +87,7 @@ export const AppsShape = Actor.define('Apps', {
     },
     WantedHeard: { wanted: Schema.Array(Wanted) },
     AppChanged: { id: Id, status: AppStatus },
+    AppNotDownloaded: { id: Id, sha256: Sha256, why: Schema.String },
     LocalAppChanged: { id: Id, status: LocalStatus },
     DeleteAsked: { id: Id },
     DataDeleted: { id: Id },

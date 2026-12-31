@@ -43,7 +43,8 @@ export function Body({
     updates,
     app,
   );
-  const crash = appState(connections, computer, app)?.crash ?? null;
+  const state = appState(connections, computer, app);
+  const why = state?.why ?? null;
   return (
     <Trail>
       <TrailScreen name={name}>
@@ -81,12 +82,12 @@ export function Body({
                 <p className="pt-3 text-body text-pretty text-muted-foreground">
                   {here.description}
                 </p>
-                {local === undefined && crash !== null && (
+                {local === undefined && state !== null && why !== null && (
                   <p
                     role="alert"
                     className="pt-3 text-label text-pretty wrap-anywhere text-destructive"
                   >
-                    It crashed: {crash}
+                    {state.line}: {why}
                   </p>
                 )}
                 {local !== undefined && (

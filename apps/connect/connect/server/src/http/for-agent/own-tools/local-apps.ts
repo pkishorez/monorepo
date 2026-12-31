@@ -97,6 +97,8 @@ const howItIs = ({
   switch (status._tag) {
     case 'Crashed':
       return { state: 'Crashed', problem: status.why };
+    case 'NotDownloaded':
+      return { state: 'Not started', problem: status.why };
     case 'NotBuilt':
       return { state: 'Not built', problem: null };
     case 'Running':
@@ -144,7 +146,7 @@ const once = (
 
 const isSettled = (app: AppSeenHere, sha256: string) =>
   app.serverSha256 === sha256 &&
-  ['Running', 'Crashed', 'Stopped'].includes(app.status._tag);
+  ['Running', 'Crashed', 'NotDownloaded', 'Stopped'].includes(app.status._tag);
 
 const builderOf = (server: RunningServer, appId: string) =>
   server.children.apps?.child('localApps', appId);

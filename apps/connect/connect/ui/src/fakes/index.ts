@@ -38,6 +38,7 @@ export {
 } from '@kestack/connect-server/fake';
 export { computer, launcherLayer, signIn } from './computer.ts';
 export { ada } from './people.ts';
+export { downloads as serverDownloads } from '@kestack/cli-platform/fake';
 export { downloads } from '@kestack/plugin-downloads/fake';
 export { net } from '@kestack/rpc-toolkit/rpc/fake';
 export { address } from '../services/address/fake/index.ts';

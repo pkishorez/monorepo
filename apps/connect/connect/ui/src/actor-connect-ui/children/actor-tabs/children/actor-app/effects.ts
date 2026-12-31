@@ -10,8 +10,14 @@ import {
 } from '../../../../../replica/index.ts';
 import { serveAppUi } from '../../../../../rpc/for-app-ui/index.ts';
 import { Address } from '../../../../../services/address/contract/index.ts';
-import { AppCode } from '../../../../../services/app-code/contract/index.ts';
-import { AppFrames } from '../../../../../services/app-frames/contract/index.ts';
+import {
+  AppCode,
+  AppCodeUnreachable,
+} from '../../../../../services/app-code/contract/index.ts';
+import {
+  AppCrashed,
+  AppFrames,
+} from '../../../../../services/app-frames/contract/index.ts';
 import { AppStorage } from '../../../../../services/app-storage/contract/index.ts';
 import { ScreenEdges } from '../../../../../services/screen-edges/contract/index.ts';
 import { downloadName, isFilePath } from '../../../../shared/index.ts';
@@ -125,6 +131,12 @@ const reason = (cause: Cause.Cause<unknown>) => {
   return error instanceof Error ? error.message : String(error);
 };
 
+const whatFailed = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.squash(cause);
+  if (error instanceof AppCodeUnreachable) return 'NotDownloaded';
+  return error instanceof AppCrashed ? 'Crashed' : 'NotShown';
+};
+
 export const showFrame = (self: Self, sha256: string) =>
   Effect.gen(function* () {
     const now = yield* self.get;
@@ -171,7 +183,7 @@ export const showFrame = (self: Self, sha256: string) =>
     const covered = yield* Stream.runHead(safeArea).pipe(
       Effect.flatMap(Effect.fromOption),
     );
-    yield* (yield* AppFrames).show(
+    const { untilCrash } = yield* (yield* AppFrames).show(
       { id, name, code, safeArea: covered },
       into,
       port2,
@@ -181,9 +193,15 @@ export const showFrame = (self: Self, sha256: string) =>
       Stream.map((open) => open > 0),
       Stream.changes,
       Stream.runForEach((isOn) => self.send({ _tag: 'FullScreenSaid', isOn })),
+      Effect.raceFirst(untilCrash),
     );
   }).pipe(
     Effect.catchCause((cause) =>
-      self.send({ _tag: 'FrameFailed', sha256, why: reason(cause) }),
+      self.send({
+        _tag: 'FrameFailed',
+        sha256,
+        what: whatFailed(cause),
+        why: reason(cause),
+      }),
     ),
   );

@@ -7,11 +7,13 @@ import {
   appUi,
   buildAt,
   failure,
+  failureTitle,
   filesKept,
   frameFiles,
   isConnecting,
   isFrameShown,
   isUnbuilt,
+  localReport,
   releaseSeen,
 } from '../shared/index.ts';
 
@@ -118,8 +120,10 @@ const start = () => Story.start(App, { props });
 const shown = (sha256: string, isFullScreen = false) =>
   ({ _tag: 'Shown', sha256, isFullScreen }) as const;
 
-const failedOn = (sha256: string) =>
-  ({ _tag: 'Failed', sha256, why: 'No UI' }) as const;
+const failedOn = (
+  sha256: string,
+  what: 'NotDownloaded' | 'Crashed' | 'NotShown' = 'NotShown',
+) => ({ _tag: 'Failed', sha256, what, why: 'No UI' }) as const;
 
 const address = 'https://ada-macbook.test/apps/todos/files/videos/a%20b.mp4';
 
@@ -168,8 +172,56 @@ describe('App', () => {
   });
 
   it('says why its frame failed, until there is another one', () => {
-    expect(failure(seenWith({}, failedOn('ui-1')))).toBe('No UI');
+    expect(failure(seenWith({}, failedOn('ui-1')))?.why).toBe('No UI');
     expect(failure(seenWith({}, failedOn('ui-0')))).toBeNull();
+  });
+
+  it('says it failed when it crashes while it is open', () => {
+    const s = start();
+    s.send({ _tag: 'FrameShown', sha256: 'ui-1' });
+    s.send({
+      _tag: 'FrameFailed',
+      sha256: 'ui-1',
+      what: 'Crashed',
+      why: 'No UI',
+    });
+    expect(s.state).toEqual(failedOn('ui-1', 'Crashed'));
+  });
+
+  it.each([
+    ['NotDownloaded', 'Couldn’t download Todos'],
+    ['Crashed', 'Todos crashed'],
+    ['NotShown', 'Couldn’t show Todos'],
+  ] as const)('tells apart what failed: %s', (what, title) => {
+    expect(failureTitle(failedOn('ui-1', what), 'Todos')).toBe(title);
+  });
+
+  it('offers a Reload when a Local App crashed, and only then', () => {
+    const local: Local = {
+      name: 'Habits',
+      computer: 'Ada-MacBook',
+      folder: '/Users/ada/habits',
+      buildsWith: null,
+      away: null,
+      building: null,
+      problem: null,
+      crash: null,
+      history: [],
+    };
+    const report = (what: 'Crashed' | 'NotDownloaded', isLocal = true) => {
+      const seen = seenWith({}, failedOn('ui-1', what));
+      return localReport({
+        ...seen,
+        model: { notBuilt: null },
+        props: {
+          ...seen.props,
+          release: isLocal ? { update: null, local } : { update: null },
+        },
+      });
+    };
+    expect(report('Crashed')).toMatchObject({ crash: 'No UI', isBuilt: true });
+    expect(report('NotDownloaded')).toBeNull();
+    expect(report('Crashed', false)).toBeNull();
   });
 
   it('asks for the update its App asked for', () => {

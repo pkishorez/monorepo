@@ -15,20 +15,24 @@ const sleep = (millis: number) => Effect.sleep(Duration.millis(millis));
 
 const refused = (why: string) => Effect.fail({ _tag: 'Refused', why } as const);
 
+const reason = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.squash(cause);
+  return error instanceof Error ? error.message : String(error);
+};
+
 export const download = (self: Self) =>
   Effect.gen(function* () {
     const { model, props } = yield* self.get;
+    const { server } = props;
+    const { sha256 } = server;
     yield* sleep(waitAfter(model.pace, model.downloads));
-    const file = yield* (yield* AppFiles).install({
-      id: model.id,
-      server: props.server,
-    });
-    yield* self.send({ _tag: 'Downloaded', sha256: props.server.sha256, file });
-  }).pipe(
-    Effect.catchCause((cause) =>
-      self.send({ _tag: 'DownloadFailed', why: Cause.pretty(cause) }),
-    ),
-  );
+    yield* (yield* AppFiles).install({ id: model.id, server }).pipe(
+      Effect.flatMap((file) => self.send({ _tag: 'Downloaded', sha256, file })),
+      Effect.catchCause((cause) =>
+        self.send({ _tag: 'DownloadFailed', sha256, why: reason(cause) }),
+      ),
+    );
+  });
 
 export const run = (self: Self) =>
   Effect.gen(function* () {

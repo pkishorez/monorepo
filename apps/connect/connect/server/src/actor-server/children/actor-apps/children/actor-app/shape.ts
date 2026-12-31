@@ -94,7 +94,7 @@ export const AppShape = Actor.define('App', {
   },
   message: {
     Downloaded: { sha256: Sha256, file: Schema.String },
-    DownloadFailed: { why: Why },
+    DownloadFailed: { sha256: Sha256, why: Why },
     Launched: { start: Start, port: Schema.Finite },
     Subscribed: { start: Start },
     ToolsListed: { start: Start, tools: Tools },
@@ -102,7 +102,10 @@ export const AppShape = Actor.define('App', {
     Ended: { start: Start, why: Why },
     RestartWaited: {},
   },
-  emits: { Changed: { status: AppStatus } },
+  emits: {
+    Changed: { status: AppStatus },
+    NotDownloaded: { sha256: Sha256, why: Why },
+  },
   operations: {
     setup: { args: { pass: Schema.String }, stream: Setup, error: Refused },
     report: {

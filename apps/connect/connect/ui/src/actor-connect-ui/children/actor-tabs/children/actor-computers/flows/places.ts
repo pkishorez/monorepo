@@ -56,6 +56,9 @@ export const facts = {
   update: 'a newer Connect',
   made: 'an App made on the Computer',
   broken: 'a mistake in Habits',
+  crashing: 'screens that crash',
+  noScreen: 'a screen that can’t be downloaded',
+  noDownloads: 'files that arrive damaged',
   app: (name: string) => `${name} on the Computer`,
 };
 

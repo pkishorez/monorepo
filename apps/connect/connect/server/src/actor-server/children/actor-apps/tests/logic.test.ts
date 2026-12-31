@@ -44,6 +44,13 @@ const running = (s: Steps<typeof Apps>, id: string, sha256: string) =>
     status: { _tag: 'Running', sha256, start: 1, tools: [] },
   });
 
+const notDownloaded = (s: Steps<typeof Apps>, sha256: string) =>
+  s.childEmit('apps', 'todos', {
+    _tag: 'NotDownloaded',
+    sha256,
+    why: 'Not found',
+  });
+
 const heard = (s: Steps<typeof Apps>, ...apps: Array<Wanted>) =>
   s.send({ _tag: 'WantedHeard', wanted: apps });
 
@@ -84,6 +91,35 @@ describe('Recovering', () => {
       );
       expect(runningWorkers(s)).toContain('removeServer old/cccc');
       expect(runningWorkers(s)).not.toContain('removeServer todos/aaaa');
+    }));
+});
+
+describe('an App that can’t be downloaded', () => {
+  const status = (s: Steps<typeof Apps>) =>
+    appsSeen({ model: s.model, state: s.state }).apps[0]?.status;
+
+  it('says why, until it runs', () =>
+    story((s) => {
+      heard(waiting(s), TODOS);
+      expect(status(s)).toEqual({ _tag: 'Downloading' });
+      notDownloaded(s, 'aaaa');
+      expect(status(s)).toEqual({ _tag: 'NotDownloaded', why: 'Not found' });
+      running(s, 'todos', 'aaaa');
+      expect(status(s)?._tag).toBe('Running');
+    }));
+
+  it('says why its update failed while the old one runs, and forgets it for the next update', () =>
+    story((s) => {
+      running(heard(waiting(s), TODOS), 'todos', 'aaaa');
+      heard(s, wanted('todos', 'bbbb'));
+      expect(status(s)).toMatchObject({ _tag: 'Updating', problem: null });
+      notDownloaded(s, 'bbbb');
+      expect(status(s)).toMatchObject({
+        _tag: 'Updating',
+        problem: 'Not found',
+      });
+      heard(s, wanted('todos', 'cccc'));
+      expect(status(s)).toMatchObject({ _tag: 'Updating', problem: null });
     }));
 });
 

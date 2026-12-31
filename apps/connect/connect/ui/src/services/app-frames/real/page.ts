@@ -9,9 +9,18 @@ import {
 
 export const DRAWN = 'connect/app-drawn';
 
+export const CRASHED = 'connect/app-crashed';
+
 const START = `
+const isBlank = () => document.querySelector('body > div > *') === null;
+const crashed = (error) => setTimeout(() => {
+  if (isBlank()) parent.postMessage({ _tag: '${CRASHED}', why: String(error) }, '*');
+});
+addEventListener('error', ({ error }) => {
+  if (error != null) crashed(error);
+});
 new MutationObserver((_, watching) => {
-  if (document.querySelector('body > div > *') === null) return;
+  if (isBlank()) return;
   watching.disconnect();
   parent.postMessage({ _tag: '${DRAWN}' }, '*');
 }).observe(document.body, { childList: true, subtree: true });
@@ -20,7 +29,11 @@ const start = async ({ data, ports, source }) => {
   if (data?._tag !== '${HANDSHAKE}' || !(data.code instanceof Blob)) return;
   removeEventListener('message', start);
   const url = URL.createObjectURL(data.code.slice(0, data.code.size, 'text/javascript'));
-  await import(url);
+  try {
+    await import(url);
+  } catch (error) {
+    return crashed(error);
+  }
   URL.revokeObjectURL(url);
   postMessage({ _tag: data._tag }, '*', [ports[0]]);
 };

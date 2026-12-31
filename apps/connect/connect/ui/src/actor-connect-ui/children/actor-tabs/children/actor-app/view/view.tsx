@@ -11,22 +11,18 @@ import { AppIcon } from '../../../view/shared/index.ts';
 import type { AppShape } from '../shape.ts';
 import {
   failure,
+  failureTitle,
   frameElement,
-  isConnecting,
   isFrameShown,
-  isUnbuilt,
-  releaseSeen,
+  localReport,
 } from '../shared/index.ts';
 
 export function Body(self: ViewPropsOf<typeof AppShape>) {
   const { root, props, send } = self;
   const { app } = props;
-  const why = failure(self);
-  const unbuilt =
-    isUnbuilt(self) && !isConnecting(self)
-      ? releaseSeen(self).local
-      : undefined;
-  const hasFrame = why === null && unbuilt === undefined;
+  const failed = failure(self);
+  const report = localReport(self);
+  const hasFrame = failed === null && report === null;
   return (
     <div {...root} className="relative flex h-full flex-col">
       <Loader
@@ -39,7 +35,7 @@ export function Body(self: ViewPropsOf<typeof AppShape>) {
       >
         <div id={frameElement(app.id)} className="relative size-full" />
       </Loader>
-      {unbuilt !== undefined && unbuilt.away === null && (
+      {report !== null && (report.isBuilt || report.away === null) && (
         <Trail align="center">
           <TrailScreen name={app.name}>
             <Page
@@ -52,40 +48,51 @@ export function Body(self: ViewPropsOf<typeof AppShape>) {
               }
             >
               <p className="text-label text-pretty wrap-anywhere text-muted-foreground">
-                On {unbuilt.computer}, from {unbuilt.folder}
+                On {report.computer}, from {report.folder}
               </p>
               <BuildReport
-                building={unbuilt.building}
-                problem={unbuilt.problem}
-                crash={unbuilt.crash}
-                history={unbuilt.history}
-                isBuilt={false}
+                building={report.building}
+                problem={report.problem}
+                crash={report.crash}
+                history={report.history}
+                isBuilt={report.isBuilt}
+                away={report.away}
                 onReload={() => send({ _tag: 'UpdateAsked' })}
                 onStop={() => send({ _tag: 'StopBuildAsked' })}
               />
+              {report.isBuilt && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="self-start"
+                  onClick={() => send({ _tag: 'TryAsked' })}
+                >
+                  Open it again
+                </Button>
+              )}
             </Page>
           </TrailScreen>
         </Trail>
       )}
-      {unbuilt !== undefined && unbuilt.away !== null && (
+      {report !== null && !report.isBuilt && report.away !== null && (
         <div className="grid min-h-0 flex-1 place-items-center">
-          <PageMessage icon={<AppIcon icon={app.icon} />} title={unbuilt.away}>
+          <PageMessage icon={<AppIcon icon={app.icon} />} title={report.away}>
             {app.name} is a Local App, and its screens come from there.
           </PageMessage>
         </div>
       )}
-      {why !== null && (
+      {failed !== null && report === null && (
         <div className="grid min-h-0 flex-1 place-items-center">
           <PageMessage
             icon={<AppIcon icon={app.icon} />}
-            title={`Couldn’t show ${app.name}`}
+            title={failureTitle(failed, app.name)}
             action={
               <Button onClick={() => send({ _tag: 'TryAsked' })}>
                 Try again
               </Button>
             }
           >
-            {why}
+            {failed.why}
           </PageMessage>
         </div>
       )}

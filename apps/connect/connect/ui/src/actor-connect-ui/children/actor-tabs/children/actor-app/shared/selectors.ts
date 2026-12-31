@@ -92,8 +92,30 @@ export const isUnbuilt = (seen: Seen) => appUi(seen) === null;
 
 export const failure = (seen: Seen) =>
   seen.state._tag === 'Failed' && seen.state.sha256 === appUi(seen)?.sha256
-    ? seen.state.why
+    ? seen.state
     : null;
+
+const TITLES = {
+  NotDownloaded: (name: string) => `Couldn’t download ${name}`,
+  Crashed: (name: string) => `${name} crashed`,
+  NotShown: (name: string) => `Couldn’t show ${name}`,
+};
+
+export const failureTitle = (
+  { what }: NonNullable<ReturnType<typeof failure>>,
+  name: string,
+) => TITLES[what](name);
+
+export const localReport = (seen: Seen & Pick<Instance, 'model'>) => {
+  const { local } = releaseSeen(seen);
+  const failed = failure(seen);
+  if (local === undefined) return null;
+  if (isUnbuilt(seen))
+    return isConnecting(seen) ? null : { ...local, isBuilt: false };
+  return failed?.what === 'Crashed'
+    ? { ...local, crash: failed.why, isBuilt: true }
+    : null;
+};
 
 export const frameFiles = (seen: Seen) => {
   const ui = appUi(seen);

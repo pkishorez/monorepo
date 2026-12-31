@@ -1,9 +1,12 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import {
   ada,
+  appFrames,
   cloud,
+  downloads,
   localApps,
   macbook,
+  serverDownloads,
 } from '../../../../../../fakes/index.ts';
 import {
   appPage,
@@ -65,6 +68,7 @@ export const opens = (app: string) =>
     do: [press('Open')],
     to: openApp(app),
     see: [text(`${app} opens here`)],
+    unless: [facts.crashing, facts.noScreen],
   });
 
 export const goesHome = (app: string) =>
@@ -72,6 +76,7 @@ export const goesHome = (app: string) =>
     do: [press('Computers')],
     to: computers,
     see: [row(app)],
+    unless: [facts.crashing, facts.noScreen],
   });
 
 export const updatesTodos = appPage(todos).step(
@@ -154,3 +159,74 @@ export const fixesBuild = appPage(habits).step(
     ends: [facts.broken],
   },
 );
+
+export const crashes = (app: string) =>
+  openApp(app).step(`${app} crashes while it is open`, {
+    do: [appFrames.do.CrashApps()],
+    see: [text(`${app} opens here`).absent(), text('Error: No more milk')],
+    unless: [facts.crashing],
+    gives: [facts.crashing],
+  });
+
+export const opensAgain = (app: string, name: string) =>
+  openApp(app).step('Opens it again', {
+    do: [appFrames.do.MendApps(), press(name)],
+    see: [text(`${app} opens here`)],
+    needs: [facts.crashing],
+    ends: [facts.crashing],
+  });
+
+export const addsWithNoScreen = computers.step(
+  'Adds Todos, and its screen can’t be downloaded',
+  {
+    do: [
+      downloads.do.BreakDownloads(),
+      press(`Add an App to ${macbook.name}`),
+      press('Add Todos'),
+    ],
+    see: [row(todos)],
+    unless: ALONE,
+    gives: [facts.app(todos), facts.noScreen],
+  },
+);
+
+export const opensWithNoScreen = appPage(todos).step(
+  'Opens it, and it says so',
+  {
+    do: [press('Open')],
+    to: openApp(todos),
+    see: [text('Couldn’t download Todos')],
+    needs: [facts.noScreen],
+  },
+);
+
+export const downloadsScreen = openApp(todos).step(
+  'Tries again, and it opens',
+  {
+    do: [downloads.do.MendDownloads(), press('Try again')],
+    see: [text(`${todos} opens here`)],
+    needs: [facts.noScreen],
+    ends: [facts.noScreen],
+  },
+);
+
+export const addsWhatIsDamaged = computers.step(
+  'Adds Todos, and it can’t be downloaded',
+  {
+    do: [
+      onMacbook(serverDownloads.do.DamageDownloads()),
+      press(`Add an App to ${macbook.name}`),
+      press('Add Todos'),
+    ],
+    see: [row(todos), text('Download failed')],
+    unless: ALONE,
+    gives: [facts.app(todos), facts.noDownloads],
+  },
+);
+
+export const arrivesAtLast = computers.step('It arrives at the next try', {
+  do: [onMacbook(serverDownloads.do.LetDownloadsArrive())],
+  see: [row(todos), text('Download failed').absent()],
+  needs: [facts.app(todos), facts.noDownloads],
+  ends: [facts.noDownloads],
+});

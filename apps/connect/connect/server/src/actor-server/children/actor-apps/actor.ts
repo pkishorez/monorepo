@@ -31,6 +31,9 @@ const wantedHeard = (heard: ReadonlyArray<Wanted>, model: Model) => {
     statuses: Object.fromEntries(
       Object.entries(model.statuses).filter(([id]) => isToRun(wanted, id)),
     ),
+    notDownloaded: Object.fromEntries(
+      Object.entries(model.notDownloaded).filter(([id]) => isToRun(wanted, id)),
+    ),
     built: Object.fromEntries(
       Object.entries(model.built).filter(([id]) =>
         wanted.some((app) => app.id === id),
@@ -48,6 +51,7 @@ export const Apps = AppsShape.build({
       onDisk: [],
       deleting: [],
       statuses: {},
+      notDownloaded: {},
       built: {},
       starts: {},
     },
@@ -107,6 +111,17 @@ export const Apps = AppsShape.build({
                     status._tag === 'Running' && !model.withData.includes(id)
                       ? [...model.withData, id]
                       : model.withData,
+                },
+              }
+            : {},
+        AppNotDownloaded: ({ id, sha256, why }, { model }) =>
+          isToRun(model.wanted, id)
+            ? {
+                model: {
+                  notDownloaded: {
+                    ...model.notDownloaded,
+                    [id]: { sha256, why },
+                  },
                 },
               }
             : {},
@@ -188,6 +203,12 @@ export const Apps = AppsShape.build({
           props: ({ row }) => ({ server: row.server }),
           emits: {
             Changed: ({ status }, id) => ({ _tag: 'AppChanged', id, status }),
+            NotDownloaded: ({ sha256, why }, id) => ({
+              _tag: 'AppNotDownloaded',
+              id,
+              sha256,
+              why,
+            }),
           },
         }),
       },

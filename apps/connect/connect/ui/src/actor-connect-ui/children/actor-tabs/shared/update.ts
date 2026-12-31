@@ -125,7 +125,11 @@ const localRelease = (
       buildsWith,
       building: away === null ? building : null,
       problem,
-      crash: there?.status._tag === 'Crashed' ? there.status.why : null,
+      crash:
+        there?.status._tag === 'Crashed' ||
+        there?.status._tag === 'NotDownloaded'
+          ? there.status.why
+          : null,
       history,
     },
   };

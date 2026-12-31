@@ -1,4 +1,5 @@
 import { Effect, Exit, Fiber, Scope } from 'effect';
+import { TestClock } from 'effect/testing';
 import type { Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { FakeWorld } from '@kestack/kabuki/fake';
@@ -8,7 +9,7 @@ import {
 } from '@kestack/web-platform/ui/foundations';
 import { AppFrames } from '../contract/index.ts';
 import { appFrames } from '../fake/index.ts';
-import { DRAWN, sandboxedAppFramesLayer } from '../real/index.ts';
+import { CRASHED, DRAWN, sandboxedAppFramesLayer } from '../real/index.ts';
 
 const todos = {
   id: 'todos',
@@ -24,17 +25,20 @@ globalThis.ResizeObserver ??= class {
   disconnect() {}
 };
 
-const loadsAndDraws = (into: HTMLElement) => {
-  const frame = into.querySelector('iframe');
-  frame?.dispatchEvent(new Event('load'));
-  setTimeout(() =>
-    dispatchEvent(
-      new MessageEvent('message', {
-        source: frame?.contentWindow ?? null,
-        data: { _tag: DRAWN },
-      }),
-    ),
+const loads = (into: HTMLElement) =>
+  into.querySelector('iframe')?.dispatchEvent(new Event('load'));
+
+const says = (into: HTMLElement, data: { readonly _tag: string }) =>
+  dispatchEvent(
+    new MessageEvent('message', {
+      source: into.querySelector('iframe')?.contentWindow ?? null,
+      data,
+    }),
   );
+
+const loadsAndDraws = (into: HTMLElement) => {
+  loads(into);
+  setTimeout(() => says(into, { _tag: DRAWN }));
 };
 
 const aTurn = Effect.promise(() => new Promise((done) => setTimeout(done, 0)));
@@ -95,6 +99,65 @@ describe('real', () => {
       .querySelector('iframe');
     expect(frame?.getAttribute('srcdoc')).toContain(given);
   });
+
+  const NO_MILK = { _tag: CRASHED, why: 'Error: No more milk' };
+
+  const opening = Effect.gen(function* () {
+    const into = document.body.appendChild(document.createElement('div'));
+    const showing = yield* Effect.forkScoped(
+      (yield* AppFrames).show(todos, into, new MessageChannel().port2),
+    );
+    yield* aTurn;
+    loads(into);
+    yield* aTurn;
+    return { into, showing };
+  });
+
+  const inFrames = <A, E>(
+    checks: Effect.Effect<A, E, AppFrames | Scope.Scope>,
+  ) =>
+    Effect.runPromise(
+      checks.pipe(
+        Effect.scoped,
+        Effect.provide([sandboxedAppFramesLayer, TestClock.layer()]),
+      ),
+    );
+
+  it('says why an App crashed before it drew anything', () =>
+    inFrames(
+      Effect.gen(function* () {
+        const { into, showing } = yield* opening;
+        says(into, NO_MILK);
+        expect(yield* Effect.flip(Fiber.join(showing))).toMatchObject({
+          _tag: 'AppCrashed',
+          message: NO_MILK.why,
+        });
+      }),
+    ));
+
+  it('says why an App crashed while it was open', () =>
+    inFrames(
+      Effect.gen(function* () {
+        const { into, showing } = yield* opening;
+        says(into, { _tag: DRAWN });
+        const { untilCrash } = yield* Fiber.join(showing);
+        says(into, NO_MILK);
+        expect(yield* Effect.flip(untilCrash)).toMatchObject({
+          message: NO_MILK.why,
+        });
+      }),
+    ));
+
+  it('gives up on an App that draws nothing', () =>
+    inFrames(
+      Effect.gen(function* () {
+        const { showing } = yield* opening;
+        yield* TestClock.adjust('20 seconds');
+        expect(yield* Effect.flip(Fiber.join(showing))).toMatchObject({
+          _tag: 'AppNotDrawn',
+        });
+      }),
+    ));
 
   it('is not done until the App has drawn', async () => {
     const into = document.body.appendChild(document.createElement('div'));
