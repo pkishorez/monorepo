@@ -8,9 +8,10 @@ import {
   readUnlessSettled,
   readWhenNetworkIsBack,
   readWhileMissing,
+  readWhileStarting,
 } from './effects.ts';
 import { ConnectionsShape } from './shape.ts';
-import { differences, heardFrom, missing } from './shared/index.ts';
+import { differences, heardFrom, missing, starting } from './shared/index.ts';
 
 export const Connections = ConnectionsShape.build({
   data: {
@@ -36,6 +37,7 @@ export const Connections = ConnectionsShape.build({
   workers: {
     network: { run: readWhenNetworkIsBack },
     missing: { each: missing, run: readWhileMissing },
+    starting: { each: starting, run: readWhileStarting },
     heard: { each: heardFrom, run: readIfComputerDiffers },
     differences: { each: differences, run: readUnlessSettled },
   },

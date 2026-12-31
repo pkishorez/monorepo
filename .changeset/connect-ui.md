@@ -17,3 +17,4 @@
 - Everything pressed sinks and is felt on a phone, once for each touch, in the Apps too: firm for a button, light for something small. **Haptics** in Settings turns that off, on each device, and **Reduce motion** keeps things still, in the Apps too. Connect makes no sound.
 - Removing a chat, an App or an agent says so in a toast, with Undo, and so does what went wrong.
 - An App opens and updates behind a loader of its own, and shows once all of it is ready. The tab bar stays.
+- When Connect has an update, **Update** waits at the top of the Computers. A Computer that restarts says "Starting…", and nothing on its page moves while it is away.

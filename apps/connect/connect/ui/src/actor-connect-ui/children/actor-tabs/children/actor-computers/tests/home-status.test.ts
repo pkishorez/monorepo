@@ -15,20 +15,23 @@ const read = <A>(value: A) => ({
   },
 });
 
-const status = (...links: ReadonlyArray<Connection['link']>) => {
+const status = (...links: ReadonlyArray<Connection['link'] | 'Starting'>) => {
   const names = links.map((_, index) => `computer-${index}`);
   return homeStatus(
     {
       data: {
         computers: read({
-          computers: names.map((name) => ({
+          computers: names.map((name, index) => ({
             computerId: name,
             name,
-            status: {
-              _tag: 'Online' as const,
-              address: 'https://one.test',
-              key: 'one',
-            },
+            status:
+              links[index] === 'Starting'
+                ? { _tag: 'Offline' as const, why: 'Opening', isStarting: true }
+                : {
+                    _tag: 'Online' as const,
+                    address: 'https://one.test',
+                    key: 'one',
+                  },
             serverSha256: 'connect-1',
             problem: null,
             lastHeardAt: '2026-01-01T00:00:00.000Z',
@@ -41,7 +44,11 @@ const status = (...links: ReadonlyArray<Connection['link']>) => {
     {
       connectServer: 'connect-1',
       computers: Object.fromEntries(
-        links.map((link, index) => [`computer-${index}`, { link, seen: null }]),
+        links.flatMap((link, index) =>
+          link === 'Starting'
+            ? []
+            : [[`computer-${index}`, { link, seen: null }]],
+        ),
       ),
     },
   );
@@ -52,6 +59,7 @@ it('is named after the one Computer, or all of them, and says how many are onlin
     [[], 'Connect', 'idle', null],
     [['Online'], 'computer-0', 'ready', 'Online'],
     [['Unreached'], 'computer-0', 'idle', 'Can’t reach it'],
+    [['Starting'], 'computer-0', 'busy', 'Starting…'],
     [['Online', 'Online'], 'Computers', 'ready', '2 online'],
     [['Online', 'Unreached'], 'Computers', 'ready', '1 of 2 online'],
     [['Unreached', 'Unreached'], 'Computers', 'idle', '0 of 2 online'],

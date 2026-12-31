@@ -26,7 +26,11 @@ export class Cloud extends Context.Service<
 
 export type StatusSaid =
   | { readonly _tag: 'Online'; readonly address: string }
-  | { readonly _tag: 'Offline'; readonly why: string };
+  | {
+      readonly _tag: 'Offline';
+      readonly why: string;
+      readonly isStarting?: boolean;
+    };
 
 export interface ComputerSaid {
   readonly computerId: string;

@@ -10,3 +10,4 @@
 - An AI you use, such as Claude or Codex, may use the Apps on your Computers: it connects to `/mcp`, and you sign in and choose whether it may only see or also change things. It shows an App's own cards, when it draws MCP Apps.
 - Cloud lists who may call each part of it, and lets in no one else.
 - Of a Local App, Cloud keeps its id, name, icon, description and folder. Its code never comes to Cloud.
+- Cloud says when a Computer is starting, for as long as three minutes after it was last heard.

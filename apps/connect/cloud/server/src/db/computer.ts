@@ -27,6 +27,17 @@ const RunningConnect = Schema.Struct({
   status: Schema.Union([Online, Offline]),
 });
 
+const StartingConnect = Schema.Struct({
+  server: Schema.String,
+  status: Schema.Union([
+    Online,
+    Schema.Struct({
+      ...Offline.fields,
+      isStarting: Schema.optionalKey(Schema.Boolean),
+    }),
+  ]),
+});
+
 const AppOnComputer = Schema.Struct({
   id: Schema.String,
   state: Schema.Literals(['Running', 'Stopped']),
@@ -75,6 +86,7 @@ export const ComputerRecord = EntityESchema.make('Computer', 'computerId', {
     },
     (before) => ({ ...before, connectedAt: '', primarySince: null }),
   )
+  .evolve('v6', { connect: Schema.NullOr(StartingConnect) }, (before) => before)
   .build();
 
 export type ComputerRecord = typeof ComputerRecord.Type;

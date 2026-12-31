@@ -49,6 +49,7 @@ const TODOS = {
 const OPENING = said({
   _tag: 'Offline',
   why: 'It is opening its way to the internet',
+  isStarting: true,
 });
 const ONLINE = said({ _tag: 'Online', address: ADDRESS });
 const MINUTE = 60 * 1000;

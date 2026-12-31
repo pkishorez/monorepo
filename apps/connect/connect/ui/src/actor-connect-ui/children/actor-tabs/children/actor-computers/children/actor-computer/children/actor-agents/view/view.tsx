@@ -22,6 +22,7 @@ import {
 } from '@kestack/web-platform/ui/components/dialog';
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { AgentSeen } from '../../../../../../../../../../replica/index.ts';
 import {
   awayLine,
@@ -54,7 +55,8 @@ export function Body({
   const seen = agentsSeen(self);
   const away = awayLine(connections, computer);
   const isHere = reachOf(props) !== null;
-  const isComing = isHere || linkTo(connections, computer) === 'Connecting';
+  const link = linkTo(connections, computer);
+  const isComing = isHere || link === 'Connecting' || link === 'Starting';
   const homeDialog = (
     <Dialog
       phone="top"
@@ -95,24 +97,22 @@ export function Body({
               }
             />
           ))}
-          {isComing && (
-            <ListItem key="add" divider="glyph">
-              <button
-                type="button"
-                {...ROW_DATA}
-                className={rowClass()}
-                disabled={!isHere}
-                onClick={() => setAdding(true)}
-              >
-                <ListGlyph>
-                  <PlusIcon aria-hidden />
-                </ListGlyph>
-                <ListText>
-                  <ListTitle>Add an agent</ListTitle>
-                </ListText>
-              </button>
-            </ListItem>
-          )}
+          <ListItem key="add" divider="glyph">
+            <button
+              type="button"
+              {...ROW_DATA}
+              className={cn(rowClass(), 'disabled:opacity-50')}
+              disabled={!isHere}
+              onClick={() => setAdding(true)}
+            >
+              <ListGlyph>
+                <PlusIcon aria-hidden />
+              </ListGlyph>
+              <ListText>
+                <ListTitle>Add an agent</ListTitle>
+              </ListText>
+            </button>
+          </ListItem>
         </List>
       </ListSection>
       <TrailNext

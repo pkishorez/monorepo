@@ -22,7 +22,9 @@ export const statusReport = ({ state }: Server): StatusSaid => {
       return { _tag: 'Offline', why: state.why };
     case 'Starting':
     case 'Connecting':
-      return { _tag: 'Offline', why: ('why' in state && state.why) || OPENING };
+      return 'why' in state && state.why !== null
+        ? { _tag: 'Offline', why: state.why }
+        : { _tag: 'Offline', why: OPENING, isStarting: true };
   }
 };
 

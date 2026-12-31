@@ -100,6 +100,8 @@ export const computerStatus = (
       return { tone: 'busy', line: 'Waiting to update' } as const;
     case 'Unreached':
       return { tone: 'idle', line: 'Can’t reach it' } as const;
+    case 'Starting':
+      return { tone: 'busy', line: 'Starting…' } as const;
     case 'Connecting':
       return { tone: 'busy', line: 'Connecting…' } as const;
     case 'Online':

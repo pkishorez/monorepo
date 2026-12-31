@@ -29,7 +29,10 @@ const clippedStatus = (status: Status): Status =>
         address: status.address.slice(0, LONGEST_REACH),
         key: status.key.slice(0, LONGEST_REACH),
       }
-    : { _tag: 'Offline', why: status.why.slice(0, LONGEST_WHY) };
+    : {
+        ...status,
+        why: status.why.slice(0, LONGEST_WHY),
+      };
 
 const clippedLocal = (local: LocalInfo): LocalInfo => ({
   id: local.id.slice(0, LONGEST_NAME),

@@ -64,7 +64,7 @@ export const removesIt = computers.step(
 
 export const goesAway = computers.step(`The line to ${macbook.name} drops`, {
   do: lines.map((line) => net.do.Cut(line)),
-  see: [text(CANT_REACH)],
+  see: [text(CANT_REACH), button('Add an agent').disabled()],
   unless: [facts.none, facts.several],
   gives: [facts.noLine],
 });

@@ -131,7 +131,8 @@ The landing does not go away: it turns into the opening.
   pressed, these screens included. Several may be on their way at once.
 - An update shows where it matters: a dot on the tab of each App that changed,
   "Update available" under its title, and **Update** in its About and its settings.
-  The Computers tab has a dot for Connect's own, which is in **Settings**, and for the
+  The Computers tab has a dot for Connect's own, which waits as **Update** beside the
+  account at the top of the Computers and in **Settings**, and for the
   agent used first when it is signed out.
 - **Every About and every App's settings say how it stands**, and so does Settings for
   Connect: "Up to date", when it was released, and **Check for updates**. When an

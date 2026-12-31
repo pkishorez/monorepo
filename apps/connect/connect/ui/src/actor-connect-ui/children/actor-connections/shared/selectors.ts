@@ -11,6 +11,9 @@ const linked = (seen: Seen) =>
     link: linkTo(seen.props.connections, computer),
   }));
 
+export const starting = (seen: Seen) =>
+  linked(seen).some(({ link }) => link === 'Starting') ? ['cloud'] : [];
+
 export const missing = (seen: Seen) => {
   const ids = linked(seen).flatMap(({ computer, link }) =>
     link === 'Online' || link === 'Stopped' ? [] : [computer.computerId],

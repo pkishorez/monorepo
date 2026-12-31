@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Connections } from '../../../shared/index.ts';
 import { reachable } from '../../../shared/index.ts';
-import { differences, heardFrom, missing } from '../shared/index.ts';
+import { differences, heardFrom, missing, starting } from '../shared/index.ts';
 
 const account = {
   id: 'ada',
@@ -34,7 +34,11 @@ const seenWith = (
   status:
     | typeof online
     | { readonly _tag: 'Stopped' }
-    | { readonly _tag: 'Offline'; readonly why: string },
+    | {
+        readonly _tag: 'Offline';
+        readonly why: string;
+        readonly isStarting?: boolean;
+      },
   computers: Connections['computers'],
   serverSha256 = 'connect-1',
 ) => ({
@@ -105,6 +109,14 @@ describe('Connections', () => {
         seenWith(online, { 'ada-mini': { link: 'Unreached', seen: null } }),
       ),
     ).toEqual(['ada-mini']);
+  });
+
+  it('asks Cloud often only while a Computer is starting', () => {
+    const offline = { _tag: 'Offline' as const, why: 'Opening' };
+    expect(starting(seenWith({ ...offline, isStarting: true }, {}))).toEqual([
+      'cloud',
+    ]);
+    expect(starting(seenWith(offline, {}))).toEqual([]);
   });
 
   it('hears a Computer again only when what it says changes, not what Cloud says', () => {

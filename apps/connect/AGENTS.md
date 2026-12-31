@@ -343,8 +343,8 @@ Connecting. **Outdated** is a Connect that needs a newer Launcher or Cloud, and
   a minute; three misses in a row while Cloudflare answers mean the tunnel is
   dead, and it closes, so Connect opens a new one. How is in
   [docs/tunnel.md](connect/server/docs/tunnel.md).
-- An address is told to Cloud as soon as cloudflared says it is connected. A
-  new one is not in DNS for a few seconds, so the Connect UI keeps trying.
+- An address is told to Cloud only once its name is in DNS, about a minute after
+  cloudflared connects. Until then the Computer says it is starting.
 - The key the Connect UI will use is made fresh on every start, and only
   the Cloud service sends it. Neither it nor the sign-in token is ever in
   an Actor's data. The keys of the User's other Computers are, as `Redacted`.

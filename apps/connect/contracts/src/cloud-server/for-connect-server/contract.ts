@@ -14,7 +14,10 @@ const Online = Schema.TaggedStruct('Online', {
   key: Schema.String,
 });
 
-const Offline = Schema.TaggedStruct('Offline', { why: Schema.String });
+const Offline = Schema.TaggedStruct('Offline', {
+  why: Schema.String,
+  isStarting: Schema.optionalKey(Schema.Boolean),
+});
 
 const Status = Schema.Union([Online, Offline]);
 

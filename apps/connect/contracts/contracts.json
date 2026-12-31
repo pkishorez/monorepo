@@ -251,6 +251,13 @@
                         }
                       },
                       {
+                        "name": "isStarting",
+                        "optional": true,
+                        "type": {
+                          "type": "boolean"
+                        }
+                      },
+                      {
                         "name": "why",
                         "type": {
                           "type": "string"
@@ -1074,6 +1081,13 @@
                                 "type": {
                                   "type": "literal",
                                   "value": "Offline"
+                                }
+                              },
+                              {
+                                "name": "isStarting",
+                                "optional": true,
+                                "type": {
+                                  "type": "boolean"
                                 }
                               },
                               {

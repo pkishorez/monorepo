@@ -229,6 +229,7 @@ export const ChangeComputer = Replica.mutation('ChangeComputer', {
                 status: {
                   _tag: 'Offline' as const,
                   why: 'Connect starts on it within a minute',
+                  isStarting: true,
                 },
               },
             ];

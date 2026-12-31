@@ -10,3 +10,4 @@
 - `Cards.Page` gives the page an App draws its cards in, and `Cards.Call` passes on what such a card asks its own App.
 - `Haptics.Play` takes `light`, `firm`, `success`, `warning`, `error`, or a list of taps.
 - An App's id can never name a folder outside it: every part refuses any id but lowercase letters, digits and dashes.
+- A Computer that is offline may say `isStarting`: it will be back by itself in about a minute.

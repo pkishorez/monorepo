@@ -12,6 +12,7 @@ const LATER = Schedule.min([
   Schedule.exponential(SOON),
   Schedule.spaced('30 seconds'),
 ]);
+const WHILE_STARTING = '5 seconds';
 const TO_CATCH_UP = '5 seconds';
 
 const whenVisible = Effect.callback<void>((resume) => {
@@ -37,6 +38,13 @@ export const readWhileMissing = (self: Self) =>
   Effect.andThen(whenVisible, self.send({ _tag: 'CloudOutdated' })).pipe(
     Effect.repeat(LATER),
     Effect.delay(SOON),
+  );
+
+export const readWhileStarting = (self: Self) =>
+  Effect.sleep(WHILE_STARTING).pipe(
+    Effect.andThen(whenVisible),
+    Effect.andThen(self.send({ _tag: 'CloudOutdated' })),
+    Effect.forever,
   );
 
 export const readIfComputerDiffers = (self: Self) =>

@@ -55,12 +55,12 @@ export const withConnection = (
 export const linkTo = (
   connections: Connections,
   { computerId, status, serverSha256 }: Computer,
-): Connection['link'] | 'Stopped' | 'Waiting' => {
+): Connection['link'] | 'Stopped' | 'Starting' | 'Waiting' => {
   switch (status._tag) {
     case 'Stopped':
       return 'Stopped';
     case 'Offline':
-      return 'Unreached';
+      return status.isStarting === true ? 'Starting' : 'Unreached';
     case 'Online':
       return serverSha256 === connections.connectServer
         ? (connections.computers[computerId]?.link ?? 'Connecting')
@@ -88,6 +88,8 @@ export const awayLine = (connections: Connections, computer: Computer) => {
       return null;
     case 'Connecting':
       return `Connecting to ${name}`;
+    case 'Starting':
+      return `${name} is starting`;
     case 'Waiting':
       return `${name} is waiting to update`;
     case 'Stopped':

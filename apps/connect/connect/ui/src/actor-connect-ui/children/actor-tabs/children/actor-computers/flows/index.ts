@@ -34,8 +34,10 @@ import {
   cloudGoes,
   cloudIsBack,
   findsUpdate,
+  leavesSettings,
   opensSettings,
   updates,
+  updatesFromHome,
 } from './settings.ts';
 
 export const flows = Flow.group('Computers', {
@@ -110,6 +112,13 @@ export const settings = Flow.group('Settings', {
     opensSettings,
     findsUpdate,
     updates,
+  ]),
+  'from-home': Flow.make('Finds an update, and takes it from the Computers', [
+    oneComputer,
+    opensSettings,
+    findsUpdate,
+    leavesSettings,
+    updatesFromHome,
   ]),
   'no-cloud': Flow.make('Cloud can’t be reached, and then it can', [
     oneComputer,

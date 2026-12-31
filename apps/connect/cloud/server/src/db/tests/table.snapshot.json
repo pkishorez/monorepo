@@ -1123,6 +1123,270 @@
               }
             ]
           }
+        },
+        {
+          "version": "v6",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "apps",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "local",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "description",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "folder",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "icon",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "id",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "name",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "state",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "literal",
+                              "value": "Running"
+                            },
+                            {
+                              "type": "literal",
+                              "value": "Stopped"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "computerId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "connect",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "server",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "status",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Online"
+                                    }
+                                  },
+                                  {
+                                    "name": "address",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  {
+                                    "name": "key",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "struct",
+                                "fields": [
+                                  {
+                                    "name": "_tag",
+                                    "type": {
+                                      "type": "literal",
+                                      "value": "Offline"
+                                    }
+                                  },
+                                  {
+                                    "name": "isStarting",
+                                    "optional": true,
+                                    "type": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  {
+                                    "name": "why",
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "connectedAt",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "lastHeardAt",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "launcher",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "problem",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "version",
+                      "type": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "primarySince",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "signInId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "state",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "literal",
+                      "value": "Running"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "Stopped"
+                    },
+                    {
+                      "type": "literal",
+                      "value": "Removed"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "userId",
+                "type": {
+                  "type": "string"
+                }
+              }
+            ]
+          }
         }
       ]
     },
