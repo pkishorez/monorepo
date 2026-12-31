@@ -42,11 +42,14 @@ Safari recolour its bars.
 
 `films/snow.ts` spreads the flakes evenly over the picture, not over the ground,
 so no corner is empty wherever the camera looks. Most are tiny and a few are
-bigger, and each sways and flutters at its own pace.
+bigger, and each sways and flutters at its own pace. Only time moves them:
+scrolling and the turning camera change nothing about the snow.
 
 A click anywhere sends a ripple through the whole picture, as if it lay under
 water. `ripples.ts` copies the finished picture and draws it again, bent and
-lit along the rings, and does nothing while no ripple moves.
+lit along the rings, and does nothing while no ripple moves. The further a click
+is from the far corner, the bigger its ripple, so the theme button in the corner
+sends one across the whole page.
 
 Names on the blocks are lowercase, like kestack; only the big title on top starts
 with a capital.

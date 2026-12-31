@@ -49,42 +49,24 @@ export const letItSnow = (put: Put, now: Now, shape: Shape) => {
         );
         const spot = new THREE.Matrix4();
         let seen = { across: 0.35, up: 0.22, far: 48 };
-        const last = { turn: 0, tilt: 0 };
-        const moved = { turn: 0, tilt: 0 };
-        const way = new THREE.Vector3();
         mesh.onBeforeRender = (_, __, eye) => {
           mesh.matrixWorld.copy(eye.matrixWorld);
           if (!(eye instanceof THREE.PerspectiveCamera)) return;
           seen = viewOf(eye);
-          eye.getWorldDirection(way);
-          const turn = Math.atan2(-way.x, -way.z);
-          const tilt = Math.asin(-way.y);
-          moved.turn += Math.atan2(
-            Math.sin(turn - last.turn),
-            Math.cos(turn - last.turn),
-          );
-          moved.tilt += tilt - last.tilt;
-          Object.assign(last, { turn, tilt });
         };
         return {
           object: mesh,
           frame: () => {
             const { across, up, far } = seen;
             flakes.forEach(({ away, side, high, size, pace, sways }, i) => {
-              const shift = (away - 1) / away;
               const swing = now.clock * pace + sways;
               const drift =
                 DRIFTS *
                 (Math.sin(swing) + 0.4 * Math.sin(swing * 2.3 + sways)) *
                 (up / across);
               const flutter = DRIFTS * 0.5 * Math.cos(swing * 1.7);
-              const x = wrapped(side + drift + (moved.turn * shift) / across);
-              const y = wrapped(
-                high +
-                  flutter -
-                  (now.clock * FALLS) / away +
-                  (moved.tilt * shift) / up,
-              );
+              const x = wrapped(side + drift);
+              const y = wrapped(high + flutter - (now.clock * FALLS) / away);
               const deep = away * far;
               const big = size * BIG[shape] * far * Math.sqrt(away);
               mesh.setMatrixAt(

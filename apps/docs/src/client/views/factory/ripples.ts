@@ -3,6 +3,8 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 const MOST = 4;
 const LASTS = 1.9;
+const REACHES = 0.7;
+const LEAST = 0.62;
 
 const vertexShader = `varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
@@ -10,7 +12,7 @@ void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const fragmentShader = `varying vec2 vUv;
 uniform sampler2D uPicture;
 uniform float uWide;
-uniform vec3 uTaps[${MOST}];
+uniform vec4 uTaps[${MOST}];
 void main() {
   vec2 bend = vec2(0.);
   float shine = 0.;
@@ -18,13 +20,14 @@ void main() {
     float age = uTaps[i].z;
     if (age >= 1.) continue;
     vec2 away = (vUv - uTaps[i].xy) * vec2(uWide, 1.);
-    float far = length(away);
-    vec2 way = away / max(far, .0001);
-    float front = .62 * (1. - pow(1. - age, 2.2));
-    float off = (far - front) / mix(.03, .075, age);
+    float reach = uTaps[i].w;
+    float far = length(away) / reach;
+    vec2 way = away / max(length(away), .0001);
+    float front = (1. - pow(1. - age, 2.2));
+    float off = (far - front) / mix(.048, .12, age);
     float ring = exp(-off * off * (off > 0. ? 1.2 : .16));
     float wave = sin(off * 2.4) * ring;
-    float much = wave * pow(1. - age, 1.6) * smoothstep(0., .035, far);
+    float much = wave * pow(1. - age, 1.6) * smoothstep(0., .056, far) * reach / ${LEAST};
     bend += way * much;
     shine += dot(way, vec2(-.55, .83)) * much;
   }
@@ -35,7 +38,7 @@ void main() {
 export const makeRipples = () => {
   const spots = Array.from(
     { length: MOST },
-    () => new THREE.Vector3(0, 0, Number.POSITIVE_INFINITY),
+    () => new THREE.Vector4(0, 0, Number.POSITIVE_INFINITY, 1),
   );
   const starts = spots.map(() => Number.NEGATIVE_INFINITY);
   const size = new THREE.Vector2();
@@ -78,7 +81,9 @@ export const makeRipples = () => {
     isMoving,
     prepare: paint,
     start: (x: number, y: number, clock: number) => {
-      spots[next]?.set(x, y, 0);
+      const wide = size.x / size.y;
+      const far = Math.hypot(Math.max(x, 1 - x) * wide, Math.max(y, 1 - y));
+      spots[next]?.set(x, y, 0, Math.max(LEAST, far * REACHES));
       starts[next] = clock;
       next = (next + 1) % MOST;
     },

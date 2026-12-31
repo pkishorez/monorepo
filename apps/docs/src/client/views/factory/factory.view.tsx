@@ -24,15 +24,17 @@ const FactoryActor = Actor.define('Factory', {}).build({});
 const SOURCE = 'https://github.com/pkishorez/monorepo';
 const DOCS = `${SOURCE}#readme`;
 const SCREENS = 1.6;
+const ICONS = { light: SunIcon, dark: MoonIcon };
+const TURN = { type: 'spring', visualDuration: 0.45, bounce: 0.3 } as const;
 
 const nightIs = (night: MotionValue<number>) =>
   ({ '--night': night }) as MotionStyle;
 const dimAt = transform([WORLD + 0.3, LAST - 0.15], [0, 1]);
 
 function Header() {
+  const still = useReducedMotion() ?? false;
   const { scheme, setTheme } = Theme.useTheme();
   const next = scheme === 'dark' ? 'light' : 'dark';
-  const Icon = next === 'light' ? SunIcon : MoonIcon;
   return (
     <header className="fixed inset-x-0 top-0 z-10 flex h-16 items-center justify-between px-5 md:px-8">
       <span className="flex items-center gap-2.5 text-label font-semibold">
@@ -52,7 +54,27 @@ function Header() {
           aria-label={`Switch to ${next}`}
           onClick={() => setTheme(next)}
         >
-          <Icon aria-hidden />
+          <span aria-hidden className="grid place-items-center">
+            {(['light', 'dark'] as const).map((name) => {
+              const Icon = ICONS[name];
+              const isOut = name !== next;
+              return (
+                <motion.span
+                  key={name}
+                  initial={false}
+                  animate={{
+                    opacity: isOut ? 0 : 1,
+                    rotate: isOut && !still ? 120 : 0,
+                    scale: isOut && !still ? 0.4 : 1,
+                  }}
+                  transition={TURN}
+                  className="col-start-1 row-start-1"
+                >
+                  <Icon />
+                </motion.span>
+              );
+            })}
+          </span>
         </Button>
       </span>
     </header>
