@@ -2,16 +2,16 @@ import { useEffect, useRef } from 'react';
 import { drawFilm } from './draw.ts';
 import { planFilm } from './plan.ts';
 import { useRoom } from './room.tsx';
-import { lastPicture, STILL, type Topic } from './telling.ts';
+import { lastPicture, STILL, type Lesson } from './telling.ts';
 
-export function FilmStill({ topic }: { readonly topic: Topic }) {
+export function FilmStill({ lesson }: { readonly lesson: Lesson }) {
   const { night } = useRoom();
   const frame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = frame.current;
     if (!host) return;
-    const draw = drawFilm(host, planFilm([lastPicture(topic)]));
+    const draw = drawFilm(host, planFilm([lastPicture(lesson)]));
     const show = () => draw(1, host.clientWidth / STILL.width, night.get());
     const fits = new ResizeObserver(show);
     fits.observe(host);
@@ -20,7 +20,7 @@ export function FilmStill({ topic }: { readonly topic: Topic }) {
       fits.disconnect();
       stop();
     };
-  }, [topic, night]);
+  }, [lesson, night]);
 
   return (
     <div

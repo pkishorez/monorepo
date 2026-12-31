@@ -39,7 +39,8 @@
 .calm {
   --background: color-mix(in srgb, #f7f4ef, #211c18 calc(var(--night) * 100%));
   --color-background: var(--background);
-  --color-card: color-mix(in srgb, #ffffff, #2b2521 calc(var(--night) * 100%));
+  --card: color-mix(in srgb, #ffffff, #2b2521 calc(var(--night) * 100%));
+  --color-card: var(--card);
   --stage: color-mix(in srgb, #efe9e0, #171210 calc(var(--night) * 100%));
   --primary: var(--foreground);
   --primary-foreground: var(--background);

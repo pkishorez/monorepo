@@ -4,9 +4,9 @@
   "folders": {
     "src/client/views/shared": {
       "for": "*",
-      "why": "The page frame and the theme, used by every view."
+      "why": "The page frame, the menu, the list of packages and the lessons, used by every view."
     },
-    "src/client/views/std-toolkit/big-picture/shared": {
+    "src/client/views/package/std-toolkit/big-picture/shared": {
       "for": "*",
       "why": "The things its pictures are made of, such as a card and a table."
     },

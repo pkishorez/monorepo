@@ -16,7 +16,8 @@ import { Slider } from '@kestack/web-platform/ui/components/slider';
 import { FilmStill } from './film-still.tsx';
 import { type Playback, type Playing, startPlayback } from './playback.ts';
 import { useRoom } from './room.tsx';
-import { clock, type Topic } from './telling.ts';
+import { Steps } from './steps.tsx';
+import { clock, type Lesson } from './telling.ts';
 
 const PRESSES = {
   waiting: { name: 'Play', icon: PlayIcon },
@@ -61,11 +62,11 @@ function Time({
 }
 
 export function FilmPlayer({
-  topic,
+  lesson,
   isHidden,
   onOver,
 }: {
-  readonly topic: Topic;
+  readonly lesson: Lesson;
   readonly isHidden: boolean;
   readonly onOver: () => void;
 }) {
@@ -79,7 +80,7 @@ export function FilmPlayer({
   useEffect(() => {
     if (!frame.current || !stage.current || !voice.current) return;
     const started = startPlayback({
-      topic,
+      lesson,
       frame: frame.current,
       stage: stage.current,
       voice: voice.current,
@@ -90,7 +91,7 @@ export function FilmPlayer({
     playback.current = started;
     if (mayPlayAtOnce()) started.play();
     return started.end;
-  }, [topic, night, voice, time]);
+  }, [lesson, night, voice, time]);
 
   useEffect(() => {
     if (isHidden) playback.current?.pause();
@@ -121,7 +122,7 @@ export function FilmPlayer({
         {playing === 'waiting' && (
           <div className="absolute inset-0 grid place-items-center transition-opacity delay-100 duration-200 ease-out starting:opacity-0">
             <div className="col-start-1 row-start-1 w-full opacity-35 @xl/page:w-3/5">
-              <FilmStill topic={topic} />
+              <FilmStill lesson={lesson} />
             </div>
             <Button className="col-start-1 row-start-1">
               <PlayIcon aria-hidden />
@@ -136,7 +137,7 @@ export function FilmPlayer({
         </Button>
         <Time
           time={time}
-          seconds={topic.script.seconds}
+          seconds={lesson.script.seconds}
           onSeek={(to) => playback.current?.seek(to)}
         />
         <Button
@@ -148,6 +149,14 @@ export function FilmPlayer({
           <Sound aria-hidden />
         </Button>
       </div>
+      <Steps
+        lesson={lesson}
+        time={time}
+        onGo={(to) => {
+          playback.current?.seek(to);
+          playback.current?.play();
+        }}
+      />
     </section>
   );
 }

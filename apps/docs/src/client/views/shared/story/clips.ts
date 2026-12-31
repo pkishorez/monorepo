@@ -1,7 +1,7 @@
 import type { MotionValue } from 'motion/react';
 import { drawFilm } from './draw.ts';
 import { planFilm } from './plan.ts';
-import { clipOn, STILL, type Topic } from './telling.ts';
+import { clipOn, STILL, type Lesson } from './telling.ts';
 
 const SEEN = 0.6;
 const RESTS = 1.4;
@@ -9,19 +9,19 @@ const ALONE = 1.6;
 const FADES = { duration: 260, easing: 'ease-in-out', fill: 'both' } as const;
 
 export const playClips = ({
-  topic,
+  lesson,
   stages,
   night,
   isStill,
 }: {
-  readonly topic: Topic;
+  readonly lesson: Lesson;
   readonly stages: readonly HTMLElement[];
   readonly night: MotionValue<number>;
   readonly isStill: boolean;
 }) => {
-  const clips = topic.script.lines.map((line, i) => {
+  const clips = lesson.script.lines.map((line, i) => {
     const stage = stages[i]!;
-    const { scenes, seconds } = clipOn(topic, line);
+    const { scenes, seconds } = clipOn(lesson, line);
     return {
       stage,
       seconds,

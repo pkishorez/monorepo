@@ -16,7 +16,9 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { routes } from '../../../routes.ts';
 import { Header, SOURCE } from '../shared/frame/index.ts';
+import { MenuButton } from '../shared/menu/index.ts';
 import { AIR, MINE, OTHERS } from './shared/index.ts';
+import { PackageDrawer } from './package-drawer.tsx';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';
 import { useReel } from './use-reel.ts';
@@ -167,7 +169,9 @@ function Mist({ time }: { readonly time: MotionValue<number> }) {
 
 function DocsButton() {
   return (
-    <Button render={<Router.Link to={routes.StdToolkit()} />}>
+    <Button
+      render={<Router.Link to={routes.Package({ name: 'std-toolkit' })} />}
+    >
       Explore the documentation
     </Button>
   );
@@ -300,7 +304,7 @@ function Plain() {
       style={{ background: `light-dark(${AIR.day}, ${AIR.night})` }}
       className="grid h-svh place-items-center px-6 text-foreground"
     >
-      <Header className="fixed inset-x-0 top-0 z-10" />
+      <Header start={<MenuButton />} className="fixed inset-x-0 top-0 z-10" />
       <div className="flex flex-col items-center gap-8 text-center">
         <h1 className="font-loud text-5xl leading-[1.05] text-balance md:text-8xl short:text-4xl">
           {SCENES[0]?.name}
@@ -380,11 +384,15 @@ function FactoryPage() {
         className="dusk text-foreground"
         style={nightIs(dark)}
       >
-        <Header className="fixed inset-x-0 top-0 z-10" />
+        <Header start={<MenuButton />} className="fixed inset-x-0 top-0 z-10" />
         <Rail scenes={SCENES} current={current} onGo={go} />
       </motion.div>
     </motion.div>
   );
 }
 
-export const FactoryView = View.make(FactoryActor, () => <FactoryPage />);
+export const FactoryView = View.make(FactoryActor, () => (
+  <PackageDrawer>
+    <FactoryPage />
+  </PackageDrawer>
+));

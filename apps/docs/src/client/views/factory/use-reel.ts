@@ -19,6 +19,8 @@ const longOf = (host: HTMLElement | null) =>
     document.documentElement.scrollHeight - (host?.offsetHeight ?? innerHeight),
   );
 
+const isPageFree = () => document.documentElement.style.overflow !== 'hidden';
+
 export const useReel = (
   still: boolean,
   labels: RefObject<HTMLElement | null>,
@@ -59,7 +61,9 @@ export const useReel = (
         return { half: width / 2, high: height + GAP };
       });
     };
-    const lenis = still ? null : new Lenis({ lerp: SOFT, autoRaf: false });
+    const lenis = still
+      ? null
+      : new Lenis({ lerp: SOFT, autoRaf: false, virtualScroll: isPageFree });
     smooth.current = lenis;
     const late = matchMedia('(pointer: coarse)').matches ? TOUCH : 0;
 

@@ -35,6 +35,7 @@ export interface Scene {
 
 export interface Line {
   readonly id: string;
+  readonly step?: string;
   readonly text: string;
   readonly at: number;
   readonly end: number;

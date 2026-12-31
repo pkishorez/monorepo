@@ -6,7 +6,7 @@ import {
   type Size,
   TALL,
   tell,
-  type Topic,
+  type Lesson,
   WIDE,
 } from './telling.ts';
 
@@ -24,7 +24,7 @@ export interface Playback {
 }
 
 export const startPlayback = ({
-  topic,
+  lesson,
   frame,
   stage,
   voice,
@@ -32,7 +32,7 @@ export const startPlayback = ({
   time,
   onChange,
 }: {
-  readonly topic: Topic;
+  readonly lesson: Lesson;
   readonly frame: HTMLElement;
   readonly stage: HTMLElement;
   readonly voice: HTMLAudioElement;
@@ -40,7 +40,7 @@ export const startPlayback = ({
   readonly time: MotionValue<number>;
   readonly onChange: (playing: Playing) => void;
 }): Playback => {
-  const { seconds } = topic.script;
+  const { seconds } = lesson.script;
   const measure = measureIn(getComputedStyle(stage).fontFamily);
   const ended = new AbortController();
   const { signal } = ended;
@@ -104,7 +104,7 @@ export const startPlayback = ({
     if (playing !== 'playing') become('paused');
   };
 
-  voice.src = topic.voice;
+  voice.src = lesson.voice;
   voice.addEventListener(
     'pause',
     () => {
@@ -118,7 +118,7 @@ export const startPlayback = ({
     scale = clientWidth / next.width;
     if (next !== size) {
       size = next;
-      draw = drawFilm(stage, planFilm(tell(topic, next, measure)));
+      draw = drawFilm(stage, planFilm(tell(lesson, next, measure)));
     }
     show();
   });

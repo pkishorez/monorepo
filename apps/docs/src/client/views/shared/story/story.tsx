@@ -6,7 +6,7 @@ import { FilmPlayer } from './film-player.tsx';
 import { FilmPost } from './film-post.tsx';
 import { wordsIn } from './phrases.ts';
 import { useRoom } from './room.tsx';
-import type { Topic } from './telling.ts';
+import type { Lesson } from './telling.ts';
 
 export function WatchOrRead() {
   const { form, setForm } = useRoom();
@@ -23,21 +23,21 @@ export function WatchOrRead() {
 }
 
 export function Story({
-  topic,
+  lesson,
   isHidden,
   onOver,
 }: {
-  readonly topic: Topic;
+  readonly lesson: Lesson;
   readonly isHidden: boolean;
   readonly onOver: () => void;
 }) {
   const { form } = useRoom();
-  if (form === 'read') return <FilmPost topic={topic} />;
+  if (form === 'read') return <FilmPost lesson={lesson} />;
   return (
     <>
-      <FilmPlayer topic={topic} isHidden={isHidden} onOver={onOver} />
+      <FilmPlayer lesson={lesson} isHidden={isHidden} onOver={onOver} />
       <div className="sr-only">
-        {topic.script.lines.map((line) => (
+        {lesson.script.lines.map((line) => (
           <p key={line.id}>
             {wordsIn(line)
               .map(({ text }) => text)

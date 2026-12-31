@@ -16,7 +16,7 @@ export interface Beat {
   readonly into?: Readonly<Record<string, string>>;
 }
 
-export interface Topic {
+export interface Lesson {
   readonly id: string;
   readonly name: string;
   readonly asks: string;
@@ -34,6 +34,11 @@ export interface Size {
 export const WIDE: Size = { width: 800, height: 450, isWide: true };
 export const TALL: Size = { width: 380, height: 510, isWide: false };
 export const STILL = { width: 380, height: 285 };
+
+export const stepsIn = ({ script }: Lesson) =>
+  script.lines.flatMap(({ id, step, at }) =>
+    step ? [{ id, name: step, at: at - LEADS }] : [],
+  );
 
 export const clock = (seconds: number) =>
   `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
@@ -162,13 +167,52 @@ const magnify = (box: Box, by: number, x: number, y: number): Box => ({
 const layOut = ({ width, height, isWide }: Size) =>
   isWide
     ? {
-        words: { x: 48, y: height / 2, size: 43, widest: 326 },
+        step: { x: 48, y: 54, size: 18 },
+        words: { x: 48, y: height / 2 + 8, size: 43, widest: 326 },
         picture: { x: 584, y: height / 2, zoom: 384 / ROOM },
       }
     : {
-        words: { x: 26, y: 88, size: 31, widest: width - 52 },
-        picture: { x: width / 2, y: 328, zoom: (width - 32) / ROOM },
+        step: { x: 26, y: 34, size: 16 },
+        words: { x: 26, y: 112, size: 30, widest: width - 52 },
+        picture: { x: width / 2, y: 340, zoom: (width - 32) / ROOM },
       };
+
+const heading = (
+  number: number,
+  name: string,
+  { x, y, size }: { x: number; y: number; size: number },
+): Box[] => {
+  const round = size * 1.6;
+  return [
+    {
+      id: 'step',
+      x,
+      y: y - round / 2,
+      width: round,
+      height: round,
+      radius: round / 2,
+      fill: 'strong',
+      ink: 'onStrong',
+      text: String(number),
+      size: size * 0.86,
+      weight: HEAVY,
+      align: 'center',
+      layer: 18,
+    },
+    {
+      id: `step${number}`,
+      x: x + round + size * 0.6,
+      y: y - round / 2,
+      width: 280,
+      height: round,
+      text: name,
+      size,
+      weight: 640,
+      layer: 18,
+      rises: true,
+    },
+  ];
+};
 
 interface Spot {
   readonly zoom: number;
@@ -185,19 +229,19 @@ const onTheirWords = (boxes: readonly Box[], script: Script, at: number) =>
     return late ? { ...box, late: Math.max(0.3, late) } : box;
   });
 
-const timed = ({ script, beats }: Topic) =>
+const timed = ({ script, beats }: Lesson) =>
   beats.map(({ on, shows, into = {} }) => {
     const at = timeOn(script, on) - LEADS;
     return { at, shows: onTheirWords(shows, script, at), into };
   });
 
 export const tell = (
-  topic: Topic,
+  lesson: Lesson,
   size: Size,
   measure: Measure,
 ): readonly Scene[] => {
   const layout = layOut(size);
-  const phrases = topic.script.lines.flatMap((line) =>
+  const phrases = lesson.script.lines.flatMap((line) =>
     phrasesIn(line).map((words, i) => ({
       at: words[0]!.at - LEADS,
       words: setWords(measure, words, {
@@ -207,16 +251,24 @@ export const tell = (
     })),
   );
   const scenes: Scene[] = [{ at: STARTS, boxes: [], into: {} }];
+  const headings = stepsIn(lesson).map(({ name, at }, i) => ({
+    at,
+    step: heading(i + 1, name, layout.step),
+  }));
+  let step: readonly Box[] = [];
   let words: readonly Box[] = [];
   let shows: readonly Box[] = [];
-  const moments = [...phrases, ...timed(topic)].toSorted((a, b) => a.at - b.at);
+  const moments = [...headings, ...phrases, ...timed(lesson)].toSorted(
+    (a, b) => a.at - b.at,
+  );
   for (const moment of moments) {
     const { at } = moment;
-    if ('words' in moment) words = moment.words;
+    if ('step' in moment) step = moment.step;
+    else if ('words' in moment) words = moment.words;
     else shows = drawnIn(layout.picture, moment.shows);
     scenes.push({
       at,
-      boxes: [...words, ...shows],
+      boxes: [...step, ...words, ...shows],
       into: 'into' in moment ? moment.into : {},
     });
   }
@@ -240,12 +292,12 @@ const centred = (boxes: readonly Box[]) => {
   };
 };
 
-export const clipOn = (topic: Topic, line: Line) => {
-  const { script } = topic;
+export const clipOn = (lesson: Lesson, line: Line) => {
+  const { script } = lesson;
   const next = script.lines[script.lines.indexOf(line) + 1];
   const from = line.at - LEADS * 2;
   const to = next ? next.at - LEADS * 2 : Infinity;
-  const beats = timed(topic);
+  const beats = timed(lesson);
   const before = beats.findLast(({ at }) => at < from)?.shows ?? [];
   const during = beats.filter(({ at }) => at >= from && at < to);
   const spot = centred([...before, ...during.flatMap(({ shows }) => shows)]);
@@ -261,7 +313,7 @@ export const clipOn = (topic: Topic, line: Line) => {
   return { scenes, seconds };
 };
 
-export const lastPicture = ({ beats }: Topic): Scene => {
+export const lastPicture = ({ beats }: Lesson): Scene => {
   const { shows } = beats.at(-1)!;
   return { at: 0, boxes: drawnIn(centred(shows), shows), into: {} };
 };

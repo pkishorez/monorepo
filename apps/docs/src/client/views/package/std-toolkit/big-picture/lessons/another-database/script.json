@@ -1,0 +1,61 @@
+{
+  "seconds": 41.16,
+  "lines": [
+    {
+      "id": "swap",
+      "text": "You swap *one part*, and leave the rest of your code alone. Let's see which part that is.",
+      "at": 0.4,
+      "end": 5.7,
+      "times": [
+        0.4, 0.53, 0.79, 1.13, 1.73, 1.89, 2.05, 2.25, 2.43, 2.63, 2.77, 3.03,
+        4.19, 4.45, 4.59, 4.79, 5.05, 5.25
+      ]
+    },
+    {
+      "id": "part",
+      "step": "See the one part",
+      "text": "So far, your tasks live in SQLite. Your code only talks to std-toolkit, and std-toolkit talks to SQLite.",
+      "at": 6.5,
+      "end": 15.18,
+      "times": [
+        6.67, 6.71, 7.27, 7.41, 7.81, 8.17, 8.47, 9.77, 9.93, 10.29, 10.67,
+        10.93, 11.19, 12.61, 12.73, 13.77, 14.15, 14.43
+      ]
+    },
+    {
+      "id": "test",
+      "step": "Test in memory",
+      "text": "For your tests, swap in *memory*. There's nothing to install, and every test begins with an empty table.",
+      "at": 15.98,
+      "end": 22.35,
+      "times": [
+        15.98, 16.11, 16.27, 17.27, 17.31, 17.53, 18.57, 18.77, 18.93, 19.19,
+        19.93, 20.09, 20.43, 20.73, 21.09, 21.35, 21.51, 21.83
+      ]
+    },
+    {
+      "id": "online",
+      "step": "Go online",
+      "text": "To go online, swap in *DynamoDB*, which runs in the cloud. It starts empty, because a swap doesn't move your data.",
+      "at": 23.15,
+      "end": 30.95,
+      "times": [
+        23.15, 23.24, 23.44, 24.34, 24.52, 24.82, 26.02, 26.28, 26.52, 26.72,
+        26.92, 27.14, 27.94, 28.3, 28.76, 29.24, 29.44, 29.64, 30.04, 30.26,
+        30.46
+      ]
+    },
+    {
+      "id": "effect",
+      "step": "Know why it works",
+      "text": "This works because of *Effect*. Your app says what it needs, and a *layer* gives it. Swap the layer, and you've swapped the database.",
+      "at": 31.75,
+      "end": 39.56,
+      "times": [
+        31.75, 31.94, 32.2, 32.6, 32.76, 33.82, 33.96, 34.2, 34.48, 34.68,
+        34.84, 35.18, 35.64, 35.76, 35.98, 36.26, 37.28, 37.32, 37.54, 37.86,
+        38.3, 38.48, 38.68, 38.9
+      ]
+    }
+  ]
+}

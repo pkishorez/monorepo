@@ -1,16 +1,21 @@
+import type { ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { MoonIcon, SunIcon } from 'lucide-react';
-import { Router } from '@kestack/kabuki/react/routing';
-import { Mark } from '@kestack/brand/react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { routes } from '../../../../routes.ts';
+import { Logo } from './logo.tsx';
 import { Theme } from './theme.ts';
 
 export const SOURCE = 'https://github.com/pkishorez/monorepo';
 const ICONS = { light: SunIcon, dark: MoonIcon };
 const TURN = { type: 'spring', visualDuration: 0.45, bounce: 0.3 } as const;
 
-export function Header({ className = '' }: { readonly className?: string }) {
+export function Header({
+  start,
+  className = '',
+}: {
+  readonly start?: ReactNode;
+  readonly className?: string;
+}) {
   const still = useReducedMotion() ?? false;
   const { scheme, setTheme } = Theme.useTheme();
   const next = scheme === 'dark' ? 'light' : 'dark';
@@ -18,13 +23,10 @@ export function Header({ className = '' }: { readonly className?: string }) {
     <header
       className={`flex h-16 items-center justify-between px-5 md:px-8 ${className}`}
     >
-      <Router.Link
-        to={routes.Factory()}
-        className="flex h-11 items-center gap-2.5 rounded-control text-label font-semibold"
-      >
-        <Mark id="stack" className="size-6" />
-        kestack
-      </Router.Link>
+      <span className="-ml-2 flex items-center gap-2">
+        {start}
+        <Logo />
+      </span>
       <span className="flex items-center gap-1">
         <Button
           variant="ghost"

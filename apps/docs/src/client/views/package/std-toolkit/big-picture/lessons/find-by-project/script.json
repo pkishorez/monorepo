@@ -1,0 +1,60 @@
+{
+  "seconds": 41.21,
+  "lines": [
+    {
+      "id": "tell",
+      "text": "You tell std-toolkit what you want to look up, and it gets the table ready. Let's find every task in one project.",
+      "at": 0.4,
+      "end": 7.82,
+      "times": [
+        0.4, 0.53, 0.83, 1.97, 2.23, 2.41, 2.57, 2.73, 2.87, 3.41, 3.53, 3.65,
+        3.85, 4.05, 4.33, 5.39, 5.65, 5.85, 6.29, 6.63, 6.93, 7.21
+      ]
+    },
+    {
+      "id": "name",
+      "step": "Name what you look up",
+      "text": "First, write it down on the task: find by project. That's called an *access pattern*.",
+      "at": 8.62,
+      "end": 14.54,
+      "times": [
+        8.73, 9.33, 9.49, 9.69, 9.89, 10.05, 10.21, 11.45, 11.45, 11.69, 12.73,
+        13.11, 13.35, 13.59, 13.99
+      ]
+    },
+    {
+      "id": "index",
+      "step": "Deploy",
+      "text": "Then, deploy. std-toolkit sees the new pattern, and makes an *index* for it. That's a second list, sorted by project.",
+      "at": 15.34,
+      "end": 23.93,
+      "times": [
+        15.37, 15.97, 17.11, 18.13, 18.53, 18.75, 18.93, 19.51, 19.65, 19.83,
+        20.01, 20.39, 20.67, 21.37, 21.67, 21.79, 22.09, 22.81, 23.01, 23.35
+      ]
+    },
+    {
+      "id": "fill",
+      "step": "Let it fill in",
+      "text": "The tasks you already have must be in that list too. std-toolkit goes through them, and puts each one in its place.",
+      "at": 24.73,
+      "end": 32.15,
+      "times": [
+        24.73, 24.84, 25.16, 25.4, 25.76, 26.24, 26.54, 26.78, 26.92, 27.08,
+        27.3, 27.7, 29.34, 29.66, 29.92, 30.16, 30.5, 30.66, 31.0, 31.28, 31.48,
+        31.64
+      ]
+    },
+    {
+      "id": "ask",
+      "step": "Ask",
+      "text": "Now, ask for everything in Home. Your app gets just those tasks, and doesn't have to look through the rest.",
+      "at": 32.95,
+      "end": 39.61,
+      "times": [
+        33.19, 33.25, 33.77, 34.03, 34.45, 34.81, 35.81, 35.99, 36.23, 36.49,
+        36.85, 37.15, 37.61, 38.07, 38.35, 38.47, 38.65, 38.79, 39.01, 39.15
+      ]
+    }
+  ]
+}
