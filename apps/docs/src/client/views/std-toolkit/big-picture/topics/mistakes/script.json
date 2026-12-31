@@ -1,0 +1,75 @@
+{
+  "seconds": 15.29,
+  "lines": [
+    {
+      "id": "agent",
+      "who": "asks",
+      "text": "What if my agent breaks the database?",
+      "at": 0.5,
+      "end": 2.253,
+      "words": [
+        ["what", 0.49],
+        ["if", 0.65],
+        ["my", 0.79],
+        ["agent", 0.97],
+        ["breaks", 1.25],
+        ["the", 1.53],
+        ["database", 1.69]
+      ]
+    },
+    {
+      "id": "stops",
+      "who": "explains",
+      "text": "It won't get past the deploy. The table keeps a *snapshot* of everything you shipped, and every deploy is checked against it.",
+      "at": 2.553,
+      "end": 8.166,
+      "words": [
+        ["it", 2.35],
+        ["wont", 2.63],
+        ["get", 2.85],
+        ["past", 2.97],
+        ["the", 3.17],
+        ["deploy", 3.33],
+        ["the", 4.11],
+        ["table", 4.25],
+        ["keeps", 4.43],
+        ["a", 4.67],
+        ["snapshot", 4.87],
+        ["of", 5.23],
+        ["everything", 5.57],
+        ["you", 5.85],
+        ["shipped", 6.03],
+        ["and", 6.65],
+        ["every", 6.71],
+        ["deploy", 6.97],
+        ["is", 7.25],
+        ["checked", 7.43],
+        ["against", 7.63],
+        ["it", 7.91]
+      ]
+    },
+    {
+      "id": "fits",
+      "who": "explains",
+      "text": "Something new fits. Changing what you shipped is refused, before any data is touched.",
+      "at": 8.586,
+      "end": 13.492,
+      "words": [
+        ["something", 8.59],
+        ["new", 8.83],
+        ["fits", 9.03],
+        ["changing", 9.85],
+        ["what", 10.15],
+        ["you", 10.41],
+        ["shipped", 10.59],
+        ["is", 10.81],
+        ["refused", 11.11],
+        ["before", 11.91],
+        ["any", 12.33],
+        ["data", 12.67],
+        ["is", 12.91],
+        ["touched", 13.11]
+      ]
+    }
+  ]
+}

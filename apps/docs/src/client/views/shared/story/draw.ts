@@ -34,7 +34,7 @@ export const drawFilm = (host: HTMLElement, parts: readonly Part[]) => {
   const drawn = parts.map((part) => {
     const element = document.createElement('div');
     element.className =
-      'absolute top-0 left-0 invisible contain-layout contain-style will-change-transform';
+      'absolute top-0 left-0 invisible contain-layout contain-style';
     element.style.zIndex = `${part.layer}`;
     const faces = part.faces.map((face) => ({
       face,

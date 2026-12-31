@@ -15,6 +15,15 @@ export const routes = Router.define(
     Factory: Route.at('/', { metadata: about('/', 'kestack') }),
     StdToolkit: Route.at('/std-toolkit', {
       metadata: about('/std-toolkit', 'std-toolkit'),
+      children: {
+        Topic: Route.at('/:topic', {
+          metadata: ({ params: { topic } }) =>
+            about(
+              `/std-toolkit/${topic}`,
+              `${topic.replaceAll('-', ' ')} · std-toolkit`,
+            ),
+        }),
+      },
     }),
   },
   { notFound: { title: 'Not found', robots: 'noindex' } },

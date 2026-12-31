@@ -42,13 +42,7 @@ export interface Line {
   readonly words: readonly (readonly [word: string, at: number])[];
 }
 
-export interface Chapter {
-  readonly name: string;
-  readonly at: number;
-}
-
 export interface Script {
   readonly seconds: number;
-  readonly chapters: readonly Chapter[];
   readonly lines: readonly Line[];
 }

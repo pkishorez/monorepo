@@ -1,0 +1,84 @@
+{
+  "seconds": 18.29,
+  "lines": [
+    {
+      "id": "which",
+      "who": "asks",
+      "text": "Okay. So which database is this?",
+      "at": 0.5,
+      "end": 2.351,
+      "words": [
+        ["okay", 0.36],
+        ["so", 1.02],
+        ["which", 1.1],
+        ["database", 1.42],
+        ["is", 1.8],
+        ["this", 2.06]
+      ]
+    },
+    {
+      "id": "any",
+      "who": "explains",
+      "text": "Whichever you like. It's a layer above them. DynamoDB, SQLite and IndexedDB work out of the box.",
+      "at": 2.651,
+      "end": 9.483,
+      "words": [
+        ["whichever", 2.64],
+        ["you", 2.92],
+        ["like", 3.12],
+        ["its", 3.7],
+        ["a", 3.92],
+        ["layer", 4.1],
+        ["above", 4.42],
+        ["them", 4.78],
+        ["dynamo", 5.58],
+        ["db", 5.94],
+        ["sequel", 6.84],
+        ["light", 6.96],
+        ["and", 7.62],
+        ["indexed", 7.74],
+        ["db", 8.28],
+        ["work", 8.52],
+        ["out", 8.8],
+        ["of", 8.98],
+        ["the", 9.1],
+        ["box", 9.16]
+      ]
+    },
+    {
+      "id": "effect",
+      "who": "explains",
+      "text": "It's built on *Effect*. Give your app the SQLite layer, and it runs on SQLite. Swap the layer, and your code stays the same.",
+      "at": 9.903,
+      "end": 16.486,
+      "words": [
+        ["its", 9.7],
+        ["built", 10.07],
+        ["on", 10.21],
+        ["effect", 10.39],
+        ["give", 11.25],
+        ["your", 11.33],
+        ["app", 11.47],
+        ["the", 11.63],
+        ["sequel", 11.89],
+        ["light", 12.19],
+        ["layer", 12.45],
+        ["and", 12.71],
+        ["it", 13.01],
+        ["runs", 13.11],
+        ["on", 13.27],
+        ["sequel", 13.49],
+        ["light", 13.79],
+        ["swap", 14.47],
+        ["the", 14.63],
+        ["layer", 14.83],
+        ["and", 15.09],
+        ["your", 15.47],
+        ["code", 15.59],
+        ["stays", 15.79],
+        ["the", 16.03],
+        ["same", 16.23]
+      ]
+    }
+  ]
+}

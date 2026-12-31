@@ -1,5 +1,7 @@
-import type { Page } from '../../../shared/story/index.ts';
-import { card, label, shape } from '../pieces.ts';
+import type { Script, Topic } from '../../../../shared/story/index.ts';
+import { card, label, shape } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const THINGS = ['Task', 'Project', 'Person'];
 const app = [
@@ -45,7 +47,7 @@ const sqlTables = ['tasks', 'projects', 'people'].flatMap((name, i) => {
     ),
   ];
 });
-const entities = THINGS.map((name, i) =>
+const things = THINGS.map((name, i) =>
   shape(`thing${i}`, [0, (i - 1) * 92], [260, 72], {
     radius: 24,
     fill: 'card',
@@ -68,10 +70,11 @@ const task = card({
   appear: { Title: 'need.title', Done: 'need.done' },
 });
 
-export const entitiesPage: Page = {
+export const entities: Topic = {
   id: 'entities',
   name: 'Entities',
-  asks: 'what',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'what.end',
@@ -92,7 +95,7 @@ export const entitiesPage: Page = {
       on: 'idea.here',
       says: 'Here, you start with entities.',
       tints: { entities: 'accent' },
-      shows: entities,
+      shows: things,
     },
     {
       on: 'need',

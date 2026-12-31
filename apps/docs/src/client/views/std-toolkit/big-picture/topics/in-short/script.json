@@ -1,0 +1,58 @@
+{
+  "seconds": 11.33,
+  "lines": [
+    {
+      "id": "short",
+      "who": "asks",
+      "text": "So, in short?",
+      "at": 0.5,
+      "end": 2.033,
+      "words": [
+        ["so", 0.56],
+        ["in", 1.28],
+        ["short", 1.42]
+      ]
+    },
+    {
+      "id": "say",
+      "who": "explains",
+      "text": "Say what your app needs, and change your mind whenever you like.",
+      "at": 2.333,
+      "end": 5.447,
+      "words": [
+        ["say", 2.13],
+        ["what", 2.47],
+        ["your", 2.63],
+        ["app", 2.75],
+        ["needs", 2.91],
+        ["and", 3.19],
+        ["change", 3.59],
+        ["your", 3.85],
+        ["mind", 4.01],
+        ["whenever", 4.23],
+        ["you", 4.53],
+        ["like", 4.83]
+      ]
+    },
+    {
+      "id": "rest",
+      "who": "explains",
+      "text": "Your agents can move fast, because the table looks after itself.",
+      "at": 5.867,
+      "end": 9.534,
+      "words": [
+        ["your", 5.87],
+        ["agents", 5.93],
+        ["can", 6.25],
+        ["move", 6.51],
+        ["fast", 6.81],
+        ["because", 7.41],
+        ["the", 7.63],
+        ["table", 8.35],
+        ["looks", 8.57],
+        ["after", 8.77],
+        ["itself", 9.03]
+      ]
+    }
+  ]
+}

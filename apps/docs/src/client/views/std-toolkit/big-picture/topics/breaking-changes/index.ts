@@ -1,5 +1,7 @@
-import type { Box, Page } from '../../../shared/story/index.ts';
-import { card, label, pill, row, table } from '../pieces.ts';
+import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
+import { card, label, pill, row, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const LEFT = -82;
 const RIGHT = 82;
@@ -131,10 +133,11 @@ const outOf = (boxes: readonly Box[], from: string) =>
       : box,
   );
 
-export const breakingChangesPage: Page = {
+export const breakingChanges: Topic = {
   id: 'breaking-changes',
   name: 'Breaking changes',
-  asks: 'mean',
+  script: told as unknown as Script,
+  voice,
   beats: [
     { on: 'mean.end', says: 'Then you say how.' },
     {

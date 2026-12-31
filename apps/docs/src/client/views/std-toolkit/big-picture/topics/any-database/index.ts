@@ -1,5 +1,7 @@
-import type { Box, Page } from '../../../shared/story/index.ts';
-import { label, shape } from '../pieces.ts';
+import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
+import { label, shape } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const DATABASES = [
   ['dynamo', 'DynamoDB', 'address'],
@@ -56,10 +58,11 @@ const effect = label('layer.effect', 'Effect', [120, -24], {
 });
 const running = (on: Name) => [code(), layer, effect, ...databases(3, on)];
 
-export const anyDatabasePage: Page = {
+export const anyDatabase: Topic = {
   id: 'any-database',
   name: 'Any database',
-  asks: 'which',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'which.end',

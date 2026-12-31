@@ -1,5 +1,7 @@
-import type { Page } from '../../../shared/story/index.ts';
-import { pill, row, shape, table } from '../pieces.ts';
+import type { Script, Topic } from '../../../../shared/story/index.ts';
+import { pill, row, shape, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const TASKS = [
   { id: 'milk', text: 'Buy milk', day: 'Fri' },
@@ -33,10 +35,11 @@ const ask = (y: number) =>
     on: 'pattern.tasks',
   });
 
-export const accessPatternsPage: Page = {
+export const accessPatterns: Topic = {
   id: 'access-patterns',
   name: 'Access patterns',
-  asks: 'find',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'find.end',

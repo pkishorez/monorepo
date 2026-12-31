@@ -1,0 +1,67 @@
+{
+  "seconds": 14.18,
+  "lines": [
+    {
+      "id": "more",
+      "who": "asks",
+      "text": "And when a task needs more?",
+      "at": 0.5,
+      "end": 2.737,
+      "words": [
+        ["and", 0.73],
+        ["when", 0.73],
+        ["a", 0.95],
+        ["task", 1.15],
+        ["needs", 1.41],
+        ["more", 1.81]
+      ]
+    },
+    {
+      "id": "add",
+      "who": "explains",
+      "text": "You add it. A due date, say. The entity keeps every version it ever had.",
+      "at": 3.037,
+      "end": 7.618,
+      "words": [
+        ["you", 3.03],
+        ["add", 3.15],
+        ["it", 3.37],
+        ["a", 3.83],
+        ["due", 3.97],
+        ["date", 4.15],
+        ["say", 4.45],
+        ["the", 5.13],
+        ["entity", 5.27],
+        ["keeps", 5.57],
+        ["every", 5.93],
+        ["version", 6.33],
+        ["it", 6.67],
+        ["ever", 6.91],
+        ["had", 7.15]
+      ]
+    },
+    {
+      "id": "read",
+      "who": "explains",
+      "text": "So an old task becomes today's task when it's read. The data migrates itself.",
+      "at": 8.038,
+      "end": 12.384,
+      "words": [
+        ["so", 8.02],
+        ["an", 8.22],
+        ["old", 8.36],
+        ["task", 8.66],
+        ["becomes", 9.06],
+        ["todays", 9.4],
+        ["task", 9.84],
+        ["when", 10.12],
+        ["its", 10.3],
+        ["read", 10.46],
+        ["the", 11.16],
+        ["data", 11.32],
+        ["migrates", 11.52],
+        ["itself", 11.94]
+      ]
+    }
+  ]
+}

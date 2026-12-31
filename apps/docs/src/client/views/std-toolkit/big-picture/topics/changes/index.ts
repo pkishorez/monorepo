@@ -1,5 +1,7 @@
-import type { Page } from '../../../shared/story/index.ts';
-import { card, label, row, shape, table } from '../pieces.ts';
+import type { Script, Topic } from '../../../../shared/story/index.ts';
+import { card, label, row, shape, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const FIELDS = ['Title', 'Done'];
 const first = card({
@@ -51,10 +53,11 @@ const today = [
   }),
 ];
 
-export const changesPage: Page = {
+export const changes: Topic = {
   id: 'changes',
   name: 'Changes',
-  asks: 'more',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'more.end',

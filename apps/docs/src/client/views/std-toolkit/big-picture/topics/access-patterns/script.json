@@ -1,0 +1,50 @@
+{
+  "seconds": 10.86,
+  "lines": [
+    {
+      "id": "find",
+      "who": "asks",
+      "text": "What about a new access pattern?",
+      "at": 0.5,
+      "end": 2.069,
+      "words": [
+        ["what", 0.3],
+        ["about", 0.6],
+        ["a", 0.78],
+        ["new", 0.92],
+        ["access", 1.12],
+        ["pattern", 1.54]
+      ]
+    },
+    {
+      "id": "pattern",
+      "who": "explains",
+      "text": "Say, tasks by due date. You add it, and that's all. On the next deploy, the table re-indexes its own data.",
+      "at": 2.369,
+      "end": 9.064,
+      "words": [
+        ["say", 2.35],
+        ["tasks", 3.13],
+        ["by", 3.33],
+        ["due", 3.61],
+        ["date", 3.79],
+        ["you", 4.49],
+        ["add", 4.65],
+        ["it", 4.87],
+        ["and", 5.19],
+        ["thats", 5.35],
+        ["all", 5.55],
+        ["on", 6.29],
+        ["the", 6.51],
+        ["next", 6.59],
+        ["deploy", 6.75],
+        ["the", 7.33],
+        ["table", 7.43],
+        ["reindexes", 7.65],
+        ["its", 8.39],
+        ["own", 8.51],
+        ["data", 8.71]
+      ]
+    }
+  ]
+}

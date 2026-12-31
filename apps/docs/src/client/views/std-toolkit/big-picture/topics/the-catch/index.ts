@@ -1,5 +1,7 @@
-import type { Box, Page } from '../../../shared/story/index.ts';
-import { card, label, row, shape, table } from '../pieces.ts';
+import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
+import { card, label, row, shape, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const alone = [
   ...card({
@@ -80,10 +82,11 @@ const synced = [
   }),
 ];
 
-export const theCatchPage: Page = {
+export const theCatch: Topic = {
   id: 'the-catch',
   name: 'The catch',
-  asks: 'catch',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'catch.end',

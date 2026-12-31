@@ -108,26 +108,33 @@ A package has one page, in three parts: **Big picture** says what it is,
 `views/std-toolkit/` is the model for the others. Only its big picture is made;
 the page lists the other two as to do.
 
-A part is a row of questions, the ones a careful reader would ask. Each fills
-the screen, then rises to become the heading of its answer. A question is a
-`<section>` you scroll to, with an address of its own, such as
-`/std-toolkit#mistakes`. It plays once as you arrive and then stays still.
-"Listen" reads it aloud and goes on by itself.
+A part is a list of topics, each one a question a careful reader would ask.
+`/std-toolkit` shows them all with a picture. Each opens a page of its own, such
+as `/std-toolkit/mistakes`: a short video in a frame, with play, a time slider
+and sound under it, then Previous and Next, then the same words to read. The
+video starts by itself when someone comes from another page, and waits for Play
+when the browser or reduced motion asks for it. It never goes on to the next
+topic alone.
 
-- `views/shared/story/` shows any of them: `<StoryPage story={…}>`.
-  `use-story.ts` keeps the scroll, the clock and the voice together. `telling.ts`
-  sets the words and gives every scene its time. `plan.ts` works out how each box
-  gets from one scene to the next, and `draw.ts` puts them on the page, as plain
-  HTML.
-- `big-picture/pages/` has a file for each question. A `beat` says on which word
-  it starts, what is written, and what is shown: `on: 'stops.the:2'` is the
-  second "the" of the line `stops`, and `-0.1` after it is a little sooner. What
-  is shown is drawn once, on a sheet of 340 by 290 around its centre, and made to
-  fit a phone and a wide window.
+- `views/shared/story/` plays any topic: `<FilmPlayer topic={…}>`, and
+  `<FilmStill>` for its picture, both inside one `<StoryRoom>`. `playback.ts`
+  keeps the pictures on the time of the voice. `telling.ts` sets the words and
+  gives every scene its time. `plan.ts` works out how each box gets from one scene
+  to the next, and `draw.ts` puts them on the page, as plain HTML.
+- `StoryRoom` holds the one `<audio>` every topic plays in. An iPhone lets an
+  element play by itself only after a tap has started it once.
+- `big-picture/topics/` has a folder for each topic: its pictures, its
+  `voice.m4a`, and `script.json` with the time of every word. A `beat` says on
+  which word it starts, what is written, and what is shown: `on: 'stops.the:2'` is
+  the second "the" of the line `stops`, and `-0.1` after it is a little sooner.
+  What is shown is drawn once, on a sheet of 340 by 290 around its centre, and made
+  to fit a phone and a wide window.
 - A box's part is named after what it sits on, `task.name` on `task`, and goes
   where it goes. A box in two scenes glides from one to the other; `from` grows it
   out of another box, and `into` sends it into one.
-- To leave a package out, delete its folder, its Route and its line in `app.tsx`.
+- To leave a topic out, delete its folder and its line in `big-picture/index.ts`.
+  To leave a package out, delete its folder, its Route, its lines in `app.tsx`
+  and `static.server.ts`, and its door in `monoverse.json`.
 
 The rules every page keeps:
 
@@ -135,12 +142,12 @@ The rules every page keeps:
 - **What is said is what moves, on the word that says it.** Nothing moves for show.
 - **A thing keeps its shape.** What becomes something else glides into it, so the
   eye never has to look for it again. It eases in and out, and never bounces.
-- **Orange asks.** On the pictures, green is new or safe, yellow a way to find
+- **A colour means one thing.** Green is new or safe, yellow a way to find
   things, red refused, and grey asleep.
 - **Everything said is true.** It was checked against the package first.
 
 The voices are made outside this repo. A line that changes needs a new recording
-in `voice.m4a` and new times in `script.json`.
+in its topic's `voice.m4a` and new times in its `script.json`.
 
 ## Usage
 

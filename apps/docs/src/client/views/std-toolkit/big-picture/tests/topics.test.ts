@@ -1,16 +1,12 @@
 import { expect, it } from 'vitest';
-import { tell } from '../../../shared/story/index.ts';
+import { TALL, tell, WIDE } from '../../../shared/story/index.ts';
 import { bigPicture } from '../index.ts';
 
 const measure = (text: string, size: number) => text.length * size * 0.5;
-const SIZES = [
-  { width: 800, height: 570, isWide: true },
-  { width: 380, height: 600, isWide: false },
-];
-const told = SIZES.flatMap((size) =>
-  bigPicture.pages.map((page) => ({
-    name: page.name,
-    scenes: tell(page, bigPicture.script, size, measure),
+const told = [WIDE, TALL].flatMap((size) =>
+  bigPicture.map((topic) => ({
+    name: topic.name,
+    scenes: tell(topic, size, measure),
   })),
 );
 

@@ -1,5 +1,7 @@
-import type { Box, Page } from '../../../shared/story/index.ts';
-import { agent, label, pill, row, shape, table } from '../pieces.ts';
+import type { Box, Script, Topic } from '../../../../shared/story/index.ts';
+import { agent, label, pill, row, shape, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const store = table([0, 62], [330, 180]);
 const gate = (text: string, put: Partial<Box> = {}) =>
@@ -46,10 +48,11 @@ const passed = [store, ...copies, added(128)];
 const checks = 'Checked against the snapshot';
 const refused = gate('Refused', { fill: 'stop', ink: 'white' });
 
-export const mistakesPage: Page = {
+export const mistakes: Topic = {
   id: 'mistakes',
   name: 'Mistakes',
-  asks: 'agent',
+  script: told as unknown as Script,
+  voice,
   beats: [
     {
       on: 'agent.end',

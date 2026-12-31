@@ -1,5 +1,7 @@
-import type { Page } from '../../../shared/story/index.ts';
-import { card, pill, row, table } from '../pieces.ts';
+import type { Script, Topic } from '../../../../shared/story/index.ts';
+import { card, pill, row, table } from '../../shared/index.ts';
+import told from './script.json' with { type: 'json' };
+import voice from './voice.m4a?url';
 
 const FIELDS = ['Title', 'Done', 'Due date', 'Owner'];
 const task = (fields: number) =>
@@ -22,10 +24,11 @@ const promises = [
   ['Refuses mistakes', 'rest.itself'],
 ] as const;
 
-export const inShortPage: Page = {
+export const inShort: Topic = {
   id: 'in-short',
   name: 'In short',
-  asks: 'short',
+  script: told as unknown as Script,
+  voice,
   beats: [
     { on: 'short.end', says: 'Say what your app needs,', shows: task(2) },
     {

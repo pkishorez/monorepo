@@ -40,7 +40,7 @@
   --background: color-mix(in srgb, #f7f4ef, #211c18 calc(var(--night) * 100%));
   --color-background: var(--background);
   --color-card: color-mix(in srgb, #ffffff, #2b2521 calc(var(--night) * 100%));
-  --hot: color-mix(in srgb, #f39a63, #e88a52 calc(var(--night) * 100%));
+  --stage: color-mix(in srgb, #efe9e0, #171210 calc(var(--night) * 100%));
   --primary: var(--foreground);
   --primary-foreground: var(--background);
   --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);

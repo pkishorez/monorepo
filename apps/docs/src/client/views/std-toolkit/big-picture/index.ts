@@ -1,26 +1,20 @@
-import type { Script, Story } from '../../shared/story/index.ts';
-import { accessPatternsPage } from './pages/access-patterns.ts';
-import { anyDatabasePage } from './pages/any-database.ts';
-import { breakingChangesPage } from './pages/breaking-changes.ts';
-import { changesPage } from './pages/changes.ts';
-import { entitiesPage } from './pages/entities.ts';
-import { inShortPage } from './pages/in-short.ts';
-import { mistakesPage } from './pages/mistakes.ts';
-import { theCatchPage } from './pages/the-catch.ts';
-import told from './script.json' with { type: 'json' };
-import voice from './voice.m4a?url';
+import type { Topic } from '../../shared/story/index.ts';
+import { accessPatterns } from './topics/access-patterns/index.ts';
+import { anyDatabase } from './topics/any-database/index.ts';
+import { breakingChanges } from './topics/breaking-changes/index.ts';
+import { changes } from './topics/changes/index.ts';
+import { entities } from './topics/entities/index.ts';
+import { inShort } from './topics/in-short/index.ts';
+import { mistakes } from './topics/mistakes/index.ts';
+import { theCatch } from './topics/the-catch/index.ts';
 
-export const bigPicture: Story = {
-  script: told as unknown as Script,
-  voice,
-  pages: [
-    entitiesPage,
-    changesPage,
-    accessPatternsPage,
-    mistakesPage,
-    breakingChangesPage,
-    anyDatabasePage,
-    theCatchPage,
-    inShortPage,
-  ],
-};
+export const bigPicture: readonly Topic[] = [
+  entities,
+  changes,
+  accessPatterns,
+  mistakes,
+  breakingChanges,
+  anyDatabase,
+  theCatch,
+  inShort,
+];

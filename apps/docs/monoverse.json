@@ -6,6 +6,10 @@
       "for": "*",
       "why": "The page frame and the theme, used by every view."
     },
+    "src/client/views/std-toolkit/big-picture/shared": {
+      "for": "*",
+      "why": "The things its pictures are made of, such as a card and a table."
+    },
     "src/routes.ts": {
       "for": "*",
       "why": "The Routes, so a view can link to another page."

@@ -1,4 +1,4 @@
-import type { Box } from '../../shared/story/index.ts';
+import type { Box } from '../../../shared/story/index.ts';
 
 const BOLD = 720;
 

@@ -1,0 +1,73 @@
+{
+  "seconds": 17.09,
+  "lines": [
+    {
+      "id": "what",
+      "who": "asks",
+      "text": "What is std-toolkit?",
+      "at": 0.5,
+      "end": 3.263,
+      "words": [
+        ["so", 0.5],
+        ["what", 1.42],
+        ["is", 1.54],
+        ["std", 1.94],
+        ["toolkit", 2.94]
+      ]
+    },
+    {
+      "id": "idea",
+      "who": "explains",
+      "text": "The database side of your app. In SQL, you start with tables. Here, you start with *entities*.",
+      "at": 3.563,
+      "end": 9.673,
+      "words": [
+        ["the", 3.47],
+        ["database", 3.78],
+        ["side", 4.18],
+        ["of", 4.54],
+        ["your", 4.68],
+        ["app", 4.8],
+        ["in", 5.56],
+        ["sequel", 5.76],
+        ["you", 6.34],
+        ["start", 6.34],
+        ["with", 6.56],
+        ["tables", 6.76],
+        ["here", 7.82],
+        ["you", 8.3],
+        ["start", 8.34],
+        ["with", 8.56],
+        ["entities", 8.8]
+      ]
+    },
+    {
+      "id": "need",
+      "who": "explains",
+      "text": "A task needs a title, and whether it's done. That's all you need today, so that's all you write.",
+      "at": 10.093,
+      "end": 15.289,
+      "words": [
+        ["a", 10.33],
+        ["task", 10.51],
+        ["needs", 10.83],
+        ["a", 11.07],
+        ["title", 11.25],
+        ["and", 11.81],
+        ["whether", 11.97],
+        ["its", 12.17],
+        ["done", 12.41],
+        ["thats", 13.05],
+        ["all", 13.29],
+        ["you", 13.39],
+        ["need", 13.53],
+        ["today", 13.65],
+        ["so", 14.15],
+        ["thats", 14.43],
+        ["all", 14.79],
+        ["you", 14.91],
+        ["write", 15.05]
+      ]
+    }
+  ]
+}

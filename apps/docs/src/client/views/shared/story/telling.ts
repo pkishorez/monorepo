@@ -4,8 +4,7 @@ import type { Box, Line, Scene, Script } from './film.ts';
 
 const HEAVY = 720;
 const LEADS = 0.1;
-const AFAR = 1200;
-const SWEEPS = 0.62;
+const OPENS = -3;
 const ROOM = { width: 340, height: 290 };
 
 export interface Beat {
@@ -16,10 +15,11 @@ export interface Beat {
   readonly into?: Readonly<Record<string, string>>;
 }
 
-export interface Page {
+export interface Topic {
   readonly id: string;
   readonly name: string;
-  readonly asks: string;
+  readonly script: Script;
+  readonly voice: string;
   readonly beats: readonly Beat[];
 }
 
@@ -28,6 +28,20 @@ export interface Size {
   readonly height: number;
   readonly isWide: boolean;
 }
+
+export const WIDE: Size = { width: 800, height: 450, isWide: true };
+export const TALL: Size = { width: 380, height: 510, isWide: false };
+export const STILL = { width: 380, height: 285 };
+
+export const clock = (seconds: number) =>
+  `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
+
+export const questionIn = ({ script }: Topic) => script.lines[0]!.text;
+
+export const answersIn = ({ script }: Topic) =>
+  script.lines
+    .slice(1)
+    .map(({ text }) => text.replaceAll('*', '').replaceAll("'", '’'));
 
 const HEARD: Readonly<Record<string, string>> = {
   stdtoolkit: 'std',
@@ -44,7 +58,7 @@ const heardAs = (word: string) => {
   return HEARD[plain] ?? plain;
 };
 
-export const lineNamed = (script: Script, id: string) => {
+const lineNamed = (script: Script, id: string) => {
   const line = script.lines.find((one) => one.id === id);
   if (!line) throw new Error(`Nobody says "${id}".`);
   return line;
@@ -60,9 +74,6 @@ const timeOn = (script: Script, moment: string) => {
   if (!heard) throw new Error(`"${id}" does not say "${word}".`);
   return heard[1] + Number(more);
 };
-
-export const opensAt = (script: Script, { asks }: Page) =>
-  lineNamed(script, asks).at - 0.3;
 
 interface Setting {
   readonly name: string;
@@ -163,16 +174,20 @@ const setWords = (measure: Measure, setting: Setting): Box[] => {
   });
 };
 
-const largestSize = (measure: Measure, text: string, size: Size) => {
-  const widest = size.width * 0.88;
+const largestSize = (
+  measure: Measure,
+  text: string,
+  widest: number,
+  { height, isWide }: Size,
+) => {
   const words = text.split(' ');
-  for (let px = size.isWide ? 112 : 76; px > 40; px -= 4) {
+  for (let px = isWide ? 84 : 58; px > 34; px -= 2) {
     const set = words.map((word) => ({ wide: measure(word, px) }));
     const rows = rowsWithin(set, px * 0.23, widest).at(-1)! + 1;
     const isInside = set.every(({ wide }) => wide <= widest);
-    if (isInside && rows * px * 1.08 < size.height * 0.62) return px;
+    if (isInside && rows * px * 1.08 < height * 0.6) return px;
   }
-  return 40;
+  return 34;
 };
 
 const magnify = (box: Box, by: number, x: number, y: number): Box => ({
@@ -187,110 +202,57 @@ const magnify = (box: Box, by: number, x: number, y: number): Box => ({
   layer: (box.layer ?? 1) + 1,
 });
 
-const layOut = ({ width, height, isWide }: Size) => {
-  const strip = isWide ? 68 : 72;
-  const foot = isWide ? 50 : 54;
-  const middle = (strip + height - foot) / 2;
-  const shared = { strip, left: isWide ? 48 : 24 };
-  if (isWide)
-    return {
-      ...shared,
-      heading: 24,
-      words: { y: middle, size: 43, widest: 326 },
-      picture: { x: 584, y: middle, width: 384, height: height - strip - foot },
-    };
-  const top = strip + 160;
-  return {
-    ...shared,
-    heading: 19,
-    words: { y: strip + 88, size: 31, widest: width - 48 },
-    picture: {
-      x: width / 2,
-      y: (top + height - foot) / 2,
-      width: width - 32,
-      height: height - foot - top,
-    },
-  };
-};
+const layOut = ({ width, height, isWide }: Size) =>
+  isWide
+    ? {
+        left: 48,
+        question: { y: height * 0.4, widest: width * 0.76 },
+        words: { y: height / 2, size: 43, widest: 326 },
+        picture: { x: 584, y: height / 2, width: 384, height: height - 64 },
+      }
+    : {
+        left: 26,
+        question: { y: height * 0.4, widest: width - 52 },
+        words: { y: 88, size: 31, widest: width - 52 },
+        picture: { x: width / 2, y: 328, width: width - 32, height: 320 },
+      };
+
+const zoomInto = (room: { readonly width: number; readonly height: number }) =>
+  Math.min(room.width / ROOM.width, room.height / ROOM.height, 1.3);
 
 export const tell = (
-  page: Page,
-  script: Script,
+  { script, beats }: Topic,
   size: Size,
   measure: Measure,
 ): readonly Scene[] => {
-  const layout = layOut(size);
-  const { picture, strip, left } = layout;
-  const asked = lineNamed(script, page.asks);
-  const opens = opensAt(script, page);
-  const zoom = Math.min(
-    picture.width / ROOM.width,
-    picture.height / ROOM.height,
-    1.3,
-  );
-  const sheet = {
-    x: -AFAR,
-    y: -AFAR,
-    width: size.width + AFAR * 2,
-    takes: SWEEPS,
-  };
-  const ground: Box = {
-    ...sheet,
-    id: 'ground',
-    height: size.height + AFAR * 2,
-    fill: 'calm',
-    layer: 0,
-  };
-  const field = (bottom: number): Box => ({
-    ...sheet,
-    id: 'field',
-    height: bottom + AFAR,
-    fill: 'hot',
-    layer: 1,
-  });
-  const question = {
-    name: 'question',
-    text: asked.text,
-    x: left,
-    at: opens,
-    ink: 'dark',
-    layer: 20,
-  } as const;
-  const px = largestSize(measure, asked.text, size);
-  const heading = setWords(measure, {
-    ...question,
-    y: strip / 2,
-    size: layout.heading,
-    widest: size.width - left * 2,
-  }).map((box) => ({ ...box, takes: SWEEPS }));
-
+  const { left, question, words: written, picture } = layOut(size);
+  const asked = script.lines[0]!;
+  const zoom = zoomInto(picture);
   const scenes: Scene[] = [
     {
-      at: opens,
-      boxes: [
-        ground,
-        field(size.height + AFAR),
-        ...setWords(measure, {
-          ...question,
-          y: size.height / 2,
-          size: px,
-          widest: size.width * 0.88,
-          line: asked,
-        }),
-      ],
+      at: OPENS,
+      boxes: setWords(measure, {
+        ...question,
+        name: 'question',
+        text: asked.text,
+        x: left,
+        size: largestSize(measure, asked.text, question.widest, size),
+        at: OPENS,
+        layer: 20,
+      }),
       into: {},
     },
   ];
   let words: Box[] = [];
   let shows: readonly Box[] = [];
-  for (const beat of page.beats) {
+  for (const beat of beats) {
     const at = timeOn(script, beat.on) - LEADS;
     if (beat.says)
       words = setWords(measure, {
+        ...written,
         name: beat.on,
         text: beat.says,
         x: left,
-        ...layout.words,
         at,
         line: script.lines.findLast((line) => line.at - 0.7 <= at)!,
         ...(beat.tints && { tints: beat.tints }),
@@ -304,11 +266,24 @@ export const tell = (
         ...(late && { late: Math.max(0.3, late) }),
       };
     });
-    scenes.push({
-      at,
-      boxes: [ground, field(strip), ...heading, ...words, ...drawn],
-      into: beat.into ?? {},
-    });
+    scenes.push({ at, boxes: [...words, ...drawn], into: beat.into ?? {} });
   }
   return scenes;
+};
+
+export const lastPicture = ({ beats }: Topic): Scene => {
+  const { width, height } = STILL;
+  const { shows = [] } = beats.findLast((beat) => beat.shows) ?? {};
+  const left = Math.min(...shows.map(({ x }) => x));
+  const top = Math.min(...shows.map(({ y }) => y));
+  const across = Math.max(...shows.map((box) => box.x + box.width)) - left;
+  const down = Math.max(...shows.map((box) => box.y + box.height)) - top;
+  const zoom = Math.min((width - 48) / across, (height - 44) / down, 1.1);
+  const x = width / 2 - (left + across / 2) * zoom;
+  const y = height / 2 - (top + down / 2) * zoom;
+  return {
+    at: 0,
+    boxes: shows.map((box) => magnify(box, zoom, x, y)),
+    into: {},
+  };
 };
