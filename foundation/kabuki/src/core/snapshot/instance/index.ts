@@ -4,7 +4,6 @@ export { changesOf } from './compare.ts';
 export {
   argsFor,
   canonical,
-  encodedOf,
   emptyData,
   heldFrom,
   heldOf,

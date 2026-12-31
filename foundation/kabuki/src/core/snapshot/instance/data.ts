@@ -55,16 +55,6 @@ export const entryFor = (
     ? { status: 'initial', value: definition.initial }
     : { status: kept.key === key ? 'ready' : 'changing', value: kept.value };
 
-export const encodedOf = (
-  definition: DataDefinition,
-  value: unknown,
-  name: string,
-): string =>
-  canonical(
-    definition.encoding.encode(value),
-    `the value of data "${name}", encoded`,
-  );
-
 export const emptyData: Readonly<Record<string, DataEntry<unknown, unknown>>> =
   Object.freeze({});
 

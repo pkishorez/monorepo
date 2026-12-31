@@ -275,6 +275,25 @@ describe('Data', () => {
         }),
       ));
 
+    it('keeps a value that differs only deep inside, and nothing for one made anew that is equal', () => {
+      const first = Snapshot.init(PanelLive);
+      const given = (from: typeof first, value: Task) =>
+        applied(PanelLive, from, {
+          to: PANEL,
+          data: { name: 'task', key: '{"id":"a"}', value },
+          from: { kind: 'data', instance: PANEL, name: 'task' },
+          at: 1,
+        });
+      const { snapshot } = given(first, taskOf('a'));
+      expect(given(snapshot, taskOf('a')).outcome).toBe('ignored');
+      const later = { ...taskOf('a'), due: new Date(5) };
+      const changed = given(snapshot, later);
+      expect(changed.outcome).toBe('handled');
+      expect(changed.snapshot.root.data).toMatchObject({
+        task: { value: later },
+      });
+    });
+
     it('again when its key changes, the previous value kept meanwhile, and leaves it alone while its key stays', () =>
       timed(
         Effect.gen(function* () {

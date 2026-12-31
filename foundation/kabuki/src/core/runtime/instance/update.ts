@@ -1,11 +1,6 @@
-import { Array as Arr } from 'effect';
+import { Array as Arr, Equal } from 'effect';
 import type { Tagged } from '../../actor/index.ts';
-import {
-  changesOf,
-  encodedOf,
-  instanceFrom,
-  isMany,
-} from '../../snapshot/index.ts';
+import { changesOf, instanceFrom, isMany } from '../../snapshot/index.ts';
 import type { Change, Instance, Path, Snapshot } from '../../snapshot/index.ts';
 import type { DataSetEntry, From, MessageEntry } from '../../snapshot/index.ts';
 import { commit, plan } from './children.ts';
@@ -154,12 +149,7 @@ export const keep = (live: Live, entry: DataSetEntry): Played => {
     );
   read.check(value, `the value data "${name}" was set to`);
   const kept = live.kept?.[name];
-  if (
-    kept !== undefined &&
-    kept.key === key &&
-    (Object.is(kept.value, value) ||
-      encodedOf(read, kept.value, name) === encodedOf(read, value, name))
-  )
+  if (kept !== undefined && kept.key === key && Equal.equals(kept.value, value))
     return ignored;
   return committed(
     plan(

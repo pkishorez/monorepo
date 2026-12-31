@@ -94,8 +94,10 @@ Everything that reads what an Instance holds reads `data` beside `model`,
 | a defect, or a value its Schema refuses | `failed`, in the Work report and the console | as it was                                    |
 | the Instance stops                      | closed, its finalizers run                   | gone with it                                 |
 
-A value is compared by its encoded JSON, so a read that answers the same
-thing twice adds nothing. A read that answers at once, as one from a cache,
+A value is compared with the one kept by Effect's `Equal`, so a read that
+answers the same thing twice adds nothing. A part that is the same object as
+before is not looked into: a read of a long list stays fast when it hands on
+the items that did not change as they are. A read that answers at once, as one from a cache,
 lands in the same drain as the Message that changed its key, and a View
 draws once. `runtime.work()` lists each read by its entry's name and key,
 waiting, running, finished or failed, as it lists a Worker.

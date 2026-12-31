@@ -35,4 +35,5 @@
 - A keyed Child whose key holds a lone surrogate, such as `'\uD800'`, no longer stops the Runtime with "URI malformed". Every other key is written as before, so saved Snapshots keep working.
 - In `vite dev`, Start works beside a plugin that takes Vite's `ssr` environment, such as Cloudflare's, and the App Shell no longer flashes unstyled while the page loads.
 - Each Instance and its subscriptions use less memory and time: what they need is made when first used.
+- A read of a long list costs much less when little of it changed: what it sets is compared by Effect's `Equal`, which skips every part that is the same object, and no longer written out as JSON.
 - Plain structs, lists and unions are checked against their Schema faster, with the same answers and errors.

@@ -7,7 +7,6 @@ export {
   childPath,
   create,
   createChild,
-  encodedOf,
   emptyData,
   heldFrom,
   heldOf,
