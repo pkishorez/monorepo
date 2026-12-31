@@ -49,7 +49,7 @@ about what it touches:
 - If someone saved the row since you read it, it fails with
   `ReindexConflict` rather than overwrite the newer write.
 
-A whole backfill is a walk over the table: check each row, repair the
+A whole reindex is a walk over the table: check each row, repair the
 ones that drifted.
 
 ```ts file=./components/tasks.ts
@@ -65,7 +65,7 @@ One task from the last release, one from this one. Open each line to see
 the index keys each row has stored, beside the ones this release would
 give it.
 
-<Run program={program} caption="Before, byPriority finds only new-1. old-1 has drifted: its stored keys lack GSI1PK and GSI1SK. After the backfill, both are found.">
+<Run program={program} caption="Before, byPriority finds only new-1. old-1 has drifted: its stored keys lack GSI1PK and GSI1SK. After the reindex, both are found.">
 
 ```ts file=./run/drift.ts
 
@@ -83,9 +83,8 @@ left shows its keys, so you can watch `GSI1PK` appear.
   caption="Before reindexing, byPriority finds only the tasks this release saved. After, it finds every high-priority task. A second press changes nothing."
 />
 
-You won't usually run this by hand. A [snapshot](/std-toolkit/snapshot)
-flags a new index as needing a backfill, and on IndexedDB, setup runs the
-reindex for you.
+You won't usually run this by hand. Every database's `setup` compares the
+stored rows with your table and reindexes them when an index is new.
 
 <Callout title="Remember">
   A new index only knows the rows saved after it. drift finds the rest, and

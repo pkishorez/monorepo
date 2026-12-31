@@ -21,15 +21,16 @@ const lifecycle = {
   bindings: [],
 };
 
-it.each([
-  'StdToolkit.D1.Table',
-  'StdToolkit.DynamoDB.SnapshotCheck',
-  'StdToolkit.DynamoDB.SnapshotRecord',
-])('registers %s', async (type) => {
-  expect(await registered(type)).toBeDefined();
+it('registers the check a DynamoDB deploy starts with', async () => {
+  expect(await registered('StdToolkit.DynamoDB.SnapshotCheck')).toBeDefined();
 });
 
-it.each(['StdToolkit.DeployGuard', 'StdToolkit.SnapshotGuard'])(
+it.each([
+  'StdToolkit.DeployGuard',
+  'StdToolkit.SnapshotGuard',
+  'StdToolkit.D1.Table',
+  'StdToolkit.DynamoDB.SnapshotRecord',
+])(
   'keeps the retired %s registered, so a stage deletes the ones it holds',
   async (type) => {
     const provider = (await registered(type))!;
@@ -40,7 +41,7 @@ it.each(['StdToolkit.DeployGuard', 'StdToolkit.SnapshotGuard'])(
     const exit = await Effect.runPromiseExit(provider.reconcile(lifecycle));
     expect(Exit.isFailure(exit)).toBe(true);
     expect(String(Exit.isFailure(exit) ? exit.cause : '')).toMatch(
-      new RegExp(`${type.replace('.', '\\.')} is retired`),
+      new RegExp(`${type.replaceAll('.', '\\.')} is retired`),
     );
   },
 );

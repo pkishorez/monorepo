@@ -1,10 +1,10 @@
-# @kestack/std-toolkit/db/idb
+# @kestack/std-toolkit/idb
 
 IndexedDB adapter that realizes a StdTable on a reusable in-browser database connection.
 
 ## Big picture
 
-IDB implements the StdTable contract on top of one IndexedDB database. Each StdTable becomes an object store with indexes for its secondary indexes. The store is prepared the first time the table opens the database, which is how IndexedDB works, under a required `mode`. Preparing first compares the table's snapshot with the one the store keeps among its own records, as three internal entities ([ADR 0020](../../../docs/adr/0020-the-snapshot-lives-in-the-table.md)). A `persistent` store refuses a breaking change with `SetupRefused` and is never wiped; it reindexes its rows for a change that needs a backfill. A `disposable` store is cleared on a breaking change, and for a change that needs a backfill it reindexes or clears, as `onBackfill: 'reindex' | 'wipe'` chooses (`reindex` by default). A persistent store never becomes disposable. Then it creates the store and its indexes and records the new snapshot. The `_std_contract` store earlier releases kept contracts in is deleted on the first open, so a disposable store from before is wiped once. The binding's `setup` does the same at a moment the page chooses, since an upgrade waits for other open tabs, and lets the page handle `SetupRefused` itself. Divergences from the DynamoDB topology are in [CONTEXT.md](CONTEXT.md); the shared vocabulary is in [db/CONTEXT.md](../CONTEXT.md). Decisions live in [docs/adr/](docs/adr/).
+IDB implements the StdTable contract on top of one IndexedDB database. Each StdTable becomes an object store with indexes for its secondary indexes. `IDB.setup` prepares it, once, as the app starts, from the table's migrations and under a required `mode`: it creates the store and its indexes, moves an older version of the table up, reindexes the records that need it, and records the snapshot, which the store keeps among its own records ([ADR 0020](../../../docs/adr/0020-the-snapshot-lives-in-the-table.md), [ADR 0021](../../../docs/adr/0021-tables-reindex-themselves-and-have-versions.md)). A `persistent` store refuses a breaking change with `SetupRefused` and is never wiped. A `disposable` store is cleared by one. A persistent store never becomes disposable. Tabs take turns, under a Web Lock where the browser has them. `IDB.layer` prepares nothing: used on a store that was never set up, it fails and says so. Divergences from the DynamoDB topology are in [CONTEXT.md](CONTEXT.md); the shared vocabulary is in [db/CONTEXT.md](../CONTEXT.md). Decisions live in [docs/adr/](docs/adr/).
 
 ## Install
 
@@ -12,17 +12,19 @@ See the [top README](../../../README.md).
 
 ## Exports
 
-### `@kestack/std-toolkit/db/idb`
+### `@kestack/std-toolkit/idb`
 
-| Export          | What it does                                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `IDB.storage`   | Opens physical stores for client-defined tables in one dedicated database.                                                   |
-| `IDB.bind`      | Binds a StdTable to a store; returns `storeName`, `layer`, and `setup`, which prepares it now.                               |
-| `IDB.database`  | Returns a reusable connection to a named IndexedDB database, cached per name and factory.                                    |
-| `IDB.databases` | Lists every database an app keeps, one level at a time: its own names, and its groups.                                       |
-| `IDB.each`      | A group in that list, one copy per id; a copy opens or names its databases, and the group keeps only the ids it is told to.  |
-| `IDB.under`     | The Layer of a Service that carries its list, every database named under a root, emptied first if `fresh`, tidied if `tidy`. |
-| `SetupRefused`  | Error raised when preparing a persistent store is refused; nothing is changed.                                               |
+| Export            | What it does                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `IDB.storage`     | Opens physical stores for client-defined tables in one dedicated database.                                                   |
+| `IDB.setup`       | Makes the table's store or brings it up to date, from its migrations, under a mode.                                          |
+| `IDB.layer`       | Runs a StdTable on a store that is set up. `tableName` names the store.                                                      |
+| `IDB.database`    | Returns a reusable connection to a named IndexedDB database, cached per name and factory.                                    |
+| `IDB.databases`   | Lists every database an app keeps, one level at a time: its own names, and its groups.                                       |
+| `IDB.each`        | A group in that list, one copy per id; a copy opens or names its databases, and the group keeps only the ids it is told to.  |
+| `IDB.under`       | The Layer of a Service that carries its list, every database named under a root, emptied first if `fresh`, tidied if `tidy`. |
+| `SetupRefused`    | Error raised when setup would lose data or cannot go on, with a `reason`; nothing is changed.                                |
+| `MigrationFailed` | Error raised when rows could not be moved to a new version; the old one is still live.                                       |
 
 ## Usage
 
@@ -32,8 +34,9 @@ The program is the same one any adapter runs; only the layer changes.
 
 ```ts
 import { Effect } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { IDB } from '@kestack/std-toolkit/db/idb';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { IDB } from '@kestack/std-toolkit/idb';
 
 const table = StdTable.define('board').primary('pk', 'sk').build();
 const tasks = table
@@ -42,19 +45,22 @@ const tasks = table
   .build();
 const board = StdTable.make(table, { tasks });
 
-const idb = IDB.bind(board, {
-  database: IDB.database({ databaseName: 'board' }),
-  // A local copy that can be fetched again: thrown away on a breaking change.
-  mode: 'disposable',
-});
+const at = {
+  database: IDB.database({ name: 'board' }),
+  tableName: 'board',
+};
 
-// The store is prepared the first time the layer opens the database.
-const program = saveAndRead.pipe(Effect.provide(idb.layer));
+const program = Effect.gen(function* () {
+  // Once, as the app starts. A local copy that can be fetched again: thrown
+  // away on a breaking change.
+  yield* IDB.setup(Migrations.make(board), { ...at, mode: 'disposable' });
+  return yield* saveAndRead.pipe(Effect.provide(IDB.layer(board, at)));
+});
 ```
 
 - One `IDB.database` connection can serve several StdTables; each gets its own store.
 - Pass `indexedDB` in the database config to use a different factory, such as `fake-indexeddb` in tests.
-- `storeName` defaults to the table's logical name; `_std_contract` is reserved.
+- `tableName` is the store's name, and always given.
 
 ### List every database in one place
 

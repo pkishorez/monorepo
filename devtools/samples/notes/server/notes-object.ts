@@ -2,9 +2,10 @@ import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Config, Effect, Layer } from 'effect';
 import { Guard } from '@kestack/auth-toolkit/server';
 import { serve } from '@kestack/auth-toolkit/server/mcp';
-import type { StdTableService } from '@kestack/std-toolkit/db';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeDurableObjectSQLite } from '@kestack/std-toolkit/db/sqlite/durable-object';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import type { StdTableService } from '@kestack/std-toolkit/table';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { DurableObjectSQLite } from '@kestack/std-toolkit/sqlite/durable-object';
 import { address } from '../../shared/address.ts';
 import { answeredBy } from '../../shared/answered-by.ts';
 import { Can, MCP_PATH, NotesTools } from '../contract/index.ts';
@@ -34,14 +35,20 @@ export const notesObjectLayer = NotesObject.make(
     });
 
     return Effect.gen(function* () {
-      const table = SQLite.bind(notesTable, {
-        database: makeDurableObjectSQLite({ storage: state.raw.storage }),
-        mode: 'persistent',
-      });
-      yield* Effect.orDie(table.setup);
+      const at = {
+        database: DurableObjectSQLite.database({ storage: state.raw.storage }),
+        tableName: 'notes',
+      };
+      yield* Effect.orDie(
+        SQLite.setup(Migrations.make(notesTable), {
+          ...at,
+          mode: 'persistent',
+        }),
+      );
+      const tableLayer = SQLite.layer(notesTable, at);
       return {
         fetch: answeredBy(
-          serve(guard, NotesTools, Layer.provide(handlers, table.layer), {
+          serve(guard, NotesTools, Layer.provide(handlers, tableLayer), {
             version: '1.0.0',
             instructions: 'The notes of the person who allowed you in.',
           }),

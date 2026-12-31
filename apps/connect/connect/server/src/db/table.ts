@@ -1,5 +1,5 @@
-import { StdTable } from '@kestack/std-toolkit/db';
-import type { StdTableService } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
+import type { StdTableService } from '@kestack/std-toolkit/table';
 import { AgentRecord } from './agent.ts';
 import { ChatRecord } from './chat.ts';
 import { MemoryRecord } from './memory.ts';

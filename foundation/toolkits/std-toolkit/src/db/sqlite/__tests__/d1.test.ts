@@ -1,10 +1,11 @@
+import { Migrations } from '../../migrations/index.js';
 import type { D1Database } from '@cloudflare/workers-types';
 import { Effect, Layer } from 'effect';
 import { Miniflare } from 'miniflare';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SQLiteChangesMismatch } from '../shared/database/index.js';
-import { makeD1SQLite } from '../drivers/d1/index.js';
-import { SQLite, type SQLiteBinding } from '../index.js';
+import { D1SQLite } from '../drivers/d1/index.js';
+import { SQLite } from '../index.js';
 import {
   conformanceTable,
   runStorageConformance,
@@ -12,8 +13,7 @@ import {
 
 let miniflare: Miniflare;
 let binding: D1Database;
-let driver: ReturnType<typeof makeD1SQLite>;
-let conformance: SQLiteBinding<typeof conformanceTable.meta.logicalName>;
+let driver: ReturnType<typeof D1SQLite.database>;
 
 beforeAll(async () => {
   miniflare = new Miniflare({
@@ -34,13 +34,14 @@ beforeAll(async () => {
     ],
   });
   binding = await miniflare.getD1Database('DB');
-  driver = makeD1SQLite({ database: binding });
-  conformance = SQLite.bind(conformanceTable, {
-    mode: 'persistent',
-    database: driver,
-    tableName: 'conformance',
-  });
-  await Effect.runPromise(conformance.setup);
+  driver = D1SQLite.database({ database: binding });
+  await Effect.runPromise(
+    SQLite.setup(Migrations.make(conformanceTable), {
+      mode: 'persistent',
+      database: driver,
+      tableName: 'conformance',
+    }),
+  );
 }, 30_000);
 
 afterAll(async () => {
@@ -51,9 +52,14 @@ runStorageConformance({
   name: 'SQLite D1',
   makeLayer: () =>
     Layer.unwrap(
-      driver
-        .run("DELETE FROM conformance WHERE substr(_e, 1, 2) <> '__'")
-        .pipe(Effect.as(conformance.layer)),
+      driver.run("DELETE FROM conformance WHERE substr(_e, 1, 2) <> '__'").pipe(
+        Effect.as(
+          SQLite.layer(conformanceTable, {
+            database: driver,
+            tableName: 'conformance',
+          }),
+        ),
+      ),
     ),
 });
 
@@ -163,13 +169,13 @@ describe('D1 SQLite driver', () => {
   });
 
   it('reconciles setup repeatedly using the caller-owned binding', async () => {
-    const table = SQLite.bind(conformanceTable, {
+    const setup = SQLite.setup(Migrations.make(conformanceTable), {
       database: driver,
       tableName: 'repeated_setup',
       mode: 'persistent',
     });
-    await Effect.runPromise(table.setup);
-    await Effect.runPromise(table.setup);
+    await Effect.runPromise(setup);
+    await Effect.runPromise(setup);
     expect(
       (await Effect.runPromise(driver.all('PRAGMA index_list(repeated_setup)')))
         .length,
@@ -201,7 +207,7 @@ describe('D1 SQLite driver', () => {
     const results = await Promise.all(
       [1, 2].map((id) =>
         Effect.runPromise(
-          makeD1SQLite({ database: binding })
+          D1SQLite.database({ database: binding })
             .transaction([
               {
                 sql: 'UPDATE contested SET version = ? WHERE version = 0',

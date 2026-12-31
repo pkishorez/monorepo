@@ -24,9 +24,7 @@ export interface BunSQLiteDatabase {
 
 export type BunSQLiteDriver = SQLiteDriver;
 
-export const makeBunSQLite = (
-  configuration: BunSQLiteConfig,
-): BunSQLiteDriver => {
+const openDatabase = (configuration: BunSQLiteConfig): BunSQLiteDriver => {
   const database = configuration.database;
   return {
     run: (sql, parameters = []) =>
@@ -60,3 +58,5 @@ export const makeBunSQLite = (
       }),
   };
 };
+
+export const BunSQLite = { database: openDatabase } as const;

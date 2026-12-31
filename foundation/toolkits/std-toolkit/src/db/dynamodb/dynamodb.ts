@@ -1,27 +1,26 @@
-import type { Layer } from 'effect';
-import { Effect } from 'effect';
-import type { TableSource as SnapshotSource } from '../../snapshot/index.js';
-import type { TableDefinition } from '../std-table/index.js';
+import { Effect, type Layer } from 'effect';
+import {
+  openVersion,
+  setUpTable,
+  type Migrations,
+  type PhysicalTable,
+  type SetupFailure,
+} from '../migrations/index.js';
 import {
   contractLayer,
-  type ContractFailure,
-  type StdTableService,
-} from '../std-table/index.js';
-import {
-  assertEntitiesComplete,
-  type StdTableMeta,
-} from '../std-table/index.js';
-import {
-  captureTable,
-  checkTableSnapshot,
+  OperationFailure,
   SetupRefused,
+  splitVersionedName,
+  type StdTableMeta,
+  type StdTableService,
+  type TableDefinition,
   type TableMode,
 } from '../std-table/index.js';
 import {
   makeDynamoDBClient,
+  type DynamoDBClient,
   type DynamoDBCredentialsInput,
 } from './shared/client/index.js';
-import { makeTableContract } from './table/index.js';
 import {
   DynamoDBNativeError,
   describeDynamoTable,
@@ -30,12 +29,35 @@ import {
   type DynamoIndexKeys,
   type DynamoTableKeys,
 } from './setup/index.js';
+import { makeTableContract } from './table/index.js';
 
-export interface DynamoDBConfig {
-  readonly tableName: string;
+export interface DynamoDBDatabaseConfig {
   readonly region: string;
   readonly credentials: DynamoDBCredentialsInput;
   readonly endpoint?: string;
+}
+
+/** One account and region, or a DynamoDB Local. */
+export interface DynamoDBDatabase {
+  readonly client: DynamoDBClient;
+}
+
+/** Where a table is kept. */
+export interface DynamoDBConfig {
+  readonly database: DynamoDBDatabase;
+  /** The physical table's name, the same in setup and layer. */
+  readonly tableName: string;
+}
+
+export interface DynamoDBSetupConfig extends DynamoDBConfig {
+  /** Required: whether this table's data must survive every schema change. */
+  readonly mode: TableMode;
+  /**
+   * How many readers a migration splits the table over.
+   *
+   * Defaults to 1. Raise it for a table of many GB.
+   */
+  readonly parts?: number;
 }
 
 type DynamoTable<Name extends string = string> = Pick<
@@ -43,42 +65,9 @@ type DynamoTable<Name extends string = string> = Pick<
   'logicalName' | 'primary' | 'localSecondaryIndexes' | 'globalSecondaryIndexes'
 >;
 
-/** What binding a StdTable to one DynamoDB table needs. */
-export interface DynamoDBBindConfig extends DynamoDBConfig {
-  /** Required: whether this table's data must survive every schema change. */
-  readonly mode: TableMode;
+interface TableSource<Name extends string> {
+  readonly meta: Pick<StdTableMeta<Name>, keyof DynamoTable>;
 }
-
-export interface DynamoDBBinding<Name extends string = string> {
-  readonly tableName: string;
-  /**
-   * Reads and writes the table.
-   *
-   * Providing it never touches the table's schema.
-   */
-  readonly layer: Layer.Layer<StdTableService<Name>>;
-  /**
-   * Creates the table when it is missing, then checks it against the snapshot
-   * it keeps.
-   *
-   * It refuses a table whose keys differ from the code's, and never wipes or
-   * re-keys one: deployed tables evolve through `DynamoDB.table` in
-   * `@kestack/std-toolkit/alchemy`.
-   */
-  readonly setup: Effect.Effect<
-    void,
-    DynamoDBNativeError | SetupRefused | ContractFailure
-  >;
-}
-
-const dynamoDBLayer = <Name extends string>(
-  table: DynamoTable<Name>,
-  config: DynamoDBConfig,
-): Layer.Layer<StdTableService<Name>> =>
-  contractLayer(
-    table.logicalName,
-    makeTableContract(makeDynamoDBClient(config), table, config.tableName),
-  );
 
 const sameIndexes = (
   live: readonly DynamoIndexKeys[],
@@ -96,111 +85,145 @@ const sameKeys = (live: DynamoTableKeys, table: DynamoTable): boolean =>
   sameIndexes(live.localSecondaryIndexes, table.localSecondaryIndexes) &&
   sameIndexes(live.globalSecondaryIndexes, table.globalSecondaryIndexes);
 
-type DynamoBindTable<Name extends string = string> = {
-  readonly meta: Pick<
-    StdTableMeta<Name>,
-    | 'logicalName'
-    | 'primary'
-    | 'localSecondaryIndexes'
-    | 'globalSecondaryIndexes'
-    | 'entities'
-  >;
-};
-
-const setUpTable = (table: DynamoBindTable, config: DynamoDBBindConfig) =>
-  Effect.gen(function* () {
-    assertEntitiesComplete(table);
-    const meta = table.meta;
-    const client = makeDynamoDBClient(config);
-    yield* ensureDynamoTable(client, meta, config.tableName);
-    const live = yield* describeDynamoTable(client, config.tableName);
-    if (live !== undefined && !sameKeys(live, meta))
-      return yield* Effect.fail(
-        new SetupRefused(meta.logicalName, 'keys-differ'),
+export const checkParts = (parts: number) =>
+  Number.isInteger(parts) && parts > 0
+    ? Effect.succeed(parts)
+    : Effect.fail(
+        new OperationFailure({
+          cause: new Error(
+            `std-toolkit: parts must be a whole number from 1 up, and is ${parts}`,
+          ),
+        }),
       );
-    yield* checkTableSnapshot({
-      contract: makeTableContract(
+
+export const openDynamoTable = (
+  client: DynamoDBClient,
+  { meta }: TableSource<string>,
+  config: { readonly tableName: string; readonly parts?: number },
+): Effect.Effect<PhysicalTable, OperationFailure | SetupRefused> =>
+  Effect.gen(function* () {
+    const { tableName } = config;
+    const { name } = splitVersionedName(meta.logicalName);
+    const parts = yield* checkParts(config.parts ?? 1);
+    const live = yield* describeDynamoTable(client, tableName).pipe(
+      Effect.mapError((cause) => new OperationFailure({ cause })),
+    );
+    return {
+      contract: makeTableContract(client, meta, tableName),
+      snapshot: makeTableContract(
         client,
         {
           primary: meta.primary,
           localSecondaryIndexes: {},
           globalSecondaryIndexes: {},
         },
-        config.tableName,
+        tableName,
       ),
-      snapshot: captureTable(table as unknown as SnapshotSource),
-      mode: config.mode,
-      localIndexOrder: Object.keys(meta.localSecondaryIndexes),
-      hasRows: Effect.succeed(false),
-      backfill: 'keep',
-      wipe: () =>
-        Effect.fail(new SetupRefused(meta.logicalName, 'replaces-table')),
-    });
+      reconcile:
+        live !== undefined && sameKeys(live, meta)
+          ? Effect.void
+          : Effect.fail(new SetupRefused(name, 'keys-differ')),
+      wipe: () => Effect.fail(new SetupRefused(name, 'replaces-table')),
+      parts,
+    };
   });
 
 /**
- * Binds a StdTable to one DynamoDB table.
+ * Opens an account and region.
  *
  * Nothing connects until it is used.
  */
-const bind = <Name extends string>(
-  table: DynamoBindTable<Name>,
-  config: DynamoDBBindConfig,
-): DynamoDBBinding<Name> => ({
-  tableName: config.tableName,
-  layer: dynamoDBLayer(table.meta, config),
-  setup: Effect.suspend(() => setUpTable(table, config)),
+const database = (config: DynamoDBDatabaseConfig): DynamoDBDatabase => ({
+  client: makeDynamoDBClient(config),
 });
 
 /**
- * Creates the table with every index when it is missing, and waits until it is
- * active.
+ * Prepares the table: makes it when it is missing, moves an older version up
+ * through the migrations, and reindexes.
  *
- * For DynamoDB Local in tests. A deployed table is made by `DynamoDB.table`.
+ * It refuses a table whose keys or indexes differ from the code's, and never
+ * wipes one. For a deployed table use `DynamoDB.setup` in
+ * `@kestack/std-toolkit/alchemy`, which can add an index.
  */
-const createTable = (
-  table: DynamoTable | { readonly meta: DynamoTable },
-  config: DynamoDBConfig,
-): Effect.Effect<void, DynamoDBNativeError> =>
-  ensureDynamoTable(
-    makeDynamoDBClient(config),
-    'meta' in table ? table.meta : table,
-    config.tableName,
+const setup = (
+  migrations: Migrations,
+  config: DynamoDBSetupConfig,
+): Effect.Effect<void, SetupFailure> =>
+  Effect.gen(function* () {
+    const { table } = migrations;
+    const {
+      database: { client },
+      tableName,
+    } = config;
+    yield* ensureDynamoTable(client, table.meta, tableName).pipe(
+      Effect.mapError((cause) => new OperationFailure({ cause })),
+    );
+    const physical = yield* openDynamoTable(client, table, {
+      tableName,
+      ...(config.parts === undefined ? {} : { parts: config.parts }),
+    });
+    yield* physical.reconcile;
+    yield* setUpTable(migrations, physical, config);
+  }).pipe(
+    Effect.mapError((cause) =>
+      cause._tag === 'ConditionFailure'
+        ? new OperationFailure({ cause })
+        : cause,
+    ),
   );
 
-/** Deletes the physical table, as `createTable` makes it. */
-const deleteTable = (
+/**
+ * Reads and writes a table that is set up.
+ *
+ * It never changes the table's schema, and nothing connects until it is used.
+ */
+const layer = <Name extends string>(
+  table: TableSource<Name>,
   config: DynamoDBConfig,
-): Effect.Effect<void, DynamoDBNativeError> =>
-  makeDynamoDBClient(config)
-    .deleteTable({ TableName: config.tableName })
-    .pipe(
-      Effect.asVoid,
-      Effect.mapError(
-        (cause) => new DynamoDBNativeError({ operation: 'teardown', cause }),
-      ),
-    );
+): Layer.Layer<StdTableService<Name>> =>
+  contractLayer(
+    table.meta.logicalName,
+    openVersion(
+      makeTableContract(config.database.client, table.meta, config.tableName),
+      table.meta,
+    ),
+  );
+
+/** One physical table, by name. */
+export interface DynamoDBTableConfig {
+  readonly database: DynamoDBDatabase;
+  readonly tableName: string;
+}
+
+/** Deletes the physical table and everything in it. */
+const deleteTable = ({
+  database: { client },
+  tableName,
+}: DynamoDBTableConfig): Effect.Effect<void, DynamoDBNativeError> =>
+  client.deleteTable({ TableName: tableName }).pipe(
+    Effect.asVoid,
+    Effect.mapError(
+      (cause) => new DynamoDBNativeError({ operation: 'teardown', cause }),
+    ),
+  );
 
 /**
  * Adapter-native: the keys the physical table has, read from DynamoDB itself;
  * `undefined` when it does not exist.
  */
-const describeTable = (
-  config: DynamoDBConfig,
-): Effect.Effect<DynamoTableKeys | undefined, DynamoDBNativeError> =>
-  describeDynamoTable(makeDynamoDBClient(config), config.tableName);
+const describeTable = ({
+  database: { client },
+  tableName,
+}: DynamoDBTableConfig): Effect.Effect<
+  DynamoTableKeys | undefined,
+  DynamoDBNativeError
+> => describeDynamoTable(client, tableName);
 
 export const DynamoDB = {
-  bind,
-  createTable,
+  database,
+  setup,
+  layer,
   deleteTable,
   describeTable,
   getTableDefinition,
 } as const;
-
-export {
-  DynamoDBNativeError,
-  type DynamoIndexKeys,
-  type DynamoTableKeys,
-  type DynamoTableTopology,
-} from './setup/index.js';

@@ -7,7 +7,7 @@ import { FakeWorld } from '@kestack/kabuki/fake';
 import { net, netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import type { Net } from '@kestack/rpc-toolkit/rpc/fake';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { askTool, askTools } from '../connect/index.ts';
 import { APP_PATH, TOOLS_PATH } from '../app-contract/index.ts';
 import type { AppParts } from '../app-contract/index.ts';
@@ -30,7 +30,10 @@ export const openAppServer = <Parts extends AppParts, Name extends string>(
   {
     dataFolder = '/data',
     disk = fakeDisk(),
-    bindTable = (table) => Memory.bind(table),
+    bindTable = (table) => ({
+      layer: Memory.layer(table),
+      setup: Effect.void,
+    }),
     cardPage,
   }: {
     readonly dataFolder?: string;

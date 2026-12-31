@@ -1,4 +1,4 @@
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { Task } from './task.ts';
 
 // One table, with a partition key and a sort key.

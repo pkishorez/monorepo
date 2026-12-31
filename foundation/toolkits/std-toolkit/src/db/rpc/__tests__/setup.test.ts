@@ -1,3 +1,4 @@
+import { Migrations } from '../../migrations/index.js';
 import 'fake-indexeddb/auto';
 import { Effect, Schema } from 'effect';
 import { RpcTest } from 'effect/rpc';
@@ -34,20 +35,37 @@ it('reindexes in the client and rejects downgrading persistent storage', () =>
     Effect.scoped(
       Effect.gen(function* () {
         const client = yield* RpcTest.makeClient(StdTableRpc.group);
-        const binding = StdTableRpc.bind(before, {
+        yield* StdTableRpc.setup(Migrations.make(before), {
           client,
+          tableName: 'tasks',
           mode: 'persistent',
         });
         yield* before.entities.tasks
           .insert({ taskId: '1', title: 'First' })
-          .pipe(Effect.provide(binding.layer));
-        const indexed = StdTableRpc.bind(after, { client, mode: 'persistent' });
+          .pipe(
+            Effect.provide(
+              StdTableRpc.layer(before, { client, tableName: 'tasks' }),
+            ),
+          );
+        yield* StdTableRpc.setup(Migrations.make(after), {
+          client,
+          tableName: 'tasks',
+          mode: 'persistent',
+        });
         const page = yield* after.entities.tasks
           .query('byTitle', { pk: { title: 'First' }, '>': { taskId: '' } })
-          .pipe(Effect.provide(indexed.layer));
+          .pipe(
+            Effect.provide(
+              StdTableRpc.layer(after, { client, tableName: 'tasks' }),
+            ),
+          );
         expect(page.items).toHaveLength(1);
         const result = yield* Effect.result(
-          StdTableRpc.bind(after, { client, mode: 'disposable' }).setup,
+          StdTableRpc.setup(Migrations.make(after), {
+            client,
+            tableName: 'tasks',
+            mode: 'disposable',
+          }),
         );
         expect(result).toMatchObject({
           _tag: 'Failure',
@@ -57,7 +75,7 @@ it('reindexes in the client and rejects downgrading persistent storage', () =>
         Effect.provide(
           StdTableRpc.handlers(
             IDB.storage({
-              database: IDB.database({ databaseName: crypto.randomUUID() }),
+              database: IDB.database({ name: crypto.randomUUID() }),
             }),
           ),
         ),
@@ -86,7 +104,7 @@ it('refuses another name or a wipe on a prepared host', () =>
       }).pipe(
         Effect.provide(
           StdTableRpc.handlers(
-            StdTableRpc.prepared(before, Memory.bind(before)),
+            StdTableRpc.prepared(before, Memory.layer(before)),
           ),
         ),
       ),
@@ -96,21 +114,23 @@ it('refuses another name or a wipe on a prepared host', () =>
 it('opens the same client-defined table from two connections without losing its first snapshot', () =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const database = IDB.database({ databaseName: crypto.randomUUID() });
+      const database = IDB.database({ name: crypto.randomUUID() });
       const connect = () =>
         Effect.scoped(
           Effect.gen(function* () {
             const client = yield* RpcTest.makeClient(StdTableRpc.group);
-            yield* StdTableRpc.bind(before, { client, mode: 'persistent' })
-              .setup;
+            yield* StdTableRpc.setup(Migrations.make(before), {
+              client,
+              tableName: 'tasks',
+              mode: 'persistent',
+            });
           }).pipe(
             Effect.provide(StdTableRpc.handlers(IDB.storage({ database }))),
           ),
         );
       yield* Effect.all([connect(), connect()], { concurrency: 'unbounded' });
-      const local = IDB.bind(before, { database, mode: 'persistent' });
       const stored = yield* StdTable.storedSnapshot(before).pipe(
-        Effect.provide(local.layer),
+        Effect.provide(IDB.layer(before, { database, tableName: 'tasks' })),
       );
       expect(stored?.mode).toBe('persistent');
     }),

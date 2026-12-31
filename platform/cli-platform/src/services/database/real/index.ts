@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { Duration, Effect, Layer } from 'effect';
-import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { NodeSQLite } from '@kestack/std-toolkit/sqlite/node';
 import { messageOf } from '../../../shared/index.ts';
 import { Folder } from '../../folder/contract/index.ts';
 import { Database, DatabaseFailed } from '../contract/index.ts';
@@ -29,7 +29,7 @@ export const databaseLayer = Layer.effect(Database)(
         ),
         (database) => Effect.sync(() => database.close()),
       ).pipe(
-        Effect.map((database) => makeNodeSQLite({ database })),
+        Effect.map((database) => NodeSQLite.database({ database })),
         Effect.mapError(
           (cause) =>
             new DatabaseFailed({

@@ -2,13 +2,13 @@ import { DatabaseSync } from 'node:sqlite';
 import BetterSqlite3 from 'better-sqlite3';
 import { Effect } from 'effect';
 import { describe, expect, it, vi } from 'vitest';
-import { makeBunSQLite, type BunSQLiteDatabase } from '../drivers/bun/index.js';
+import { BunSQLite, type BunSQLiteDatabase } from '../drivers/bun/index.js';
 import {
-  makeDurableObjectSQLite,
+  DurableObjectSQLite,
   type DurableObjectSQLiteStorage,
 } from '../drivers/durable-object/index.js';
-import { makeNodeSQLite } from '../drivers/node/index.js';
-import { makeBetterSQLite3 } from '../drivers/better-sqlite3/index.js';
+import { NodeSQLite } from '../drivers/node/index.js';
+import { BetterSQLite3 } from '../drivers/better-sqlite3/index.js';
 import { SQLiteChangesMismatch } from '../shared/database/index.js';
 import { inMemoryDrivers } from './drivers.js';
 
@@ -16,8 +16,8 @@ describe('SQLite driver contracts', () => {
   it('Node and better-sqlite3 can reuse caller-owned connections', async () => {
     const nodeDatabase = new DatabaseSync(':memory:');
     const betterDatabase = new BetterSqlite3(':memory:');
-    const node = makeNodeSQLite({ database: nodeDatabase });
-    const better = makeBetterSQLite3({ database: betterDatabase });
+    const node = NodeSQLite.database({ database: nodeDatabase });
+    const better = BetterSQLite3.database({ database: betterDatabase });
 
     for (const runtime of [node, better]) {
       await Effect.runPromise(
@@ -47,7 +47,7 @@ describe('SQLite driver contracts', () => {
       transaction,
     } satisfies BunSQLiteDatabase;
     Effect.runSync(
-      makeBunSQLite({ database }).transaction([
+      BunSQLite.database({ database }).transaction([
         {
           sql: 'INSERT INTO things VALUES (?)',
           parameters: ['one'],
@@ -91,7 +91,7 @@ describe('SQLite driver contracts', () => {
       },
     };
     const result = await Effect.runPromise(
-      makeDurableObjectSQLite({ storage })
+      DurableObjectSQLite.database({ storage })
         .transaction([
           { sql: 'UPDATE things SET value = 1', expectedChanges: 1 },
         ])
@@ -119,7 +119,7 @@ describe('SQLite driver contracts', () => {
 
     expect(
       Effect.runSync(
-        makeDurableObjectSQLite({ storage }).run('UPDATE indexed_table'),
+        DurableObjectSQLite.database({ storage }).run('UPDATE indexed_table'),
       ),
     ).toEqual({ changes: 1 });
   });

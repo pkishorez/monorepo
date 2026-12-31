@@ -32,7 +32,7 @@ export type {
   SingleEntity,
   SingleEntityTx,
 } from './std-table/index.js';
-export { StdTableService } from './std-table/index.js';
+export { splitVersionedName, StdTableService } from './std-table/index.js';
 export {
   DatabaseError,
   type DatabaseErrorReason,

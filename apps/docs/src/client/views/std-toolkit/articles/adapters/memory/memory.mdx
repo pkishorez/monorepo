@@ -8,10 +8,9 @@ demos. This page shows what it promises, and what it doesn't.
 
 ## Nothing to set up
 
-`Memory.bind(board)` gives you an empty table, ready at once. It takes no
+`Memory.layer(board)` gives you an empty table, ready at once. It takes no
 config, no database name and no mode: nothing outlives it, so there is
-nothing a change could break. Its `setup` creates nothing; it only checks
-that `board` holds every entity defined on its table.
+nothing a change could break, and nothing to set up.
 
 ```ts file=./components/board.ts
 
@@ -20,11 +19,11 @@ that `board` holds every entity defined on its table.
 That's all the code a Memory table needs. The query at the bottom runs on
 whatever layer you provide; on this page, a Memory one.
 
-## One binding, one table
+## One layer, one table
 
-Each `Memory.bind` call is a new table of its own. Every layer from one
-binding shares its rows; bind again and you start from empty. When
-nothing holds the table any more, its rows are gone.
+Each `Memory.layer` call is a new table of its own. Every program given
+that layer shares its rows; call it again and you start from empty. When
+nothing holds the layer any more, its rows are gone.
 
 <Run program={program} caption="The task saved through the first table is there when the first table is read again, and nowhere in the second.">
 
@@ -53,8 +52,8 @@ adapter keeps them, so that when you [sync](/std-toolkit/how-sync-works),
 other copies can learn the task is gone.
 
 <Callout title="Remember">
-  `Memory.bind(board)` is a fresh, empty table that needs nothing and keeps
-  nothing. Share its layer to share its rows; bind again for a clean start.
+  `Memory.layer(board)` is a fresh, empty table that needs nothing and keeps
+  nothing. Share it to share its rows; call it again for a clean start.
 </Callout>
 
 Memory forgets everything when the page goes. Next,

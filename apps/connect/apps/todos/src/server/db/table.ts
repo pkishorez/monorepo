@@ -1,4 +1,4 @@
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { Todo } from '../rpc/todos/contract/index.ts';
 
 const table = StdTable.define('todos')

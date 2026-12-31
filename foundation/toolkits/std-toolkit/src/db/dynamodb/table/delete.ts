@@ -14,6 +14,8 @@ import { buildExpr, exprFilter } from './expression/index.js';
 import { toNativeKey, itemKey, type NativeItem } from './item-schema/index.js';
 import { contractFailure } from './failure.js';
 
+const DELETES_AT_ONCE = 25;
+
 const deleteMatchingItems = (
   client: DynamoDBClient,
   table: DynamoTable,
@@ -27,19 +29,28 @@ const deleteMatchingItems = (
     do {
       const page: ScanOutput = yield* client.scan({
         ...scanInput,
+        ConsistentRead: true,
         ...(exclusiveStartKey === undefined
           ? {}
           : { ExclusiveStartKey: exclusiveStartKey }),
       });
-      for (const item of page.Items ?? []) {
-        if (keep(item as NativeItem)) continue;
-        const key = yield* Effect.try({
-          try: () => itemKey(table, item as NativeItem),
-          catch: contractFailure,
-        });
-        yield* client.deleteItem({ TableName: scanInput.TableName, Key: key });
-        deleted++;
-      }
+      const items = (page.Items ?? []).filter(
+        (item) => !keep(item as NativeItem),
+      );
+      yield* Effect.forEach(
+        items,
+        (item) =>
+          Effect.try({
+            try: () => itemKey(table, item as NativeItem),
+            catch: contractFailure,
+          }).pipe(
+            Effect.flatMap((Key) =>
+              client.deleteItem({ TableName: scanInput.TableName, Key }),
+            ),
+          ),
+        { concurrency: DELETES_AT_ONCE, discard: true },
+      );
+      deleted += items.length;
       exclusiveStartKey =
         page.LastEvaluatedKey === undefined ||
         Object.keys(page.LastEvaluatedKey).length === 0

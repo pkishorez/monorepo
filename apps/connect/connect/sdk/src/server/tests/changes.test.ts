@@ -1,7 +1,7 @@
 import { Effect, Fiber, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { notesTable } from '../../tests/fixture.ts';
 import { changesAfter, liveChanges } from '../changes.ts';
 import type { ChangeFeed } from '../changes.ts';
@@ -41,7 +41,7 @@ describe('changesAfter', () => {
           'b',
           'c',
         ]);
-      }).pipe(Effect.provide(Memory.bind(notesTable).layer)),
+      }).pipe(Effect.provide(Memory.layer(notesTable))),
     ));
 });
 
@@ -59,7 +59,7 @@ describe('liveChanges', () => {
         const batches = yield* Fiber.join(heard);
         expect(batches.map(texts)).toEqual([['a'], ['b']]);
       }).pipe(
-        Effect.provide(Memory.bind(notesTable).layer),
+        Effect.provide(Memory.layer(notesTable)),
         Effect.provide(defaultBroadcaster),
       ),
     ));
@@ -78,7 +78,7 @@ describe('liveChanges', () => {
         );
         expect(batches.map(texts)).toEqual([['a'], ['b']]);
       }).pipe(
-        Effect.provide(Memory.bind(notesTable).layer),
+        Effect.provide(Memory.layer(notesTable)),
         Effect.provide(defaultBroadcaster),
       ),
     ));

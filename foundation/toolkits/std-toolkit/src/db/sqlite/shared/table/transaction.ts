@@ -21,17 +21,25 @@ export const writeTransaction = (
   schema: ItemSchema,
   requests: readonly TransactItem[],
 ) =>
-  Effect.forEach(requests, (request) =>
-    request.kind === 'check'
-      ? Effect.succeed(
+  Effect.forEach(requests, (request) => {
+    switch (request.kind) {
+      case 'check':
+        return Effect.succeed(
           Statement.check(tableName, table, request.key, request.condition),
-        )
-      : Schema.decodeEffect(schema)(request.item).pipe(
+        );
+      case 'delete':
+        return Effect.succeed({
+          ...Statement.hardDelete(tableName, table),
+          parameters: [request.key.pk, request.key.sk],
+        });
+      case 'put':
+        return Schema.decodeEffect(schema)(request.item).pipe(
           Effect.map((row) =>
             Statement.write(tableName, table, row, request.condition),
           ),
-        ),
-  ).pipe(
+        );
+    }
+  }).pipe(
     Effect.flatMap((statements) => database.transaction(statements)),
     Effect.mapError((cause) =>
       cause instanceof SQLiteChangesMismatch

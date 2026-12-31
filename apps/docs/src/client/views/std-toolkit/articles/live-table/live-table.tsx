@@ -1,12 +1,13 @@
 // oxlint-disable-next-line no-restricted-imports -- a Promise outside React reads the table, and is dropped on unmount
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { Layer } from 'effect';
 import { Cause, Effect, Exit, Stream } from 'effect';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { RotateCcwIcon } from 'lucide-react';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { MemoryBinding } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import type { StdTableService } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { Inspect } from '../../../shared/index.ts';
 import type { Lab } from './lab.ts';
 
@@ -61,7 +62,7 @@ const reason = (cause: Cause.Cause<unknown>): string => {
 
 const look = <Name extends string>(
   lab: Lab<Name>,
-  memory: MemoryBinding<Name>,
+  memory: Layer.Layer<StdTableService<Name>>,
 ) =>
   Effect.gen(function* () {
     const items = yield* Stream.runCollect(StdTable.scan(lab.table));
@@ -81,7 +82,7 @@ const look = <Name extends string>(
         )
       : [];
     return { stored, read };
-  }).pipe(Effect.provide(memory.layer));
+  }).pipe(Effect.provide(memory));
 
 export function LiveTable<Name extends string>({
   lab,
@@ -90,7 +91,7 @@ export function LiveTable<Name extends string>({
   readonly lab: Lab<Name>;
   readonly caption?: string;
 }) {
-  const [memory, setMemory] = useState(() => Memory.bind(lab.table));
+  const [memory, setMemory] = useState(() => Memory.layer(lab.table));
   const [seen, setSeen] = useState<Seen>(EMPTY);
   const [said, setSaid] = useState<Said>(null);
   const [pressed, setPressed] = useState<Readonly<Record<string, number>>>({});
@@ -112,7 +113,7 @@ export function LiveTable<Name extends string>({
     const times = pressed[action.label] ?? 0;
     setBusy(true);
     const exit = await Effect.runPromiseExit(
-      action.run(times).pipe(Effect.provide(memory.layer)),
+      action.run(times).pipe(Effect.provide(memory)),
     );
     setPressed((now) => ({ ...now, [action.label]: times + 1 }));
     setSaid(
@@ -125,7 +126,7 @@ export function LiveTable<Name extends string>({
   };
 
   const reset = () => {
-    setMemory(Memory.bind(lab.table));
+    setMemory(Memory.layer(lab.table));
     setPressed({});
     setSaid(null);
   };

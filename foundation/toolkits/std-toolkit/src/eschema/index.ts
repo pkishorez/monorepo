@@ -12,7 +12,7 @@ export {
   SnapshotTypeSchema,
   describeSnapshotType,
 } from './shared/stored-type/index.js';
-export { findUpgradeFailures } from './testing/index.js';
+export { expectUpgradable, findUpgradeFailures } from './testing/index.js';
 export type {
   AnyEntityESchema,
   AnyUnkeyedESchema,

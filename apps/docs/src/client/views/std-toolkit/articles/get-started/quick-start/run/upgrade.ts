@@ -1,5 +1,5 @@
 import { Console, Effect, Layer } from 'effect';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { board as before } from '../components/table.ts';
 import { board } from '../components/task-v2.ts';
 
@@ -22,4 +22,4 @@ export const program = Effect.gen(function* () {
     '>=': null,
   });
   yield* Console.log('the board today', page.items);
-}).pipe(Effect.provide(Layer.suspend(() => Memory.bind(board).layer)));
+}).pipe(Effect.provide(Layer.suspend(() => Memory.layer(board))));

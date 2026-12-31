@@ -144,6 +144,7 @@ export const makeTableContract = (
             throw checkFailed(requests.length, index, request.condition);
           if (request.kind === 'put')
             pending.set(target(request.item), cloneItem(request.item));
+          if (request.kind === 'delete') pending.delete(target(request.key));
         }
         items.clear();
         for (const [key, item] of pending) items.set(key, item);
@@ -190,18 +191,15 @@ export const makeTableContract = (
           (left, right) =>
             compare(left.pk, right.pk) || compare(left.sk, right.sk),
         );
-        const startIndex =
-          request.startAfter === undefined
-            ? 0
-            : ordered.findIndex(
-                (item) =>
-                  item.pk === request.startAfter?.pk &&
-                  item.sk === request.startAfter?.sk,
-              ) + 1;
-        const selected = ordered.slice(
-          startIndex,
-          startIndex + request.limit + 1,
-        );
+        const { startAfter } = request;
+        const selected = ordered
+          .filter(
+            (item) =>
+              startAfter === undefined ||
+              (compare(item.pk, startAfter.pk) ||
+                compare(item.sk, startAfter.sk)) > 0,
+          )
+          .slice(0, request.limit + 1);
         return {
           items: selected.slice(0, request.limit).map(cloneItem),
           hasMore: selected.length > request.limit,

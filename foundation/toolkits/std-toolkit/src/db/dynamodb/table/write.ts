@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect';
 import type {
   ConditionalPut,
   ItemCondition,
+  StoredKey,
   TransactCheck,
   TransactItem,
 } from '../../std-table/index.js';
@@ -75,6 +76,12 @@ export const writeItem = (
     Effect.mapError(contractFailure),
   );
 
+const deleteInput = (table: DynamoTable, tableName: string, key: StoredKey) =>
+  Effect.try({
+    try: () => ({ TableName: tableName, Key: toNativeKey(table, key) }),
+    catch: contractFailure,
+  });
+
 const checkInput = (
   table: DynamoTable,
   tableName: string,
@@ -96,15 +103,22 @@ export const transactWriteItems = (
   schema: ItemSchema,
   requests: readonly TransactItem[],
 ) =>
-  Effect.forEach(requests, (request) =>
-    request.kind === 'check'
-      ? checkInput(table, tableName, request).pipe(
+  Effect.forEach(requests, (request) => {
+    switch (request.kind) {
+      case 'check':
+        return checkInput(table, tableName, request).pipe(
           Effect.map((input): TransactWriteItem => ({ ConditionCheck: input })),
-        )
-      : writeInput(table, tableName, schema, request).pipe(
+        );
+      case 'delete':
+        return deleteInput(table, tableName, request.key).pipe(
+          Effect.map((input): TransactWriteItem => ({ Delete: input })),
+        );
+      case 'put':
+        return writeInput(table, tableName, schema, request).pipe(
           Effect.map((input): TransactWriteItem => ({ Put: input })),
-        ),
-  ).pipe(
+        );
+    }
+  }).pipe(
     Effect.flatMap((TransactItems) =>
       client.transactWriteItems({ TransactItems }),
     ),

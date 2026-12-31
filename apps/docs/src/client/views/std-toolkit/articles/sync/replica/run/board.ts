@@ -7,8 +7,8 @@ import {
   stdRow,
   type StdRow,
 } from '@kestack/replica-toolkit/std-toolkit';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -25,9 +25,9 @@ const backend = StdTable.make(table, {
     .primary({ pk: ['boardId'] })
     .build(),
 });
-let memory = Memory.bind(backend);
+let memory = Memory.layer(backend);
 const insert = (task: Task) =>
-  Effect.provide(backend.entities.tasks.insert(task), memory.layer);
+  Effect.provide(backend.entities.tasks.insert(task), memory);
 const changesAfter = (cursor: string | undefined) =>
   backend.entities.tasks
     .query('primary', { pk: { boardId: 'work' }, '>=': null })
@@ -35,7 +35,7 @@ const changesAfter = (cursor: string | undefined) =>
       Effect.map(({ items }) =>
         items.filter((item) => cursor === undefined || item.meta._u > cursor),
       ),
-      Effect.provide(memory.layer),
+      Effect.provide(memory),
     );
 
 // This device's copy, how to read it, and how to write to it.
@@ -96,7 +96,7 @@ const PageLive = Actor.define('Page', {
 });
 
 export const program = Effect.gen(function* () {
-  memory = Memory.bind(backend);
+  memory = Memory.layer(backend);
   yield* insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' });
   const { root } = yield* Runtime.scoped(PageLive, {
     layer: Tasks.layer.pipe(Layer.provideMerge(ReplicaMemory.layer())),

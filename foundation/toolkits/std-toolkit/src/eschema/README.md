@@ -4,7 +4,7 @@ Versioned, self-migrating schemas built on Effect Schema; data written at any pa
 
 ## Big picture
 
-A schema is a chain of versions `v1 ... latest`. A written value is always the latest version, stamped with `_v`; decoding takes `_v`, reads the data with that version's fields, and folds it forward through each migration into the latest value. A field may hold a rich value in code (a `Date`) and a plain one in storage (its ISO string). Data with no `_v` reads as `v1`, so adopting eschema over existing rows is non-breaking. A version newer than the schema knows fails with `OutdatedVersion`. Application code only sees the latest value, typed `typeof X.Type`; the encoded form, which carries the version, stays inside the toolkit. The full history of a shape lives in one declaration under version control, and the database never has to change. Vocabulary is in [CONTEXT.md](CONTEXT.md); the motivation and the rules the builder enforces are in [docs/evolving-schema.md](../../docs/evolving-schema.md). Contract snapshots of these schemas are produced by `@kestack/std-toolkit/snapshot`, and the recommended per-table test is `@kestack/std-toolkit/snapshot/vitest` (see the [top README](../../README.md#std-toolkitsnapshot)).
+A schema is a chain of versions `v1 ... latest`. A written value is always the latest version, stamped with `_v`; decoding takes `_v`, reads the data with that version's fields, and folds it forward through each migration into the latest value. A field may hold a rich value in code (a `Date`) and a plain one in storage (its ISO string). Data with no `_v` reads as `v1`, so adopting eschema over existing rows is non-breaking. A version newer than the schema knows fails with `OutdatedVersion`. Application code only sees the latest value, typed `typeof X.Type`; the encoded form, which carries the version, stays inside the toolkit. The full history of a shape lives in one declaration under version control, and the database never has to change. Vocabulary is in [CONTEXT.md](CONTEXT.md); the motivation and the rules the builder enforces are in [docs/evolving-schema.md](../../docs/evolving-schema.md). Contract snapshots of these schemas are produced by `@kestack/std-toolkit/snapshot`, and the recommended per-table test is `@kestack/std-toolkit/testing` (see the [top README](../../README.md#std-toolkitsnapshot)).
 
 Pick the construct by what you are versioning. `EntityESchema` is for a table row keyed by an id field. `ESchema` is for any other object with named fields that follows the field rules, including a singleton defined with `table.singleEntity()`. `ValueESchema` is for everything else: a scalar, an enum, a list, a map, a union of different objects, or an existing object with optional fields. In every kind, a top-level field starting with `_` is reserved for the toolkit and refused. The full guide is in [docs/evolving-schema.md](../../docs/evolving-schema.md#which-one-do-i-pick).
 
@@ -32,14 +32,7 @@ See the [top README](../../README.md).
 | `SnapshotTypeSchema`  | Effect Schema for the snapshot type language that describes a field's stored shape.                |
 | `describeWireType`    | Describes a schema as its value is sent in JSON: an ESchema as its latest version with `_v`.       |
 
-### `@kestack/std-toolkit/eschema/testing`
-
-Test helpers, for any test runner.
-
-| Export                | What it does                                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `expectUpgradable`    | Generates rows every version of a schema and its nested schemas could store, and fails if any does not read at the latest version, or a path named in `unchanged` changes. |
-| `findUpgradeFailures` | The same check as an Effect over several schemas, returning one report entry per failing version.                                                                          |
+The test helpers `expectUpgradable` and `findUpgradeFailures` are in [`@kestack/std-toolkit/testing`](../../README.md#kestackstd-toolkittesting).
 
 Every built schema exposes `name`, `latestVersion`, `schema`, `getDescriptor`, the `Type` and `Encoded` type carriers, and the Standard Schema `~standard` interface, which checks a latest value. `schema` is the Effect Schema that reads any known version, migrates it, and writes the latest with `_v`; nest it inside another schema or use it at a boundary. `ESchema` and `EntityESchema` add `fields` and `entity`, the Effect Schema for a whole `{ value, meta }` Entity with `_v` in its meta. `EntityESchema` adds `idField`; `ESchema` adds `singleEntity`, the same for a singleton Entity.
 

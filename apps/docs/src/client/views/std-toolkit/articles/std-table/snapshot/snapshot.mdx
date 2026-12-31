@@ -68,7 +68,7 @@ You don't call `diff` by hand. You keep the shipped snapshot as a file in
 your repo, and one test compares against it:
 
 ```ts
-import { expectTableShippable } from '@kestack/std-toolkit/snapshot/vitest';
+import { expectTableShippable } from '@kestack/std-toolkit/testing';
 import { it } from 'vitest';
 import { board } from '../src/board.js';
 
@@ -84,7 +84,8 @@ date.
 
 `vitest -u` writes the new snapshot, but only for a change that keeps
 stored rows readable. Nothing accepts a breaking change. Undo the edit
-and add a version, or move the data to a new table name.
+and add a version, or give the whole table a new version, which is the
+next page.
 
 A test can be skipped, so it isn't the only check. Every table keeps the
 snapshot its rows were saved under, and setup or a deploy compares
@@ -97,5 +98,5 @@ sees, it's the only check before your code is live.
   long before it can strand a single row.
 </Callout>
 
-One last thing a table can do: save several changes as one. Next,
-[Transactions and scan](/std-toolkit/transactions).
+Some changes no added version can make: a new key, two kinds of thing out
+of one. Next, [Migrations](/std-toolkit/migrations).

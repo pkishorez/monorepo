@@ -1,0 +1,119 @@
+[Adding a version](/std-toolkit/adding-a-version) to one shape is how most
+changes go, and it moves no rows. A few changes need more: tasks kept under
+another key, or one kind of thing split into two. For those, the whole
+table gets a new version, and a step that says what each old row becomes.
+
+## The table has a version too
+
+A table that names no version is v1. Here is the board as it shipped,
+copied to a file of its own:
+
+```ts file=./components/v1.ts
+
+```
+
+And here is the table your app uses from now on:
+
+```ts file=./components/table.ts
+
+```
+
+Only the table's own file changes. Your app keeps importing `Board`, and
+never hears of v1.
+
+## A step from one to the next
+
+A step says, for each kind of thing in v1, what one row becomes in v2:
+
+```ts file=./components/to-v2.ts
+
+```
+
+- Give back rows by the name they have in the new table: one, several, or
+  none.
+- Two tasks of one person make the same `Person` twice. That's fine, as
+  long as both say the same.
+- `'keep'` carries rows over as they are, when both versions hold the same
+  value. `'drop'` leaves them behind.
+
+Leave a kind out, or give back a value that doesn't fit, and it doesn't
+compile. A step may also be an Effect that reads other old rows, by
+key or with a scan. It can't query a global index, because in DynamoDB that
+may still miss rows.
+
+## Every step, in one list
+
+```ts file=./components/migrations.ts
+
+```
+
+Keep each older version in a folder of its own, with the snapshot it
+shipped with, beside the table:
+
+```
+db/table.ts                        the table your app uses
+db/table.snapshot.json
+db/migrations/index.ts             the list
+db/migrations/v1/table.ts          the table as v1 shipped
+db/migrations/v1/table.snapshot.json
+db/migrations/v1/to-v2.ts          the step
+```
+
+The list is what `setup` takes, on every database. A phone that skipped two
+releases runs two steps, one after the other. When no one can be on v1 any
+more, delete its line and its files.
+
+A step is loaded only when a stored table needs it.
+
+## What happens to the rows
+
+Both versions share one physical table. v2's rows are written beside v1's,
+with `__v2#` before their partition key:
+
+```
+pk              sk       what
+TASK            t1       v1, never touched
+__v2#TASK#ana   t1       v2
+__v2#PERSON     ana      v2
+```
+
+v1 stays the live version until every row has moved. Then one write makes
+v2 live. If a row fails, setup fails with `MigrationFailed`, naming the
+first ones, and v1 is still live and whole. Fix the step and run it again.
+
+v1's rows stay until the next migration, so you can still go back to the
+release before.
+
+<Callout title="Stop the old app first">
+  A task saved by the old release while the rows move may be missed. Stop
+  writing with it before you migrate: that part is yours.
+</Callout>
+
+## Test it
+
+```ts
+import {
+  expectMigration,
+  expectTableShippable,
+} from '@kestack/std-toolkit/testing';
+
+it('keeps every version safe to ship', () =>
+  expectTableShippable(boardMigrations, './table.snapshot.json'));
+
+it('makes a person of each name', () =>
+  expectMigration(toV2, {
+    given: { tasks: [{ taskId: 't1', title: 'Plan', person: 'Ana' }] },
+    expected: {
+      tasks: [{ taskId: 't1', title: 'Plan', personId: 'ana' }],
+      people: [{ personId: 'ana', name: 'Ana' }],
+    },
+  }));
+```
+
+<Callout title="Remember">
+  Evolve a shape when you can. When a key or a whole kind of thing changes, give
+  the table a new version and write one step. Old rows are never edited.
+</Callout>
+
+One last thing a table can do: save several changes as one. Next,
+[Transactions and scan](/std-toolkit/transactions).

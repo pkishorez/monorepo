@@ -1,21 +1,10 @@
 import { Effect } from 'effect';
-import type { TableSnapshot } from '../../../snapshot/index.js';
-import { Migrations } from '../../migrations/index.js';
+import type { PhysicalTable } from '../../migrations/index.js';
 import {
-  SnapshotEntities,
-  type TableDefinition,
-} from '../../std-table/index.js';
-import {
-  ConditionFailure,
   conditionFailed,
   OperationFailure,
   type StdTableContract,
-} from '../../std-table/index.js';
-import {
-  checkTableSnapshot,
-  type SetupRefused,
-  type StoredSnapshot,
-  type TableMode,
+  type TableDefinition,
 } from '../../std-table/index.js';
 import {
   SQLiteChangesMismatch,
@@ -115,15 +104,11 @@ const wipeTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
   tableName: string,
-  stored: StoredSnapshot,
+  guard: Parameters<PhysicalTable['wipe']>[0],
 ) =>
   database
     .transaction([
-      Statement.entityGuard(
-        tableName,
-        SnapshotEntities.snapshot.name,
-        stored.snapshot?.meta._u,
-      ),
+      Statement.entityGuard(tableName, guard.entity, guard.updated),
       Statement.dropTable(tableName),
       Statement.createTable(tableName, table),
     ])
@@ -134,14 +119,6 @@ const wipeTable = (
           : failed(cause),
       ),
     );
-
-const hasRows = (database: SQLiteDriver, tableName: string) => {
-  const statement = Statement.hasRows(tableName);
-  return database.all(statement.sql, statement.parameters).pipe(
-    Effect.map((rows) => rows.length > 0),
-    Effect.mapError(failed),
-  );
-};
 
 const samePrimary = (left: Primary, right: Primary) =>
   left.pk === right.pk && left.sk === right.sk;
@@ -159,13 +136,11 @@ const refuseOtherPrimary = (
     ),
   );
 
-export const setUpSQLiteTable = (
+export const openSQLiteTable = (
   database: SQLiteDriver,
   table: SQLiteTable,
   tableName: string,
-  snapshot: TableSnapshot,
-  mode: TableMode,
-): Effect.Effect<void, OperationFailure | SetupRefused> =>
+): Effect.Effect<PhysicalTable, OperationFailure> =>
   Effect.gen(function* () {
     yield* ensureSQLiteTable(database, table, tableName);
     const primary = yield* physicalPrimary(database, tableName);
@@ -178,31 +153,17 @@ export const setUpSQLiteTable = (
       tableName,
       primary,
     );
-    yield* Migrations.sqlite({ database, tableName, contract });
-    yield* checkTableSnapshot({
-      contract,
-      snapshot,
-      mode,
-      localIndexOrder: Object.keys(table.localSecondaryIndexes),
-      hasRows: hasRows(database, tableName),
-      wipe: (stored) =>
-        wipeTable(database, table, tableName, stored).pipe(
+    return {
+      contract: makeTableContract(database, table, tableName),
+      snapshot: contract,
+      reconcile: Effect.suspend(() =>
+        samePrimary(currentPrimary(), table.primary)
+          ? reconcileSQLiteTable(database, table, tableName)
+          : refuseOtherPrimary(tableName, currentPrimary(), table.primary),
+      ),
+      wipe: (guard) =>
+        wipeTable(database, table, tableName, guard).pipe(
           Effect.tap(() => Effect.sync(() => recreatedUnder(table.primary))),
         ),
-      prepare: () =>
-        samePrimary(currentPrimary(), table.primary)
-          ? Effect.void
-          : refuseOtherPrimary(tableName, currentPrimary(), table.primary),
-    }).pipe(
-      Effect.mapError((cause) =>
-        cause instanceof ConditionFailure
-          ? failed(
-              new Error(
-                `SQLite setup for table "${tableName}" kept racing another setup`,
-              ),
-            )
-          : cause,
-      ),
-    );
-    yield* reconcileSQLiteTable(database, table, tableName);
+    };
   });

@@ -7,6 +7,7 @@ const key = Schema.Struct({ pk: Schema.String, sk: Schema.String });
 const index = { name: Schema.String, ...key.fields };
 const layout = Schema.Struct({
   logicalName: Schema.String,
+  version: Schema.optionalKey(Schema.Int),
   primary: key,
   localSecondaryIndexes: Schema.Record(
     Schema.String,
@@ -28,6 +29,7 @@ const put = {
 const transaction = Schema.Union([
   Schema.Struct({ kind: Schema.Literal('put'), ...put }),
   Schema.Struct({ kind: Schema.Literal('check'), key, condition }),
+  Schema.Struct({ kind: Schema.Literal('delete'), key }),
 ]);
 const consistent = Schema.optionalKey(Schema.Boolean);
 const query = Schema.Struct({
@@ -60,6 +62,7 @@ const scan = Schema.Struct({
   startAfter: Schema.optionalKey(key),
   segment: Schema.optionalKey(Schema.Int),
   totalSegments: Schema.optionalKey(Schema.Int),
+  consistent,
 });
 const page = Schema.Struct({
   items: Schema.Array(StoredItemSchema),
@@ -88,7 +91,11 @@ export const group = RpcGroup.make(
   }),
   Rpc.make('Reconcile', { payload: { name }, error }),
   Rpc.make('Wipe', {
-    payload: { name, expected: Schema.NullOr(Schema.String) },
+    payload: {
+      name,
+      entity: Schema.optionalKey(Schema.String),
+      expected: Schema.NullOr(Schema.String),
+    },
     error,
   }),
   Rpc.make('GetItem', {

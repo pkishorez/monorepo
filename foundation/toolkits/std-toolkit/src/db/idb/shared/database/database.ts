@@ -3,11 +3,12 @@ import { makeIDBSetup } from './setup.js';
 import type { IDBIndexDefinition, IDBUpgrade } from './upgrade.js';
 
 export interface IDBDatabaseConfig {
-  readonly databaseName: string;
+  readonly name: string;
   readonly indexedDB?: IDBFactory;
 }
 
 export interface IDBConnection {
+  readonly name: string;
   readonly compare: (left: IDBValidKey, right: IDBValidKey) => number;
   readonly open: () => Promise<IDBDatabase>;
   /** Opens the database only when it exists: one deleted stays deleted. */
@@ -18,12 +19,10 @@ export interface IDBConnection {
     indexes: readonly IDBIndexDefinition[],
   ) => Effect.Effect<void, unknown>;
   /**
-   * Makes version changes until the database needs none of `upgrades`, one
+   * Makes version changes until the database no longer needs `upgrade`, one
    * at a time across every setup on this connection.
    */
-  readonly upgrade: (
-    upgrades: readonly IDBUpgrade[],
-  ) => Effect.Effect<void, unknown>;
+  readonly upgrade: (upgrade: IDBUpgrade) => Effect.Effect<void, unknown>;
 }
 
 const connections = new WeakMap<IDBFactory, Map<string, IDBConnection>>();
@@ -108,7 +107,7 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     };
     const opened = openDatabase(
       factory,
-      configuration.databaseName,
+      configuration.name,
       version,
       upgrade,
       invalidate,
@@ -125,7 +124,7 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     current ??
     open(undefined, () => {
       throw new Error(
-        `IndexedDB database "${configuration.databaseName}" was deleted`,
+        `IndexedDB database "${configuration.name}" does not exist. Run IDB.setup before the table is used.`,
       );
     });
   const setup = makeIDBSetup({
@@ -147,12 +146,13 @@ const makeConnection = (configuration: IDBDatabaseConfig): IDBConnection => {
     });
 
   return {
+    name: configuration.name,
     compare: (left, right) => resolveFactory(configuration).cmp(left, right),
     open: getCurrent,
     existing,
     setup: (storeName, indexes) =>
       attempt((check) => setup.setup(storeName, indexes, check)),
-    upgrade: (upgrades) => attempt((check) => setup.upgrade(upgrades, check)),
+    upgrade: (upgrade) => attempt((check) => setup.upgrade(upgrade, check)),
   };
 };
 
@@ -160,10 +160,10 @@ export const makeIDBDatabase = (
   configuration: IDBDatabaseConfig,
 ): IDBConnection => {
   if (configuration.indexedDB === undefined) {
-    const existing = defaultConnections.get(configuration.databaseName);
+    const existing = defaultConnections.get(configuration.name);
     if (existing !== undefined) return existing;
     const connection = makeConnection(configuration);
-    defaultConnections.set(configuration.databaseName, connection);
+    defaultConnections.set(configuration.name, connection);
     return connection;
   }
 
@@ -172,10 +172,10 @@ export const makeIDBDatabase = (
     factoryConnections = new Map();
     connections.set(configuration.indexedDB, factoryConnections);
   }
-  const existing = factoryConnections.get(configuration.databaseName);
+  const existing = factoryConnections.get(configuration.name);
   if (existing !== undefined) return existing;
 
   const connection = makeConnection(configuration);
-  factoryConnections.set(configuration.databaseName, connection);
+  factoryConnections.set(configuration.name, connection);
   return connection;
 };

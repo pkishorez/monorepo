@@ -1,11 +1,11 @@
 import BetterSqlite3 from 'better-sqlite3';
 import type { SQLiteDriver } from '../shared/database/index.js';
-import { makeBetterSQLite3 } from '../drivers/better-sqlite3/index.js';
+import { BetterSQLite3 } from '../drivers/better-sqlite3/index.js';
 import {
-  makeDurableObjectSQLite,
+  DurableObjectSQLite,
   type DurableObjectSQLiteStorage,
 } from '../drivers/durable-object/index.js';
-import { makeNodeSQLite } from '../drivers/node/index.js';
+import { NodeSQLite } from '../drivers/node/index.js';
 
 export const fakeDurableObjectStorage = (
   database = new BetterSqlite3(':memory:'),
@@ -28,10 +28,10 @@ export const inMemoryDrivers: readonly (readonly [
   string,
   () => SQLiteDriver,
 ])[] = [
-  ['node', () => makeNodeSQLite({ path: ':memory:' })],
-  ['better-sqlite3', () => makeBetterSQLite3({ path: ':memory:' })],
+  ['node', () => NodeSQLite.database({ path: ':memory:' })],
+  ['better-sqlite3', () => BetterSQLite3.database({ path: ':memory:' })],
   [
     'durable-object',
-    () => makeDurableObjectSQLite({ storage: fakeDurableObjectStorage() }),
+    () => DurableObjectSQLite.database({ storage: fakeDurableObjectStorage() }),
   ],
 ];

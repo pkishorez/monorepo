@@ -128,7 +128,7 @@ describe('a server killed', () => {
             { list: 'videos', videoId: ONE },
             { status: { _tag: 'Deleting' } },
           )
-          .pipe(Effect.provide([tableIn(folder).layer, defaultBroadcaster]));
+          .pipe(Effect.provide([tableIn(folder), defaultBroadcaster]));
         expect(existsSync(join(folder, 'videos', ONE))).toBe(true);
         const library = yield* openLibrary(folder, makeWorld().layer);
         yield* videoWhen(library, (_, isDeleted) => isDeleted);

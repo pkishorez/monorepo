@@ -6,10 +6,8 @@ import { StdTable } from '../../table/index.js';
 import { StdTableService } from '../../shared/table-contract/index.js';
 import { SnapshotEntities } from '../../shared/definition/index.js';
 import { TableSnapshot } from '../../../../snapshot/index.js';
-import {
-  checkTableSnapshot,
-  readStoredSnapshot,
-} from '../../shared/table-snapshot/index.js';
+import { checkTableSnapshot } from '../../../migrations/prepare/check.js';
+import { readStoredSnapshot } from '../../shared/table-snapshot/index.js';
 import {
   foreign,
   makeHarness,
@@ -27,6 +25,78 @@ export const runStorageConformance = (
   const { deterministicUlid, run, recording } = makeHarness(adapter);
 
   describe(`storage conformance: ${adapter.name}`, () => {
+    it('removes rows in a transaction, or none when a check in it fails', async () => {
+      await run(
+        Effect.gen(function* () {
+          const { contract } = yield* StdTableService(
+            conformanceTable.meta.logicalName,
+          );
+          for (const itemId of ['one', 'two', 'three'])
+            yield* item.insert({
+              itemId,
+              category: 'a',
+              label: itemId,
+              value: 1,
+            });
+          const rows = (yield* contract.scanItems({
+            limit: 1000,
+          })).items.filter(({ meta }) => meta._e === 'Item');
+          expect(rows).toHaveLength(3);
+          const [one, two, three] = rows.map(({ pk, sk }) => ({ pk, sk }));
+          const left = Effect.map(
+            contract.scanItems({ limit: 1000 }),
+            ({ items }) =>
+              items.filter(({ meta }) => meta._e === 'Item').length,
+          );
+          const refused = yield* contract
+            .transactWriteItems([
+              { kind: 'delete', key: one! },
+              {
+                kind: 'check',
+                key: two!,
+                condition: { kind: 'not-exists' },
+              },
+            ])
+            .pipe(Effect.result);
+          expect(refused).toMatchObject({
+            failure: { _tag: 'ConditionFailure' },
+          });
+          expect(yield* left).toBe(3);
+          yield* contract.transactWriteItems([
+            { kind: 'delete', key: one! },
+            { kind: 'delete', key: two! },
+            { kind: 'check', key: three!, condition: { kind: 'exists' } },
+          ]);
+          expect(yield* left).toBe(1);
+        }),
+      );
+    });
+
+    it('goes on with a scan after a row that is gone', async () => {
+      await run(
+        Effect.gen(function* () {
+          const { contract } = yield* StdTableService(
+            conformanceTable.meta.logicalName,
+          );
+          for (const itemId of ['one', 'two', 'three'])
+            yield* item.insert({
+              itemId,
+              category: 'a',
+              label: itemId,
+              value: 1,
+            });
+          const all = (yield* contract.scanItems({ limit: 1000 })).items;
+          const { pk, sk } = all[1]!;
+          yield* contract.hardDeleteItem({ pk, sk });
+          const rest = yield* contract.scanItems({
+            limit: 1000,
+            startAfter: { pk, sk },
+          });
+          expect(rest.items).toEqual(all.slice(2));
+        }),
+      );
+    });
+
     it('inserts, reads, updates, tombstones, restores, and hard deletes', async () => {
       await run(
         Effect.gen(function* () {
@@ -526,9 +596,6 @@ export const runStorageConformance = (
           expect(yield* check).toEqual({ kind: 'first', adopted: false });
           const stored = yield* readStoredSnapshot(contract);
           expect(stored.snapshot?.meta._e).toBe('__snapshot');
-          expect(stored.entities.map(({ meta }) => meta._e)).toContain(
-            '__snapshot_entity',
-          );
           expect(stored.versions.length).toBeGreaterThan(0);
 
           yield* otherItem.insert({

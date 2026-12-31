@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import * as Cloudflare from '@alchemy.run/cloudflare';
-import type { DurableObjectSQLiteStorage } from '@kestack/std-toolkit/db/sqlite/durable-object';
+import type { DurableObjectSQLiteStorage } from '@kestack/std-toolkit/sqlite/durable-object';
 
 /** The server's end of one WebSocket, and what was sent over it. */
 export interface FakeSocket {

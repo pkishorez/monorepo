@@ -1,12 +1,12 @@
 export { IDB } from './idb.js';
+export { MigrationFailed } from '../migrations/index.js';
 export { SetupRefused } from '../std-table/index.js';
 
 export type {
   IDBConfig,
   IDBConnection,
   IDBDatabaseConfig,
-  IDBBinding,
-  IDBTableSource,
+  IDBSetupConfig,
 } from './idb.js';
 export type {
   IDBEach,
@@ -15,8 +15,4 @@ export type {
   IDBLevel,
   IDBUnderOptions,
 } from './databases/index.js';
-export type {
-  BackfillChoice,
-  SetupRefusedReason,
-  TableMode,
-} from '../std-table/index.js';
+export type { SetupRefusedReason, TableMode } from '../std-table/index.js';

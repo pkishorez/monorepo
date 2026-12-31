@@ -17,7 +17,6 @@ import {
   type RegisteredEntity,
 } from './entity-definition.js';
 import {
-  SnapshotEntityRecord,
   SnapshotRecord,
   SnapshotVersionRecord,
   type SnapshotValue,
@@ -72,6 +71,7 @@ const snapshotDefault = (
     localSecondaryIndexes: indexes(topology.localSecondaryIndexes),
     globalSecondaryIndexes: indexes(topology.globalSecondaryIndexes),
     hash: null,
+    entities: [],
   };
 };
 
@@ -137,9 +137,6 @@ const makeTableDefinition = <Name extends string>(
   makeSingleEntityBuilder(table, SnapshotRecord, addInternal).default(
     snapshotDefault(logicalName, topology),
   );
-  makeKeyedEntityBuilder(table, SnapshotEntityRecord, addInternal)
-    .primary()
-    .build();
   makeKeyedEntityBuilder(table, SnapshotVersionRecord, addInternal)
     .primary()
     .build();

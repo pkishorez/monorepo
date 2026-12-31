@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { testOrigin } from '@kestack/std-toolkit/db/sqlite/opfs/testing';
+import { testOrigin } from '@kestack/std-toolkit/sqlite/opfs/testing';
 import { Effect } from 'effect';
 import { describe, expect } from 'vitest';
 import type { ReplicaStorageShape } from '../../contract/index.js';

@@ -15,22 +15,22 @@ These docs keep nothing in your browser, so this page shows the code and a
 picture rather than a live table. The program is the one you ran on
 [Memory](/std-toolkit/memory).
 
-<Picture caption="The page reloads and its list goes blank, but the Store keeps every row. On the next open, setup checks the table against the contract the Store holds, and the tasks read back.">
+<Picture caption="The page reloads and its list goes blank, but the Store keeps every row. On the next open, setup checks the table against the snapshot the Store holds, and the tasks read back.">
   <ReloadPicture />
 </Picture>
 
-## Binding one
+## Opening one
 
-You need two things: a connection to a database, and a mode.
+You need three things: a connection to a database, a name for the table in
+it, and a mode.
 
 ```ts file=./components/idb.ts
 
 ```
 
 `IDB.database` opens a database by name, once, and every table that uses it
-shares the connection. `IDB.bind` gives the table its Store, named after
-the table unless you pass `storeName`. Like every binding, it has a `layer`
-and a `setup`, both from that one config.
+shares the connection. The table gets a Store in it, called `tableName`. `IDB.setup` prepares that Store, and
+`IDB.layer` is what your program runs on.
 
 The query at the bottom is the one from the Memory page. Only the layer
 changed.
@@ -49,21 +49,19 @@ you must say what a change to the table's shape may cost them. That is the
 A local copy of server data, like the tasks above, is disposable. Data that
 lives only in this browser, like a draft nobody else has, is persistent.
 
-## Setup happens on open
+## Set up as the app starts
 
-The first time a table opens its database, the adapter prepares the Store.
-It compares the table with the **Stored snapshot**, the shape it was last
+Run `IDB.setup` once, before anything reads the table. It compares the table with the **Stored snapshot**, the shape it was last
 set up under, kept as a few records of the Store itself, and decides what
 the change means under the mode. Then it creates what's missing and
 records the new snapshot.
 
-Earlier releases kept that record in a separate `_std_contract` store. The
-first open deletes it, so a disposable Store from before is wiped once and
-fetched again.
+A layer never sets anything up. Use one before `setup` ran and it says so,
+instead of looking like an empty table. A persistent Store's
+`SetupRefused` comes from `setup`, so that is where you handle it.
 
-IndexedDB makes a version change wait for other open tabs. If you'd rather
-choose that moment, run the binding's `setup` yourself, and handle a
-persistent Store's `SetupRefused` there.
+Tabs take turns: when two open at once, one sets the Store up and the
+other finds it done.
 
 The adapter owns the database's version number. Give it a database name no
 other code opens with its own version.

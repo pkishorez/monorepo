@@ -101,21 +101,20 @@ in [monoverse.json](../monoverse.json):
 - **core**, **eschema**, **snapshot** and **db**: the layers above are built on
   them.
 - **db/std-table**: every database builds on what a table is.
-- **db/migrations**: SQLite and IndexedDB move older layouts while they set up a
-  table.
+- **db/migrations**: every database sets a table up with it.
 
 A folder named `shared` is a door too, for the parts beside it only.
 
-There is one exception. `alchemy` imports the databases it deploys, such as
-`db/dynamodb`, each through its own entry. Through the front page of `db` it
-would load every database.
+There are two exceptions. `alchemy` imports the databases it deploys, such as
+`db/dynamodb`, each through its own entry: through the front page of `db` it
+would load every database. And `testing` runs a migration's step in memory.
 
 ### Front page and public entry
 
 Each layer's `index.ts` is its front page: what the other layers may use. When
 that is not what the package offers, a `public.ts` beside it says what the
 package does offer, and `package.json` points there. `db` and `eschema` have
-one. So a name that only another layer needs never becomes public.
+one, and so do the parts of `db` that are doors of the package themselves. So a name that only another layer needs never becomes public.
 
 Code that loads Alchemy stays in `alchemy`, so an app that only reads and
 writes never loads it.
@@ -130,21 +129,21 @@ already there is lost or read wrongly:
 - **How keys are made** (`entity/key`): the entity's name, then each key field,
   joined with `#`; a `#` or `\` inside a field gets a `\` before it; a number
   becomes 16 hex digits that sort like the number.
-- **Names that start with `__`**: `__snapshot`, `__snapshot_entity` and
-  `__snapshot_version` are how a table remembers the shapes it holds.
+- **Names that start with `__`**: `__snapshot` and `__snapshot_version` are how a
+  table remembers the shapes it holds, `__migration` which version it is on, and
+  `__v2#` marks the rows of its second.
 - **The snapshot's own text and hash**: tables and committed
   `*.snapshot.json` files hold both.
 - **An ESchema version that has shipped**, the toolkit's own included. Add a new
   one instead.
-- **The order of a setup**: create the table, run the migrations, check the
-  snapshot, then change indexes. A refused change must leave the table as it
+- **The order of a setup**: create the table, migrate, check
+  the snapshot, then change indexes. A refused change must leave the table as it
   was.
-- **A migration that has shipped.** It copies what it needs of the old layout,
-  and follows no later change.
 
 The tests hold most of these. The decisions are in [docs/adr](./adr/) and
 [db's](../src/db/docs/adr/). How each part works, and why its steps go in their order, is in
 [How a table checks itself](./how-a-table-checks-itself.md),
+[How a migration runs](./how-a-migration-runs.md),
 [What each database needs](./databases.md),
 [Saving entities](./saving-entities.md) and
 [Describing shapes](./describing-shapes.md).
@@ -162,6 +161,7 @@ The tests hold most of these. The decisions are in [docs/adr](./adr/) and
 | One database answers a query slowly                  | that database's `table`           |
 | A new SQLite driver                                  | `db/sqlite/drivers`               |
 | A new database                                       | a folder in `db`, beside the four |
-| The way data is laid out has to change               | `db/migrations`, one folder       |
+| An app's rows have to change, key and all            | the app: a new table version      |
+| Rows move to a new version in another way            | `db/migrations`                   |
 | A deploy asks for more, or checks more               | `alchemy`                         |
 | A word that more than one layer needs                | `core`                            |

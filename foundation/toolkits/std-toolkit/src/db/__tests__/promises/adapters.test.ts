@@ -1,5 +1,5 @@
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { ESchema, EntityESchema } from '@kestack/std-toolkit/eschema';
 import { Effect, Schema, Stream } from 'effect';
 import { describe } from 'vitest';
@@ -33,7 +33,7 @@ describe('a scan sees every stored row', () => {
     description:
       'StdTable.scan(App) streams raw stored items in their encoded form, the way the table holds them.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const deleted = yield* Effect.gen(function* () {
         yield* App.entities.boards.insert({ boardId: 'work', name: 'Work' });
         yield* App.entities.tasks.insert({
@@ -51,14 +51,14 @@ describe('a scan sees every stored row', () => {
           boardId: 'work',
           taskId: 't2',
         });
-      }).pipe(Effect.provide(db.layer));
+      }).pipe(Effect.provide(db));
       yield* check('t2 was deleted', deleted.meta._d === true);
       return { db, deleted };
     }),
     act: ({ db }) =>
       Stream.runCollect(StdTable.scan(App)).pipe(
         Effect.map((rows) => ({ rows })),
-        Effect.provide(db.layer),
+        Effect.provide(db),
       ),
     verify: ({ rows }) =>
       Effect.gen(function* () {
@@ -266,26 +266,26 @@ describe('many kinds share one table without mixing', () => {
     description:
       'Each entity reads only its own rows, even when a board and its tasks share a partition key and an id.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* App.entities.boards
         .insert({ boardId: 'work', name: 'Work' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* Effect.forEach(['t1', 't2'], (taskId) =>
         App.entities.tasks.insert({
           taskId,
           boardId: 'work',
           title: `Task ${taskId}`,
         }),
-      ).pipe(Effect.provide(db.layer));
+      ).pipe(Effect.provide(db));
       yield* App.entities.tasks
         .insert({
           taskId: 'work',
           boardId: 'work',
           title: 'Same id as the board',
         })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('four rows sit in one table', rows.length === 4);
       return {
@@ -314,7 +314,7 @@ describe('many kinds share one table without mixing', () => {
           theBoard: theBoard?.value ?? null,
           theTask: theTask?.value ?? null,
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ tasks, boards, theBoard, theTask }) =>
       Effect.gen(function* () {
         yield* check(
@@ -382,11 +382,11 @@ describe('a batch can depend on another row', () => {
     description:
       'tx.check reads the board at commit time and applies the invariant; the check writes nothing and yields null in the result.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const boards = yield* Effect.all([
         App.entities.boards.insert({ boardId: 'work', archived: false }),
         App.entities.boards.insert({ boardId: 'old', archived: true }),
-      ]).pipe(Effect.provide(db.layer));
+      ]).pipe(Effect.provide(db));
       yield* check(
         'one open and one archived board exist; "gone" was never created',
         boards
@@ -411,7 +411,7 @@ describe('a batch can depend on another row', () => {
           missing,
           stored: stored.map((entity) => entity?.value.taskId ?? null),
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ open, archived, missing, stored }) =>
       Effect.gen(function* () {
         yield* check(
@@ -469,11 +469,11 @@ describe('a batch dynamodb would refuse fails everywhere', () => {
     description:
       'Two ops on one item, more than 100 ops, or an op from another table: the same program must fail the same way on every adapter.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
-      const archive = Memory.bind(Archive);
+      const db = Memory.layer(App);
+      const archive = Memory.layer(Archive);
       const t1 = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('t1 exists with its first title', t1.value.title === 'Plan');
       return { db, archive, t1 };
     }),
@@ -507,7 +507,7 @@ describe('a batch dynamodb would refuse fails everywhere', () => {
           Effect.gen(function* () {
             const op = yield* Archive.entities.tasks.tx
               .insert({ taskId: 'a1', boardId: 'work', title: 'Old' })
-              .pipe(Effect.provide(archive.layer));
+              .pipe(Effect.provide(archive));
             return yield* App.transact([op as never]);
           }),
         );
@@ -523,7 +523,7 @@ describe('a batch dynamodb would refuse fails everywhere', () => {
           title: stored?.value.title,
           bulkWritten: bulk.items.length,
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ sameItemTwice, tooMany, foreign, title, bulkWritten }) =>
       Effect.gen(function* () {
         yield* check(
@@ -565,7 +565,7 @@ describe('a batch lands whole or not at all', () => {
     description:
       'transact applies every op or none, and the failure reports one status per op so the caller can see which one refused.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* App.entities.tasks
         .insert({
           taskId: 't1',
@@ -573,7 +573,7 @@ describe('a batch lands whole or not at all', () => {
           title: 'Plan',
           status: 'open',
         })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* App.entities.tasks
         .insert({
           taskId: 't2',
@@ -581,10 +581,10 @@ describe('a batch lands whole or not at all', () => {
           title: 'Review',
           status: 'open',
         })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const before = yield* App.entities.tasks
         .query('primary', { pk: { boardId: 'work' }, '>=': null })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('two open tasks exist', before.items.length === 2);
       return { db, before: before.items.map(({ value }) => value) };
     }),
@@ -622,7 +622,7 @@ describe('a batch lands whole or not at all', () => {
           '>=': null,
         });
         return { statuses, after: after.items.map(({ value }) => value) };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ statuses, after }) =>
       Effect.gen(function* () {
         yield* check('the batch failed', statuses !== null);
@@ -658,13 +658,13 @@ describe('a refused batch reports guards honestly', () => {
     description:
       "`passed` means the op's condition held. A guard whose `_u` already moved never held, so the report must not say it passed.",
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const seen = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const theirs = yield* App.entities.tasks
         .getAndUpdate({ boardId: 'work', taskId: 't1' }, { title: 'Plan it' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('t1 moved after our read', theirs.meta._u > seen.meta._u);
       return { db, seen };
     }),
@@ -685,7 +685,7 @@ describe('a refused batch reports guards honestly', () => {
           }),
         );
         return { statuses };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ statuses }) =>
       Effect.gen(function* () {
         yield* check('the batch failed', statuses !== null);
@@ -720,10 +720,10 @@ describe('moving a task between boards is one change', () => {
     description:
       'A key cannot change in an update, so a move is an insert on the new board plus a delete on the old one, committed together.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const onWork = yield* App.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the task is on work', onWork.meta._d === false);
       return { db, onWork };
     }),
@@ -747,7 +747,7 @@ describe('moving a task between boards is one change', () => {
           taskId: 't1',
         });
         return { arrived, left, home, work };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ arrived, left, home, work }) =>
       Effect.gen(function* () {
         yield* check('the task is live on home', home?.meta._d === false);

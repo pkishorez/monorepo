@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { ESchema } from '@kestack/std-toolkit/eschema';
 import { Task } from '../../board/board.ts';
 

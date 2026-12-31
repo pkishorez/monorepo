@@ -1,17 +1,15 @@
+import { Migrations } from '../migrations/index.js';
 import { Effect, Schema, type Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { EntityESchema } from '../../eschema/entity-eschema/index.js';
 import { TableSnapshot } from '../../snapshot/index.js';
 import { StdTable } from '../std-table/table/index.js';
-import type { StdTableService } from '../std-table/shared/table-contract/index.js';
 import { Memory } from '../memory/index.js';
 import { SQLite } from '../sqlite/index.js';
 import { inMemoryDrivers } from '../sqlite/__tests__/drivers.js';
-import { StdTableService as Service } from '../std-table/shared/table-contract/index.js';
-import {
-  checkTableSnapshot,
-  type TableMode,
-} from '../std-table/shared/table-snapshot/index.js';
+import { StdTableService } from '../std-table/shared/table-contract/index.js';
+import { checkTableSnapshot } from '../migrations/prepare/check.js';
+import type { TableMode } from '../std-table/shared/table-snapshot/index.js';
 
 const makeTable = () => {
   const table = StdTable.define('notes')
@@ -45,7 +43,7 @@ const expectSetUp = async (
     mode,
     localIndexOrder: ['LSI2', 'LSI1'],
   });
-  const { snapshot, entity, version } = table.meta.storedSnapshot;
+  const { snapshot, version } = table.meta.storedSnapshot;
   const record = await run(layer, snapshot.get());
   expect(record.meta._u).not.toBe('');
   expect(record.value.mode).toBe(mode);
@@ -53,13 +51,7 @@ const expectSetUp = async (
     'LSI2',
     'LSI1',
   ]);
-  const note = await run(layer, entity.get({ name: 'Note' }));
-  expect(note?.value).toMatchObject({ name: 'Note', kind: 'keyed' });
-  const entities = await run(
-    layer,
-    entity.query('primary', { pk: {}, '>=': null }),
-  );
-  expect(entities.items.map(({ value }) => value.name).sort()).toEqual(
+  expect(record.value.entities?.map(({ name }) => name).sort()).toEqual(
     TableSnapshot.capture(table)
       .entities.map(({ name }) => name)
       .sort(),
@@ -76,27 +68,20 @@ describe('the Stored snapshot, read by the app', () => {
   describe('on Memory', () => {
     it('is null before any setup, and __snapshot reads its default', async () => {
       const table = makeTable();
-      const { layer } = Memory.bind(table);
+      const layer = Memory.layer(table);
       expect(await run(layer, StdTable.storedSnapshot(table))).toBeNull();
       const record = await run(layer, table.meta.storedSnapshot.snapshot.get());
       expect(record.meta._u).toBe('');
-      const entities = await run(
-        layer,
-        table.meta.storedSnapshot.entity.query('primary', {
-          pk: {},
-          '>=': null,
-        }),
-      );
-      expect(entities.items).toEqual([]);
+      expect(record.value.entities).toEqual([]);
     });
 
     it("returns the code's snapshot and mode once the check has run", async () => {
       const table = makeTable();
-      const { layer } = Memory.bind(table);
+      const layer = Memory.layer(table);
       await run(
         layer,
         Effect.gen(function* () {
-          const { contract } = yield* Service('notes');
+          const { contract } = yield* StdTableService('notes');
           yield* checkTableSnapshot({
             contract,
             snapshot: TableSnapshot.capture(table),
@@ -116,25 +101,33 @@ describe('the Stored snapshot, read by the app', () => {
       async (mode) => {
         const database = makeDriver();
         const table = makeTable();
-        const binding = SQLite.bind(table, { mode, database });
-        await Effect.runPromise(binding.setup);
-        await expectSetUp(table, binding.layer, mode);
+        await Effect.runPromise(
+          SQLite.setup(Migrations.make(table), {
+            mode,
+            database,
+            tableName: 'notes',
+          }),
+        );
+        await expectSetUp(
+          table,
+          SQLite.layer(table, { database, tableName: 'notes' }),
+          mode,
+        );
       },
     );
   });
 
   it('offers no way to write the internal entities', () => {
-    const { snapshot, entity, version } = makeTable().meta.storedSnapshot;
+    const { snapshot, version } = makeTable().meta.storedSnapshot;
     expect(Object.keys(snapshot).sort()).toEqual(['get', 'meta']);
-    for (const surface of [entity, version])
-      expect(Object.keys(surface).sort()).toEqual(['get', 'meta', 'query']);
-    for (const surface of [snapshot, entity, version])
+    expect(Object.keys(version).sort()).toEqual(['get', 'meta', 'query']);
+    for (const surface of [snapshot, version])
       expect(Object.isFrozen(surface)).toBe(true);
   });
 
   it('refuses to drift or reindex an internal item an app built itself', async () => {
     const table = makeTable();
-    const { layer } = Memory.bind(table);
+    const layer = Memory.layer(table);
     const internal = {
       pk: '__snapshot',
       sk: 'single',

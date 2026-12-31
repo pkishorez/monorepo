@@ -4,6 +4,7 @@ import type {
   ESchemaType,
 } from '../../../../eschema/index.js';
 import { makeTableBuilder } from './table-definition.js';
+import { versionedName, type VersionedName } from './version.js';
 
 export interface PrimaryIndex<
   Pk extends string = string,
@@ -337,10 +338,13 @@ export interface TableBuilder<Name extends string> {
 type NonEmpty<Name extends string> = Name extends '' ? never : Name;
 
 export const Table = {
-  define<const Name extends string>(
-    logicalName: NonEmpty<Name>,
-  ): TableBuilder<Name> {
-    return makeTableBuilder(logicalName);
+  define<const Name extends string, const Version extends `v${number}` = 'v1'>(
+    name: NonEmpty<Name>,
+    version?: Version,
+  ): TableBuilder<VersionedName<Name, Version>> {
+    return makeTableBuilder(
+      versionedName(name, version ?? 'v1') as VersionedName<Name, Version>,
+    );
   },
   assertUniqueNames<const Definitions extends readonly TableDefinition[]>(
     definitions: Definitions,

@@ -25,9 +25,9 @@ const open = Effect.gen(function* () {
   Effect.provide(portlessTunnelLayer('http://127.0.0.1:4000', 'computers.ada')),
 );
 
-it('gives the address portless has for it, and takes it back at the end', async () => {
+it('gives the address portless has for it, with no branch in it, and takes it back at the end', async () => {
   const asked = withPortless(
-    'echo "$@" >> "$(dirname "$0")/asked"; [ "$1" = get ] && echo "https://$2.test"; exit 0',
+    'echo "$@" >> "$(dirname "$0")/asked"; [ "$1 $2" = "get --no-worktree" ] && echo "https://$3.test"; exit 0',
   );
   expect(await Effect.runPromise(open)).toMatchObject({
     success: 'https://4000.computers.ada.test',
@@ -35,7 +35,7 @@ it('gives the address portless has for it, and takes it back at the end', async 
   expect(asked()).toBe(
     [
       'alias 4000.computers.ada 4000',
-      'get 4000.computers.ada',
+      'get --no-worktree 4000.computers.ada',
       'alias --remove 4000.computers.ada',
       '',
     ].join('\n'),

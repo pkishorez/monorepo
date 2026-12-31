@@ -1,4 +1,4 @@
-export { makeDurableObjectSQLite } from './durable-object.js';
+export { DurableObjectSQLite } from './durable-object.js';
 export type {
   DurableObjectSQLiteConfig,
   DurableObjectSQLiteDriver,

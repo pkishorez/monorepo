@@ -6,6 +6,7 @@ export type {
   CreateTableInput,
   GetItemOutput,
   KeySchemaElement,
+  ScanInput,
   ScanOutput,
   TransactWriteItem,
   UpdateItemOutput,

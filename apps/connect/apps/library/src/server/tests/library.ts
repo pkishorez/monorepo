@@ -6,8 +6,8 @@ import { Effect, Layer, Schema, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { openAppServer } from '@kestack/connect-sdk/fake';
 import { FakeWorld } from '@kestack/kabuki/fake';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { NodeSQLite } from '@kestack/std-toolkit/sqlite/node';
 import { libraryTable } from '../db/index.ts';
 import { makeLibraryServer } from '../library-server.ts';
 import type { Settings, Status, Video } from '../rpc/library/contract/index.ts';
@@ -68,14 +68,13 @@ export const makeWorld = ({
   };
 };
 
-const kept = (folder: string) =>
-  ({
-    database: makeNodeSQLite({ path: join(folder, 'app.sqlite') }),
-    mode: 'persistent',
-  }) as const;
+const at = (folder: string) => ({
+  database: NodeSQLite.database({ path: join(folder, 'app.sqlite') }),
+  tableName: 'library',
+});
 
 export const tableIn = (folder: string) =>
-  SQLite.bind(libraryTable, kept(folder));
+  SQLite.layer(libraryTable, at(folder));
 
 export const openServer = (
   folder: string,
@@ -84,7 +83,13 @@ export const openServer = (
   openAppServer(makeLibraryServer(outside), {
     dataFolder: folder,
     disk: Layer.merge(NodeServices.layer, NodeHttpPlatform.layer),
-    bindTable: (table) => SQLite.bind(table, kept(folder)),
+    bindTable: (table, _, migrations) => {
+      const kept = at(folder);
+      return {
+        layer: SQLite.layer(table, kept),
+        setup: SQLite.setup(migrations, { ...kept, mode: 'persistent' }),
+      };
+    },
   });
 
 export const openLibrary = (...given: Parameters<typeof openServer>) =>

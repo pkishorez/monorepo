@@ -1,4 +1,4 @@
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import {
   Context,
   Effect,
@@ -151,7 +151,7 @@ const run = <A, E>(
 
 describe('device', () => {
   it('signs in once the code is approved, and keeps the Account between runs', async () => {
-    const storage = Memory.bind(deviceAccountsTable).layer;
+    const storage = Memory.layer(deviceAccountsTable);
     const worker = fakeAuthWorker([
       'authorization_pending',
       'slow_down',
@@ -190,7 +190,7 @@ describe('device', () => {
   });
 
   it('hears of a Sign-in another program on this Device made', async () => {
-    const storage = Memory.bind(deviceAccountsTable).layer;
+    const storage = Memory.layer(deviceAccountsTable);
     const worker = fakeAuthWorker(['ada', 'ada']);
     const open = () =>
       Layer.build(device({ url, app: 'demo-cli', storage, show })).pipe(
@@ -455,7 +455,7 @@ describe('device', () => {
       }
       return worker.fetch(input, init);
     };
-    const storage = Memory.bind(deviceAccountsTable).layer;
+    const storage = Memory.layer(deviceAccountsTable);
     const state = await run(
       { fetch },
       (accounts) =>
@@ -727,7 +727,7 @@ describe('device with a sign-in sheet', () => {
   it('signs in through the sheet, keeping its own token, and completes in place', async () => {
     const worker = fakeAuthWorker(['ada']);
     const { sheet, opened } = sheetOf();
-    const storage = Memory.bind(deviceAccountsTable).layer;
+    const storage = Memory.layer(deviceAccountsTable);
     const before = shown.length;
     expect(
       await run(
@@ -764,7 +764,7 @@ describe('device with a sign-in sheet', () => {
   it('signs every call with the token the sheet gave', async () => {
     const worker = fakeAuthWorker(['ada']);
     const { sheet } = sheetOf();
-    const storage = Memory.bind(deviceAccountsTable).layer;
+    const storage = Memory.layer(deviceAccountsTable);
     await run(worker, (accounts) => accounts.signIn(), { sheet, storage });
     await run(worker, (accounts) => accounts.check, { sheet, storage });
     expect(worker.calls.at(-1)).toBe('/get-session');

@@ -122,6 +122,6 @@ describe('Encoding refuses what JSON cannot hold', () => {
       expect((yield* notes.get({ noteId: 'n1' }))?.value.body).toEqual({
         score: 1,
       });
-    }).pipe(Effect.provide(Memory.bind(App).layer));
+    }).pipe(Effect.provide(Memory.layer(App)));
   });
 });

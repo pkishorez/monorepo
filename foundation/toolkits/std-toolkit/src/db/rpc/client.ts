@@ -1,24 +1,38 @@
 import { Effect, Layer } from 'effect';
 import {
+  openVersion,
+  setUpTable,
+  type Migrations,
+  type SetupFailure,
+} from '../migrations/index.js';
+import {
   ConditionFailure,
-  OperationFailure,
-  assertEntitiesComplete,
   contractLayer,
-  prepareTable,
-} from '../std-table/index.js';
-import type {
-  StdTableContract,
-  StorageTable,
-  TableMode,
-  BackfillChoice,
+  OperationFailure,
+  splitVersionedName,
+  type StdTableContract,
+  type StdTableMeta,
+  type StdTableService,
+  type TableMode,
 } from '../std-table/index.js';
 import type { Client, Failure } from './group.js';
 import type { RpcClientError } from 'effect/rpc';
+
+interface TableSource<Name extends string> {
+  readonly meta: Pick<
+    StdTableMeta<Name>,
+    | 'logicalName'
+    | 'primary'
+    | 'localSecondaryIndexes'
+    | 'globalSecondaryIndexes'
+  >;
+}
 
 const failure = (error: Failure | RpcClientError.RpcClientError) =>
   error._tag === 'ConditionFailure'
     ? new ConditionFailure(error.outcomes ? { outcomes: error.outcomes } : {})
     : new OperationFailure({ cause: error });
+
 const contract = (
   client: Client,
   name: string,
@@ -63,51 +77,74 @@ const contract = (
 
 export interface RpcConfig {
   readonly client: Client;
-  readonly mode: TableMode;
-  readonly onBackfill?: BackfillChoice;
+  /** The table's name on the other side, the same in setup and layer. */
+  readonly tableName: string;
 }
 
-/** Opens the logical table using the client's entity definitions. */
-export const bind = <Name extends string>(
-  table: StorageTable<Name>,
-  config: RpcConfig,
+export interface RpcSetupConfig extends RpcConfig {
+  /** Required: whether this table's data must survive every schema change. */
+  readonly mode: TableMode;
+}
+
+const open = (
+  { client, tableName }: RpcConfig,
+  { meta }: TableSource<string>,
 ) => {
-  const { client } = config;
-  const {
-    logicalName: name,
+  const { version } = splitVersionedName(meta.logicalName);
+  const { primary, localSecondaryIndexes, globalSecondaryIndexes } = meta;
+  return client['StdTable.Open']({
+    logicalName: tableName,
+    version,
     primary,
     localSecondaryIndexes,
     globalSecondaryIndexes,
-  } = table.meta;
-  const rows = contract(client, name, false);
-  const setup = Effect.gen(function* () {
-    assertEntitiesComplete(table);
-    const kind = yield* client['StdTable.Open']({
-      logicalName: name,
-      primary,
-      localSecondaryIndexes,
-      globalSecondaryIndexes,
-    }).pipe(Effect.mapError((cause) => new OperationFailure({ cause })));
-    if (kind === 'prepared') return;
-    yield* prepareTable(
-      table,
-      config,
+  }).pipe(Effect.mapError((cause) => new OperationFailure({ cause })));
+};
+
+/**
+ * Prepares the table on the other side, from this side's migrations.
+ *
+ * It does nothing where the host prepares the table itself.
+ */
+export const setup = (
+  migrations: Migrations,
+  config: RpcSetupConfig,
+): Effect.Effect<void, SetupFailure> =>
+  Effect.gen(function* () {
+    const { table } = migrations;
+    const { client, tableName: name } = config;
+    if ((yield* open(config, table)) === 'prepared') return;
+    yield* setUpTable(
+      migrations,
       {
-        contract: rows,
+        contract: contract(client, name, false),
         snapshot: contract(client, name, true),
         reconcile: client['StdTable.Reconcile']({ name }).pipe(
           Effect.mapError(failure),
         ),
-        wipe: (expected) =>
-          client['StdTable.Wipe']({ name, expected: expected ?? null }).pipe(
-            Effect.mapError(failure),
-          ),
+        wipe: ({ entity, updated }) =>
+          client['StdTable.Wipe']({
+            name,
+            entity,
+            expected: updated ?? null,
+          }).pipe(Effect.mapError(failure)),
       },
-      name,
+      config,
     );
   });
-  return {
-    setup,
-    layer: Layer.unwrap(Effect.as(setup, contractLayer(name, rows))),
-  };
-};
+
+/** Reads and writes a table that is set up on the other side. */
+export const layer = <Name extends string>(
+  table: TableSource<Name>,
+  config: RpcConfig,
+): Layer.Layer<StdTableService<Name>, OperationFailure> =>
+  Layer.unwrap(
+    Effect.map(open(config, table), (kind) => {
+      const { logicalName } = table.meta;
+      const rows = contract(config.client, config.tableName, false);
+      return contractLayer(
+        logicalName,
+        kind === 'prepared' ? rows : openVersion(rows, table.meta),
+      );
+    }),
+  );

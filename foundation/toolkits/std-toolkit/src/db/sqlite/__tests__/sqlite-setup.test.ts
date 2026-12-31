@@ -1,38 +1,15 @@
+import { Migrations } from '../../migrations/index.js';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { StdTable } from '../../std-table/table/index.js';
 import { StdTableService } from '../../std-table/shared/table-contract/index.js';
 import type { SQLiteDriver } from '../shared/database/index.js';
-import { makeNodeSQLite } from '../drivers/node/index.js';
+import { NodeSQLite } from '../drivers/node/index.js';
 import { SQLite } from '../index.js';
 
 describe('SQLite setup', () => {
-  it('sets a table up on its first use when bound onFirstUse, once', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
-    const people = StdTable.make(
-      StdTable.define('people').primary('pk', 'sk').build(),
-      {},
-    );
-    const { layer } = SQLite.bind(people, {
-      mode: 'persistent',
-      database,
-      setup: 'onFirstUse',
-    });
-    const scanned = Effect.gen(function* () {
-      const { contract } = yield* StdTableService('people');
-      return yield* contract.getItem({ pk: 'p', sk: 's' });
-    }).pipe(Effect.provide(layer));
-    await Effect.runPromise(Effect.all([scanned, scanned]));
-    const tables = await Effect.runPromise(
-      database.all(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'people'",
-      ),
-    );
-    expect(tables).toEqual([{ name: 'people' }]);
-  });
-
   it('shares one database runtime and creates separate physical tables', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const people = StdTable.make(
       StdTable.define('people').primary('pk', 'sk').build(),
       {},
@@ -44,8 +21,16 @@ describe('SQLite setup', () => {
     await Effect.runPromise(
       Effect.all(
         [
-          SQLite.bind(people, { mode: 'persistent', database }).setup,
-          SQLite.bind(orders, { mode: 'persistent', database }).setup,
+          SQLite.setup(Migrations.make(people), {
+            mode: 'persistent',
+            database,
+            tableName: 'people',
+          }),
+          SQLite.setup(Migrations.make(orders), {
+            mode: 'persistent',
+            database,
+            tableName: 'orders',
+          }),
         ],
         { discard: true },
       ),
@@ -59,13 +44,17 @@ describe('SQLite setup', () => {
   });
 
   it('additively creates missing index columns without backfilling', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const before = StdTable.make(
       StdTable.define('items').primary('pk', 'sk').build(),
       {},
     );
     await Effect.runPromise(
-      SQLite.bind(before, { mode: 'persistent', database }).setup,
+      SQLite.setup(Migrations.make(before), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }),
     );
     await Effect.runPromise(
       database.run(
@@ -93,7 +82,11 @@ describe('SQLite setup', () => {
       {},
     );
     await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup,
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }),
     );
     const columns = await Effect.runPromise(
       database.all('PRAGMA table_info("items")'),
@@ -108,7 +101,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects an existing table with an incompatible base schema', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, PRIMARY KEY (pk, sk))',
@@ -120,9 +113,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -137,7 +132,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects incompatible existing index columns', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, GSI1PK INTEGER, GSI1SK TEXT NOT NULL, PRIMARY KEY (pk, sk))',
@@ -152,9 +147,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -170,7 +167,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects an index column with a non-null default', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         "CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, GSI1PK TEXT DEFAULT 'wrong', GSI1SK TEXT, PRIMARY KEY (pk, sk))",
@@ -185,9 +182,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -203,7 +202,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects an undeclared required column', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, external TEXT NOT NULL, PRIMARY KEY (pk, sk))',
@@ -215,9 +214,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -233,22 +234,28 @@ describe('SQLite setup', () => {
   });
 
   it('rejects an undeclared unique index', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const table = StdTable.make(
       StdTable.define('items').primary('pk', 'sk').build(),
       {},
     );
     await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup,
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }),
     );
     await Effect.runPromise(
       database.run('CREATE UNIQUE INDEX external_unique ON items (data)'),
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -264,7 +271,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects an incompatible primary-index collation', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE items (pk TEXT NOT NULL COLLATE NOCASE, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (pk, sk))',
@@ -276,9 +283,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -293,7 +302,7 @@ describe('SQLite setup', () => {
   });
 
   it('recreates an incompatible physical secondary index', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE items (pk TEXT NOT NULL, sk TEXT NOT NULL, _e TEXT NOT NULL, _v TEXT NOT NULL, _u TEXT NOT NULL, _d INTEGER NOT NULL, data TEXT NOT NULL, GSI1PK TEXT, GSI1SK TEXT, PRIMARY KEY (pk, sk))',
@@ -313,7 +322,11 @@ describe('SQLite setup', () => {
     );
 
     await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup,
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }),
     );
 
     const listed = await Effect.runPromise(
@@ -337,7 +350,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects a physical index name owned by another table', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     await Effect.runPromise(
       database.run(
         'CREATE TABLE other (pk TEXT NOT NULL, sk TEXT NOT NULL, PRIMARY KEY (pk, sk))',
@@ -355,9 +368,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -372,7 +387,7 @@ describe('SQLite setup', () => {
   });
 
   it('rejects case-insensitive physical index-name collisions', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const table = StdTable.make(
       StdTable.define('items')
         .primary('pk', 'sk')
@@ -383,9 +398,11 @@ describe('SQLite setup', () => {
     );
 
     const result = await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup.pipe(
-        Effect.result,
-      ),
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }).pipe(Effect.result),
     );
 
     expect(result).toMatchObject({
@@ -400,7 +417,7 @@ describe('SQLite setup', () => {
   });
 
   it('accepts topology completed by a concurrent setup winner', async () => {
-    const physical = makeNodeSQLite({ path: ':memory:' });
+    const physical = NodeSQLite.database({ path: ':memory:' });
     let firstTransaction = true;
     const database: SQLiteDriver = {
       ...physical,
@@ -421,7 +438,11 @@ describe('SQLite setup', () => {
     );
 
     await Effect.runPromise(
-      SQLite.bind(table, { mode: 'persistent', database }).setup,
+      SQLite.setup(Migrations.make(table), {
+        mode: 'persistent',
+        database,
+        tableName: 'items',
+      }),
     );
 
     const columns = await Effect.runPromise(
@@ -433,13 +454,18 @@ describe('SQLite setup', () => {
   });
 
   it('resumes from a stable keyset position when earlier rows are deleted', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const table = StdTable.make(
       StdTable.define('items').primary('pk', 'sk').build(),
       {},
     );
-    const configured = SQLite.bind(table, { mode: 'persistent', database });
-    await Effect.runPromise(configured.setup);
+    const setup = SQLite.setup(Migrations.make(table), {
+      mode: 'persistent',
+      database,
+      tableName: 'items',
+    });
+    const layer = SQLite.layer(table, { database, tableName: 'items' });
+    await Effect.runPromise(setup);
     for (const key of ['a', 'b', 'c']) {
       await Effect.runPromise(
         database.run(
@@ -448,7 +474,7 @@ describe('SQLite setup', () => {
         ),
       );
     }
-    const runtime = configured.layer;
+    const runtime = layer;
     const service = await Effect.runPromise(
       StdTableService('items').pipe(Effect.provide(runtime)),
     );
@@ -473,13 +499,18 @@ describe('SQLite setup', () => {
   });
 
   it('reports malformed stored data as a runtime failure', async () => {
-    const database = makeNodeSQLite({ path: ':memory:' });
+    const database = NodeSQLite.database({ path: ':memory:' });
     const table = StdTable.make(
       StdTable.define('items').primary('pk', 'sk').build(),
       {},
     );
-    const configured = SQLite.bind(table, { mode: 'persistent', database });
-    await Effect.runPromise(configured.setup);
+    const setup = SQLite.setup(Migrations.make(table), {
+      mode: 'persistent',
+      database,
+      tableName: 'items',
+    });
+    const layer = SQLite.layer(table, { database, tableName: 'items' });
+    await Effect.runPromise(setup);
     await Effect.runPromise(
       database.run(
         'INSERT INTO items (pk, sk, _e, _v, _u, _d, data) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -487,7 +518,7 @@ describe('SQLite setup', () => {
       ),
     );
     const service = await Effect.runPromise(
-      StdTableService('items').pipe(Effect.provide(configured.layer)),
+      StdTableService('items').pipe(Effect.provide(layer)),
     );
 
     const result = await Effect.runPromise(

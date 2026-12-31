@@ -11,24 +11,24 @@ import {
 const ADAPTERS = [
   {
     name: 'Memory',
-    layer: 'Memory.bind(board).layer',
+    layer: 'Memory.layer(board)',
     caption:
       'Provide Memory’s layer, and the program runs in memory. It reads back its task.',
   },
   {
     name: 'IndexedDB',
-    layer: 'IDB.bind(board, …).layer',
+    layer: 'IDB.layer(board, …)',
     caption:
       'Swap in IndexedDB’s layer. The program is the same, and so is its answer.',
   },
   {
     name: 'SQLite',
-    layer: 'SQLite.bind(board, …).layer',
+    layer: 'SQLite.layer(board, …)',
     caption: 'On SQLite, only the layer changes. The answer is the same again.',
   },
   {
     name: 'DynamoDB',
-    layer: 'DynamoDB.bind(board, …).layer',
+    layer: 'DynamoDB.layer(board, …)',
     caption:
       'DynamoDB too: one line changes, and the program gets the very same answer.',
   },

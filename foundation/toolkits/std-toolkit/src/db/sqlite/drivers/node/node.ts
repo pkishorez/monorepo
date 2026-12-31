@@ -21,9 +21,7 @@ const rollback = (database: DatabaseSync) => {
   }
 };
 
-export const makeNodeSQLite = (
-  configuration: NodeSQLiteConfig,
-): NodeSQLiteDriver => {
+const openDatabase = (configuration: NodeSQLiteConfig): NodeSQLiteDriver => {
   const owned = configuration.database === undefined;
   const database =
     configuration.database ?? new DatabaseSync(configuration.path);
@@ -67,3 +65,5 @@ export const makeNodeSQLite = (
     ...(owned ? { close: () => database.close() } : {}),
   };
 };
+
+export const NodeSQLite = { database: openDatabase } as const;

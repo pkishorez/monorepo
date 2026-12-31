@@ -1,6 +1,6 @@
 import { Console, Effect, Fiber, Layer, Stream } from 'effect';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { board } from '../../board/board.ts';
 
 const t1 = { boardId: 'work', taskId: 't1' };
@@ -40,6 +40,6 @@ export const program = Effect.gen(function* () {
   return 'every saved change on work, and nothing else';
 }).pipe(
   // A fresh table each run, and the Broadcaster subscribers listen on.
-  Effect.provide(Layer.suspend(() => Memory.bind(board).layer)),
+  Effect.provide(Layer.suspend(() => Memory.layer(board))),
   Effect.provide(defaultBroadcaster),
 );

@@ -1,8 +1,9 @@
+import { Migrations } from '../../migrations/index.js';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { NodeSQLite } from '@kestack/std-toolkit/sqlite/node';
 import {
   ESchema,
   EntityESchema,
@@ -51,23 +52,27 @@ describe('a safe shape change keeps every saved task readable', () => {
     description:
       'Last release saved tasks in a SQLite database. This release adds a field: the snapshot diff calls it safe, every old task reads in the new shape, and the next save stores it there.',
     prepare: Effect.gen(function* () {
-      const database = makeNodeSQLite({ path: ':memory:' });
+      const database = NodeSQLite.database({ path: ':memory:' });
       yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-      const lastReleaseDb = SQLite.bind(LastRelease, {
+      yield* SQLite.setup(Migrations.make(LastRelease), {
         database,
+        tableName: 'board',
         mode: 'persistent',
       });
-      yield* lastReleaseDb.setup;
+      const lastReleaseDb = SQLite.layer(LastRelease, {
+        database,
+        tableName: 'board',
+      });
       yield* Effect.forEach(
         [
           { boardId: 'work', taskId: 't1', title: 'Write the plan' },
           { boardId: 'work', taskId: 't2', title: 'Review it' },
         ],
         (value) => LastRelease.entities.tasks.insert(value),
-      ).pipe(Effect.provide(lastReleaseDb.layer));
+      ).pipe(Effect.provide(lastReleaseDb));
       const storedBefore = yield* Stream.runCollect(
         StdTable.scan(LastRelease),
-      ).pipe(Effect.provide(lastReleaseDb.layer));
+      ).pipe(Effect.provide(lastReleaseDb));
       yield* check(
         'last release saved two tasks at v1, with no priority',
         storedBefore.length === 2 &&
@@ -77,7 +82,7 @@ describe('a safe shape change keeps every saved task readable', () => {
       );
       const accepted = TableSnapshot.capture(LastRelease);
       return {
-        db: SQLite.bind(App, { database, mode: 'persistent' }),
+        db: SQLite.layer(App, { database, tableName: 'board' }),
         accepted,
         storedBefore,
       };
@@ -102,7 +107,7 @@ describe('a safe shape change keeps every saved task readable', () => {
           board: board.items.map(({ value }) => value),
           storedAfter,
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ changes, board, storedAfter }) =>
       Effect.gen(function* () {
         yield* check(
@@ -147,10 +152,10 @@ describe('a value json cannot hold is refused when saved', () => {
     description:
       'JSON stores NaN as null, so a row holding it would never read again. Every save checks the stored form first, on every database, and names the field.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const saved = yield* App.entities.readings
         .insert({ readingId: 'r1', sample: { value: 21.5 } })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('a finite reading saves', saved.value.sample.value === 21.5);
       return { db };
     }),
@@ -167,7 +172,7 @@ describe('a value json cannot hold is refused when saved', () => {
           );
         const stored = yield* App.entities.readings.get({ readingId: 'r2' });
         return { refused, stored };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ refused, stored }) =>
       Effect.gen(function* () {
         yield* check(
@@ -215,7 +220,7 @@ describe('a board of mixed versions lists in one shape', () => {
     description:
       'Each row is migrated from its own version, so a query never mixes shapes.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* Effect.gen(function* () {
         yield* LastRelease.entities.tasks.insert({
           taskId: 't1',
@@ -233,9 +238,9 @@ describe('a board of mixed versions lists in one shape', () => {
           title: 'New',
           priority: 'high',
         });
-      }).pipe(Effect.provide(db.layer));
+      }).pipe(Effect.provide(db));
       const rows = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       const versions = rows.map(({ data }) => data._v).sort();
       yield* check(
@@ -255,7 +260,7 @@ describe('a board of mixed versions lists in one shape', () => {
               _v: meta._v,
             })),
           })),
-          Effect.provide(db.layer),
+          Effect.provide(db),
         ),
     verify: ({ listed }) =>
       Effect.gen(function* () {
@@ -307,15 +312,15 @@ describe('a reindex never overwrites a newer write', () => {
     description:
       'reindex only writes if the row still carries the update stamp drift read. A real write in between wins.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* LastRelease.entities.tasks
         .insert({ ...key, title: 'Plan', status: 'open' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       const { drifted, currentForm } = yield* StdTable.drift(App, stored!).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('the row needs reindexing', drifted);
       return { db, currentForm };
@@ -335,7 +340,7 @@ describe('a reindex never overwrites a newer write', () => {
         const [row] = yield* Stream.runCollect(StdTable.scan(App));
         const { drifted } = yield* StdTable.drift(App, row!);
         return { reindex, finished, stored, driftedAfter: drifted };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ reindex, finished, stored, driftedAfter }) =>
       Effect.gen(function* () {
         yield* check(
@@ -384,13 +389,13 @@ describe('a row that breaks its version fails loudly', () => {
     description:
       'The bad row fails with DecodeFailed where it is read. Its neighbours still read by key; a list that passes through it fails.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* AnotherTool.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 7 })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const neighbour = yield* App.entities.tasks
         .insert({ taskId: 't2', boardId: 'work', title: 'Review' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check(
         'a bad row and a good row share the board',
         neighbour.value.title === 'Review',
@@ -425,7 +430,7 @@ describe('a row that breaks its version fails loudly', () => {
           }),
         );
         return { badRow, neighbour, listing };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ badRow, neighbour, listing }) =>
       Effect.gen(function* () {
         yield* check(
@@ -485,12 +490,12 @@ describe('a v1 task reads at v3 without touching storage', () => {
     title:
       'A task saved at version 1 reads as version 3, and the stored row is left as it was',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const written = yield* Release1.entities.tasks
         .insert({ ...key, title: 'Plan', colour: 'blue' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('release 1 stored the row at v1', stored?.data._v === 'v1');
       return { db, written, storedBefore: stored };
@@ -500,7 +505,7 @@ describe('a v1 task reads at v3 without touching storage', () => {
         const read = yield* App.entities.tasks.get(key);
         const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
         return { read, storedAfter };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ read, storedAfter }, { written }) =>
       Effect.gen(function* () {
         yield* check(
@@ -555,7 +560,7 @@ describe('an old release knows a row is too new', () => {
     description:
       'The read fails, and the failure carries OutdatedVersion, so the old release can tell "upgrade me" from "bad data".',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(OldRelease);
+      const db = Memory.layer(OldRelease);
       const written = yield* NewRelease.entities.tasks
         .insert({
           taskId: 't1',
@@ -563,13 +568,13 @@ describe('an old release knows a row is too new', () => {
           title: 'Plan',
           priority: 'high',
         })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the new release stored v2', written.meta._v === 'v2');
       return { db };
     }),
     act: ({ db }) =>
       OldRelease.entities.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
         Effect.match({
           onFailure: (error) => {
             const outdated = findOutdatedVersion(error);
@@ -640,19 +645,23 @@ describe('an old row in sqlite reads in the new shape', () => {
     description:
       'The same migration on a real database: node:sqlite through the shipped driver.',
     prepare: Effect.gen(function* () {
-      const database = makeNodeSQLite({ path: ':memory:' });
+      const database = NodeSQLite.database({ path: ':memory:' });
       yield* Effect.addFinalizer(() => Effect.sync(() => database.close?.()));
-      const db = SQLite.bind(App, { database, mode: 'persistent' });
-      yield* db.setup;
-      const lastReleaseDb = SQLite.bind(LastRelease, {
+      yield* SQLite.setup(Migrations.make(App), {
         database,
+        tableName: 'board',
         mode: 'persistent',
+      });
+      const db = SQLite.layer(App, { database, tableName: 'board' });
+      const lastReleaseDb = SQLite.layer(LastRelease, {
+        database,
+        tableName: 'board',
       });
       yield* LastRelease.entities.tasks
         .insert({ ...key, title: 'Ship', dueAt: '2026-09-01T09:00:00.000Z' })
-        .pipe(Effect.provide(lastReleaseDb.layer));
+        .pipe(Effect.provide(lastReleaseDb));
       const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check(
         'the SQLite row is v1 with the old field',
@@ -668,7 +677,7 @@ describe('an old row in sqlite reads in the new shape', () => {
         });
         const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
         return { read, written, storedAfter };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ read, storedAfter }) =>
       Effect.gen(function* () {
         yield* check(
@@ -720,12 +729,12 @@ describe('an old version alone is not drift', () => {
     description:
       'Read migration already heals a version-only difference, so drift does not flag it. A reindex of its current form persists v2 under the same stamp.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const written = yield* LastRelease.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('the row is stored at v1', stored?.data._v === 'v1');
       return { db, written, stored: stored! };
@@ -740,7 +749,7 @@ describe('an old version alone is not drift', () => {
           currentForm: checked.currentForm,
           after: after!,
         };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ drifted, after }, { written }) =>
       Effect.gen(function* () {
         yield* check('drift does not flag a version-only difference', !drifted);
@@ -794,7 +803,7 @@ describe('reindexing puts old rows into a new index', () => {
     description:
       'drift spots the missing index keys; reindex writes them under the same update stamp and announces nothing.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const written = yield* LastRelease.entities.tasks
         .insert({
           taskId: 't1',
@@ -802,8 +811,8 @@ describe('reindexing puts old rows into a new index', () => {
           title: 'Plan',
           status: 'open',
         })
-        .pipe(Effect.provide(db.layer));
-      const before = yield* openTasks.pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
+      const before = yield* openTasks.pipe(Effect.provide(db));
       yield* check(
         'the new index cannot see the old task',
         before.items.length === 0,
@@ -837,7 +846,7 @@ describe('reindexing puts old rows into a new index', () => {
           firstNoticeStamp: firstNotice?.meta._u ?? null,
           realWriteStamp: finished.meta._u,
         };
-      }).pipe(Effect.provide(db.layer), Effect.provide(defaultBroadcaster)),
+      }).pipe(Effect.provide(db), Effect.provide(defaultBroadcaster)),
     verify: (output, { written }) =>
       Effect.gen(function* () {
         yield* check('drift reported the old row', output.drifted);
@@ -893,12 +902,12 @@ describe('the next save upgrades an old task', () => {
     description:
       'An update merges into the migrated value and writes the whole row back in the latest encoded form.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       yield* LastRelease.entities.tasks
         .insert({ ...key, title: 'Plan' })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       const [stored] = yield* Stream.runCollect(StdTable.scan(App)).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
       );
       yield* check('the row is stored at v1', stored?.data._v === 'v1');
       return { db, storedBefore: stored };
@@ -910,7 +919,7 @@ describe('the next save upgrades an old task', () => {
         });
         const [storedAfter] = yield* Stream.runCollect(StdTable.scan(App));
         return { updated, storedAfter };
-      }).pipe(Effect.provide(db.layer)),
+      }).pipe(Effect.provide(db)),
     verify: ({ updated, storedAfter }) =>
       Effect.gen(function* () {
         yield* check(

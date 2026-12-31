@@ -1,10 +1,11 @@
 import { Effect, Layer } from 'effect';
 import {
   device,
+  deviceAccountsMigrations,
   deviceAccountsTable,
 } from '@kestack/auth-toolkit/client/device';
 import { Database } from '@kestack/cli-platform';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
 
 export const accountsLayer = ({
   auth,
@@ -15,16 +16,19 @@ export const accountsLayer = ({
 }) =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const table = SQLite.bind(deviceAccountsTable, {
+      const at = {
         database: yield* (yield* Database).open('sign-in.db'),
+        tableName: 'auth-device-accounts',
+      };
+      yield* SQLite.setup(deviceAccountsMigrations, {
+        ...at,
         mode: 'persistent',
       });
-      yield* table.setup;
       return device({
         url: auth,
         app: 'connect',
         version,
-        storage: table.layer,
+        storage: SQLite.layer(deviceAccountsTable, at),
         maxAccounts: 1,
       });
     }),

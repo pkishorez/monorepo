@@ -77,6 +77,8 @@ export const makeTableContract = (
                 )
                   throw checkFailed(writes.length, index, write.condition);
                 if (write.kind === 'put') store.put(decodeItem(write.item));
+                if (write.kind === 'delete')
+                  store.delete(toNativeKey(write.key));
               }
             } catch (cause) {
               abortQuietly(transaction);

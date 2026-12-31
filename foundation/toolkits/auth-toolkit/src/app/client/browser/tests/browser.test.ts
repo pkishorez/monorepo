@@ -1,4 +1,4 @@
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { Effect, Exit, Fiber, Layer, Schema, type Scope, Stream } from 'effect';
 import { TestClock } from 'effect/testing';
 import { NodeHttpPlatform, NodeServices } from '@effect/platform-node';
@@ -264,7 +264,7 @@ describe('browser', () => {
   });
 
   it('opens at once from the cache with the last Active Account, then confirms', async () => {
-    const cache = Memory.bind(browserAccountsTable).layer;
+    const cache = Memory.layer(browserAccountsTable);
     await run(fakeAuthWorker(), settled, cache);
 
     const worker = fakeAuthWorker([ada, bob], 'ada');
@@ -282,7 +282,7 @@ describe('browser', () => {
   });
 
   it('opens from the Account last signed in after a signed-out answer, and from nothing after a sign-out', async () => {
-    const cache = Memory.bind(browserAccountsTable).layer;
+    const cache = Memory.layer(browserAccountsTable);
     const worker = fakeAuthWorker();
     await run(
       worker,
@@ -609,7 +609,7 @@ describe('browser', () => {
   });
 
   it('reads the Accounts the cache remembers, and none from a cache that has none', async () => {
-    const cache = Memory.bind(browserAccountsTable).layer;
+    const cache = Memory.layer(browserAccountsTable);
     const read = Effect.runPromise(
       rememberedAccounts.pipe(Effect.provide(cache)),
     );

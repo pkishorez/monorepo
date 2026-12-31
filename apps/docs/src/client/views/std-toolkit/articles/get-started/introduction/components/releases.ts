@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 // Release 1 of the app: a task has a title.

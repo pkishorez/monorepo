@@ -1,7 +1,6 @@
 import { Effect, Exit, Schema, Stream } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
-import type { MemoryBinding } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 const fields = { boardId: Schema.String, title: Schema.String };
@@ -70,13 +69,11 @@ const TITLES = [
   'Return the books',
 ];
 
-export const board = (): MemoryBinding<'board'> => Memory.bind(latest);
+export type Board = ReturnType<typeof board>;
 
-export const save = (
-  memory: MemoryBinding<'board'>,
-  release: Release,
-  count: number,
-) => {
+export const board = () => Memory.layer(latest);
+
+export const save = (memory: Board, release: Release, count: number) => {
   const base = {
     boardId: 'home',
     taskId: `t${String(count + 1).padStart(2, '0')}`,
@@ -92,10 +89,10 @@ export const save = (
             priority: 'high',
             done: true,
           });
-  return saved.pipe(Effect.asVoid, Effect.provide(memory.layer));
+  return saved.pipe(Effect.asVoid, Effect.provide(memory));
 };
 
-export const read = (memory: MemoryBinding<'board'>, release: Release) =>
+export const read = (memory: Board, release: Release) =>
   Effect.gen(function* () {
     const rows = yield* Stream.runCollect(StdTable.scan(latest));
     return yield* Effect.forEach([...rows], (row) =>
@@ -129,4 +126,4 @@ export const read = (memory: MemoryBinding<'board'>, release: Release) =>
         } satisfies Seen;
       }),
     );
-  }).pipe(Effect.provide(memory.layer));
+  }).pipe(Effect.provide(memory));

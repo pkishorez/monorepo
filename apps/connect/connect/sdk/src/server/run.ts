@@ -4,6 +4,7 @@ import { RpcClient } from 'effect/rpc';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
 import { server } from '@kestack/rpc-toolkit/rpc/websocket/long-running';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
+import { Migrations } from '@kestack/std-toolkit/migrations';
 import {
   CONNECT,
   ConnectServerForAppServer,
@@ -28,7 +29,11 @@ export const serveApp = <Parts extends AppParts, Name extends string>(
 ) =>
   Effect.gen(function* () {
     const { contract, handlers, files } = definition;
-    const table = given.bindTable(definition.table, setup.dataFolder);
+    const table = given.bindTable(
+      definition.table,
+      setup.dataFolder,
+      definition.migrations ?? Migrations.make<string>(definition.table),
+    );
     yield* table.setup;
     yield* Layer.build(
       HttpRouter.serve(

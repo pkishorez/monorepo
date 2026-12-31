@@ -15,6 +15,7 @@
 - **Breaking:** someone else's app can no longer register itself with the Auth Worker. It is known by the web address of a document about it.
 - **Breaking:** an Access Token lasts ten minutes, not an hour.
 - **Breaking:** the Auth Worker's database gains a table and a column, by the migration that ships with the package: run it when you deploy. Nothing is removed, and everyone signed in today stays signed in.
+- **Breaking:** set up the storage of `browser`'s `cache` and of `device` before you give it to them, with `setup(browserAccountsMigrations, ...)` or `setup(deviceAccountsMigrations, ...)` of its database. A std-toolkit layer no longer prepares its own table. Call the tables `auth-browser-accounts` and `auth-device-accounts`, as they were, and everyone stays signed in.
 
 **Minor**
 

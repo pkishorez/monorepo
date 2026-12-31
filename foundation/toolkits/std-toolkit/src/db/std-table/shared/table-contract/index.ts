@@ -26,6 +26,7 @@ export type {
   StoredItem,
   StoredKey,
   TransactCheck,
+  TransactDelete,
   TransactItem,
   TransactPut,
 } from './table-contract.js';

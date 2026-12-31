@@ -2,7 +2,8 @@ import { Context } from 'effect';
 import type { Effect, FileSystem, Layer, Path } from 'effect';
 import type { HttpPlatform, HttpServer } from 'effect/http';
 import type { Broadcaster } from '@kestack/std-toolkit/core';
-import type { StdTableHandle, StdTableService } from '@kestack/std-toolkit/db';
+import type { Migrations } from '@kestack/std-toolkit/migrations';
+import type { StdTableService } from '@kestack/std-toolkit/table';
 import type { AppContract, AppParts } from '../app-contract/index.ts';
 import type { AppHandlers } from './handlers.ts';
 import type { CardPage } from './tools.ts';
@@ -25,7 +26,13 @@ export interface AppServerDefinition<
   Name extends string = string,
 > {
   readonly contract: AppContract<Parts>;
-  readonly table: StdTableHandle<Name>;
+  readonly table: Migrations<Name>['table'];
+  /**
+   * The steps from the table's older versions, once it has more than one.
+   *
+   * Each Computer moves its own database when this version of the App starts.
+   */
+  readonly migrations?: Migrations;
   /** What `appHandlersLayer` makes of the contract. */
   readonly handlers: Layer.Layer<
     AppHandlers<Parts>,
@@ -61,8 +68,9 @@ export interface AppServerGiven {
     FileSystem.FileSystem | Path.Path | HttpPlatform.HttpPlatform
   >;
   readonly bindTable: <Name extends string>(
-    table: StdTableHandle<Name>,
+    table: Migrations<Name>['table'],
     dataFolder: string,
+    migrations: Migrations,
   ) => AppTableBinding<Name>;
   readonly cardPage?: CardPage | undefined;
 }

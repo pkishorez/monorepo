@@ -84,7 +84,7 @@ const browser = (): PoolGlobals => {
   const Broadcast = found.BroadcastChannel;
   if (locks === undefined || Broadcast === undefined)
     throw new Error(
-      '[@kestack/std-toolkit/db/sqlite/opfs] this browser has no Web Locks or BroadcastChannel',
+      '[@kestack/std-toolkit/sqlite/opfs] this browser has no Web Locks or BroadcastChannel',
     );
   return {
     locks,

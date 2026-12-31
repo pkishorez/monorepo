@@ -1,3 +1,4 @@
+import { Migrations } from '../../migrations/index.js';
 import { Context, Effect, Layer } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { SQLiteChangesMismatch } from '../shared/database/index.js';
@@ -17,11 +18,17 @@ const run = <A>(effect: Effect.Effect<A, unknown>) => Effect.runPromise(effect);
 runStorageConformance({
   name: 'SQLite OPFS pool',
   makeLayer: () => {
-    const binding = SQLite.bind(conformanceTable, {
-      mode: 'persistent',
-      database: origin().open().pool.driver('conformance'),
+    const database = origin().open().pool.driver('conformance');
+    const layer = SQLite.layer(conformanceTable, {
+      database,
+      tableName: 'portable-conformance',
     });
-    return Layer.unwrap(binding.setup.pipe(Effect.as(binding.layer)));
+    const setup = SQLite.setup(Migrations.make(conformanceTable), {
+      mode: 'persistent',
+      database,
+      tableName: 'portable-conformance',
+    });
+    return Layer.unwrap(setup.pipe(Effect.as(layer)));
   },
 });
 

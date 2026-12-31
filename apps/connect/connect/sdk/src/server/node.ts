@@ -7,8 +7,9 @@ import {
   NodeServices,
 } from '@effect/platform-node';
 import { Effect, Layer } from 'effect';
-import { SQLite } from '@kestack/std-toolkit/db/sqlite';
-import { makeNodeSQLite } from '@kestack/std-toolkit/db/sqlite/node';
+import { SQLite } from '@kestack/std-toolkit/sqlite';
+import { NodeSQLite } from '@kestack/std-toolkit/sqlite/node';
+import { splitVersionedName } from '@kestack/std-toolkit/table';
 import type { AppParts } from '../app-contract/index.ts';
 import type { AppServerDefinition } from './define.ts';
 import { runAppServer } from './run.ts';
@@ -39,11 +40,16 @@ export const runAppServerOnNode = <Parts extends AppParts, Name extends string>(
             gracefulShutdownTimeout: '1 second',
           }),
         disk: Layer.merge(NodeServices.layer, NodeHttpPlatform.layer),
-        bindTable: (table, dataFolder) =>
-          SQLite.bind(table, {
-            database: makeNodeSQLite({ path: join(dataFolder, DATABASE) }),
-            mode: 'persistent',
-          }),
+        bindTable: (table, dataFolder, migrations) => {
+          const at = {
+            database: NodeSQLite.database({ path: join(dataFolder, DATABASE) }),
+            tableName: splitVersionedName(table.meta.logicalName).name,
+          };
+          return {
+            layer: SQLite.layer(table, at),
+            setup: SQLite.setup(migrations, { ...at, mode: 'persistent' }),
+          };
+        },
       }),
     ),
   );

@@ -1,5 +1,5 @@
 import { Console, Effect, Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
+import { StdTable } from '@kestack/std-toolkit/table';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 

@@ -1,6 +1,6 @@
 import { Effect, Layer, Stream } from 'effect';
 import { defaultBroadcaster } from '@kestack/std-toolkit/core';
-import type { DatabaseError } from '@kestack/std-toolkit/db';
+import type { DatabaseError } from '@kestack/std-toolkit/table';
 import type { ConnectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';

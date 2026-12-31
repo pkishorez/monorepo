@@ -1,9 +1,14 @@
-export { DynamoDB } from './dynamodb.js';
+export { checkParts, DynamoDB, openDynamoTable } from './dynamodb.js';
 export { DynamoDBNativeError } from './setup/index.js';
+export { MigrationFailed } from '../migrations/index.js';
+export { SetupRefused } from '../std-table/index.js';
+
 export type {
-  DynamoDBBindConfig,
-  DynamoDBBinding,
   DynamoDBConfig,
+  DynamoDBDatabase,
+  DynamoDBDatabaseConfig,
+  DynamoDBSetupConfig,
+  DynamoDBTableConfig,
 } from './dynamodb.js';
 export type {
   DynamoIndexKeys,

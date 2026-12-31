@@ -23,11 +23,11 @@ import {
   type LocalSecondaryIndexMap,
   type PrimaryIndex,
   type SingleEntityDefinition,
-  type SnapshotEntityRecord,
   type SnapshotRecord,
   type SnapshotVersionRecord,
   type TableBuilder,
   type TableDefinition,
+  type VersionedName,
 } from '../shared/definition/index.js';
 import type {
   AnyTransactOp,
@@ -62,7 +62,7 @@ type InternalPrimary<Id extends string> = Record<
 >;
 
 /**
- * Reads of the three internal entities that hold the table's Stored snapshot.
+ * Reads of the two internal entities that hold the table's Stored snapshot.
  *
  * Only setup writes them, so they have no write method. Before the first
  * setup, `snapshot.get()` gives the code's topology under `persistent`, with
@@ -72,15 +72,6 @@ export interface StoredSnapshotReads<Name extends string> {
   readonly snapshot: Pick<
     SingleEntity<Name, typeof SnapshotRecord>,
     'meta' | 'get'
-  >;
-  readonly entity: Pick<
-    KeyedEntity<
-      Name,
-      typeof SnapshotEntityRecord,
-      readonly [],
-      InternalPrimary<'name'>
-    >,
-    'meta' | 'get' | 'query'
   >;
   readonly version: Pick<
     KeyedEntity<
@@ -120,7 +111,7 @@ export interface StdTableMeta<
    * Setup enforces it.
    */
   readonly snapshot: TableSnapshot;
-  /** Read-only surfaces over the three internal snapshot entities. */
+  /** Read-only surfaces over the two internal snapshot entities. */
   readonly storedSnapshot: StoredSnapshotReads<Name>;
 }
 
@@ -189,10 +180,14 @@ export const StdTable = {
    * Starts a table definition: its topology, then `build()`.
    *
    * Entities are defined on the built definition, with `entity` and
-   * `singleEntity`.
+   * `singleEntity`. A change that breaks what is stored, such as other primary
+   * keys, needs the next `version`, and a step in the table's migrations.
    */
-  define<const Name extends string>(name: Name): TableBuilder<Name> {
-    return DefinitionTable.define(name as never) as TableBuilder<Name>;
+  define<const Name extends string, const Version extends `v${number}` = 'v1'>(
+    name: Name,
+    version?: Version,
+  ): TableBuilder<VersionedName<Name, Version>> {
+    return DefinitionTable.define<Name, Version>(name as never, version);
   },
   /**
    * Makes the StdTable from a table definition and every entity defined on it,
@@ -261,7 +256,7 @@ export const StdTable = {
   },
   /**
    * Reads the table's Stored snapshot strongly consistently and joins its
-   * three internal entities, returning `null` before any setup.
+   * two internal entities, returning `null` before any setup.
    *
    * Writes nothing.
    */

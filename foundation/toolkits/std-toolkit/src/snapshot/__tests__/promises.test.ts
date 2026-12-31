@@ -1,5 +1,5 @@
-import { StdTable } from '@kestack/std-toolkit/db';
-import { Memory } from '@kestack/std-toolkit/db/memory';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { Memory } from '@kestack/std-toolkit/memory';
 import { ESchema, EntityESchema } from '@kestack/std-toolkit/eschema';
 import { TableSnapshot } from '@kestack/std-toolkit/snapshot';
 import { Effect, Schema } from 'effect';
@@ -95,7 +95,7 @@ describe('a new index needs a backfill not a refusal', () => {
   promise({
     title: 'A new index on an existing entity needs a backfill, not a refusal',
     description:
-      'Rows already stored have no keys for the new pattern until they are reindexed; nothing is lost, so the deploy may proceed with a warning.',
+      'Rows already stored have no keys for the new pattern until they are reindexed; nothing is lost, so setup reindexes them.',
     prepare: Effect.gen(function* () {
       const accepted = TableSnapshot.capture(Shipped);
       yield* check(
@@ -407,16 +407,16 @@ describe('dropping an unshipped version strands its rows', () => {
     description:
       'Nothing freezes a version but an approved snapshot, so a draft is free to drop, but a row stamped with it can no longer be read. Keep drafts on the Memory adapter.',
     prepare: Effect.gen(function* () {
-      const db = Memory.bind(App);
+      const db = Memory.layer(App);
       const saved = yield* Trial.entities.tasks
         .insert({ taskId: 't1', boardId: 'work', title: 'Plan', dueDate: null })
-        .pipe(Effect.provide(db.layer));
+        .pipe(Effect.provide(db));
       yield* check('the trial build stored it at v2', saved.meta._v === 'v2');
       return { db, saved };
     }),
     act: ({ db }) =>
       App.entities.tasks.get({ boardId: 'work', taskId: 't1' }).pipe(
-        Effect.provide(db.layer),
+        Effect.provide(db),
         Effect.match({
           onFailure: (error) => ({ read: null, reason: error.reason._tag }),
           onSuccess: (read) => ({ read, reason: null }),

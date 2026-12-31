@@ -159,7 +159,7 @@ matches `1` and `'1'` never matches `1`, and an object never matches.
 ## OPFS layout
 
 One SQLite file per prefix, in a pool from
-`@kestack/std-toolkit/db/sqlite/opfs`. The driver needs only the pool's
+`@kestack/std-toolkit/sqlite/opfs`. The driver needs only the pool's
 type from that package; the app makes the pool with
 `OpfsSQLite.pool({ name, worker })`.
 

@@ -13,3 +13,4 @@
 - An App's server can serve files from its data folder, in ranges, to its own UI, and the UI can keep them on the device.
 - An App can be used from its own folder, with nothing published: in Connect, **Add** and then **From a folder**. `connect.local` in its `package.json` says how to build one that is built another way.
 - `@kestack/connect-sdk/fake` runs an App on two Computers in the page, for its tests and Scenes, and `fakeComputers` names them. `openAppServer` runs its real server in a test.
+- `defineAppServer` takes `migrations`, for an App whose table has more than one version. Each Computer moves its own data when the new App starts.

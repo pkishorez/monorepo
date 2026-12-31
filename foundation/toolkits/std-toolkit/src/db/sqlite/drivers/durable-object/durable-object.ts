@@ -52,7 +52,7 @@ const toSQLiteRow = (row: Record<string, unknown>): SQLiteRow =>
     ]),
   );
 
-export const makeDurableObjectSQLite = (
+const openDatabase = (
   configuration: DurableObjectSQLiteConfig,
 ): DurableObjectSQLiteDriver => {
   const storage = configuration.storage;
@@ -98,3 +98,5 @@ export const makeDurableObjectSQLite = (
       }),
   };
 };
+
+export const DurableObjectSQLite = { database: openDatabase } as const;

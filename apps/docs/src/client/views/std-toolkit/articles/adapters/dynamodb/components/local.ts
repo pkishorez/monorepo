@@ -1,6 +1,7 @@
 import { Effect, Schema } from 'effect';
-import { StdTable } from '@kestack/std-toolkit/db';
-import { DynamoDB } from '@kestack/std-toolkit/db/dynamodb';
+import { Migrations } from '@kestack/std-toolkit/migrations';
+import { StdTable } from '@kestack/std-toolkit/table';
+import { DynamoDB } from '@kestack/std-toolkit/dynamodb';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 const Task = EntityESchema.make('Task', 'taskId', {
@@ -16,18 +17,26 @@ const tasks = table
 const board = StdTable.make(table, { tasks });
 
 // DynamoDB Local on your machine. For a real region, drop `endpoint`.
-const config = {
-  tableName: 'board',
+const database = DynamoDB.database({
   region: 'local',
   endpoint: 'http://localhost:8090',
   credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
-};
-const boardDynamoDB = DynamoDB.bind(board, { ...config, mode: 'disposable' });
+});
 
 export const main = Effect.gen(function* () {
-  // Local only: in production the table comes from your deploy.
-  yield* boardDynamoDB.setup;
+  // Local only: in production your deploy runs this.
+  yield* DynamoDB.setup(Migrations.make(board), {
+    database,
+    tableName: 'board',
+    mode: 'disposable',
+  });
   yield* board.entities.tasks
     .insert({ boardId: 'work', taskId: 't1', title: 'Plan the week' })
-    .pipe(Effect.provide(boardDynamoDB.layer));
-}).pipe(Effect.ensuring(Effect.orDie(DynamoDB.deleteTable(config))));
+    .pipe(
+      Effect.provide(DynamoDB.layer(board, { database, tableName: 'board' })),
+    );
+}).pipe(
+  Effect.ensuring(
+    Effect.orDie(DynamoDB.deleteTable({ database, tableName: 'board' })),
+  ),
+);

@@ -28,9 +28,7 @@ interface UpgradeableDatabase {
     storeName: string,
     indexes: readonly IDBIndexDefinition[],
   ) => Effect.Effect<void, unknown>;
-  readonly upgrade: (
-    upgrades: readonly IDBUpgrade[],
-  ) => Effect.Effect<void, unknown>;
+  readonly upgrade: (upgrade: IDBUpgrade) => Effect.Effect<void, unknown>;
 }
 
 export const reconcileIDBStore = (
@@ -43,9 +41,7 @@ export const ensureIDBStore = (
   database: Pick<UpgradeableDatabase, 'upgrade'>,
   table: TableSource,
   storeName: string,
-  upgrades: readonly IDBUpgrade[],
-) =>
-  database.upgrade([ensureStore(storeName, tableIndexes(table)), ...upgrades]);
+) => database.upgrade(ensureStore(storeName, tableIndexes(table)));
 
 export const makeIDBSetup = (connection: {
   readonly open: () => Promise<IDBDatabase>;
@@ -57,7 +53,7 @@ export const makeIDBSetup = (connection: {
   let queue: Promise<void> = Promise.resolve();
 
   const upgradeUntil = (
-    upgrades: readonly IDBUpgrade[],
+    upgrade: IDBUpgrade,
     check: () => void,
   ): Promise<void> => {
     const run = queue.then(async () => {
@@ -65,13 +61,12 @@ export const makeIDBSetup = (connection: {
         check();
         const database = await connection.open();
         check();
-        const needed = upgrades.filter((upgrade) => upgrade.needed(database));
-        if (needed.length === 0) return;
+        if (!upgrade.needed(database)) return;
         const nextVersion = database.version + 1;
         database.close();
-        await connection.upgrade(nextVersion, (next, transaction) => {
-          for (const upgrade of needed) upgrade.apply(next, transaction);
-        });
+        await connection.upgrade(nextVersion, (next, transaction) =>
+          upgrade.apply(next, transaction),
+        );
       }
     });
     queue = run.catch(() => undefined);
@@ -83,8 +78,7 @@ export const makeIDBSetup = (connection: {
       storeName: string,
       indexes: readonly IDBIndexDefinition[],
       check: () => void,
-    ): Promise<void> =>
-      upgradeUntil([reconcileStore(storeName, indexes)], check),
+    ): Promise<void> => upgradeUntil(reconcileStore(storeName, indexes), check),
     upgrade: upgradeUntil,
   };
 };

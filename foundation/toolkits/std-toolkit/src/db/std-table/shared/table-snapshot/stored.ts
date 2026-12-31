@@ -43,7 +43,6 @@ import {
 
 export interface StoredSnapshot {
   readonly snapshot: StoredItem | null;
-  readonly entities: readonly StoredItem[];
   readonly versions: readonly StoredItem[];
 }
 
@@ -87,10 +86,9 @@ export const readStoredSnapshot = (
         snapshot === undefined
           ? readSnapshotRecord(contract)
           : Effect.succeed(snapshot),
-      entities: readPartition(contract, SnapshotEntities.entity.name),
       versions: readPartition(contract, SnapshotEntities.version.name),
     },
-    { concurrency: 3 },
+    { concurrency: 2 },
   );
 
 const live = (items: readonly StoredItem[]) =>
@@ -100,9 +98,7 @@ export const recordedSnapshot = (stored: StoredSnapshot): StoredItem | null =>
   stored.snapshot === null || stored.snapshot.meta._d ? null : stored.snapshot;
 
 export const hasStoredItems = (stored: StoredSnapshot): boolean =>
-  recordedSnapshot(stored) !== null ||
-  live(stored.entities).length > 0 ||
-  live(stored.versions).length > 0;
+  recordedSnapshot(stored) !== null || live(stored.versions).length > 0;
 
 export const decodeStoredItems = (
   stored: StoredSnapshot,
@@ -118,15 +114,11 @@ export const decodeStoredItems = (
       record === null
         ? null
         : yield* fromStoredSingle(SnapshotEntities.snapshot.schema, record);
-    const entities = yield* Effect.forEach(live(stored.entities), (item) =>
-      fromStored(SnapshotEntities.entity.schema, item),
-    );
     const versions = yield* Effect.forEach(live(stored.versions), (item) =>
       fromStored(SnapshotEntities.version.schema, item),
     );
     return {
       snapshot: snapshot === null ? null : (snapshot.value as SnapshotValue),
-      entities: entities.map(({ value }) => value),
       versions: versions.map(({ value }) => value),
     };
   }).pipe(
@@ -184,6 +176,7 @@ export const tableHasRows = (
     for (;;) {
       const page = yield* contract.scanItems({
         limit: PAGE,
+        consistent: true,
         ...(startAfter === undefined ? {} : { startAfter }),
       });
       if (page.items.some((item) => !isInternalEntity(item.meta._e)))
@@ -217,19 +210,16 @@ const encodeSnapshot = (value: SnapshotValue) =>
     })),
   );
 
-const encodeKeyed = <
-  E extends typeof SnapshotEntities.entity | typeof SnapshotEntities.version,
->(
-  entity: E,
-  value: E['schema']['Type'],
-) =>
-  toStored(entity.schema, value, entity.name).pipe(
+const encodeVersion = (value: SnapshotVersionValue) => {
+  const { name, schema, primary } = SnapshotEntities.version;
+  return toStored(schema, value, name).pipe(
     Effect.map((encoded): Desired => ({
-      entity: entity.name,
-      key: deriveStorageKey(entity.name, valueReader(value), entity.primary),
+      entity: name,
+      key: deriveStorageKey(name, valueReader(value), primary),
       data: encoded.value,
     })),
   );
+};
 
 const inWriteOrder = (versions: readonly SnapshotVersionValue[]) => {
   const named = new Map<string, Set<string>>();
@@ -369,15 +359,10 @@ const writesFor = (
     const recorded = stored.snapshot === null ? [] : [stored.snapshot];
     const versions = yield* Effect.forEach(
       inWriteOrder(values.versions),
-      (value) => encodeKeyed(SnapshotEntities.version, value),
-    );
-    const entities = yield* Effect.forEach(values.entities, (value) =>
-      encodeKeyed(SnapshotEntities.entity, value),
+      encodeVersion,
     );
     const items = [
       ...putsFor(versions, stored.versions, version),
-      ...putsFor(entities, stored.entities, version),
-      ...tombstonesFor(entities, stored.entities, version),
       ...tombstonesFor(versions, stored.versions, version),
     ];
     const opening =
@@ -428,7 +413,6 @@ export const writeTableSnapshot = (
     const closes = last?.item.meta._e === SnapshotEntities.snapshot.name;
     for (const write of closes ? writes.slice(0, -1) : writes)
       yield* put(write);
-    let closing = closes && last !== undefined ? [last] : [];
     if (skipped) {
       const after = yield* readStoredSnapshot(contract);
       const remaining = yield* writesFor(values, after, version, hash);
@@ -438,8 +422,7 @@ export const writeTableSnapshot = (
         )
       )
         return yield* Effect.fail(conditionFailed());
-      closing = remaining;
     }
-    for (const write of closing) yield* put(write);
+    if (closes && last !== undefined) yield* put(last);
     return writes.length;
   });

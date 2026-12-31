@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
 
+import { Effect, Layer } from 'effect';
+import { Migrations } from '../../migrations/index.js';
 import { IDB } from '../index.js';
 import {
   conformanceTable,
@@ -12,8 +14,21 @@ runStorageConformance({
   name: 'IndexedDB',
   makeLayer: () => {
     const database = IDB.database({
-      databaseName: `portable-conformance-${++databaseNumber}`,
+      name: `portable-conformance-${++databaseNumber}`,
     });
-    return IDB.bind(conformanceTable, { mode: 'disposable', database }).layer;
+    return Layer.unwrap(
+      IDB.setup(Migrations.make(conformanceTable), {
+        database,
+        tableName: 'portable-conformance',
+        mode: 'persistent',
+      }).pipe(
+        Effect.as(
+          IDB.layer(conformanceTable, {
+            database,
+            tableName: 'portable-conformance',
+          }),
+        ),
+      ),
+    );
   },
 });
