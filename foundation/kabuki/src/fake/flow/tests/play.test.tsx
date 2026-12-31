@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../../renderers/react/view/public.ts';
 import type { AppRuntime } from '../../../shared/app/index.ts';
 import { Act, Flow } from '../../index.ts';
-import type { Progress, Speed } from '../../types.ts';
+import type { Progress, Speed, Touch } from '../../types.ts';
 import {
   asks,
   backToTheFirst,
@@ -102,7 +102,7 @@ describe('playing a Flow', () => {
     expect((await play(backToTheFirst)).ok).toBe(true);
     const instant = whenInstant.splice(0);
     const whenWatched = seen();
-    expect((await play(backToTheFirst, 20)).ok).toBe(true);
+    expect((await play(backToTheFirst, 10)).ok).toBe(true);
     const short = (all: ReadonlyArray<string>) =>
       all.filter((each) => !each.startsWith('Desk'));
     expect(short(whenWatched)).toEqual(short(instant));
@@ -119,6 +119,35 @@ describe('playing a Flow', () => {
       [1, 1],
       [1, 2],
       [1, null],
+    ]);
+  });
+
+  it('tells what a person touches before it happens, when watched, and never at Instant', async () => {
+    const told = async (speed: Speed) => {
+      const all: Array<string> = [];
+      const onTouch = ({ act, phase, element: { tagName } }: Touch) =>
+        all.push(
+          phase === 'Leaves'
+            ? `${act} ${phase}`
+            : `${act} ${phase} ${tagName}, holding “${element.querySelector('input')?.value}”`,
+        );
+      const { ok } = await Effect.runPromise(
+        Flow.play(Flow.stage(app, world), [start, asks('tea', 1)], {
+          speed,
+          onTouch,
+        }),
+      );
+      expect(ok).toBe(true);
+      return all;
+    };
+    expect(await told('instant')).toEqual([]);
+    expect(await told(20)).toEqual([
+      'Type Goes INPUT, holding “”',
+      'Type Presses INPUT, holding “”',
+      'Type Leaves',
+      'Click Goes BUTTON, holding “tea”',
+      'Click Presses BUTTON, holding “tea”',
+      'Click Leaves',
     ]);
   });
 

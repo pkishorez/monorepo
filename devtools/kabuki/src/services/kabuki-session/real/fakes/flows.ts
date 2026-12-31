@@ -6,6 +6,7 @@ import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
 import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts';
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
+import { pointer } from '../page/pointer.ts';
 
 type FlowCalls = Pick<
   KabukiSessionCalls,
@@ -55,14 +56,17 @@ export const flowCalls = (
                 reason: `The flow has no step ${from}`,
               });
             yield* runtimeOf(app);
+            const onTouch =
+              speed === 'instant' ? () => {} : yield* pointer(stage.clock);
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
+              onTouch,
               onProgress: (at) =>
                 Effect.asVoid(Queue.offer(queue, { _tag: 'At', at })),
             });
             yield* Queue.offer(queue, { _tag: 'Ended', report });
-          }).pipe(turns.withPermits(1)),
+          }).pipe(Effect.scoped, turns.withPermits(1)),
           queue,
         ),
       ),

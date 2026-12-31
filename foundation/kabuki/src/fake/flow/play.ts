@@ -26,6 +26,19 @@ export interface Progress {
   readonly at: number;
 }
 
+/**
+ * What a person's act touches, told as it is watched.
+ *
+ * It is told as they go to it, press it and leave it, and never at Instant.
+ */
+export interface Touch {
+  readonly act: 'Click' | 'Hold' | 'Type';
+  readonly phase: 'Goes' | 'Presses' | 'Leaves';
+  readonly element: Element;
+  /** How long this phase takes, in milliseconds on the world's clock; 0 when it leaves. */
+  readonly takes: number;
+}
+
 export interface PlayedStep {
   readonly id: string;
   readonly name: string;
@@ -51,8 +64,10 @@ const PATIENCE = 5_000;
 const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
-const REACH = 600;
-const REST = 800;
+const LOOK = 300;
+const GO = 700;
+const PRESS = { Click: 200, Type: 200, Hold: 600 };
+const REST = 500;
 const BEFORE_FIRST = 2_000;
 const KEY = 35;
 
@@ -63,6 +78,7 @@ interface Hands {
   readonly isInstant: boolean;
   readonly settle: Effect.Effect<void>;
   readonly screen: ParentNode | undefined;
+  readonly onTouch: (touch: Touch) => void;
 }
 
 const hop = ({ clock, settle }: Hands, most: number) =>
@@ -152,6 +168,40 @@ const typed = (hands: Hands, element: Element, text: string) =>
     return undefined;
   });
 
+const touched = (
+  hands: Hands,
+  act: Extract<Act, { readonly locator: unknown }>,
+): Effect.Effect<Why> =>
+  Effect.gen(function* () {
+    const does = (element: Element) => {
+      if (act._tag === 'Type') return typed(hands, element, act.text);
+      return Effect.sync((): Why => {
+        if (act._tag === 'Hold') holdOn(element);
+        else clickOn(element);
+        return undefined;
+      });
+    };
+    const found = yield* reached(hands, act.locator);
+    if ('why' in found) return found.why;
+    if (hands.isInstant) return yield* does(found.element);
+    const tell = (phase: Touch['phase'], element: Element, takes: number) =>
+      Effect.andThen(
+        Effect.sync(() =>
+          hands.onTouch({ act: act._tag, phase, element, takes }),
+        ),
+        takes === 0 ? Effect.void : stay(hands, takes),
+      );
+    yield* tell('Goes', found.element, GO);
+    const there = yield* reached(hands, act.locator);
+    if ('why' in there) return there.why;
+    yield* tell('Presses', there.element, PRESS[act._tag]);
+    const now = yield* reached(hands, act.locator);
+    if ('why' in now) return now.why;
+    const why = yield* does(now.element);
+    yield* tell('Leaves', now.element, 0);
+    return why;
+  });
+
 const done = (stage: FlowStage, hands: Hands, act: Act): Effect.Effect<Why> =>
   Effect.gen(function* () {
     switch (act._tag) {
@@ -174,16 +224,8 @@ const done = (stage: FlowStage, hands: Hands, act: Act): Effect.Effect<Why> =>
             }),
           ),
         );
-      default: {
-        if (!hands.isInstant) yield* stay(hands, REACH);
-        const found = yield* reached(hands, act.locator);
-        if ('why' in found) return found.why;
-        if (act._tag === 'Type')
-          return yield* typed(hands, found.element, act.text);
-        if (act._tag === 'Hold') holdOn(found.element);
-        else clickOn(found.element);
-        return undefined;
-      }
+      default:
+        return yield* touched(hands, act);
     }
   });
 
@@ -274,11 +316,14 @@ export const play = (
     speed = 'instant',
     from = 0,
     onProgress = () => Effect.void,
+    onTouch = () => {},
   }: {
     readonly speed?: Speed;
     /** The Step to begin at, where the opening is 0 and its first Step 1. */
     readonly from?: number;
     readonly onProgress?: (progress: Progress) => Effect.Effect<void>;
+    /** Hears what each of a person's acts touches, to show it. */
+    readonly onTouch?: (touch: Touch) => void;
   } = {},
 ): Effect.Effect<FlowReport> =>
   Effect.gen(function* () {
@@ -290,6 +335,7 @@ export const play = (
         speed === 'instant' || step < from || (step === 0 && speed === 0),
       settle,
       screen: stage.screen,
+      onTouch,
     });
     const setPaceAt = (step: number) => {
       if (step === 0 || step === from)
@@ -336,7 +382,10 @@ export const play = (
       if (!hands.isInstant) yield* stay(hands, REST);
       mark(step, { from: now() });
       for (const [act, what] of one.do.entries()) {
-        if (act > 0) yield* tell({ step, act, at: now() });
+        if (act > 0) {
+          yield* tell({ step, act, at: now() });
+          if ('locator' in what && !hands.isInstant) yield* stay(hands, LOOK);
+        }
         const why = yield* done(stage, hands, what);
         if (why !== undefined)
           return failed(step, act, `${labelOf(what)}: ${why}`);

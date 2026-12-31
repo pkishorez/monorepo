@@ -43,6 +43,7 @@ export type {
   ListedStep,
   PlayedStep,
   Progress,
+  Touch,
   Reopens,
   Speed,
 } from './flow/index.ts';

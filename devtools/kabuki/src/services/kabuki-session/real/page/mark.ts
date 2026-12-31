@@ -4,7 +4,7 @@ import type { AppRuntime, Box } from '@kestack/kabuki/app/types';
 import type { AtAsked } from '../../../../server/rpc/session/contract/index.ts';
 import { drawnAt } from '../app/now/place.ts';
 
-const BLUE = 'oklch(0.58 0.2 258)';
+export const BLUE = 'oklch(0.58 0.2 258)';
 const SMALL = 160;
 const TAG = 20;
 const IN_SIGHT = 64;
@@ -44,7 +44,7 @@ const NAME: Partial<CSSStyleDeclaration> = {
   whiteSpace: 'nowrap',
 };
 
-const madeOf = (styles: Partial<CSSStyleDeclaration>) => {
+export const madeOf = (styles: Partial<CSSStyleDeclaration>) => {
   const made = document.createElement('div');
   Object.assign(made.style, styles);
   return made;

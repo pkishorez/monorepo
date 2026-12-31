@@ -167,7 +167,8 @@ sleep on it.
 - **A Flow holds no delay.** It says what happens, and waits for what it sees. To
   look longer, play it slower.
 - **The pace is set once, for each small thing**, so that it can be seen: the one
-  playing sets how words are typed and the rest before a Step, and a Fake how
+  playing sets how words are typed, how long it takes to go to a button and
+  press it, and the rest before a Step, and a Fake how
   its words stream and how long its work takes, with `Effect.sleep`. No single wait
   is longer than 2 seconds.
 - **Instant, time stands still** but while a Step waits. It then goes on a
@@ -203,8 +204,9 @@ Flows by their keys, `{ assistant }`.
 - **An agent**, with DevTools' MCP tools. `kabuki_flows` lists them, or what may
   come next in a story of its own. `kabuki_play_flow` plays one, a group, a story,
   or all.
-- **In code**, `Flow.play(stage, path, { speed, from, onProgress })`, on the Stage
-  `Flow.stage(app, world)` makes of an app in a browser. It gives a Report: each Step, when it began and ended, and the
+- **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
+  `Flow.stage(app, world)` makes of an app in a browser. `onTouch` hears what each of a person's acts
+  goes to, presses and leaves, to draw it, and nothing at Instant. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
 ## Where they live

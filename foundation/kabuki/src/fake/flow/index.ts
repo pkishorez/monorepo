@@ -40,5 +40,5 @@ export type {
   ListedOpening,
   ListedStep,
 } from './listed.ts';
-export type { FlowReport, PlayedStep, Progress, Speed } from './play.ts';
+export type { FlowReport, PlayedStep, Progress, Speed, Touch } from './play.ts';
 export type { FlowStage, Reopens } from './stage.ts';
