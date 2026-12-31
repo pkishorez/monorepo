@@ -10,6 +10,11 @@ export class ReplicaStorageError extends Data.TaggedError(
   readonly cause?: unknown;
 }> {}
 
+/** What a mutation's `run` fails with when the backend cannot be reached: a mutation with a `queue` keeps the change and sends it again. */
+export class ReplicaOffline extends Data.TaggedError('ReplicaOffline')<{
+  readonly cause?: unknown;
+}> {}
+
 /** What a read fails with when no partition serves it, or its query cannot be built. */
 export class ReplicaPlanError extends Data.TaggedError('ReplicaPlanError')<{
   readonly message: string;
@@ -187,9 +192,18 @@ export interface Observed<A> extends Leased {
   readonly empty: () => boolean;
 }
 
+export type Unsent = { readonly path: string; readonly id: string } & (
+  | { readonly op: 'insert'; readonly row: object }
+  | { readonly op: 'update'; readonly change: (draft: any) => void }
+  | { readonly op: 'delete' }
+);
+
 export interface Target {
   readonly key: string;
   readonly writes: Readonly<Record<string, (...args: Array<any>) => void>>;
+  readonly unsent: (
+    add: (change: Unsent) => void,
+  ) => Readonly<Record<string, (...args: Array<any>) => void>>;
   readonly confirms: Readonly<
     Record<
       string,

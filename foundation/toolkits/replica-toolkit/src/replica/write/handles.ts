@@ -53,11 +53,12 @@ export const optimisticHandles = (
   writes: Writes,
   shapes: Shapes,
   touched: Touched,
+  into: (target: Target) => Target['writes'] = (target) => target.writes,
 ): Readonly<Record<string, unknown>> =>
   each(shapes, (shape) => ({
     at: (keys?: unknown) => {
       const target = writes.at(shape.at(keys));
-      return each(target.writes, (write) => (...args: Array<unknown>) => {
+      return each(into(target), (write) => (...args: Array<unknown>) => {
         touched.set(target.key, target);
         write(...args);
       });

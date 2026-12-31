@@ -7,7 +7,7 @@ words are in
 [CONTEXT.md](CONTEXT.md); the design every name follows is in
 [usage.md](usage.md); how tables, queries, mutations and storage work is in
 [docs/tables.md](docs/tables.md), [docs/query.md](docs/query.md),
-[docs/mutation.md](docs/mutation.md) and [docs/storage.md](docs/storage.md).
+[docs/mutation.md](docs/mutation.md), [docs/outbox.md](docs/outbox.md) and [docs/storage.md](docs/storage.md).
 Where an app puts its definitions is in
 [usage.md](usage.md#where-definitions-live-in-an-app).
 
@@ -22,6 +22,7 @@ src/
 │   ├── kabuki.ts   the Kabuki binding: command, data, follow
 │   ├── read/       Replica.query: live queries and joins, read as a ReplicaResult
 │   ├── write/      Replica.mutation and Replica.transactions
+│   │   └── outbox/ Replica.outbox: changes kept on disk until they are sent (docs/outbox.md)
 │   └── tables/     Collections, Singles, the directory, and the reads and writes they give
 │       ├── source/ .at / .group: TanStack DB views over tables
 │       └── table/  one live table: its handle and its rows
@@ -65,7 +66,9 @@ driver runs one suite, `src/storage/tests/suite.ts`.
   and `clear`. A new door for Kabuki is never added: the main door already
   speaks it.
 - The local copy is a disposable cache. A changed Schema starts a new,
-  empty copy and syncs again, so no migration code is written here.
+  empty copy and syncs again, so no migration code is written here. The one
+  exception is the `$outbox` table: its changes exist nowhere else, so its
+  shape stays `'1'` and a new field of it is optional.
 - `.js` import extensions, no `import * as`, values exported before types.
 - `@effect/vitest` does not run in this package yet: tests use plain
   `vitest` and run Effects with `Effect.runPromise`, as in

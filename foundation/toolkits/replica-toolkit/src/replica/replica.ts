@@ -1,6 +1,8 @@
 import { eq } from '@tanstack/db';
 import { Schema } from 'effect';
+import type { Layer } from 'effect';
 import type {
+  ReplicaStorage,
   ReplicaSyncError,
   Requiring,
   StoredTable,
@@ -15,8 +17,20 @@ import {
   resultSchema,
   settled,
 } from './read/index.js';
-import { makeCollection, makeSingle, reads, writes } from './tables/index.js';
-import { makeMutation, makeTransactions } from './write/index.js';
+import {
+  makeCollection,
+  makeSingle,
+  reads,
+  waitToRetry,
+  writes,
+} from './tables/index.js';
+import {
+  QUEUED,
+  makeMutation,
+  makeOutbox,
+  makeTransactions,
+} from './write/index.js';
+import type { QueuedMutationDef } from './write/index.js';
 
 type ServicesOf<D> = D extends Requiring<infer Key> ? Key : never;
 
@@ -82,6 +96,17 @@ const preference = makePreference({
   command: kabuki.command,
 });
 
+type AnyQueued = QueuedMutationDef<any, any, any, any, any>;
+type IdsOf<M> =
+  M extends QueuedMutationDef<any, any, any, infer Ids, any> ? Ids : never;
+
+const sendQueued = makeOutbox({ unsent: writes.unsent, wait: waitToRetry });
+
+const outbox = <const M extends ReadonlyArray<AnyQueued>>(
+  mutations: M,
+): Layer.Layer<never, never, IdsOf<M[number]> | ReplicaStorage> =>
+  sendQueued(mutations.map((mutation) => mutation[QUEUED]));
+
 export const makeReplica = (needs: ReplicaNeeds) => ({
   root,
   collection,
@@ -95,6 +120,7 @@ export const makeReplica = (needs: ReplicaNeeds) => ({
   query,
   preference,
   mutation: makeMutation({ ...kabuki, writes }),
+  outbox,
   transactions: makeTransactions(kabuki),
   value,
   requires,

@@ -12,6 +12,7 @@ export {
   messageOf,
   plan,
   signal,
+  waitToRetry,
 } from './sync/index.js';
 export { makeTable } from './table.js';
 export type { Change, Listener } from './rows.js';

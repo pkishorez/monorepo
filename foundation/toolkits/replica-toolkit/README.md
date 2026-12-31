@@ -49,7 +49,8 @@ pnpm add @kestack/replica-toolkit
 | `Replica.query`        | Defines a named live query over Collections and Singles, read with `.data` / `.read`.           |
 | `Replica.preference`   | Defines one value a person chose on this device, with its default, read with `.data` / `.read`. |
 | `Replica.mutation`     | Defines a mutation: optimistic writes, the backend call, and the confirmed rows.                |
-| `Replica.transactions` | Lists the pending and failed transactions of several mutations as one typed read.               |
+| `Replica.outbox`       | Keeps the changes of mutations with a `queue` on disk, and sends them when it can.              |
+| `Replica.transactions` | Lists the transactions that are not done of several mutations as one typed read.                |
 | `Replica.value`        | Strips the `$` fields (`$sync`, `$account`, …) from a row.                                      |
 | `Replica.requires`     | Lists, once each, the Services the given definitions need, for an Actor's `requires`.           |
 | `Sync.oldToNew`        | Syncs a partition from its oldest row forward, then polls or subscribes.                        |

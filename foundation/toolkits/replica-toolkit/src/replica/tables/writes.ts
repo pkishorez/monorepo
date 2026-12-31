@@ -3,11 +3,14 @@ import type { Collection } from '@tanstack/db';
 import type {
   GroupTarget,
   ReplicaStorageError,
+  ReplicaStorageShape,
   Target,
 } from '../../contract/index.js';
 import type { RowSync } from './definition.js';
 import { sourceInfo } from './reads.js';
 import type { Info } from './service.js';
+import { overlayIn } from './unsent.js';
+import type { UnsentChanges } from './unsent.js';
 
 type Waits = Effect.Effect<
   ReadonlyArray<Effect.Effect<void>>,
@@ -75,6 +78,7 @@ export const answered = (
   );
 
 export const writes = {
+  unsent: (storage: ReplicaStorageShape): UnsentChanges => overlayIn(storage),
   at: (source: unknown): Target => {
     const info = sourceInfo(source);
     return info.service.access.target(info);

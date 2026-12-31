@@ -63,10 +63,21 @@ Message case. Defined with `Replica.mutation`.
 _Avoid_: action, command (a Kabuki word), write
 
 **Transaction**:
-One run of a Mutation while it is pending or failed, typed by its Mutation
+One run of a Mutation while it is not done: pending or failed, and with a
+`queue` also queued or unreadable, typed by its Mutation
 (`_tag`, `args`, `error`, `attempts`). `Replica.transactions` lists several
 Mutations' as one union, with `retry` and `dismiss`.
 _Avoid_: job, outbox entry, request
+
+**Outbox**:
+Where the changes of Mutations with a `queue` are kept on disk until the
+backend has them. Built once with `Replica.outbox`.
+_Avoid_: offline queue, job queue
+
+**Line**:
+The changes whose `queue` gives the same string. They are sent one at a time,
+in the order they were made; lines do not wait for each other.
+_Avoid_: channel, topic, queue key
 
 **`$sync`**:
 The per-row status a view adds: `{ status: 'synced' }`, or

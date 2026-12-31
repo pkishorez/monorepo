@@ -4,7 +4,6 @@ import type { Scope } from 'effect';
 import type { ReplicaStorage } from '../../contract/index.js';
 import type { Requiring } from '../../contract/index.js';
 import { Ledger } from './ledger.js';
-import type { AnyTx } from './ledger.js';
 
 type Codec<T> = Schema.Codec<T, any, never, never>;
 
@@ -53,7 +52,7 @@ export interface Transactions<T, Ids, Key> extends Requiring<Key> {
   };
   /** Runs a failed transaction again with the same args. */
   readonly retry: (id: string) => Command<void, Ids>;
-  /** Drops a failed transaction. */
+  /** Drops a failed transaction, or one still queued. */
   readonly dismiss: (id: string) => Command<void, ReplicaStorage>;
   readonly effect: {
     readonly stream: Stream.Stream<ReadonlyArray<T>, never, ReplicaStorage>;
@@ -92,7 +91,7 @@ export const makeTransactions =
       ...new Set(mutations.flatMap((mutation) => [...mutation.services])),
     ];
     const owns = (tag: string) => entries.has(tag);
-    const mine = (tx: AnyTx) => owns(tx._tag);
+    const mine = (tx: { readonly _tag: string }) => owns(tx._tag);
     const schema = Schema.Array(
       Schema.Union([...entries.values()].map((entry) => entry.tx)),
     ) as unknown as Codec<ReadonlyArray<T>>;

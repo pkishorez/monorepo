@@ -2,6 +2,7 @@ import { makeReplica } from './replica/index.js';
 import { mapTable } from './storage/index.js';
 
 export {
+  ReplicaOffline,
   ReplicaPlanError,
   ReplicaStorage,
   ReplicaStorageError,
@@ -15,7 +16,7 @@ export {
   Sync,
 } from './replica/index.js';
 
-/** Everything an app defines: `root`, `collection`, `single`, `query`, `preference`, `mutation`, `transactions`, plus `value` and `requires`. */
+/** Everything an app defines: `root`, `collection`, `single`, `query`, `preference`, `mutation`, `outbox`, `transactions`, plus `value` and `requires`. */
 export const Replica = makeReplica({ memoryTable: mapTable });
 
 export type {
@@ -46,7 +47,11 @@ export type {
   QueryDef,
   QueryOptions,
   QueryRow,
+  QueuedMutationDef,
+  QueuedMutationOptions,
+  QueuedTx,
   RowSync,
+  RunGiven,
   SingleDef,
   SingleOptions,
   SingleShape,

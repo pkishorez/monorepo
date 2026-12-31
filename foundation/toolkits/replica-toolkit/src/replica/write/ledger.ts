@@ -1,6 +1,7 @@
 import { Effect, Queue, Stream } from 'effect';
 import { ReplicaStorage } from '../../contract/index.js';
 import type { ReplicaStorageShape } from '../../contract/index.js';
+import { Outboxes } from './outbox/index.js';
 
 /**
  * One mutation this runtime has not finished with.
@@ -17,7 +18,20 @@ export interface Tx<Tag extends string, Args, E> {
   readonly createdAt: number;
 }
 
+/**
+ * One change of a mutation with a `queue`, kept on disk until the backend has it.
+ *
+ * It is `queued` until it is sent, `pending` while it is, and `failed` when the backend refused it. It is `unreadable` when the mutation's `args` no longer fit what was saved, and then its `args` are as they were saved.
+ */
+export type QueuedTx<Tag extends string, Args, E> =
+  | (Omit<Tx<Tag, Args, E>, 'status'> & {
+      readonly status: 'queued' | 'pending' | 'failed';
+    })
+  | (Omit<Tx<Tag, unknown, E>, 'status'> & { readonly status: 'unreadable' });
+
 export type AnyTx = Tx<string, unknown, unknown>;
+
+type ListedTx = AnyTx | QueuedTx<string, unknown, unknown>;
 
 export type Owns = (tag: string) => boolean;
 
@@ -66,19 +80,33 @@ const pendingOne = (list: List, id: string) =>
 const failedOne = (list: List, owns: Owns, id: string) =>
   list.find((tx) => tx.id === id && tx.status === 'failed' && owns(tx._tag));
 
-const sameList = (left: List, right: List) =>
-  left.length === right.length && left.every((tx, at) => tx === right[at]);
+const listed = Effect.zipWith(book, Outboxes.list, (current, queued) =>
+  [...current.list, ...queued].sort(
+    (left, right) => left.createdAt - right.createdAt,
+  ),
+) as Effect.Effect<ReadonlyArray<ListedTx>, never, ReplicaStorage>;
 
-const follow = (keep: (tx: AnyTx) => boolean) =>
-  Stream.callback<List, never, ReplicaStorage>(
+const sameList = (
+  left: ReadonlyArray<ListedTx>,
+  right: ReadonlyArray<ListedTx>,
+) => left.length === right.length && left.every((tx, at) => tx === right[at]);
+
+const follow = (keep: (tx: ListedTx) => boolean) =>
+  Stream.callback<ReadonlyArray<ListedTx>, never, ReplicaStorage>(
     (queue) =>
       Effect.acquireRelease(
-        Effect.map(book, (current) => {
-          const tell = () =>
-            void Queue.offerUnsafe(queue, current.list.filter(keep));
+        Effect.gen(function* () {
+          const current = yield* book;
+          const context = yield* Effect.context<ReplicaStorage>();
+          const now = () => Effect.runSyncWith(context)(listed).filter(keep);
+          const tell = () => void Queue.offerUnsafe(queue, now());
           tell();
           current.listeners.add(tell);
-          return () => void current.listeners.delete(tell);
+          const deafen = yield* Outboxes.listen(tell);
+          return () => {
+            current.listeners.delete(tell);
+            deafen();
+          };
         }),
         (stop) => Effect.sync(stop),
       ),
@@ -120,16 +148,19 @@ export const Ledger = {
       return { list: replaced(list, found, again), found: again };
     }),
   dismiss: (owns: Owns, id: string) =>
-    change((list) => {
-      const found = failedOne(list, owns, id);
-      return unchanged(found ? replaced(list, found, null) : list);
+    Effect.gen(function* () {
+      yield* change((list) => {
+        const found = failedOne(list, owns, id);
+        return unchanged(found ? replaced(list, found, null) : list);
+      });
+      const queued = (yield* Outboxes.list).find((tx) => tx.id === id);
+      if (queued === undefined || !owns(queued._tag)) return;
+      const outbox = yield* Outboxes.sending(queued._tag);
+      yield* Effect.ignore(outbox?.dismiss(id) ?? Effect.void, { log: true });
     }),
   tagOf: (id: string) =>
-    Effect.map(
-      book,
-      (current) => current.list.find((tx) => tx.id === id)?._tag,
-    ),
-  snapshot: (keep: (tx: AnyTx) => boolean) =>
-    Effect.map(book, (current) => current.list.filter(keep)),
+    Effect.map(listed, (list) => list.find((tx) => tx.id === id)?._tag),
+  snapshot: (keep: (tx: ListedTx) => boolean) =>
+    Effect.map(listed, (list) => list.filter(keep)),
   stream: follow,
 };

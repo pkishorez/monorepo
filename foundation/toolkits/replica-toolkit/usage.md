@@ -1,8 +1,8 @@
 # `@kestack/replica-toolkit` — Usage Specification
 
 > **Status:** design locked for Phases 1–3 (storage, groups, collections,
-> singles, queries, mutations, transactions, multi-tab). Phase 4 (persistent
-> outbox) comes later. A Single takes the place of Kabuki's old Query cache.
+> singles, queries, mutations, transactions, multi-tab) and Phase 4 (the
+> outbox). A Single takes the place of Kabuki's old Query cache.
 
 `@kestack/replica-toolkit` keeps a copy of backend data in the browser, on
 **TanStack DB** and **Effect**, for **Kabuki** apps.
@@ -668,6 +668,61 @@ Local-only collections write directly: `Accounts.upsert(rows)`,
 `Accounts.update(id, fn)`, `Accounts.remove(ids)` — Commands, with
 `Accounts.effect.*` beside them.
 
+### Working offline — `queue` and the outbox
+
+Give a mutation a `queue` and it works offline. Its change is saved on disk,
+shows at once, and is sent when it can be, also after a reload.
+
+```ts
+export const SendMessage = Replica.mutation('SendMessage', {
+  queue: ({ account, chat }) => `${account}/${chat}`,
+  requires: { chats: Chats },
+  args: Schema.Struct({
+    account: Schema.String,
+    chat: Schema.String,
+    message: Message,
+  }),
+  optimistic: ({ account, chat, message }, { chats }) =>
+    chats.at({ account }).update(chat, (draft) => {
+      draft.messages = [
+        ...draft.messages.filter(({ id }) => id !== message.id),
+        message,
+      ];
+    }),
+  run: (args, { id }) =>
+    Effect.gen(function* () {
+      const api = yield* Api;
+      return yield* api.send({ ...args, id }).pipe(
+        Effect.timeout('20 seconds'),
+        Effect.catchTag(['TimeoutError', 'NetworkError'], (cause) =>
+          Effect.fail(new ReplicaOffline({ cause })),
+        ),
+      );
+    }),
+  commit: (saved, { account }, { chats }) =>
+    chats.at({ account }).upsert([saved]),
+});
+
+const OutboxLive = Replica.outbox([SendMessage, RenameChat]);
+```
+
+- `queue` names the line a change waits in. A line is sent one at a time, in
+  order. Changes of several mutations that give the same string share a line.
+- `run` fails with `ReplicaOffline` when the backend could not be reached: the
+  change stays and is sent again. After any other error it is `failed`, and
+  the next one goes.
+- `id` is the same each time a change is sent. The backend may get it twice,
+  so give it the `id` to know it by.
+- `optimistic` must be safe on a row that already has the change.
+- `SendMessage.run(args)` ends once the change is saved, and fails when the disk
+  cannot keep it, so `done` gets no answer. What follows an answer goes in `commit`.
+- Provide `Replica.outbox` once, with the app's Layers, on top of the Layers
+  of its definitions and of what `run` needs.
+- `args` are saved on disk: never put a secret in them.
+
+What can go wrong, and what the app must do about it, is in
+[docs/outbox.md](docs/outbox.md#what-can-go-wrong).
+
 ### Transactions — pending and failed, typed
 
 ```ts
@@ -690,6 +745,10 @@ export const AppTransactions = Replica.transactions([Transfer, DeleteTodo]);
 transaction's `error` is the mutation's `error` type, or
 `ReplicaMutationError { message }` for a defect, an interruption, or a
 mutation with no `error` Schema.
+
+A mutation with a `queue` has two more statuses: `queued`, and `unreadable`
+when its saved args no longer fit its `args` Schema; the `args` of that one are
+`unknown`. `dismiss(id)` also drops a queued or an unreadable one.
 
 Outside an Actor, `Transfer.transactions.effect.stream` and
 `.effect.snapshot` are values, not functions: a `Stream` and an `Effect` of
@@ -827,7 +886,7 @@ foundation/toolkits/replica-toolkit/
     │   ├── group.ts               #   Replica.root / child / keep / clear
     │   ├── inspect.ts             #   Group.inspect
     │   ├── read/                  #   Replica.query: live query and joins, ReplicaResult, observe
-    │   ├── write/                 #   Replica.mutation and Replica.transactions, optimistic
+    │   ├── write/                 #   Replica.mutation, Replica.transactions and Replica.outbox
     │   ├── preferences/           #   Replica.preference: one value a person chose, on this device
     │   └── tables/
     │       ├── collection.ts      #     Replica.collection: .at / .group / .cachedOnly, local writes
@@ -855,6 +914,8 @@ foundation/toolkits/replica-toolkit/
 | how a Single fetches or goes stale | `replica/tables/single.ts`, `table/sync/status.ts` |
 | how a sync strategy pages          | `replica/tables/table/sync/strategies/`            |
 | how rollback works                 | `replica/write/`                                   |
+| how a queued change is sent        | `replica/write/outbox/sender.ts`                   |
+| how a queued change is shown       | `replica/tables/unsent.ts`                         |
 | how tabs share a lock              | `storage/tabs/locks.ts`                            |
 | what a read emits                  | `replica/read/result.ts`, `table/sync/run.ts`      |
 
@@ -877,6 +938,4 @@ the way it is: [docs/adr/](docs/adr/).
 
 ## 12. Later
 
-- **Phase 4 — Persistent Outbox:** `offline: 'queue'` on a mutation saves it
-  to disk and sends it when online, with the same `run`, `retry`, `dismiss`
-  and transactions.
+- Sending queued changes while no tab is open, from a Service Worker.

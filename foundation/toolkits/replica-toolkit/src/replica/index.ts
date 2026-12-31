@@ -32,6 +32,10 @@ export type {
   MutationDef,
   MutationOptions,
   OptimisticHandles,
+  QueuedMutationDef,
+  QueuedMutationOptions,
+  QueuedTx,
+  RunGiven,
   Transactions,
   Tx,
 } from './write/index.js';

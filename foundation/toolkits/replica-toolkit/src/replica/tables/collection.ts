@@ -6,6 +6,7 @@ import type {
   ReplicaStorage,
   ReplicaStorageError,
   Requiring,
+  Unsent,
   Writable,
 } from '../../contract/index.js';
 import {
@@ -150,6 +151,7 @@ const refreshHeld = (info: Info) =>
 
 const targetOf = (info: Info) => {
   const table = info.service.tableOf(info.keys);
+  const { path } = table;
   const began = table.begin();
   const refreshing = refreshHeld(info);
   const refreshed = waited(refreshing);
@@ -161,6 +163,13 @@ const targetOf = (info: Info) => {
         updateRow(info, id, change),
       delete: (id: string) => deleteRow(info, id),
     },
+    unsent: (add: (change: Unsent) => void) => ({
+      insert: (row: object) =>
+        add({ op: 'insert', path, id: info.service.spec.rows.id(row), row }),
+      update: (id: string, change: (draft: any) => void) =>
+        add({ op: 'update', path, id, change }),
+      delete: (id: string) => add({ op: 'delete', path, id }),
+    }),
     confirms: {
       insert: (rows: ReadonlyArray<object>) => table.insert(rows.map(strip)),
       upsert: (rows: ReadonlyArray<object>) =>

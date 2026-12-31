@@ -11,6 +11,7 @@ import type {
   ReplicaSyncError,
   Requiring,
   StoredTable,
+  Unsent,
   Writable,
 } from '../../contract/index.js';
 import {
@@ -263,6 +264,7 @@ const refreshOf = (info: Info) =>
 const targetOf = (info: Info) => {
   const key = info.single as string;
   const table = info.service.tableOf(info.keys);
+  const { path } = table;
   const began = table.begin();
   const refreshing = refreshOf(info);
   const refreshed = waited(refreshing);
@@ -273,6 +275,13 @@ const targetOf = (info: Info) => {
       update: (change: (draft: any) => void) => updateRow(info, key, change),
       delete: () => deleteRow(info, key),
     },
+    unsent: (add: (change: Unsent) => void) => ({
+      insert: (value: object) =>
+        add({ op: 'insert', path, id: key, row: { ...value, $key: key } }),
+      update: (change: (draft: any) => void) =>
+        add({ op: 'update', path, id: key, change }),
+      delete: () => add({ op: 'delete', path, id: key }),
+    }),
     confirms: {
       upsert: (value: object) =>
         answered(

@@ -9,7 +9,12 @@ import type { Layout } from './stored.js';
 import type { RowCodec } from './sync/index.js';
 
 export type Change =
-  | { readonly _tag: 'put'; readonly id: string; readonly row: object }
+  | {
+      readonly _tag: 'put';
+      readonly id: string;
+      readonly row: object;
+      readonly pending?: 'insert' | 'update' | undefined;
+    }
   | { readonly _tag: 'remove'; readonly id: string };
 
 export type Listener = (changes: ReadonlyArray<Change>) => void;
@@ -39,6 +44,7 @@ export interface Missing {
 
 export interface Rows {
   readonly size: () => number;
+  readonly get: (id: string) => object | undefined;
   readonly all: () => Iterable<readonly [id: string, row: object]>;
   readonly begin: () => number;
   readonly watch: (listener: Listener) => () => void;
@@ -330,6 +336,7 @@ export const makeRows = (options: RowsOptions): Rows => {
 
   return {
     size: () => rows.size,
+    get: (id) => rows.get(id),
     all: () => rows.entries(),
     begin,
     watch: (listener) => {

@@ -21,6 +21,7 @@ import type {
 } from './source/index.js';
 import { Where, makeTable } from './table/index.js';
 import type { Fork, LiveTable, TableHost } from './table/index.js';
+import { overlayIn } from './unsent.js';
 
 export interface Service {
   readonly spec: TableSpec;
@@ -68,6 +69,7 @@ export const makeService = (spec: TableSpec, access: Access) =>
     const runPromise = yield* FiberSet.makeRuntimePromise<any>();
     const fork: Fork = (effect) => run(effect);
     const directory = directoryOf(storage);
+    const overlay = overlayIn(storage);
     const kept = spec.keep(storage);
     const pathOf = (keys: Keys) => tablePathOf(spec.names, keys, spec.name);
     const owner: Owner = {
@@ -100,10 +102,12 @@ export const makeService = (spec: TableSpec, access: Access) =>
         spec.names.map((name) => [name, keys[name] ?? '']),
       );
       return directory.open(owner, pathOf(picked), (home) => {
-        const table = makeTable(
-          host(home, () => directory.idle(table)),
-          pathOf(picked),
-          picked,
+        const table = overlay.over(
+          makeTable(
+            host(home, () => directory.idle(table)),
+            pathOf(picked),
+            picked,
+          ),
         );
         return table;
       });

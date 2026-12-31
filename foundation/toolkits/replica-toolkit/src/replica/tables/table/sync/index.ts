@@ -14,6 +14,7 @@ export {
   Sync,
   compareVersions,
   fetchOne,
+  waitToRetry,
 } from './strategies/index.js';
 export type { Fork, Lease, Part, Watch } from './lease.js';
 export type { Clause, PartitionDef, PartKey, Plan } from './partition.js';

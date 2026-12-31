@@ -111,6 +111,7 @@ export interface LiveTable {
     id: string,
     change: (row: object) => object,
   ) => Effect.Effect<void, ReplicaStorageError>;
+  readonly row: (id: string) => object | undefined;
   readonly watch: (listener: Listener) => () => void;
   readonly refresh: (
     keys: ReadonlyArray<PartKey>,
@@ -253,6 +254,7 @@ export const makeTable = (
     confirm: rows.confirm,
     insert: rows.insert,
     update: rows.update,
+    row: rows.get,
     watch: rows.watch,
     refresh: (wanted) => Effect.forEach(wanted, partitions.refresh),
     older: (wanted) =>

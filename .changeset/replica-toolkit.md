@@ -10,6 +10,8 @@
 
 **Minor**
 
+- A mutation with a `queue` works offline: its change is saved on disk, shows at once, and is sent in order when the backend can be reached, also after a reload. `Replica.outbox` sends them, and a `run` that fails with `ReplicaOffline` is tried again.
+- `run` of every mutation gets `{ id }` beside its args: one id for a change, the same each time it is sent.
 - `Replica.preference` keeps one value a person chose on this device, such as a switch in Settings. It takes a `schema` and a `default`, is read as the plain value, and upgrades old values when its schema is an evolving one.
 - `@kestack/replica-toolkit/rpc` serves Replica storage through an RPC group you already have. Every call of `ReplicaRpc.group` may fail, so whoever answers it can refuse any of them.
 - A Single has `effect.latest(args)`: it fetches again, waits for the answer and gives it.

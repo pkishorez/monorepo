@@ -6,7 +6,12 @@ import type { Keys } from './select.js';
 type SyncParams = Parameters<SyncConfig<object, string>['sync']>[0];
 
 export type RowChange =
-  | { readonly _tag: 'put'; readonly id: string; readonly row: object }
+  | {
+      readonly _tag: 'put';
+      readonly id: string;
+      readonly row: object;
+      readonly pending?: 'insert' | 'update' | undefined;
+    }
   | { readonly _tag: 'remove'; readonly id: string };
 
 export interface From {
@@ -44,9 +49,12 @@ export const makeView = (options: ViewOptions): View => {
   const write = (from: From, change: RowChange) => {
     const key = options.keyOf(from.path, change.id);
     if (change._tag === 'put') {
+      const row = options.decorate(change.row, change.id, from.keys);
+      const op = change.pending;
       params!.write({
         type: present.has(key) ? 'update' : 'insert',
-        value: options.decorate(change.row, change.id, from.keys),
+        value:
+          op === undefined ? row : { ...row, $sync: { status: 'pending', op } },
       });
       present.add(key);
     } else if (present.has(key)) {
@@ -87,8 +95,8 @@ export const makeView = (options: ViewOptions): View => {
         close(demand);
       },
       cleanup: () => {
-        options.detach(view);
         params = null;
+        options.detach(view);
         present.clear();
         for (const demand of demands.values()) close(demand);
         demands.clear();

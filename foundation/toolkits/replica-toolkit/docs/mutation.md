@@ -7,6 +7,9 @@ this page says how they work. They are built on the `writes` operations
 `makeMutation({ command, writes })` and `makeTransactions({ command })`.
 `write/` imports nothing from `tables/`.
 
+This page is about a mutation without a `queue`. One that has it is saved on
+disk and shown another way: [outbox.md](outbox.md).
+
 ## The parts
 
 ```text
@@ -15,7 +18,8 @@ src/replica/write/
 ├── attempt.ts       one attempt, and `optimistic`: apply in a TanStack DB transaction, run, then swap in the answer
 ├── handles.ts       the handles optimistic and commit get, and the refresh of touched sources
 ├── ledger.ts        Tx, and the ledger: the only code that reads or changes the list
-└── transactions.ts  Replica.transactions: filters the ledger and dispatches retry and dismiss
+├── transactions.ts  Replica.transactions: filters the ledger and dispatches retry and dismiss
+└── outbox/          Replica.outbox: changes kept on disk until they are sent (outbox.md)
 ```
 
 ## The model
@@ -160,8 +164,11 @@ passed as args keeps only its fields, not its `_tag`.
 The ledger is not broadcast. A pending record stands for an optimistic
 layer held in one tab's memory, and its `run` runs in that tab: another tab
 can neither see that layer nor retry it, and a record would stay `pending`
-there forever if its tab closed. Each tab shows its own. The persistent
-outbox (Phase 4) is where transactions will outlive a tab.
+there forever if its tab closed. Each tab shows its own.
+
+The changes of a mutation with a `queue` are not in the ledger. They are on
+disk and every tab lists them: see [outbox.md](outbox.md). `Ledger.snapshot`
+and `Ledger.stream` give both, by `createdAt`.
 
 ## Kabuki
 

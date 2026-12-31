@@ -75,9 +75,9 @@ const committed = <A>(
     return Effect.all(work, { discard: true });
   });
 
-const reconciled = <A, E, R>(
+export const reconciled = <A, E, R>(
   writes: Writes,
-  plan: Plan<A, E, R>,
+  plan: Pick<Plan<A, E, R>, 'commit' | 'shapes'>,
   touched: Map<string, Target>,
   result: A,
 ) =>
