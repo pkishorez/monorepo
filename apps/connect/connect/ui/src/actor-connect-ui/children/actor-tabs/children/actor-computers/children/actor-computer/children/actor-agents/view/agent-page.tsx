@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import {
   List,
@@ -44,6 +45,7 @@ interface Shown extends SignInAsks {
   readonly seen: AgentsSeen;
   readonly hasOthers: boolean;
   readonly away: string | null;
+  readonly homeDialog: ReactNode;
   readonly onChange: (change: AgentChange) => void;
   readonly onHome: () => void;
   readonly onRemove: () => void;
@@ -87,6 +89,7 @@ function Agent({
   seen,
   hasOthers,
   away,
+  homeDialog,
   onChange,
   onHome,
   onRemove,
@@ -192,6 +195,7 @@ function Agent({
         onClose={close}
         onChoose={(value) => onChange({ effort: value })}
       />
+      {homeDialog}
     </>
   );
 }

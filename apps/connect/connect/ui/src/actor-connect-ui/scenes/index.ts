@@ -54,11 +54,13 @@ const bringing = scene('Connects another Computer', {
   steps: [
     press('Connect another Computer'),
     Step.on(studio.machine, studio.power.do.TurnOn()),
+    Step.click(text(`${studio.name} is here`)),
+    press('Close'),
   ],
-  see: [text(`${studio.name} is here`)],
+  see: [button(studio.name)],
   next: [
     scene('Stops it, and removes it', {
-      steps: [press('Close'), press(studio.name), ...removing],
+      steps: [press(studio.name), ...removing],
       see: [text('Connect another Computer'), button(studio.name).absent()],
       next: [
         scene('Removes the last one too', {
@@ -69,7 +71,6 @@ const bringing = scene('Connects another Computer', {
     }),
     scene('It goes away', {
       steps: [
-        press('Close'),
         net.do.Cut({ host: studio.address }),
         net.do.Cut({ host: studio.launcher }),
       ],
@@ -93,12 +94,21 @@ const updating = scene('Finds an update', {
   ],
 });
 
+const moving = scene('Gives Claude another home folder', {
+  steps: [
+    Step.click(text('Claude')),
+    press('Home folder, ~/.claude'),
+    Step.click(role('option', { name: '.claude-work, Claude' })),
+  ],
+  see: [button('Home folder, ~/.claude-work')],
+});
+
 export const scenes = [
   scene.opens('Connect is open', {
     about: 'Signed in as Ada, with one Computer and no App on it yet',
     see: [text(macbook.name)],
     expect: (_, world) => cloudUi.now(world).isReady,
-    next: [adding, bringing, updating],
+    next: [adding, bringing, updating, moving],
   }),
   scene.opens('Connect is open, and Claude is signed out', {
     steps: [Step.on(macbook.machine, onMacbook.SignOut(claude))],

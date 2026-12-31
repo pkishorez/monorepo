@@ -55,6 +55,17 @@ export function Body({
   const away = awayLine(connections, computer);
   const isHere = reachOf(props) !== null;
   const isComing = isHere || linkTo(connections, computer) === 'Connecting';
+  const homeDialog = (
+    <Dialog
+      phone="top"
+      open={state._tag === 'ChoosingHome'}
+      onOpenChange={(isOpen) => {
+        if (!isOpen) send({ _tag: 'HomeDismissed' });
+      }}
+    >
+      <DialogContent>{chooseHome}</DialogContent>
+    </Dialog>
+  );
   return (
     <div {...root} className="contents">
       <ListSection title="Agents">
@@ -116,6 +127,7 @@ export function Body({
             seen={seen}
             hasOthers={seen.agents.length > 1}
             away={away}
+            homeDialog={homeDialog}
             onChange={(change) =>
               send({ _tag: 'AgentChanged', agentId: agent, change })
             }
@@ -136,15 +148,7 @@ export function Body({
         onAdd={(kind) => send({ _tag: 'AddAsked', kind })}
         onFolder={() => send({ _tag: 'HomeAsked', agentId: null })}
       />
-      <Dialog
-        phone="top"
-        open={state._tag === 'ChoosingHome'}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) send({ _tag: 'HomeDismissed' });
-        }}
-      >
-        <DialogContent>{chooseHome}</DialogContent>
-      </Dialog>
+      {agent === null && homeDialog}
       <ToastNotice
         type="error"
         title={
