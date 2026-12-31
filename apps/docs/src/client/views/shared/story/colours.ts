@@ -16,6 +16,18 @@ const shade = (day: string, night: string, alpha = 1): Shade => [
 ];
 
 const COLOURS = {
+  hot: shade('#f39a63', '#e88a52'),
+  calm: shade('#f7f4ef', '#211c18'),
+  ground: shade('#e9eff5', '#1a1613'),
+  paper: shade('#fbf9f5', '#1d1815'),
+  sage: shade('#dcebd5', '#22301e'),
+  warm: shade('#fde5d9', '#3b2419'),
+  amber: shade('#f7e8c8', '#362b15'),
+  rose: shade('#fbe4e7', '#371b20'),
+  stop: shade('#b01f35', '#c23348'),
+  green: shade('#3c6a2c', '#a9d39b'),
+  strong: shade('#2b211f', '#fff8f1'),
+  onStrong: shade('#ffffff', '#2b211f'),
   none: shade('#ffffff', '#ffffff', 0),
   card: shade('#ffffff', '#2b2521'),
   inner: shade('#f1f4f7', '#352e29'),

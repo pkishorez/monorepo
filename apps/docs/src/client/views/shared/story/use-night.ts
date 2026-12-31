@@ -5,7 +5,7 @@ import {
   type MotionValue,
   useMotionValue,
 } from 'motion/react';
-import { Theme } from '../shared/index.ts';
+import { Theme } from '../frame/index.ts';
 
 const DARKENS = { duration: 0.42, ease: 'easeInOut' } as const;
 

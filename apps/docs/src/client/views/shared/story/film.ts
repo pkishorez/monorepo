@@ -1,11 +1,5 @@
 import type { Colour } from './colours.ts';
 
-export const WIDTH = 380;
-export const HEIGHT = 430;
-
-export type Tone = 'text' | 'key' | 'name' | 'value' | 'string' | 'dim';
-export type CodeLine = readonly (readonly [text: string, tone: Tone])[];
-
 export interface Box {
   readonly id: string;
   readonly x: number;
@@ -17,15 +11,19 @@ export interface Box {
   readonly line?: Colour;
   readonly ink?: Colour;
   readonly text?: string;
-  readonly code?: CodeLine;
   readonly size?: number;
   readonly weight?: number;
-  readonly isMono?: boolean;
   readonly align?: 'start' | 'center' | 'end';
   readonly inset?: number;
   readonly opacity?: number;
   readonly shadow?: number;
   readonly layer?: number;
+  readonly late?: number;
+  readonly on?: string;
+  readonly rises?: boolean;
+  readonly turn?: number;
+  readonly thick?: number;
+  readonly takes?: number;
   readonly from?: string | undefined;
 }
 
@@ -53,15 +51,4 @@ export interface Script {
   readonly seconds: number;
   readonly chapters: readonly Chapter[];
   readonly lines: readonly Line[];
-}
-
-export interface Fonts {
-  readonly sans: string;
-  readonly mono: string;
-}
-
-export interface Film {
-  readonly script: Script;
-  readonly voice: string;
-  readonly scenes: (fonts: Fonts) => readonly Scene[];
 }

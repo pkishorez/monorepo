@@ -15,7 +15,7 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import { routes } from '../../../routes.ts';
-import { Header, SOURCE } from '../shared/index.ts';
+import { Header, SOURCE } from '../shared/frame/index.ts';
 import { AIR, MINE, OTHERS } from './shared/index.ts';
 import { LAST, type Scene, SCENES, WORLD } from './scenes.ts';
 import { HOMES } from './town.ts';

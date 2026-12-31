@@ -103,39 +103,44 @@ ships: visitors of the old site still have its Service Worker.
 
 ## How a package is explained
 
-A package is explained by a film: two people talk, and what they talk about
-moves. `views/std-toolkit/` is the model for the others. Its big picture says what
-the package is; how to use it and how it works inside are not made yet.
+A package has one page, in three parts: **Big picture** says what it is,
+**Workflow** how you use it, and **Internals** how it works.
+`views/std-toolkit/` is the model for the others. Only its big picture is made;
+the page lists the other two as to do.
 
-- `views/shared/player/` plays any film: `<Player film={…}>`. The voice keeps the time and the
-  picture follows it, so they never drift apart. `plan.ts` works out how each box
+A part is a row of questions, the ones a careful reader would ask. Each fills
+the screen, then rises to become the heading of its answer. A question is a
+`<section>` you scroll to, with an address of its own, such as
+`/std-toolkit#mistakes`. It plays once as you arrive and then stays still.
+"Listen" reads it aloud and goes on by itself.
+
+- `views/shared/story/` shows any of them: `<StoryPage story={…}>`.
+  `use-story.ts` keeps the scroll, the clock and the voice together. `telling.ts`
+  sets the words and gives every scene its time. `plan.ts` works out how each box
   gets from one scene to the next, and `draw.ts` puts them on the page, as plain
   HTML.
-- `big-picture/` in `views/std-toolkit/` is one film. `scenes/` has a file for each chapter, and each scene
-  is named after the word it changes on: `during('query', { ask: … })`. `pieces.ts`
-  has what the scenes are made of, and `script.json` what is said and when.
-  `start` is the first sound of the line, `word:2` the second time it says the
-  word, and `word+0.4` that many seconds later.
-- A box's part is named after what it sits on, `ada.name` on `ada`, and goes
+- `big-picture/pages/` has a file for each question. A `beat` says on which word
+  it starts, what is written, and what is shown: `on: 'stops.the:2'` is the
+  second "the" of the line `stops`, and `-0.1` after it is a little sooner. What
+  is shown is drawn once, on a sheet of 340 by 290 around its centre, and made to
+  fit a phone and a wide window.
+- A box's part is named after what it sits on, `task.name` on `task`, and goes
   where it goes. A box in two scenes glides from one to the other; `from` grows it
   out of another box, and `into` sends it into one.
 - To leave a package out, delete its folder, its Route and its line in `app.tsx`.
 
-The rules every film keeps:
+The rules every page keeps:
 
-- **One idea at a time.** Each question grows out of the last answer, and a new
-  word is explained in the line that first says it, marked `*like this*`.
+- **One idea at a time.** Each question grows out of the last answer.
 - **What is said is what moves, on the word that says it.** Nothing moves for show.
 - **A thing keeps its shape.** What becomes something else glides into it, so the
   eye never has to look for it again. It eases in and out, and never bounces.
-- **A colour is a kind of thing:** orange is a user, green an order, yellow an
-  address, red something wrong. A row is one saved item, a white card one table, and
-  a grey one your app or your code.
-- **Everything said is true.** It was tried on the real package first.
+- **Orange asks.** On the pictures, green is new or safe, yellow a way to find
+  things, red refused, and grey asleep.
+- **Everything said is true.** It was checked against the package first.
 
-`code.json` holds the code on screen, already coloured. The voices are made
-outside this repo; a line that changes needs a new recording and new times in
-`script.json`.
+The voices are made outside this repo. A line that changes needs a new recording
+in `voice.m4a` and new times in `script.json`.
 
 ## Usage
 

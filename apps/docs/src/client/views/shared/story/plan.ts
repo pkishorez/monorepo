@@ -19,9 +19,8 @@ const layerNumber = (box: Box) => box.layer ?? 1;
 const familyName = (id: string) => id.split('.')[0]!;
 
 const faceKey = (box: Box) => {
-  if (box.code) return `code${box.code.map(([text]) => text).join('')}`;
   if (!box.text) return '';
-  return `${box.isMono ? 'mono' : 'sans'}${box.weight ?? 560}${box.align ?? 'start'}|${box.text}`;
+  return `${box.weight ?? 560}${box.align ?? 'start'}|${box.text}`;
 };
 
 type Stage = ReadonlyMap<string, Box>;
@@ -94,6 +93,9 @@ const newPart = (id: string, layer: number) => ({
   opacity: numberTrack(0),
   shadow: numberTrack(0),
   drop: numberTrack(0),
+  rise: numberTrack(0),
+  turn: numberTrack(0),
+  thick: numberTrack(1.1),
   fill: shadeTrack('none'),
   line: shadeTrack('none'),
   ink: shadeTrack('ink'),
@@ -104,11 +106,16 @@ export type Part = ReturnType<typeof newPart>;
 const placeAt = (part: Part, box: Box, at: number) => {
   for (const key of PLACE) part[key].jump(at, box[key]);
   part.radius.jump(at, box.radius ?? 0);
+  part.turn.jump(at, box.turn ?? 0);
+  part.thick.jump(at, box.thick ?? 1.1);
 };
 
 const placeBy = (part: Part, box: Box, at: number) => {
-  for (const key of PLACE) part[key].move(at, box[key], GLIDE);
-  part.radius.move(at, box.radius ?? 0, GLIDE);
+  const takes = box.takes ?? GLIDE;
+  for (const key of PLACE) part[key].move(at, box[key], takes);
+  part.radius.move(at, box.radius ?? 0, takes);
+  part.turn.move(at, box.turn ?? 0, takes);
+  part.thick.move(at, box.thick ?? 1.1, takes);
 };
 
 const tintAt = (part: Part, box: Box, at: number) => {
@@ -146,7 +153,7 @@ const speakAt = (part: Part, box: Box, at: number) => {
   face?.size.jump(at, fontSize(box));
 };
 
-const speakBy = (part: Part, box: Box, at: number) => {
+const speakBy = (part: Part, box: Box, at: number, moves = at) => {
   const face = faceIn(part, box);
   const others = part.faces.filter((other) => other !== face);
   for (const other of others) other.opacity.move(at, 0, 0.25);
@@ -154,7 +161,7 @@ const speakBy = (part: Part, box: Box, at: number) => {
   const isShown = face.opacity.latest > 0;
   const waits = others.some(({ opacity }) => opacity.moves.at(-1)?.at === at);
   face.opacity.move(at + (waits ? 0.2 : 0), 1, 0.35);
-  if (isShown) face.size.move(at, fontSize(box), GLIDE);
+  if (isShown) face.size.move(moves, fontSize(box), box.takes ?? GLIDE);
   else face.size.jump(at, fontSize(box));
 };
 
@@ -179,6 +186,18 @@ export const planFilm = (scenes: readonly Scene[]): readonly Part[] => {
       const align = box.text ? box.align : source.align;
       speakAt(part, { ...source, ...(align && { align }) }, at);
       return true;
+    }
+    if (box.rises) {
+      placeAt(part, box, at);
+      tintAt(part, box, at);
+      speakAt(part, box, at);
+      part.drop.jump(at, 0);
+      part.opacity.jump(at, 0);
+      part.rise.jump(at, 1);
+      const says = at + (box.late ?? 0) + delay * 0.5;
+      part.opacity.jump(says, box.opacity ?? 1);
+      part.rise.move(says, 0, 0.6, true);
+      return false;
     }
     const family = familyName(box.id);
     const body = box.id === family ? undefined : stages[i]!.get(family);
@@ -208,7 +227,8 @@ export const planFilm = (scenes: readonly Scene[]): readonly Part[] => {
     tintAt(part, box, at);
     part.drop.jump(at, i && !carrier ? 1 : 0);
     part.opacity.jump(at, i ? 0 : (box.opacity ?? 1));
-    const shows = at + (isTight || isOpening ? 0.55 : 0.28) + delay;
+    const shows =
+      at + (box.late ?? (isTight || isOpening ? 0.55 : 0.28)) + delay;
     part.drop.move(shows, 0, 0.55, true);
     part.opacity.move(shows, box.opacity ?? 1, 0.45, true);
     speakAt(part, box, at);
@@ -233,7 +253,13 @@ export const planFilm = (scenes: readonly Scene[]): readonly Part[] => {
     if (goal) {
       placeBy(part, goal, at);
       part.fill.move(at, shadeNamed(goal.fill ?? 'none'), TINT);
-      part.opacity.move(at + GLIDE * 0.72, 0, 0.25);
+      for (const face of part.faces) face.opacity.move(at, 0, 0.2);
+      part.opacity.move(at + GLIDE * 0.4, 0, 0.3);
+      return;
+    }
+    if (was.rises) {
+      part.rise.move(at, -1, 0.34);
+      part.opacity.move(at + 0.04, 0, 0.2);
       return;
     }
     const family = familyName(was.id);
@@ -266,7 +292,7 @@ export const planFilm = (scenes: readonly Scene[]): readonly Part[] => {
       placeBy(part, box, starts);
       tintBy(part, box, starts);
       part.opacity.move(starts, box.opacity ?? 1, 0.55);
-      speakBy(part, box, starts + (isNew ? 0.15 : 0));
+      speakBy(part, box, starts + (isNew ? 0.15 : 0), starts);
     });
     return part;
   });

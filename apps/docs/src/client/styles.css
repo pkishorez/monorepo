@@ -35,21 +35,20 @@
   --background: color-mix(in srgb, #fff, #ebe2d8 calc(var(--night) * 100%));
 }
 
-/* A page to look at in peace: ink on snow, with no colour but the film's. */
+/* A page to read in peace, in the colours of the pictures on it. */
 .calm {
+  --background: color-mix(in srgb, #f7f4ef, #211c18 calc(var(--night) * 100%));
+  --color-background: var(--background);
+  --color-card: color-mix(in srgb, #ffffff, #2b2521 calc(var(--night) * 100%));
+  --hot: color-mix(in srgb, #f39a63, #e88a52 calc(var(--night) * 100%));
   --primary: var(--foreground);
   --primary-foreground: var(--background);
   --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --code-text: var(--foreground);
-  --code-key: color-mix(in srgb, #a63a10, #ff9e70 var(--written));
-  --code-name: color-mix(in srgb, #7d5200, #f6c680 var(--written));
-  --code-value: var(--code-key);
-  --code-string: color-mix(in srgb, #3c6a2c, #a9d39b var(--written));
-  --code-dim: color-mix(in srgb, #75645c, #b3a79f var(--written));
+  --border: color-mix(in srgb, var(--foreground) 12%, transparent);
 }
 
 body:has(.calm) {
-  background: light-dark(#e6edf4, #1a1613);
+  background: light-dark(#f7f4ef, #211c18);
 }
 
 @custom-variant short (@media (max-height: 30rem));

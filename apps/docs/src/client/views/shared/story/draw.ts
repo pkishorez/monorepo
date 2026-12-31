@@ -1,8 +1,10 @@
 import { cssColour } from './colours.ts';
-import type { Fonts } from './film.ts';
 import type { Face, Part } from './plan.ts';
 
 const HIDDEN = 0.004;
+const PLAIN = 560;
+const LOOSE = 20;
+export const TIGHT = -0.03;
 const px = (value: number) => `${value.toFixed(2)}px`;
 
 const ALIGNED = {
@@ -11,23 +13,12 @@ const ALIGNED = {
   end: (inset: number) => [`calc(100% - ${px(inset)})`, '-100%', '100%'],
 } as const;
 
-const drawWords = ({ box }: Face, fonts: Fonts) => {
+const drawWords = ({ box, largest }: Face) => {
   const words = document.createElement('span');
   words.className = 'absolute top-1/2 leading-none whitespace-pre opacity-0';
-  words.style.fontFamily = box.isMono || box.code ? fonts.mono : fonts.sans;
-  words.style.fontWeight = `${box.weight ?? (box.code ? 500 : 560)}`;
-  words.style.fontVariantLigatures = 'none';
-  if ((box.size ?? 13) > 20) words.style.letterSpacing = '-0.025em';
-  if (box.code)
-    words.append(
-      ...box.code.map(([text, tone]) => {
-        const token = document.createElement('span');
-        token.style.color = `var(--code-${tone})`;
-        token.textContent = text;
-        return token;
-      }),
-    );
-  else words.textContent = box.text ?? '';
+  words.style.fontWeight = `${box.weight ?? PLAIN}`;
+  if (largest > LOOSE) words.style.letterSpacing = `${TIGHT}em`;
+  words.textContent = box.text ?? '';
   return words;
 };
 
@@ -39,11 +30,7 @@ const shadowCss = (depth: number, scale: number, night: number) => {
   return soft(1, 2, 0.07) + soft(6, 18, 0.13);
 };
 
-export const drawFilm = (
-  host: HTMLElement,
-  parts: readonly Part[],
-  fonts: Fonts,
-) => {
+export const drawFilm = (host: HTMLElement, parts: readonly Part[]) => {
   const drawn = parts.map((part) => {
     const element = document.createElement('div');
     element.className =
@@ -51,7 +38,7 @@ export const drawFilm = (
     element.style.zIndex = `${part.layer}`;
     const faces = part.faces.map((face) => ({
       face,
-      words: drawWords(face, fonts),
+      words: drawWords(face),
       had: '',
     }));
     element.append(...faces.map(({ words }) => words));
@@ -73,7 +60,13 @@ export const drawFilm = (
       const y = (part.y.at(time) + part.drop.at(time) * 7) * scale;
       const edge = cssColour(part.line.at(time), night);
       put('opacity', opacity.toFixed(3));
-      put('transform', `translate3d(${px(x)},${px(y)},0)`);
+      const turn = part.turn.at(time);
+      const rise = part.rise.at(time);
+      put(
+        'transform',
+        `translate3d(${px(x)},${px(y)},0)${turn ? ` rotate(${turn.toFixed(2)}deg)` : ''}`,
+      );
+      put('overflow', Math.abs(rise) > 0.002 ? 'clip' : 'visible');
       put('width', px(part.width.at(time) * scale));
       put('height', px(part.height.at(time) * scale));
       put('border-radius', px(part.radius.at(time) * scale));
@@ -81,13 +74,16 @@ export const drawFilm = (
       put('color', cssColour(part.ink.at(time), night));
       put(
         'box-shadow',
-        `inset 0 0 0 ${px(1.1 * scale)} ${edge}${shadowCss(part.shadow.at(time), scale, night)}`,
+        `inset 0 0 0 ${px(part.thick.at(time) * scale)} ${edge}${shadowCss(part.shadow.at(time), scale, night)}`,
       );
       for (const entry of faces) {
         const { face, words } = entry;
         const seen = face.opacity.at(time);
         const zoom = (face.size.at(time) / face.largest).toFixed(4);
-        const now = seen > HIDDEN ? `${seen.toFixed(3)}|${zoom}|${scale}` : '';
+        const now =
+          seen > HIDDEN
+            ? `${seen.toFixed(3)}|${zoom}|${scale}|${rise.toFixed(4)}`
+            : '';
         if (now === entry.had) continue;
         entry.had = now;
         words.style.opacity = now ? seen.toFixed(3) : '0';
@@ -97,7 +93,7 @@ export const drawFilm = (
         words.style.fontSize = px(face.largest * scale);
         words.style.left = left;
         words.style.transformOrigin = `${origin} 50%`;
-        words.style.transform = `translate(${shift},-50%) scale(${zoom})`;
+        words.style.transform = `translate(${shift},${(-50 + rise * 115).toFixed(2)}%) scale(${zoom})`;
       }
     }
   };

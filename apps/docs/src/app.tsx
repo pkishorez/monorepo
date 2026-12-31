@@ -2,7 +2,7 @@ import { Router } from '@kestack/kabuki/react/routing';
 import { Start } from '@kestack/kabuki/react/start';
 import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
-import { Frame, Theme } from './client/views/shared/index.ts';
+import { Frame, Theme } from './client/views/shared/frame/index.ts';
 import { FactoryView } from './client/views/factory/index.ts';
 import { StdToolkitView } from './client/views/std-toolkit/index.ts';
 import './client/styles.css';
