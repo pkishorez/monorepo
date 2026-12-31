@@ -92,3 +92,4 @@
 - Picking a theme fades the whole page once, where the browser has View Transitions, a phone app included. It swapped at once.
 - A menu, a submenu and a popover open where their button lies at rest, and stay there while it sinks and springs back.
 - A page made by a tool that runs on `tsx` starts on its theme. It had no colors, and thick borders.
+- A menu, select or popover that is closed no longer keeps a full-screen layer. In Chrome, a list of about 100 rows with a `ContextMenu` each left parts of the page unpainted.

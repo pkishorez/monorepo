@@ -10,14 +10,13 @@ import { createPortal } from 'react-dom';
 import { EASINGS, cn } from '../../foundations/index.ts';
 import { gapAround } from './gap.ts';
 import { holdPageStill } from './still.ts';
-import { DIM, DIM_FADE, DIM_HIDDEN } from './surfaces.ts';
+import { DIM, DIM_HIDDEN } from './surfaces.ts';
 
 const OVERLAY_CLASS = cn(
   'pointer-events-none fixed inset-0 z-overlay',
   DIM,
-  DIM_FADE,
   DIM_HIDDEN,
-  'duration-150 ease-in data-open:opacity-100 data-open:backdrop-blur-[6px] data-open:duration-200 data-open:ease-out',
+  'invisible transition-[opacity,backdrop-filter,visibility] duration-150 ease-in data-open:visible data-open:opacity-100 data-open:backdrop-blur-[6px] data-open:duration-200 data-open:ease-out',
 );
 
 const subscribe = () => () => {};
