@@ -16,7 +16,7 @@
 
 [data-ui-theme].dusk {
   --written: calc(clamp(0, var(--night) * 2.5 - 0.75, 1) * 100%);
-  --background: color-mix(in srgb, #e6edf4, #1b2431 calc(var(--night) * 100%));
+  --background: color-mix(in srgb, #e6edf4, #1a1613 calc(var(--night) * 100%));
   --foreground: color-mix(in srgb, #2b211f, #fdf7f0 var(--written));
   --accent: color-mix(in srgb, var(--foreground) 8%, transparent);
   --accent-foreground: var(--foreground);
@@ -60,12 +60,13 @@
 }
 
 .veil {
+  --shade: color-mix(in srgb, #1b2431, #1a1613 calc(var(--night) * 100%));
   background: linear-gradient(
     to bottom,
-    rgb(27 36 49 / 0.5),
-    rgb(27 36 49 / 0.7) 26%,
-    rgb(27 36 49 / 0.66) 48%,
-    rgb(27 36 49 / 0.12) 76%,
-    rgb(27 36 49 / 0)
+    color-mix(in srgb, var(--shade) 50%, transparent),
+    color-mix(in srgb, var(--shade) 70%, transparent) 26%,
+    color-mix(in srgb, var(--shade) 66%, transparent) 48%,
+    color-mix(in srgb, var(--shade) 12%, transparent) 76%,
+    transparent
   );
 }

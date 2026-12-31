@@ -1,8 +1,8 @@
-export const AIR = { day: '#e6edf4', night: '#1b2431' } as const;
+export const AIR = { day: '#e6edf4', night: '#1a1613' } as const;
 
 export const COLOURS = {
   steel: '#8d9bab',
-  moonlight: '#f3f6ff',
+  moonlight: '#fbf5f1',
   snow: '#f1f5f9',
   drift: '#eaf0f6',
   print: '#cbd7e4',
@@ -61,10 +61,10 @@ export const MINE = {
 } as const;
 
 export const AT_NIGHT = {
-  '#ffffff': '#8494aa',
-  [COLOURS.steel]: '#4a5668',
-  [COLOURS.snow]: '#75859b',
-  [COLOURS.drift]: '#3d4a5d',
-  [COLOURS.print]: '#1f2938',
+  '#ffffff': '#959290',
+  [COLOURS.steel]: '#4a4542',
+  [COLOURS.snow]: '#868381',
+  [COLOURS.drift]: '#3b3937',
+  [COLOURS.print]: '#1e1b18',
   [COLOURS.flake]: '#ffffff',
 } as const;

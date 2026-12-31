@@ -21,12 +21,12 @@ const DAY: Air = {
 };
 const NIGHT: Air = {
   back: AIR.night,
-  ground: '#2b3747',
-  zenith: '#111823',
-  cloud: '#4a586c',
-  key: [0.72, 0.75, 0.82],
+  ground: '#2c2725',
+  zenith: '#0e0b09',
+  cloud: '#5b5653',
+  key: [0.8, 0.76, 0.72],
   sky: 0.56,
-  tint: [0.96, 0.99, 1.06],
+  tint: [1.03, 1, 0.97],
   fall: 0.35,
   lamp: { turn: 54, up: 42 },
 };
@@ -64,7 +64,7 @@ const studio = pair([{}, {}], 0);
 const city = pair(
   [
     { ground: '#cbd9e7', fall: 0 },
-    { ground: '#1d2838', fall: 0 },
+    { ground: '#1d1a17', fall: 0 },
   ],
   HAZE,
 );
@@ -77,7 +77,7 @@ const [springDay, springNight] = pair(
       key: [1.13, 1.02, 0.88],
       fall: 0,
     },
-    { ground: '#2a3038', key: [0.86, 0.8, 0.76], fall: 0 },
+    { ground: '#25211e', key: [0.86, 0.8, 0.76], fall: 0 },
   ],
   HAZE * 0.8,
 );

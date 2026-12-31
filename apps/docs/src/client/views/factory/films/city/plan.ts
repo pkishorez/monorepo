@@ -43,7 +43,7 @@ const ROOFS = TOWN.roofs.map((roof, i) => ({
   roof,
   bright: SPRING.roofs[i] ?? roof,
 }));
-const LIT = ['#ffffff', '#ffffff', '#b9c4d2', '#8f9cad'] as const;
+const LIT = ['#ffffff', '#ffffff', '#c7c2be', '#9f9996'] as const;
 
 export const farOf = ({ x, z }: Spot) => Math.hypot(x, z);
 
