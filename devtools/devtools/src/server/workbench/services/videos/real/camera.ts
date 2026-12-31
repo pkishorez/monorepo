@@ -1,5 +1,5 @@
 import { Effect } from 'effect';
-import type { FilmSize } from '../contract/index.js';
+import type { VideoSize } from '../contract/index.js';
 import { makeAnimationStep } from './animations.js';
 import { attempt } from './attempt.js';
 
@@ -8,7 +8,7 @@ export const FRAMES_A_SECOND = 60;
 const SIZES = {
   phone: { width: 390, height: 844, scale: 3, isPhone: true },
   desktop: { width: 1440, height: 900, scale: 2, isPhone: false },
-} satisfies Record<FilmSize, unknown>;
+} satisfies Record<VideoSize, unknown>;
 
 const ONLY_THE_APP = `
   [data-outside-app]:not([data-slot='devtools-pointer']) { display: none !important; }
@@ -31,7 +31,7 @@ export const openCamera = ({
 }: {
   readonly program: string;
   readonly url: string;
-  readonly size: FilmSize;
+  readonly size: VideoSize;
 }) =>
   Effect.gen(function* () {
     const { width, height, scale, isPhone } = SIZES[size];

@@ -77,7 +77,7 @@ from opening it: each is a test at Instant, and something to watch at a speed.
    `story` to `kabuki_play_flow`, at Instant or at a speed. Take a screenshot of
    where it ends.
 
-4. **To show the user a video**, `workbench_film` films one flow, or a `story` of
+4. **To show the user a video**, `workbench_record` records one flow, or a `story` of
    your own when no flow shows it. Give the user the file. Silent unless they ask.
 
 The user has the same in DevTools' button on the page.

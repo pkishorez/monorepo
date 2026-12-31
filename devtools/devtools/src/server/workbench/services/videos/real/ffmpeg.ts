@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { Effect } from 'effect';
-import type { FilmFailed } from '../contract/index.js';
+import type { VideoFailed } from '../contract/index.js';
 import { attempt } from './attempt.js';
 import { FRAMES_A_SECOND } from './camera.js';
 
 const MISSING =
-  'Making a film needs ffmpeg, which is not on this computer. Install it with: brew install ffmpeg';
+  'Making a video needs ffmpeg, which is not on this computer. Install it with: brew install ffmpeg';
 
 const EXACT_COLORS =
   'format=gbrp,scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p';
@@ -69,7 +69,7 @@ const ffmpeg = (args: ReadonlyArray<string>) =>
     ({ child }) => Effect.sync(() => child.kill('SIGKILL')),
   );
 
-export const ffmpegIsThere: Effect.Effect<void, FilmFailed> = Effect.scoped(
+export const ffmpegIsThere: Effect.Effect<void, VideoFailed> = Effect.scoped(
   Effect.flatMap(ffmpeg(['-version']), ({ ended }) => attempt(() => ended)),
 );
 

@@ -4,7 +4,7 @@ import { waveOf } from '../real/sound.js';
 const HEADER = 44;
 const RATE = 48_000;
 
-it('is as long as the film, with each sound where it was heard and silence between', () => {
+it('is as long as the video, with each sound where it was heard and silence between', () => {
   const wave = waveOf(
     [
       { sound: 'down', tune: 1, at: 0.5 },

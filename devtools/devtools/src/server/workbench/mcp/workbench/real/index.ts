@@ -10,7 +10,7 @@ import {
 } from '../../../rpc/workbench/contract/index.js';
 import type { Log } from '../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../services/browsers/contract/index.js';
-import { Films } from '../../../services/films/contract/index.js';
+import { Videos } from '../../../services/videos/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { Scenarios } from '../../../services/scenarios/contract/index.js';
@@ -18,7 +18,7 @@ import { WorkbenchTools } from '../contract/index.js';
 import {
   printedApps,
   printedBrowser,
-  printedFilm,
+  printedVideo,
   printedInstance,
   printedProject,
   printedScenario,
@@ -29,7 +29,7 @@ const LINES_OF_A_FAILURE = 40;
 const LONGEST_WAIT = 60;
 const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
-const LONGEST_FILMING = '45 seconds';
+const LONGEST_RECORDING = '45 seconds';
 const LONGEST_DIAL = '3 seconds';
 
 const shortNameOf = (story: ReadonlyArray<string>) =>
@@ -55,7 +55,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
       const projects = yield* Projects;
       const instances = yield* Instances;
       const browsers = yield* Browsers;
-      const films = yield* Films;
+      const videos = yield* Videos;
       const scenarios = yield* Scenarios;
       const kabukiSessions = yield* KabukiSessions;
 
@@ -268,7 +268,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             : refuse(
                 'This DevTools Server runs no code in pages (--no-evaluate).',
               ),
-        workbench_film: ({
+        workbench_record: ({
           folder,
           instance: name,
           flow = null,
@@ -288,12 +288,12 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             const what = [name, shown, size]
               .join('-')
               .replaceAll(/[^\w-]+/g, '-');
-            const made = yield* films
-              .film({
+            const made = yield* videos
+              .record({
                 address: row.address,
                 file: join(
                   place.path,
-                  '.workbench/films',
+                  '.workbench/videos',
                   `${what}${sound ? '-sound' : ''}.mp4`,
                 ),
                 flow,
@@ -301,14 +301,14 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
                 size,
                 hasSound: sound,
               })
-              .pipe(Effect.timeoutOption(LONGEST_FILMING));
+              .pipe(Effect.timeoutOption(LONGEST_RECORDING));
             return Option.match(made, {
               onNone: () =>
-                'Still filming. Ask again, the same, to wait for it.',
-              onSome: printedFilm,
+                'Still recording. Ask again, the same, to wait for it.',
+              onSome: printedVideo,
             });
           }).pipe(
-            Effect.catchTag('FilmFailed', ({ message }) => refuse(message)),
+            Effect.catchTag('VideoFailed', ({ message }) => refuse(message)),
           ),
         workbench_scenarios: ({ folder }) =>
           Effect.gen(function* () {
@@ -397,7 +397,7 @@ export const workbenchTools = (options: { readonly evaluate: boolean }) =>
       ],
       workbench_browser_log: asText,
       workbench_browser_run: asText,
-      workbench_film: asText,
+      workbench_record: asText,
       workbench_scenarios: asText,
       workbench_scenario_play: asText,
       workbench_scenario_stop: asText,

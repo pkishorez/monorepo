@@ -167,9 +167,9 @@ export const WorkbenchTools = Toolkit.make(
     success: Text,
     failure: InstanceRefused,
   }),
-  Tool.make('workbench_film', {
+  Tool.make('workbench_record', {
     description:
-      'Films one flow of a running app on fakes as a video to show the user: what a person does, with a cursor and nothing of DevTools. Takes about 5 seconds for each second of film. Answers the file, or that it is still filming: then ask again, the same.',
+      'Records one flow of a running app on fakes as a video to show the user: what a person does, with a cursor and nothing of DevTools. Takes about 5 seconds for each second of video. Answers the file, or that it is still recording: then ask again, the same.',
     parameters: Schema.Struct({
       folder,
       instance,

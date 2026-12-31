@@ -19,5 +19,5 @@
 - The Tests page of the Workbench leads to each app open on its fakes, to play its Flows at once, or at the speed you pick.
 - The Sidebar lists every Kabuki app that is connected, web pages and programs alike, each with a dot for Connected or Reconnecting. Its page is the Kabuki Inspector, and waits for an app that is gone.
 - DevTools can be reached from your own production pages: `--token` guards every dial, `--host` names a tunnel it is reached at, and `--no-evaluate` refuses to run code in a page.
-- `workbench_film` makes a video of a flow: what a person does in the app, with a cursor and nothing of DevTools, for a phone or a desktop, with sounds when asked. It needs `ffmpeg`.
+- `workbench_record` makes a video of a flow: what a person does in the app, with a cursor and nothing of DevTools, for a phone or a desktop, with sounds when asked. It needs `ffmpeg`.
 - The MCP tools gain `js_eval`, `kabuki_instance`, `kabuki_flows` and `kabuki_play_flow`.

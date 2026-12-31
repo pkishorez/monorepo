@@ -13,7 +13,7 @@ import type {
 } from '@kestack/devtools-kabuki/devtools';
 import { urlInDevTools } from '../../../rpc/workbench/contract/index.js';
 import { Playwright } from '../../playwright/contract/index.js';
-import type { Film, FilmAsked } from '../contract/index.js';
+import type { Video, VideoAsked } from '../contract/index.js';
 import { failed } from './attempt.js';
 import { FRAMES_A_SECOND, openCamera } from './camera.js';
 import { ffmpegIsThere, startPicture, withSound } from './ffmpeg.js';
@@ -21,14 +21,14 @@ import { waveOf } from './sound.js';
 import type { Heard } from './sound.js';
 
 const LONGEST_DIAL = '30 seconds';
-const LONGEST_FILM = '30 minutes';
+const LONGEST_VIDEO = '30 minutes';
 
 const OPENING_LEFT_OUT = 1 * FRAMES_A_SECOND;
 const HELD_AT_THE_END = 1.25 * FRAMES_A_SECOND;
 
-const WENT_AWAY = failed('The app went away while it was filmed.');
+const WENT_AWAY = failed('The app went away while it was recorded.');
 
-const storyIn = (listed: ListedFlows, { flow, story }: FilmAsked) =>
+const storyIn = (listed: ListedFlows, { flow, story }: VideoAsked) =>
   Effect.gen(function* () {
     if (story !== null) return story;
     const found =
@@ -48,16 +48,16 @@ const problemIn = ({ failure, steps }: FlowReport) =>
     ? null
     : `The flow failed at “${steps[failure.step]?.name}”: ${failure.reason}`;
 
-export const makeFilm =
+export const recordVideo =
   ({ token }: { readonly token: string | null }) =>
-  (asked: FilmAsked) =>
+  (asked: VideoAsked) =>
     Effect.gen(function* () {
       const playwright = yield* Playwright;
       const sessions = yield* KabukiSessions;
       yield* ffmpegIsThere;
       const program = yield* playwright.download('Chrome');
       const { address, file, size, hasSound } = asked;
-      const session = `film-${randomUUID().slice(0, 8)}`;
+      const session = `video-${randomUUID().slice(0, 8)}`;
       const camera = yield* openCamera({
         program,
         size,
@@ -93,18 +93,18 @@ export const makeFilm =
       yield* Effect.addFinalizer(() =>
         Effect.sync(() => rmSync(picture, { force: true })),
       );
-      const film = yield* startPicture(picture);
+      const video = yield* startPicture(picture);
       let left = HELD_AT_THE_END;
       while (left > 0) {
         const frame = yield* takeFrame;
         if (playing.pollUnsafe() !== undefined) left--;
         if (!isBegun) continue;
-        if (frames >= 0) yield* film.add(frame);
+        if (frames >= 0) yield* video.add(frame);
         frames++;
       }
       const report = yield* Fiber.join(playing);
       if (report === null) return yield* WENT_AWAY;
-      yield* film.end;
+      yield* video.end;
 
       const seconds = frames / FRAMES_A_SECOND;
       if (hasSound)
@@ -117,7 +117,7 @@ export const makeFilm =
           file,
         });
       else yield* Effect.sync(() => renameSync(picture, file));
-      return { file, seconds, problem: problemIn(report) } satisfies Film;
+      return { file, seconds, problem: problemIn(report) } satisfies Video;
     }).pipe(
       Effect.scoped,
       Effect.catchTags({
@@ -127,7 +127,7 @@ export const makeFilm =
         RpcClientError: () => WENT_AWAY,
       }),
       Effect.timeoutOrElse({
-        duration: LONGEST_FILM,
-        orElse: () => failed(`It took longer than ${LONGEST_FILM}.`),
+        duration: LONGEST_VIDEO,
+        orElse: () => failed(`It took longer than ${LONGEST_VIDEO}.`),
       }),
     );
