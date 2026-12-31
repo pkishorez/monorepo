@@ -15,4 +15,5 @@ export {
   shownFrom,
 } from './selectors.ts';
 export type { Line, QuestionItem } from './lines.ts';
+export type { OwnCard } from './own-tools.ts';
 export type { CardSeen, ShownFrom } from './selectors.ts';

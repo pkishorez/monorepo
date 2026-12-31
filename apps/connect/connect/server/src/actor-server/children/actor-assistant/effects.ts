@@ -1,9 +1,5 @@
 import { Clock, Effect, Schedule, Stream } from 'effect';
-import {
-  firstSettings,
-  momentLine,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { firstSettings } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import type {
@@ -11,7 +7,7 @@ import type {
   ChatRecord,
 } from '../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
-import { goesOn, nextAfter, PASSED } from './children/actor-schedules/index.ts';
+import { goesOn, timeAhead } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape, Chat } from './shape.ts';
 import { findAsk, liveChats, newChat, seenChats } from './shared/index.ts';
 
@@ -138,12 +134,6 @@ const decided = (self: Self, asked: Asked) =>
     return found?.answer === true ? found.ask : null;
   });
 
-const timeAhead = (when: When) =>
-  Effect.gen(function* () {
-    const at = nextAfter(when, yield* Clock.currentTimeMillis);
-    return at ?? (yield* refuse(PASSED));
-  });
-
 const agentHere = (agentId: string) =>
   Effect.gen(function* () {
     const agents = yield* (yield* AssistantData).agents.pipe(
@@ -220,52 +210,8 @@ export const operations = {
     }),
   without: (self, { chatId }) =>
     Effect.map(chatAt(self, chatId), ({ without }) => without),
-  mayDo: (self, { chatId, app, computer, question }) =>
-    Effect.gen(function* () {
-      yield* chatAt(self, chatId);
-      const ask = yield* decided(self, {
-        chatId,
-        ask: {
-          _tag: 'Delete',
-          askId: JSON.stringify([app, computer, question]),
-          app,
-          computer,
-          question,
-        },
-      });
-      return ask !== null;
-    }),
-  mayPlan: (self, { chatId, what, when }) =>
-    Effect.gen(function* () {
-      yield* chatAt(self, chatId);
-      const next = yield* timeAhead(when);
-      const ask = yield* decided(self, {
-        chatId,
-        ask: {
-          _tag: 'Schedule',
-          askId: JSON.stringify([what, when]),
-          what,
-          when,
-          first: momentLine(new Date(next)),
-        },
-      });
-      return ask?._tag === 'Schedule' ? ask.when : null;
-    }),
-  mayAdd: (self, { chatId, app, folder, isNew }) =>
-    Effect.gen(function* () {
-      yield* chatAt(self, chatId);
-      const ask = yield* decided(self, {
-        chatId,
-        ask: {
-          _tag: 'AddApp',
-          askId: JSON.stringify(['add', folder]),
-          app,
-          folder,
-          isNew,
-        },
-      });
-      return ask !== null;
-    }),
+  ask: (self, asked) =>
+    Effect.andThen(chatAt(self, asked.chatId), decided(self, asked)),
   decide: (self, { chatId, askId, isYes, when }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);

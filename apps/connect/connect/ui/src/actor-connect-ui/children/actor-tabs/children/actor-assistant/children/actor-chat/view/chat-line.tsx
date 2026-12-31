@@ -8,17 +8,14 @@ import {
 import type { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
-import { usesLine } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { cardSeen, ranLine, shownFrom } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
-import { Ask } from './cards/ask.tsx';
 import { Live } from './cards/live.tsx';
-import { Planned } from './cards/planned.tsx';
-import { Remembered } from './cards/remembered.tsx';
 import { Shown } from './cards/shown.tsx';
+import { Ask, OwnToolCard } from './own-tools.tsx';
 import { Steps } from './steps.tsx';
 
 export function ChatLine({
@@ -38,7 +35,6 @@ export function ChatLine({
   readonly onPick: (request: string, picked: Picked) => void;
 }) {
   const { props, model, send } = self;
-  const { apps, agent, chat, schedules, memories, removed } = props;
   switch (line.kind) {
     case 'Said':
       return <Message from="user">{line.text}</Message>;
@@ -50,64 +46,6 @@ export function ChatLine({
             {ranLine(line.due, line.at)}
           </p>
           <p className="text-label text-pretty wrap-anywhere">{line.text}</p>
-        </Message>
-      );
-    case 'Planned':
-      return (
-        <Message from="reply">
-          <Planned
-            planned={line.planned}
-            schedule={
-              schedules === null
-                ? undefined
-                : (schedules.find(
-                    ({ scheduleId }) => scheduleId === line.planned.scheduleId,
-                  ) ?? null)
-            }
-            isOff={!isHere}
-            canUndo={
-              removed?._tag === 'Schedule' &&
-              removed.schedule.scheduleId === line.planned.scheduleId
-            }
-            onChange={(change) =>
-              send({
-                _tag: 'ScheduleChangeAsked',
-                scheduleId: line.planned.scheduleId,
-                change,
-              })
-            }
-            onRemove={() =>
-              send({
-                _tag: 'ScheduleRemoveAsked',
-                scheduleId: line.planned.scheduleId,
-              })
-            }
-            onUndo={() => send({ _tag: 'UndoAsked' })}
-          />
-        </Message>
-      );
-    case 'Remembered':
-      return (
-        <Message from="reply">
-          <Remembered
-            text={line.memory.text}
-            isKept={
-              memories === null
-                ? undefined
-                : memories.some(
-                    ({ memoryId }) => memoryId === line.memory.memoryId,
-                  )
-            }
-            isOff={!isHere}
-            canUndo={
-              removed?._tag === 'Memory' &&
-              removed.memory.memoryId === line.memory.memoryId
-            }
-            onForget={() =>
-              send({ _tag: 'ForgetAsked', memoryId: line.memory.memoryId })
-            }
-            onUndo={() => send({ _tag: 'UndoAsked' })}
-          />
         </Message>
       );
     case 'Shown': {
@@ -177,14 +115,7 @@ export function ChatLine({
         <Message from="reply">
           <Ask
             ask={line.ask}
-            computer={props.computer.name}
-            apps={apps}
-            uses={usesLine(
-              agent,
-              chat?.settings ?? null,
-              apps,
-              chat?.without ?? [],
-            )}
+            self={self}
             isOff={!isHere}
             onDecide={(isYes, when) =>
               send({
@@ -217,6 +148,12 @@ export function ChatLine({
           <Activity {...(line.since === null ? {} : { since: line.since })}>
             {line.text}
           </Activity>
+        </Message>
+      );
+    default:
+      return (
+        <Message from="reply">
+          <OwnToolCard card={line} self={self} isOff={!isHere} />
         </Message>
       );
   }

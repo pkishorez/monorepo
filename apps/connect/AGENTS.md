@@ -325,6 +325,9 @@ How a chat is kept and run is in [docs/assistant.md](docs/assistant.md).
   all.
 - **An App says what is on its cards.** Connect draws them, unless the App draws its own, which
   then runs in a frame with nothing but its own tools, as an MCP App does in any chat.
+- **A tool about what an App holds is that App's**, and Connect is not touched. Only a tool
+  about Connect itself, such as scheduling, is Connect's own. How to add one is in
+  [docs/assistant.md](docs/assistant.md#a-tool-of-connects-own).
 - **Nothing is seen before it is kept.** The Connect server writes down each word of an
   agent first, then sends it.
 - **The Connect UI keeps a copy of each chat**, so it opens at once and is read while

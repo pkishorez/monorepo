@@ -1,2 +1,3 @@
 export { Schedules } from './actor.ts';
-export { goesOn, isRunFor, nextAfter, PASSED } from './shared/index.ts';
+export { timeAhead } from './effects.ts';
+export { goesOn, isRunFor, nextAfter } from './shared/index.ts';

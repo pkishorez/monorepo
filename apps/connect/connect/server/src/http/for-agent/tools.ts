@@ -96,7 +96,7 @@ export const callTool = (
       which,
       args: { [ASK]: question, ...args },
     } = whichAsked(given);
-    const { without, mayDo } = server.children.assistant.operations;
+    const { without, ask } = server.children.assistant.operations;
     if ((yield* without({ chatId })).includes(app))
       return failed(`There is no tool ${name}.`);
     const tools = yield* onceStarted(server, LONGEST_START, app);
@@ -115,13 +115,19 @@ export const callTool = (
         if (!isDelete(tool)) return null;
         if (typeof question !== 'string' || question.trim() === '')
           return failed(`Say ${ASK}: the question to ask the User.`);
-        const isYes = yield* mayDo({
+        const computer = names.length > 1 ? (place?.name ?? null) : null;
+        const asked = question.trim();
+        const allowed = yield* ask({
           chatId,
-          app,
-          computer: names.length > 1 ? (place?.name ?? null) : null,
-          question: question.trim(),
+          ask: {
+            _tag: 'Delete',
+            askId: JSON.stringify([app, computer, asked]),
+            app,
+            computer,
+            question: asked,
+          },
         });
-        return isYes ? null : failed(NO);
+        return allowed === null ? failed(NO) : null;
       });
     if (place === undefined || place.isHere)
       return here === undefined

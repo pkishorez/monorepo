@@ -1,21 +1,18 @@
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Card } from './card.tsx';
+import { Card } from '../cards/card.tsx';
+import type { CardProps } from '../cards/props.ts';
 
 export function Remembered({
-  text,
-  isKept,
+  card: {
+    memory: { memoryId, text },
+  },
+  self: { props, send },
   isOff,
-  canUndo,
-  onForget,
-  onUndo,
-}: {
-  readonly text: string;
-  readonly isKept: boolean | undefined;
-  readonly isOff: boolean;
-  readonly canUndo: boolean;
-  readonly onForget: () => void;
-  readonly onUndo: () => void;
-}) {
+}: CardProps<'Remembered'>) {
+  const { memories, removed } = props;
+  const isKept = memories?.some((one) => one.memoryId === memoryId);
+  const canUndo =
+    removed?._tag === 'Memory' && removed.memory.memoryId === memoryId;
   return (
     <Card label={text}>
       <div className="flex flex-col gap-1">
@@ -30,7 +27,13 @@ export function Remembered({
             variant="secondary"
             size="sm"
             disabled={isOff}
-            onClick={isKept === true ? onForget : onUndo}
+            onClick={() =>
+              send(
+                isKept === true
+                  ? { _tag: 'ForgetAsked', memoryId }
+                  : { _tag: 'UndoAsked' },
+              )
+            }
           >
             {isKept === true ? 'Forget' : 'Undo'}
           </Button>

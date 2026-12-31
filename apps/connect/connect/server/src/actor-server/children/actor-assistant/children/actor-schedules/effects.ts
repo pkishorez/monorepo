@@ -1,4 +1,5 @@
 import { Clock, Duration, Effect, Schedule, Stream } from 'effect';
+import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
 import { keepKey } from '../../../../shared/index.ts';
@@ -27,6 +28,12 @@ const LOOKS_EVERY = 30_000;
 const GONE = 'This is not scheduled any more.';
 
 const refuse = (why: string) => Effect.fail({ _tag: 'Refused', why } as const);
+
+export const timeAhead = (when: When) =>
+  Effect.gen(function* () {
+    const at = nextAfter(when, yield* Clock.currentTimeMillis);
+    return at ?? (yield* refuse(PASSED));
+  });
 
 export const recover = (self: Self) =>
   Effect.gen(function* () {

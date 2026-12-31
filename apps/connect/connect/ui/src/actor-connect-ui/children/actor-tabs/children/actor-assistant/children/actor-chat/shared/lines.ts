@@ -1,10 +1,10 @@
 import { Option, Schema } from 'effect';
-import { ScheduledAnswer } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
-import { MemorySeen } from '../../../../../../../../replica/index.ts';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
 import type { YourApp } from '../../../../../shared/index.ts';
+import { ownTool } from './own-tools.ts';
+import type { OwnCard } from './own-tools.ts';
 
 export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
 
@@ -34,8 +34,7 @@ export type Line = { readonly key: string } & (
   | { readonly kind: 'Steps'; readonly steps: ReadonlyArray<Step> }
   | { readonly kind: 'Asked'; readonly item: QuestionItem }
   | { readonly kind: 'Ask'; readonly ask: Ask }
-  | { readonly kind: 'Planned'; readonly planned: typeof ScheduledAnswer.Type }
-  | { readonly kind: 'Remembered'; readonly memory: typeof MemorySeen.Type }
+  | OwnCard
   | {
       readonly kind: 'Shown';
       readonly app: string;
@@ -63,29 +62,6 @@ const ENDED = {
 
 const CONNECT = 'connect';
 
-const OWN_TOOLS = {
-  schedule: 'Schedule something',
-  schedules: 'Look at what is scheduled',
-  reschedule: 'Change what is scheduled',
-  unschedule: 'Remove something scheduled',
-  remember: 'Remember something',
-  forget: 'Forget something',
-  local_apps: 'Look at your Local Apps',
-  add_app: 'Add a Local App',
-  reload_app: 'Build a Local App',
-} as const;
-
-const isOwn = (tool: string): tool is keyof typeof OWN_TOOLS =>
-  tool in OWN_TOOLS;
-
-const readPlanned = Schema.decodeUnknownOption(
-  Schema.fromJsonString(ScheduledAnswer),
-);
-
-const readMemory = Schema.decodeUnknownOption(
-  Schema.fromJsonString(MemorySeen),
-);
-
 const readShown = Schema.decodeUnknownOption(Schema.fromJsonString(ShownCards));
 
 export const promptKey = (index: number) => `prompt/${index}`;
@@ -97,7 +73,8 @@ type ToolItem = Extract<ChatItem, { readonly type: 'tool' }>;
 
 const toolTitle = ({ tool }: ToolItem, apps: Apps) => {
   if (tool.kind !== 'mcp' || tool.server !== CONNECT) return tool.title;
-  if (isOwn(tool.tool)) return OWN_TOOLS[tool.tool];
+  const own = ownTool(tool.tool);
+  if (own !== null) return own.title;
   const app = apps.find(({ id }) => tool.tool.startsWith(`${id}_`));
   return app === undefined
     ? tool.title
@@ -116,55 +93,29 @@ const cardIn = (item: ChatItem): Line | null => {
     return null;
   const { tool } = item.tool;
   const answer = item.result?.output;
-  switch (tool) {
-    case 'schedule':
-    case 'reschedule':
-    case 'unschedule':
-      return Option.getOrNull(
-        Option.map(readPlanned(answer), (planned) => ({
-          key: item.id,
-          kind: 'Planned',
-          planned,
-        })),
-      );
-    case 'remember':
-    case 'forget':
-      return Option.getOrNull(
-        Option.map(readMemory(answer), (memory) => ({
-          key: item.id,
-          kind: 'Remembered',
-          memory,
-        })),
-      );
-    default:
-      return Option.getOrNull(
-        Option.map(readShown(answer), (shown) => ({
-          key: item.id,
-          kind: 'Shown',
-          app: appOf(tool),
-          tool,
-          shown,
-          isFolded: false,
-        })),
-      );
+  const own = ownTool(tool);
+  if (own !== null) {
+    const card = own.card?.(answer) ?? null;
+    return card === null ? null : { key: item.id, ...card };
   }
+  return Option.getOrNull(
+    Option.map(readShown(answer), (shown) => ({
+      key: item.id,
+      kind: 'Shown',
+      app: appOf(tool),
+      tool,
+      shown,
+      isFolded: false,
+    })),
+  );
 };
 
-const cardId = (line: Line) => {
-  switch (line.kind) {
-    case 'Planned':
-      return line.planned.scheduleId;
-    case 'Remembered':
-      return line.memory.memoryId;
-    default:
-      return null;
-  }
-};
+const aboutOf = (line: Line) => ('about' in line ? line.about : null);
 
 const withNewestCards = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
-  const newest = new Map(lines.map((line) => [cardId(line), line.key]));
+  const newest = new Map(lines.map((line) => [aboutOf(line), line.key]));
   return lines.filter((line) => {
-    const id = cardId(line);
+    const id = aboutOf(line);
     return id === null || newest.get(id) === line.key;
   });
 };

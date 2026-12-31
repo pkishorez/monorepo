@@ -3,22 +3,19 @@ import { McpServer, Tool, Toolkit } from 'effect/ai';
 import { HttpServerRequest } from 'effect/http';
 import { AppAbout } from '@kestack/connect-contracts/connect';
 import type { LiveInstance } from '@kestack/kabuki/types';
-import { appsHere } from '../../actor-server/index.ts';
-import type { AppsSeenHere, Server } from '../../actor-server/index.ts';
-import { Folders } from '../../services/folders/contract/index.ts';
-import { LocalApps } from '../../services/local-apps/contract/index.ts';
-import { askingChat } from './asking-chat.ts';
-import { NO } from './no.ts';
+import { appsHere } from '../../../actor-server/index.ts';
+import type { AppsSeenHere, Server } from '../../../actor-server/index.ts';
+import { Folders } from '../../../services/folders/contract/index.ts';
+import { LocalApps } from '../../../services/local-apps/contract/index.ts';
+import { askingChat } from '../asking-chat.ts';
+import { NO } from '../no.ts';
+import { NotDone, notDone, orNotDone, STOPPING } from './not-done.ts';
 
 type RunningServer = LiveInstance<typeof Server>;
 
 type AppSeenHere = AppsSeenHere['apps'][number];
 
 const LONGEST_BUILD = '6 minutes';
-
-class NotDone extends Schema.TaggedError<NotDone>()('NotDone', {
-  message: Schema.String,
-}) {}
 
 const Folder = Schema.String.annotate({
   description: 'The whole path of its folder, as `local_apps` lists it.',
@@ -78,26 +75,14 @@ const NOT_ADDED = 'That is not a Local App here. Add it first with add_app.';
 const TOO_LONG =
   'It is still not running. Look at it again with local_apps in a while.';
 
-const notDone = (message: string) => new NotDone({ message });
+const orSay = <A, R>(work: Effect.Effect<A, { readonly message: string }, R>) =>
+  Effect.mapError(work, ({ message }) => notDone(message));
 
-const done = <A, R>(
-  work: Effect.Effect<
-    A,
-    { readonly _tag: string; readonly why?: string; readonly message?: string },
-    R
-  >,
-) =>
-  work.pipe(
-    Effect.timeoutOrElse({
-      duration: LONGEST_BUILD,
-      orElse: () => notDone(TOO_LONG),
-    }),
-    Effect.mapError((error) =>
-      error instanceof NotDone
-        ? error
-        : notDone(error.why ?? error.message ?? 'Connect is stopping.'),
-    ),
-  );
+const inTime = <A, E, R>(work: Effect.Effect<A, E, R>) =>
+  Effect.timeoutOrElse(work, {
+    duration: LONGEST_BUILD,
+    orElse: () => notDone(TOO_LONG),
+  });
 
 const howItIs = ({
   status,
@@ -151,7 +136,7 @@ const once = (
     Stream.runHead,
     Effect.flatMap(
       Option.match({
-        onNone: () => notDone('Connect is stopping.'),
+        onNone: () => notDone(STOPPING),
         onSome: (found) => Effect.succeed(found!.app),
       }),
     ),
@@ -186,7 +171,7 @@ const appIn = (folder: string) =>
   Effect.gen(function* () {
     const { list } = yield* Folders;
     const above = folder.slice(0, folder.lastIndexOf('/')) || '/';
-    const { folders } = yield* list(above, { hidden: true });
+    const { folders } = yield* orSay(list(above, { hidden: true }));
     const kind = folders.find(({ path }) => path === folder)?.kind;
     if (kind?._tag === 'Unready') return yield* notDone(kind.missing);
     if (kind?._tag !== 'App')
@@ -206,7 +191,7 @@ export const localAppTools = (server: RunningServer) =>
             local_apps: () =>
               Effect.gen(function* () {
                 const added = yield* addedNow(server);
-                const here = yield* made;
+                const here = yield* orSay(made);
                 return {
                   localApps: [
                     ...added.map(({ folder, app }) => answerFor(folder, app)),
@@ -223,7 +208,7 @@ export const localAppTools = (server: RunningServer) =>
                       })),
                   ],
                 };
-              }).pipe(done),
+              }).pipe(inTime, orNotDone),
             add_app: ({ new: about, folder: given }) =>
               Effect.gen(function* () {
                 if ((about === undefined) === (given === undefined))
@@ -231,7 +216,7 @@ export const localAppTools = (server: RunningServer) =>
                 const folder =
                   about === undefined
                     ? given!.replace(/(?<=.)\/+$/, '')
-                    : yield* placeFor(about.id);
+                    : yield* orSay(placeFor(about.id));
                 const before = (yield* addedNow(server)).find(
                   (one) => one.folder === folder,
                 );
@@ -242,23 +227,22 @@ export const localAppTools = (server: RunningServer) =>
                   return yield* notDone(
                     'It is added already. Build it again with reload_app.',
                   );
-                const isYes =
-                  yield* server.children.assistant.operations.mayAdd({
-                    chatId: yield* askingChat,
+                const ask = yield* server.children.assistant.operations.ask({
+                  chatId: yield* askingChat,
+                  ask: {
+                    _tag: 'AddApp',
+                    askId: JSON.stringify(['add', folder]),
                     app: about ?? (yield* appIn(folder)),
                     folder,
                     isNew: about !== undefined,
-                  });
-                if (!isYes) return yield* notDone(NO);
+                  },
+                });
+                if (ask === null) return yield* notDone(NO);
                 return folder;
               }).pipe(
                 Effect.provideContext(folders),
-                Effect.mapError((error) =>
-                  error instanceof NotDone
-                    ? error
-                    : notDone('why' in error ? error.why : error.message),
-                ),
-                Effect.flatMap((folder) => done(onceItRuns(server, folder))),
+                Effect.flatMap((folder) => inTime(onceItRuns(server, folder))),
+                orNotDone,
               ),
             reload_app: ({ folder }) =>
               Effect.gen(function* () {
@@ -273,7 +257,7 @@ export const localAppTools = (server: RunningServer) =>
                 yield* builder.operations.built();
                 yield* builder.operations.reload();
                 return yield* onceItRuns(server, folder);
-              }).pipe(done),
+              }).pipe(inTime, orNotDone),
           };
         }),
       ),

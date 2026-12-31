@@ -97,6 +97,21 @@ waiting or Connect restarts, nothing was done.
 This covers the Apps of Connect. An agent also has the User's files, terminal and own MCP
 servers, and Connect asks nothing about those.
 
+### A tool of Connect's own
+
+Each group of them, such as `schedules`, is one file in each of these folders, with a line
+in the list beside the folder, `own-tools.ts` or `own-tools.tsx`:
+
+| Folder                                    | Holds                                                       |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| the server's `http/for-agent/own-tools/`  | the tools and what they do                                  |
+| the chat's `shared/own-tools/`, in the UI | what each is called in the chat, and which answer is a card |
+| the chat's `view/own-tools/`, in the UI   | its cards, when it has any                                  |
+
+A tool that waits for a yes calls the Assistant's `ask` with a question of its own, which is
+one more case of `ChatAsk` in the contracts. When a tool needs more than its description to be
+used well, a line goes in the chat's `instructions.ts`.
+
 ## Cards
 
 An agent shows up to ten things of an App as cards, instead of writing them out. Pressing
