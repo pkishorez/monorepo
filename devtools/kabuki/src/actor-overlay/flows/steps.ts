@@ -203,7 +203,7 @@ export const goesBackToFlows = opened.step('Goes back to the flows', {
 
 export const opensStates = list.step('Opens the states of a component', {
   about: 'All the states it can be in are listed',
-  do: [Act.click(role('radio', { name: 'States' })), press('The page')],
+  do: [Act.click(role('tab', { name: 'States' })), press('The page')],
   to: opened,
   see: [button('Empty'), button('Written'), button('Saved')],
   gives: [facts.states],

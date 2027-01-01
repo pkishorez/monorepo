@@ -17,6 +17,7 @@ export {
   hasNextState,
   hasPassed,
   hasStates,
+  inTab,
   isComponent,
   isCurrent,
   isFlagged,
