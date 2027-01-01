@@ -58,6 +58,38 @@ describe('Toaster', () => {
     ]);
   });
 
+  it('is felt once, also when it waited for room and comes back into view', async () => {
+    const felt = vi.fn();
+    mount();
+    for (let i = 0; i < 5; i++)
+      await act(async () => {
+        toast.success('Installed ' + i);
+      });
+    const waited = toast.toasts().at(-1)!.title;
+    expect(host.ownerDocument.body.textContent).not.toContain(waited);
+    const stop = onHaptic(felt);
+    for (let i = 0; i < 4; i++)
+      await act(async () => {
+        toast.dismiss(toast.toasts()[0]!.id);
+      });
+    stop();
+    expect(host.ownerDocument.body.textContent).toContain(waited);
+    expect(felt).not.toHaveBeenCalled();
+  });
+
+  it('is felt again when it says something new', () => {
+    const felt = vi.fn();
+    const stop = onHaptic(felt);
+    mount();
+    let id = '';
+    show(() => {
+      id = toast.loading('Uploading');
+    });
+    show(() => toast.success('Uploaded', { id }));
+    stop();
+    expect(felt.mock.calls.flat()).toEqual(['success']);
+  });
+
   it('keeps a swipe on a toast from any Gesture Zone around it', () => {
     mount();
     show(() => toast('Changes saved'));
