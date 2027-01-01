@@ -136,6 +136,27 @@ describe('Voice, on its Fake', () => {
       }),
     ));
 
+  it('ends its changes only once words that come late are there', () =>
+    run((press) =>
+      Effect.gen(function* () {
+        const { record } = yield* Voice;
+        yield* press('SayNext', { text: 'call me back' });
+        yield* press('WriteLate');
+        const note = yield* record;
+        yield* TestClock.adjust('1 second');
+        const now = yield* first(note.changes);
+        expect(now).toMatchObject({ words: [], draft: [] });
+        const ending = yield* Effect.forkChild(last(note.changes));
+        yield* Effect.forkChild(note.stop);
+        yield* TestClock.adjust('1 second');
+        expect(texts((yield* Fiber.join(ending)).words)).toEqual([
+          'call',
+          'me',
+          'back',
+        ]);
+      }),
+    ));
+
   it('keeps what was said when a phone call takes the microphone', () =>
     run((press) =>
       Effect.gen(function* () {
