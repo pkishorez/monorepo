@@ -16,6 +16,8 @@ import { Setup } from '../../shape.ts';
 
 const Why = Schema.String.annotate({ examples: ['Cloud can’t be reached'] });
 
+const Tab = Schema.String.annotate({ examples: ['favourites', 'claude'] });
+
 export const ModelPickerShape = Actor.define('ModelPicker', {
   description:
     'The drawer to choose which agent, model and Computer a message goes to, with the setups the User keeps as favourites',
@@ -34,7 +36,7 @@ export const ModelPickerShape = Actor.define('ModelPicker', {
     isNew: Schema.Boolean,
     isOpen: Schema.Boolean,
   },
-  model: { refused: Schema.NullOr(Why) },
+  model: { tab: Schema.NullOr(Tab), refused: Schema.NullOr(Why) },
   message: {
     Went,
     SetupPicked: Setup.annotate({
@@ -42,6 +44,12 @@ export const ModelPickerShape = Actor.define('ModelPicker', {
       description:
         'What is sent next goes to this agent, with this model, thinking and the rest.',
     }),
+    TabPicked: Schema.Struct({ tab: Tab }).annotate({
+      title: 'Show another tab',
+      description:
+        'Shows the favourites, or the models of one agent by its id.',
+    }),
+    Opened: {},
     FavouriteSwitched: Schema.Struct({ isOn: Schema.Boolean }).annotate({
       title: 'Keep in Favourites',
       description:

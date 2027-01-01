@@ -1,9 +1,9 @@
 import { Actor } from '@kestack/kabuki';
 import { useChild, View } from '@kestack/kabuki/react';
 import {
-  componentShown,
   Flows,
   FlowsView,
+  isInStates,
   StripView,
 } from './children/actor-flows/index.ts';
 import { keep } from './effects.ts';
@@ -58,6 +58,6 @@ export const OverlayView = View.make(Overlay, (self) => (
     {...self}
     flows={<FlowsView instance={self.children.flows} />}
     strip={<StripView instance={self.children.flows} />}
-    component={useChild(self.children.flows, componentShown) ?? null}
+    isInStates={useChild(self.children.flows, isInStates) === true}
   />
 ));

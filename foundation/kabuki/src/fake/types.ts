@@ -26,7 +26,6 @@ export type {
   TypeStep,
   WaitForStep,
 } from './act.ts';
-export type { Spot } from './locator.ts';
 export type {
   ComponentState,
   Facts,
@@ -41,9 +40,9 @@ export type {
   Follows,
   Group,
   Listed,
+  Look,
   ListedFlow,
   ListedOpening,
-  ListedState,
   ListedStep,
   PlayedStep,
   Progress,

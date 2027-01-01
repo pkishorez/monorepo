@@ -40,6 +40,8 @@ type Self = Pick<InstanceOf<typeof ComposerShape>, 'props' | 'model' | 'data'>;
 
 const STILL = { _tag: 'Still' } as const;
 
+const FOLDED = { isTyping: false, isUnfolded: false };
+
 const KEEP = { _tag: 'Keep' } as const;
 
 const NOTHING_SAID = { words: [], draft: [] };
@@ -177,6 +179,8 @@ export const Composer = ComposerShape.build({
   init: () => ({
     model: {
       text: '',
+      isTyping: false,
+      isUnfolded: false,
       picked: null,
       without: [],
       unsent: [],
@@ -197,6 +201,10 @@ export const Composer = ComposerShape.build({
   },
   workers: {
     arrived: { each: nowThere, run: arrived },
+    putAway: {
+      while: ({ props, model }) => model.isTyping && !props.isShown,
+      run: ({ send }) => send({ _tag: 'TypingTurned', isOn: false }),
+    },
     talk: {
       each: ({ state }) =>
         state._tag === 'Talking' || state._tag === 'Finishing'
@@ -210,6 +218,8 @@ export const Composer = ComposerShape.build({
       model: { refused: null },
       emit: { _tag: 'Went', to },
     }),
+    TypingTurned: ({ isOn }) => ({ model: { isTyping: isOn } }),
+    Unfolded: ({ isOn }) => ({ model: { isUnfolded: isOn } }),
     RetryAsked: ({ promptId }, self) => {
       const again = self.model.unsent.find((one) => one.promptId === promptId);
       return again === undefined ||
@@ -272,7 +282,11 @@ export const Composer = ComposerShape.build({
         TalkAsked: ({ talkId }, self) =>
           canTalk(self)
             ? {
-                model: { notice: null, refused: null },
+                model: {
+                  ...FOLDED,
+                  notice: null,
+                  refused: null,
+                },
                 command: forgetting(self),
                 state: {
                   _tag: 'Talking',
@@ -287,7 +301,7 @@ export const Composer = ComposerShape.build({
           return notice.unwritten === null
             ? { model: { text: joined(text, notice.text), notice: null } }
             : {
-                model: { notice: null },
+                model: { ...FOLDED, notice: null },
                 state: { _tag: 'Unwritten', ...notice.unwritten, draft: [] },
               };
         },

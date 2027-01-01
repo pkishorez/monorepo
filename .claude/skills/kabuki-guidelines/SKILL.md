@@ -120,7 +120,7 @@ Four words, and each does one job:
 | -------------------- | --------------------------------------------------------- | --------------------------------------------- |
 | **Fake**             | One thing outside the app, and what it can do             | everything below                              |
 | **Flow**             | What a person does, from opening the app to a story's end | tests, at once; and watching it, at any speed |
-| **Component states** | One component, in each state it can be in                 | does it look and move right; tests too        |
+| **Component states** | One Actor, in each state it can be in                     | does it look and move right; tests too        |
 | **Scenario**         | The real apps, together                                   | the main journeys, by hand                    |
 
 How Flows are written and played is in
@@ -403,6 +403,14 @@ the sign-in is at, whether a retry is due. If it changes nothing but how
 something is drawn, it is the View's: how far a drawer is pulled, a hover, an
 animation, how long words stay up so they can be read. When a View waits on a timer to decide what to show, that is logic
 in the wrong place.
+
+**If you would give it a name as a state, the Actor owns it.** What is open, such as a
+dropdown or a drawer, which tab is picked, whether text is opened up, whether someone is
+typing: each is in the Model, changed by a Message, so that a Flow, an agent and component
+states can all reach it. The View keeps a hover, a press, how far a drag is, a scroll, the
+caret, a size it measured and an animation under way. A dropdown is an `isOpen` in the Actor
+that shows it, and a Child only when it has logic of its own. Review checks this; lint does
+not.
 
 The View only passes data through: anything it computes or branches on,
 other than the `self._tag === '…'` check that gives a Child's slot or

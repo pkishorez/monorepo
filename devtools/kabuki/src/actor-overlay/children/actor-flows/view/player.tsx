@@ -18,7 +18,6 @@ import {
 import type { FlowsShape } from '../shape.ts';
 import { Autoplay } from './autoplay.tsx';
 import { Speed } from './speed.tsx';
-import { StatesPlayer } from './states-player.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
 
@@ -86,7 +85,7 @@ export function Player(self: Self) {
   if (isComponent(self))
     return (
       <div className={FOOT_CLASS}>
-        {isPlaying(self) ? <StatesPlayer {...self} /> : <PlayAll {...self} />}
+        <PlayAll {...self} />
       </div>
     );
   return (

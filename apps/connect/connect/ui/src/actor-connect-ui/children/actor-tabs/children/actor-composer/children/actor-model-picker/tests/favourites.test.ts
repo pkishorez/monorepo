@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
-import { favouritesShown, isFavourite } from '../shared/index.ts';
+import {
+  FAVOURITES,
+  favouritesShown,
+  firstTab,
+  isFavourite,
+  tabNow,
+} from '../shared/index.ts';
 
 const AUTOMATICALLY = {
   _tag: 'Claude',
@@ -129,5 +135,29 @@ describe('the Favourites', () => {
 
   it('hold what is picked now', () => {
     expect(isFavourite(picker({}))).toBe(true);
+  });
+});
+
+describe('the tab', () => {
+  const at = (self: ReturnType<typeof picker>, tab: string) =>
+    tabNow({ ...self, model: { tab, refused: null } });
+
+  const withWork = (isNew: boolean) => {
+    const self = picker({ isNew });
+    return { ...self, props: { ...self.props, agent: WORK } };
+  };
+
+  it('opens at the favourites when one is picked now, and at its agent otherwise', () => {
+    expect(firstTab(picker({}))).toBe(FAVOURITES);
+    const self = picker({});
+    const computer = { ...self.props.computer, computerId: 'ada-studio' };
+    const other = { ...self.props, agent: WORK, computer };
+    expect(firstTab({ ...self, props: other })).toBe('claude-work');
+  });
+
+  it('stays at the one picked, and goes to the agent when that one is not offered', () => {
+    expect(at(withWork(true), 'claude')).toBe('claude');
+    expect(at(withWork(false), 'claude')).toBe('claude-work');
+    expect(at(withWork(false), FAVOURITES)).toBe(FAVOURITES);
   });
 });

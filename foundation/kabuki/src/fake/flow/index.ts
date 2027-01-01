@@ -1,17 +1,20 @@
 import { Written } from './flow.ts';
-import type { Flow as Named } from './flow.ts';
+import type { Flow as Named, Path, States } from './flow.ts';
 import { following, list, pathThrough, under } from './listed.ts';
 import { play } from './play.ts';
+import { show } from './show.ts';
 import { stage } from './stage.ts';
+import type { FlowStage } from './stage.ts';
 
 /**
  * Flows: what a person does with the app, from opening it.
  *
  * `place`, `opens`, `make` and `group` write them, as docs/flows.md says. `states`
- * and `state` write what one component can look like, in the same parts.
+ * writes the forms one component can take.
  * `list` gives all of a world as plain data, `under` the ids in a group,
- * `following` what may come next, and `pathThrough` the path some ids make.
- * `stage` makes the Stage of an app in a browser, and `play` plays a path on it.
+ * `following` what may come next, and `pathThrough` what some ids stand for.
+ * `stage` makes the Stage of an app in a browser, and `play` plays a path on it,
+ * or shows a component in each of its states.
  */
 export const Flow = {
   ...Written,
@@ -20,7 +23,11 @@ export const Flow = {
   following,
   pathThrough,
   stage,
-  play,
+  play: (
+    stage: FlowStage,
+    of: Path | States,
+    options?: Parameters<typeof play>[2],
+  ) => ('_tag' in of ? show(stage, of, options) : play(stage, of, options)),
 };
 
 /** One named path. */
@@ -32,6 +39,7 @@ export type {
   Follows,
   ComponentState,
   Group,
+  Look,
   Path as FlowPath,
   Place as FlowPlace,
   States as FlowStates,
@@ -41,7 +49,6 @@ export type {
   Listed,
   ListedFlow,
   ListedOpening,
-  ListedState,
   ListedStep,
 } from './listed.ts';
 export type { FlowReport, PlayedStep, Progress, Speed, Touch } from './play.ts';

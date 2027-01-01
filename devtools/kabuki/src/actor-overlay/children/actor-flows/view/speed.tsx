@@ -8,7 +8,7 @@ import {
 } from '@kestack/web-platform/ui/components/select';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { FlowSpeed } from '../../../../server/rpc/session/contract/index.ts';
-import { isComponent, isPlaying, statesPace } from '../shared/index.ts';
+import { isComponent, isPlaying } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
 
 const WATCHED: ReadonlyArray<FlowSpeed> = [0.5, 1, 1.5, 2, 3];
@@ -22,9 +22,8 @@ export function Speed({
   className,
   ...self
 }: ViewPropsOf<typeof FlowsShape> & { readonly className: string }) {
-  const isOfStates = isComponent(self);
-  const speeds = isOfStates ? WATCHED : ALL;
-  const speed = isOfStates ? statesPace(self) : self.model.speed;
+  const speeds = isComponent(self) ? WATCHED : ALL;
+  const { speed } = self.model;
   const playing = isPlaying(self);
   return (
     <Select

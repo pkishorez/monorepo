@@ -118,6 +118,8 @@ export const ComposerShape = Actor.define('Composer', {
   },
   model: {
     text: Schema.String,
+    isTyping: Schema.Boolean,
+    isUnfolded: Schema.Boolean,
     picked: Schema.NullOr(Setup),
     without: Schema.Array(AppId),
     unsent: Schema.Array(NotSent),
@@ -159,6 +161,16 @@ export const ComposerShape = Actor.define('Composer', {
     Typed: Schema.Struct({ text: Text }).annotate({
       title: 'Type',
       description: 'Makes this the text that is not sent yet.',
+    }),
+    TypingTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Begin or stop typing',
+      description:
+        'Whether the User is in the field, which makes room to type.',
+    }),
+    Unfolded: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Show more of what was said',
+      description:
+        'Shows four lines of what was said instead of two, or two again.',
     }),
     SendAsked: Schema.Struct({ chatId: ChatId, promptId: PromptId }).annotate({
       title: 'Send',

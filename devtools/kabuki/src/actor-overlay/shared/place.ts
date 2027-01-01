@@ -2,7 +2,7 @@ import type { Place } from './kept.ts';
 
 export const BUTTON = 48;
 
-export const PLACE: Place = { x: 1, y: 0.7 };
+export const PLACE: Place = { x: 1, y: 0.5 };
 
 const share = (at: number, room: number): number =>
   room <= 0 ? 0 : Math.min(Math.max(at / room, 0), 1);

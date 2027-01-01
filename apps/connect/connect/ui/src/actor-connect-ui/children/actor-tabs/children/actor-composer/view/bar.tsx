@@ -54,6 +54,8 @@ export function Bar({
   canSend,
   isSending,
   text,
+  isTyping,
+  isUnfolded,
   sure,
   draft,
   preparing,
@@ -68,6 +70,8 @@ export function Bar({
   readonly canSend: boolean;
   readonly isSending: boolean;
   readonly text: string;
+  readonly isTyping: boolean;
+  readonly isUnfolded: boolean;
   readonly sure: string;
   readonly draft: string;
   readonly preparing: number | null;
@@ -79,17 +83,17 @@ export function Bar({
     readonly drop: () => void;
     readonly again: () => void;
     readonly type: (text: string) => void;
+    readonly typing: (isOn: boolean) => void;
+    readonly unfold: (isOn: boolean) => void;
     readonly send: () => void;
   };
 }) {
-  const [isTyping, setTyping] = useState(false);
   const [isLong, setLong] = useState(false);
-  const [wantsMore, setMore] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const isWritten = face === 'Empty' || face === 'Words';
   const isHearing = face === 'Talking';
-  const isBig = isWritten ? isTyping && isLong : wantsMore;
+  const isBig = isWritten ? isTyping && isLong : isUnfolded;
   const isTall = isTyping || face !== 'Empty';
   const busy = busyLine(face, isSending);
   const look = [face, isTall, canTalk, canSend].join();
@@ -97,22 +101,19 @@ export function Bar({
   const { moves } = useMoves();
 
   useEffect(() => {
-    if (isShown) return;
-    field.current?.blur();
-    setTyping(false);
+    if (!isShown) field.current?.blur();
   }, [isShown]);
+  const { unfold } = on;
+  const isOpen = isUnfolded && !isWritten;
   useEffect(() => {
-    if (isWritten) setMore(false);
-  }, [isWritten]);
-  useEffect(() => {
-    if (!wantsMore) return;
+    if (!isOpen) return;
     const shrink = ({ target }: PointerEvent) => {
       if (target instanceof Node && box.current?.contains(target) === false)
-        setMore(false);
+        unfold(false);
     };
     document.addEventListener('pointerdown', shrink);
     return () => document.removeEventListener('pointerdown', shrink);
-  }, [wantsMore]);
+  }, [isOpen, unfold]);
 
   return (
     <motion.div
@@ -137,7 +138,7 @@ export function Bar({
             text={text}
             isBig={isBig}
             onType={on.type}
-            onFocused={setTyping}
+            onFocused={on.typing}
             onLong={setLong}
           />
         ) : (
@@ -146,7 +147,7 @@ export function Bar({
             draft={draft}
             waiting={isHearing ? listeningLine(preparing) : ''}
             isBig={isBig}
-            onPress={() => setMore(!wantsMore)}
+            onPress={() => unfold(!isUnfolded)}
           />
         )}
       </TextBox>

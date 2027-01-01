@@ -4,7 +4,6 @@ import { motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Spot } from '@kestack/kabuki/fake/types';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn, useLarge } from '@kestack/web-platform/ui/foundations';
@@ -12,14 +11,13 @@ import type { OverlayShape } from '../shape.ts';
 import { cardAt, isPressed, shortcutKeys } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { keepOnTop } from './keep-on-top.ts';
-import { useLit } from './lit.tsx';
 import { PutAway } from './put-away.tsx';
 import { Strip } from './strip.tsx';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly flows: ReactNode;
   readonly strip: ReactNode;
-  readonly component: ReadonlyArray<Spot> | null;
+  readonly isInStates: boolean;
 };
 
 const hasFocus = (element: HTMLElement | null) =>
@@ -31,15 +29,13 @@ export function Body(props: BodyProps) {
   return target === null ? null : createPortal(<Frame {...props} />, target);
 }
 
-function Frame({ model, state, send, flows, strip, component }: BodyProps) {
+function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
   const large = useLarge();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const isOpen = state._tag === 'Open';
-  const isStrip = isOpen && component !== null;
+  const isStrip = isOpen && isInStates;
   const shown = isOpen && !isStrip;
-  const isPreparing = model.mark._tag === 'Playing' && model.mark.isPreparing;
-  const hole = useLit(isStrip ? component : null, !isPreparing);
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -149,15 +145,6 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
           </PutAway>
         </motion.div>
       </div>
-      {isStrip && (
-        <div aria-hidden className="absolute inset-0 overflow-hidden">
-          <div
-            ref={hole}
-            data-slot="states-lit"
-            className="absolute top-0 left-0 rounded-sheet opacity-0 shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] transition-opacity duration-200 ease-out"
-          />
-        </div>
-      )}
       {!shown && (
         <FloatingButton
           mark={model.mark}

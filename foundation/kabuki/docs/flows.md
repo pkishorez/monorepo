@@ -164,35 +164,40 @@ Otherwise a Step is offered where it can't happen.
 ## Component states
 
 Some parts of an app deserve a look in every state they can be in, such as the bar one
-writes and talks in. **Component states** list them, and how the app gets from one to
-the next:
+writes and talks in. **Component states** list them, for one Actor:
 
 ```ts
-export const bar = Flow.states('The bar', {
-  of: [role('form', { name: 'New chat' })],
-  states: {
-    empty: Flow.state('Empty', noChats),
-    words: Flow.state('Typing', typesAFewWords),
-    talking: Flow.state('Talking', noChats, talks(said)),
-    finishing: Flow.state('Writing it down', accepts),
-  },
+export const bar = Flow.states('The bar', Composer, {
+  at: noChats,
+  states: [
+    { name: 'Empty' },
+    { name: 'Typing', model: { text: 'Plan my week', isTyping: true } },
+    { name: 'No microphone', props: { hasMicrophone: false } },
+    { name: 'Talking', state: { _tag: 'Talking', ...said } },
+    {
+      name: 'Another agent',
+      props: { drawer: 'Model' },
+      children: { model: { model: { tab: 'codex' } } },
+    },
+  ],
 });
 ```
 
 - **Three words, three questions.** Component states: does this one piece look and move
   right? A Flow: can a person do this? A Scenario: do the real apps work together?
-- **A state goes on from the one before it**, or opens the app anew when it starts with
-  an opening. Its Steps are the ones Flows use, so a state is one the app really
-  gets into, never one drawn from made-up props.
-- **`of`** says where the component is on the screen, by one Locator or several. DevTools
-  lights that and dims the rest.
-- **Put first what one sees first**, and side by side what changes into each other: the
-  change is what is watched.
-- **Make a missing state fail to compile**, when one function says which states there
-  are: `satisfies Record<Lowercase<Face>, ComponentState>`.
+- **`at`** opens the app once, where this Actor is. From then on only this Actor and its
+  Children change.
+- **A state is data**: what differs from how the Actor is there, in its `model`, `state`,
+  `props` or `children`. Each begins from there, not from the one before it.
+- **What can't be given here is not the Actor's yet.** Whether something is open, picked or
+  being typed in is the Actor's, never a `useState`. Whoever gives a part of the screen a name as a
+  state moves it there.
+- **They play in the order listed**, each for two seconds, so put side by side what changes into
+  each other: the change is watched too.
+- **A tap works**, as the Actors answer it. No Worker or Command runs, so nothing is saved or sent.
 - **Only for a component with many states that matter.** A button needs none.
-- They sit in the groups among the Flows, are played by `flowTests`, and a tool sees them as one
-  Flow through all the states, each with the Step it is reached at.
+- They sit in the groups among the Flows and are played by `flowTests`. Instant, a state fails
+  when its Actor can't hold it or its View throws.
 
 ## Time
 
@@ -211,9 +216,8 @@ sleep on it.
   time, such as an animation, an answer that streams, or a line that connects again.
 - **A Step's name is shown by DevTools** before it plays. What it says must
   then be seen: a Step that opens something also says that it is no longer loading.
-- **What is not watched is not shown as if it were.** To get to a component's state the app
-  may open anew and do several Steps. Only the last one, the change itself, is played;
-  the others are over at once, told as `isSettingUp`.
+- **What is not watched is not shown as if it were.** Played from a later Step, those before
+  it are over at once, told as `isSettingUp`.
 - **Typing never takes more than 1.5 seconds**, however long the text. It comes in three
   parts at most, never letter by letter.
 - **A Step ends the same at every speed.** When what it sees depends on how soon it
@@ -232,8 +236,8 @@ Flows by their keys, `{ assistant }`.
 - **A person**, in DevTools: ▶ on one plays it over the app, and on a group all of it, one after
   another. Tap one to see its steps, and play from any. **New flow** puts one
   together from the steps there are.
-- **Component states** are under **States**, beside Flows. Pick any and it
-  runs, then stands still; Next runs the one after it, and Autoplay all of them.
+- **Component states** are under **States**, beside Flows. ▶ shows them
+  one after another, over and over. Pick any and it stays.
 - **A test**, with one file for the app, on a phone and on a desktop in Chrome:
 
   ```ts
@@ -253,12 +257,11 @@ Flows by their keys, `{ assistant }`.
 - **An agent**, with DevTools' MCP tools. `flows_list` lists them, or what may
   come next in a story of its own. `flows_test` plays one, a group, a story,
   or all, and `flows_build` shows the changed ones to the user.
-- **In code**, `Flow.play(stage, path, { speed, from, stops, onProgress, onTouch })`, on the Stage
+- **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
   `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
   seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits
   for what it gives back, so whoever shows the hands also sets their pace. It is told
-  nothing at Instant. `onProgress` is waited for too, and the app's time goes on meanwhile. After each Step in `stops` the app's time stands still, until the clock
-  has a speed again. It gives a Report: each Step, when it began and ended, and the
+  nothing at Instant. `onProgress` is waited for too, and the app's time goes on meanwhile. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
 ## Where they live

@@ -21,7 +21,7 @@ import type { Answering, Host, Place, WorkerStatus } from './effects/index.ts';
 
 export interface Tree {
   readonly root: ActorDefinition;
-  readonly running: () => boolean;
+  readonly takes: () => boolean;
   readonly gone: () => boolean;
   readonly now: () => number;
   readonly post: (to: Live, message: Tagged, from: From) => Sent;
@@ -198,7 +198,7 @@ export class Live {
     } catch {
       return 'refused';
     }
-    if (!this.tree.running()) return 'refused';
+    if (!this.tree.takes()) return 'refused';
     return this.tree.post(this, message, from);
   }
 

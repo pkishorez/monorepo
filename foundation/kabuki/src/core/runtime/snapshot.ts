@@ -7,6 +7,8 @@ import {
   pathTo,
   workersOf,
 } from '../snapshot/index.ts';
+import { put as putAt } from './instance/index.ts';
+import type { Live, Put } from './instance/index.ts';
 import type {
   Change,
   Instance,
@@ -95,6 +97,31 @@ const at = <B>(
   instanceAt(snapshot.root, path) as Instance<B> | undefined;
 
 /**
+ * The Snapshot with something else held at one Path: a Model, State or Props of
+ * your own, and the same for its Children by their slots.
+ *
+ * The Children are brought in line as after an Update. No Update, Command or
+ * Emit runs, so nothing above it changes, and what you give need not be
+ * something the app can get into. Throws when it does not match its Schemas.
+ */
+const put = <A extends AnyActor>(
+  actor: A,
+  snapshot: Snapshot<A>,
+  path: Path<any>,
+  given: Put,
+): Snapshot<A> => {
+  const runtime = Runtime.make(actor as AnyActor, {
+    snapshot: snapshot as Snapshot,
+    mode: 'snapshot',
+  });
+  const live = runtime.at(path) as unknown as Live | undefined;
+  if (live === undefined)
+    throw new TypeError(`[@kestack/kabuki] nothing is at ${path}`);
+  putAt(live, given);
+  return runtime.snapshot as Snapshot<A>;
+};
+
+/**
  * The Workers the data asks for at an Instance, from the Snapshot and the
  * root's Actor alone: the ones a Runtime runs there, by the same rule, whatever
  * each is doing.
@@ -146,6 +173,7 @@ const load = <A extends AnyActor>(
 export const Snapshot = {
   init,
   replay,
+  put,
   at,
   workers,
   changes,

@@ -70,10 +70,11 @@ two screens, the list and one Flow, and nothing on either moves by itself.
   start, a flicker; `fill: 'forwards'` makes that rare, a plain transition does not.
 - **What is new is read first.** Before the cursor goes to the next thing, it rests for as long as the
   new words on the screen take to read, 1.5 seconds at most.
-- **Every state of a component runs the same way**, whether picked, replayed or reached with **Next**: its
-  title, the change to it, and then it stands still. Picking one plays that one alone;
-  **Autoplay** goes on through the rest. The strip says which it is, such as 3 of 10. Its
-  **Speed**, 0.5 to 3, is for the change that plays and all after it.
+- **The states of a component** play over the app with no title and no dimming: only the
+  component changes, and the app opens once, before the first. **Play all** shows each for two
+  seconds, over and over. A strip just above the button has all their names: tap one and it stays;
+  **Play** goes on from there. **Speed** is 0.5 to 3. The component can be used by hand, and
+  the next state puts it right again. **‹** goes back to the list of them, and the app opens afresh.
 - **Pause** stops the app's time. Instant can't be paused.
 - **Next** plays the flow after this one: the next changed one when it was opened from
   Changed, else the next of the list, or of the group that plays.

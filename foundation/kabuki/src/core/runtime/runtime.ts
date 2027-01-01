@@ -138,6 +138,8 @@ export type RuntimeOptions<A> = Starting<A> &
     | {
         /** The same Instances with no Layer: no work runs and nothing can be Sent, only `apply`. */
         readonly mode: 'snapshot';
+        /** With `true`, a Message Sent to it is played, its Update and its Emits, still with no work. */
+        readonly answers?: boolean;
         readonly running?: false;
         readonly layer?: Layer.Layer<any>;
       }
@@ -281,6 +283,7 @@ type Made = {
   readonly props?: unknown;
   readonly running?: boolean;
   readonly mode?: Mode;
+  readonly answers?: boolean;
   readonly layer?: Layer.Layer<any>;
   readonly emitted?: (emit: Tagged) => void;
   readonly clock?: Clock.Clock;
@@ -294,6 +297,7 @@ const open = <A extends AnyActor>(
   const definition = actor.definition;
   const mode = options.mode ?? 'live';
   const live = mode === 'live';
+  const answers = !live && options.answers === true;
   const layer = options.layer;
   const first = checked(
     actor,
@@ -328,7 +332,7 @@ const open = <A extends AnyActor>(
   };
 
   const deliver = (entry: Entry, to: Live) => {
-    if (!running) return 'dropped' as const;
+    if (!running && !answers) return 'dropped' as const;
     let result: Played;
     let failed: { readonly error: unknown } | undefined;
     try {
@@ -380,7 +384,7 @@ const open = <A extends AnyActor>(
 
   const tree: Tree = {
     root: definition,
-    running: () => running,
+    takes: () => running || answers,
     gone: () => disposing !== undefined,
     now: () => (live ? time.now() : at),
     post: (to, message, from) => mailbox.send(to, message, from),

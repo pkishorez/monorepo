@@ -38,7 +38,6 @@ export function Field({
     if (field.current !== null)
       onLong(text !== '' && heightOfText(field.current) > TWO_LINES_PX);
   }, [field, text, onLong]);
-  useLayoutEffect(() => () => onFocused(false), [onFocused]);
   usePinned(field, text, isBig);
   return (
     <ComposerTextarea

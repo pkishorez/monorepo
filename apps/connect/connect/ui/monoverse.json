@@ -49,6 +49,11 @@
       "from": "src/**/actor-*/flows/places.ts",
       "to": "src/**/actor-*/index.ts",
       "why": "A place names the Actor it is read from."
+    },
+    {
+      "from": "src/**/actor-*/flows/states.ts",
+      "to": "src/**/actor-*/index.ts",
+      "why": "Component states name the Actor they show."
     }
   ]
 }

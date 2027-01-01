@@ -1,5 +1,11 @@
-import type { AnyActor, LiveInstance } from '../../core/index.ts';
-import type { Locator, Seen } from '../locator.ts';
+import type {
+  ActorOf,
+  AnyActor,
+  KidsIn,
+  LiveInstance,
+  Types,
+} from '../../core/index.ts';
+import type { Seen } from '../locator.ts';
 import { slug } from '../slug.ts';
 import type { Act, ControlStep } from '../act.ts';
 
@@ -66,12 +72,8 @@ export interface Opening {
   readonly gives: ReadonlyArray<string>;
 }
 
-/**
- * An opening and the Steps after it, in order.
- *
- * Another opening on the way opens the app anew.
- */
-export type Path = readonly [Opening, ...ReadonlyArray<Opening | Step>];
+/** An opening and the Steps after it, in order. */
+export type Path = readonly [Opening, ...ReadonlyArray<Step>];
 
 export interface Flow {
   readonly _tag: 'Flow';
@@ -79,21 +81,38 @@ export interface Flow {
   readonly path: Path;
 }
 
-/** One thing a component can look like, and how a person gets there from the state before it. */
-export interface ComponentState {
-  readonly _tag: 'ComponentState';
-  readonly name: string;
-  readonly by: readonly [Opening | Step, ...ReadonlyArray<Opening | Step>];
+type Slots<A> = KidsIn<A, Types<A>['state']['_tag']>;
+
+type Alone<A> = {
+  [K in keyof Slots<A>]: Slots<A>[K] extends { readonly each: Function }
+    ? never
+    : K;
+}[keyof Slots<A>];
+
+/** What an Actor holds in one state, where that differs from how the app opened. */
+export interface Look<A> {
+  readonly model?: Partial<Types<A>['model']>;
+  readonly state?: Types<A>['state'];
+  readonly props?: Partial<Types<A>['props']>;
+  /** The same for its Children, by their slots. */
+  readonly children?: {
+    readonly [K in Alone<A>]?: Look<ActorOf<Slots<A>[K]>>;
+  };
 }
 
-/** Every state one component can be in, in the order they are gone through. */
+/** One form a component can take. */
+export interface ComponentState<A = any> extends Look<A> {
+  readonly name: string;
+}
+
+/** One component, which is one Actor, in each form it can take, in the order they are shown. */
 export interface States {
   readonly _tag: 'States';
   readonly name: string;
-  /** Where the component is on the screen: all of it that is there is lit. */
-  readonly of: ReadonlyArray<Locator>;
-  readonly states: { readonly [id: string]: ComponentState };
-  readonly path: Path;
+  readonly actor: AnyActor;
+  /** How the app opens, for the Actor to be there. */
+  readonly at: Opening;
+  readonly states: ReadonlyArray<ComponentState>;
 }
 
 /** Flows and component states that belong together, and groups of them, by their ids in the order shown. */
@@ -168,11 +187,6 @@ export const canHappen = (path: Path): Path => {
   let { at, name: before } = opening;
   let facts: ReadonlySet<string> = new Set(opening.gives);
   for (const step of steps) {
-    if (step._tag === 'Opening') {
-      ({ at, name: before } = step);
-      facts = new Set(step.gives);
-      continue;
-    }
     const why = refusal(at.name, facts, { ...step, from: step.from.name });
     if (why !== undefined)
       throw new Error(
@@ -208,41 +222,26 @@ const opens = (
   gives: options.gives ?? [],
 });
 
-const state = (name: string, ...by: ComponentState['by']): ComponentState => ({
-  _tag: 'ComponentState',
-  name,
-  by,
-});
-
-const states = (
+const states = <A extends AnyActor & Named>(
   name: string,
+  actor: A,
   {
-    of,
+    at,
     states: all,
   }: {
-    readonly of: States['of'];
-    /** By their ids, each going on from the one before it or opening the app anew. */
-    readonly states: States['states'];
+    readonly at: Opening;
+    readonly states: ReadonlyArray<ComponentState<A>>;
   },
 ): States => {
-  const [opening, ...rest] = Object.values(all).flatMap(({ by }) => by);
-  if (opening?._tag !== 'Opening')
+  const ids = all.map((one) => slug(one.name));
+  if (all.length === 0 || new Set(ids).size < ids.length)
     throw new Error(
-      `[@kestack/kabuki] Flow: the first state of “${name}” must begin with how the app opens`,
+      `[@kestack/kabuki] Flow: “${name}” needs states, each with a name of its own`,
     );
-  return {
-    _tag: 'States',
-    name,
-    of,
-    states: all,
-    path: canHappen([opening, ...rest]),
-  };
+  return { _tag: 'States', name, actor, at, states: all };
 };
 
-const make = (
-  name: string,
-  path: readonly [Opening, ...ReadonlyArray<Step>],
-): Flow => ({
+const make = (name: string, path: Path): Flow => ({
   _tag: 'Flow',
   name,
   path: canHappen(path),
@@ -262,4 +261,7 @@ export const stepId = ({ from, name }: Step): string =>
 export const partId = (part: Opening | Step): string =>
   part._tag === 'Opening' ? openingId(part) : stepId(part);
 
-export const Written = { place, opens, make, state, states, group };
+export const stateIds = ({ name, states }: States): ReadonlyArray<string> =>
+  states.map((state) => `${slug(name)}/${slug(state.name)}`);
+
+export const Written = { place, opens, make, states, group };

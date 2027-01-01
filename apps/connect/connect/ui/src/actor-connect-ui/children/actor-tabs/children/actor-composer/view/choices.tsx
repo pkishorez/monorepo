@@ -39,6 +39,7 @@ export function Choices({
         variant="quiet"
         className={`${CHOICE_CLASS} max-w-36 shrink`}
         aria-label={modelLabel}
+        data-opens="model"
         onClick={onModel}
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -61,6 +62,7 @@ export function Choices({
           variant="quiet"
           className={CHOICE_CLASS}
           aria-label={appsLabel}
+          data-opens="apps"
           onClick={onApps}
         >
           {used.length === 0 ? (

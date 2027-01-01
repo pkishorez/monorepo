@@ -211,26 +211,27 @@ export const opensStates = list.step('Opens the states of a component', {
 });
 
 export const picksState = opened.step('Picks one', {
-  about: 'The app is in it at once, and a strip says which it is',
+  about: 'The component is in it at once and stays, and a strip has them all',
   do: [press('Written')],
   to: inState,
-  see: [text('2 of 3'), button('Hide the flows').absent()],
+  see: [text('2 of 3'), button('Play'), isHidden],
   needs: [facts.states],
 });
 
-export const goesToNextState = inState.step('Goes on to the next state', {
-  do: [press('Next')],
-  see: [text('3 of 3'), button('Next').disabled()],
+export const playsStates = inState.step('Plays on from there', {
+  about: 'The next one shows, and after the last the first again',
+  do: [press('Play'), Act.waitFor(text('3 of 3')), session.do.Stepped({})],
+  see: [text('1 of 3'), button('Pause')],
 });
 
 export const hidesStrip = inState.step('Hides the strip, and shows it again', {
   about: 'It is where it was: in the same state',
   do: [
     press('Hide the states'),
-    Act.waitFor(text('3 of 3').absent()),
-    press('Show the flows, step 3 of 3'),
+    Act.waitFor(text('1 of 3').absent()),
+    press('Show the flows, step 1 of 3'),
   ],
-  see: [text('3 of 3')],
+  see: [text('1 of 3')],
 });
 
 export const goesBackToStates = inState.step('Goes back to all its states', {

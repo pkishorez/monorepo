@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { Act, FakeWorld, Flow, Locator } from '../../index.ts';
 import type { FlowStep } from '../../types.ts';
-import { asks, leaves, list, opens, start, world } from './app.tsx';
+import {
+  asks,
+  DeskLive,
+  flows,
+  leaves,
+  list,
+  opens,
+  start,
+  world,
+} from './app.tsx';
 
 const listed = Flow.list(world);
 
@@ -39,32 +48,18 @@ describe('Flow', () => {
     expect(Flow.under(listed, 'asking/two')).toEqual([]);
   });
 
-  it('says after which part of its story a component is in each state', () => {
+  it('gives a component’s states ids to ask for them by', () => {
     const desk = listed.flows.find(({ id }) => id === 'the-desk')!;
-    expect(desk.states?.map(({ id, step }) => [id, step])).toEqual([
-      ['empty', 0],
-      ['writing', 1],
-      ['answered', 2],
-      ['waking', 3],
-      ['listed', 5],
-    ]);
-    expect(desk.story).toHaveLength(6);
-    expect(Flow.pathThrough(world, desk.story)).toHaveLength(6);
+    expect(desk.states).toEqual(['Empty', 'Typing', 'Writing']);
+    expect(desk.story).toHaveLength(3);
+    expect(Flow.pathThrough(world, desk.story)).toBe(flows['the-desk']);
   });
 
-  it('refuses component states that begin nowhere, or can’t follow each other', () => {
-    const states = (...by: Parameters<typeof Flow.state>[1][]) =>
-      Flow.states('The desk', {
-        of: [],
-        states: Object.fromEntries(
-          by.map((part, at) => [`${at}`, Flow.state(`${at}`, part)]),
-        ),
-      });
-    expect(() => states(leaves)).toThrow('must begin with how the app opens');
-    expect(() => states(start, leaves)).toThrow('it starts from');
+  it('refuses two states of one name, as an id must stand for one', () => {
+    const twice = [{ name: 'Empty' }, { name: 'Empty' }];
     expect(() =>
-      states(start, asks('tea', 1), start, asks('tea', 1)),
-    ).not.toThrow();
+      Flow.states('The desk', DeskLive, { at: start, states: twice }),
+    ).toThrow('a name of its own');
   });
 
   it('makes a new story from the ids of any Steps that may follow each other', () => {

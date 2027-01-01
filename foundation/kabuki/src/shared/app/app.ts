@@ -70,8 +70,13 @@ export interface AppRuntime<A = AnyActor> {
   readonly runtime: Runtime<A> | null;
   /** The Snapshot the Views draw instead of the Runtime, or `null` while they draw the Runtime. */
   readonly seeking: Snapshot<A> | null;
-  /** Time Travel: draw a Snapshot through a Runtime in `mode: 'snapshot'`, while the Runtime runs on. */
-  seek(snapshot: Snapshot<A>): void;
+  /**
+   * Time Travel: draw a Snapshot through a Runtime in `mode: 'snapshot'`, while the Runtime runs on.
+   *
+   * With `answers`, what a person does there is played on that Runtime: its
+   * Updates, and no work.
+   */
+  seek(snapshot: Snapshot<A>, options?: { readonly answers?: boolean }): void;
   /** Stop Seeking: draw the Runtime again. */
   toHead(): void;
   /** The Runtime becomes a Snapshot, its work starting again if it ran, and the Views draw it. */
@@ -189,6 +194,7 @@ export const createApp = <A extends AnyActor>(
   let seeking: Snapshot<A> | null = null;
   let stillDrawn: Runtime<A> | undefined;
   let past: Runtime<A> | undefined;
+  let pastAnswers = false;
   let failure: Failure | null = null;
 
   const listeners = new Set<() => void>();
@@ -330,12 +336,14 @@ export const createApp = <A extends AnyActor>(
     changed();
   };
 
-  const seek = (snapshot: Snapshot<A>) => {
+  const seek: AppRuntime<A>['seek'] = (snapshot, { answers = false } = {}) => {
     try {
-      if (!past) {
+      if (!past || pastAnswers !== answers) {
+        pastAnswers = answers;
         past = Runtime.make(actor as AnyActor, {
           snapshot: snapshot as Snapshot,
           mode: 'snapshot',
+          answers,
         }) as Runtime<A>;
       } else
         void past.restore(snapshot).catch((error: unknown) => {
