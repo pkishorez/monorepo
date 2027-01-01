@@ -1,12 +1,8 @@
 import { ChevronsUpDownIcon } from 'lucide-react';
 import { Mark } from '@kestack/brand/react';
 import { Router } from '@kestack/kabuki/react/routing';
-import {
-  SidebarGroup,
-  SidebarLink,
-  SidebarSection,
-  useSidebarState,
-} from '@kestack/web-platform/ui/blocks/sidebar';
+import { SidebarLink } from '@kestack/web-platform/ui/blocks/sidebar';
+import { Badge } from '@kestack/web-platform/ui/components/badge';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Menu,
@@ -18,10 +14,10 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { routes } from '../../../routes.ts';
-import { TopicList, useRoom } from '../shared/big-picture/index.ts';
 import { MenuPanel } from '../shared/menu/index.ts';
 import { GROUPS } from '../shared/packages/index.ts';
 import { hasBigPicture } from './big-pictures.ts';
+import { PARTS } from './landing/index.ts';
 import { PackageName } from './package-name.tsx';
 
 function PackageSwitcher({ name }: { readonly name: string }) {
@@ -62,40 +58,39 @@ function PackageSwitcher({ name }: { readonly name: string }) {
   );
 }
 
-function BigPictureTopics({ name }: { readonly name: string }) {
-  const { push } = Router.useRouter<typeof routes>();
-  const { setOpen } = useSidebarState();
-  const { player } = useRoom();
-  return (
-    <section aria-label="Big picture" className="flex flex-col gap-1">
-      <h2 className="px-2 text-label font-semibold">Big picture</h2>
-      <TopicList
-        onPick={(topic) => {
-          player.startAt(topic);
-          setOpen(false);
-          void push(routes.Package.BigPicture({ name }));
-        }}
-      />
-    </section>
-  );
-}
-
 export function PackageMenu({ name }: { readonly name: string }) {
   const { route } = Router.useRouter<typeof routes>();
-  const isLanding = route?._tag === 'Package' && route.child === null;
+  const isInBigPicture =
+    route?._tag === 'Package' && route.child?._tag === 'BigPicture';
   return (
     <MenuPanel isBeside label={name} top={<PackageSwitcher name={name} />}>
-      <SidebarSection title="Start here">
-        <SidebarGroup>
-          <SidebarLink
-            current={isLanding}
-            render={<Router.Link to={routes.Package({ name })} />}
-          >
-            Overview
-          </SidebarLink>
-        </SidebarGroup>
-      </SidebarSection>
-      {hasBigPicture(name) && <BigPictureTopics name={name} />}
+      <ul className="flex flex-col gap-0.5">
+        {PARTS.map(({ id, name: part, Icon }) => {
+          const isMade = id === 'big-picture' && hasBigPicture(name);
+          return (
+            <SidebarLink
+              key={id}
+              current={id === 'big-picture' && isInBigPicture}
+              render={
+                isMade ? (
+                  <Router.Link to={routes.Package.BigPicture({ name })} />
+                ) : (
+                  <button type="button" disabled />
+                )
+              }
+              className={`flex w-full items-center gap-2.5 ${isMade ? '' : 'pointer-events-none'}`}
+            >
+              <Icon aria-hidden className="size-4 shrink-0" />
+              {part}
+              {!isMade && (
+                <span className="ml-auto">
+                  <Badge>Soon</Badge>
+                </span>
+              )}
+            </SidebarLink>
+          );
+        })}
+      </ul>
     </MenuPanel>
   );
 }

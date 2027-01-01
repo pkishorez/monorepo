@@ -18,26 +18,29 @@ What a package's pages say is in its own plan, such as
 holds only what is the same for all of them. How the site is built is in its
 [README](../../../apps/docs/README.md).
 
-**What is made.** The big picture, with std-toolkit as the model to copy. The
-landing page is still a title and three cards, and the workflow and the
-explainers are not designed yet.
+**What is made.** The big picture, with std-toolkit as the model to copy. std-toolkit
+has a landing page too. The workflow and the explainers are not designed yet.
 
 ## A package's pages
 
 | Part             | Answers                       | Shape                                  |
 | ---------------- | ----------------------------- | -------------------------------------- |
-| **Landing page** | Why would I want it?          | A pitch that changes as you scroll     |
+| **Landing page** | Why would I want it?          | A short, still page                    |
 | **Big picture**  | What is it?                   | A map you travel through, with a voice |
 | **The workflow** | How do I work with it?        | A timeline of a few steps              |
 | **Explainers**   | How does this one thing work? | One question each, about three minutes |
 
-- The landing page is one scene whose words and blocks change as you scroll,
-  and go back as you scroll back. It ends in **Start here**: a card for each of
-  the other three.
-- The header has only the package's logo and name.
+- The landing page is simple and stands still: what it is and a picture of it,
+  what you get, what it is good for and what not, and **Start here**, a row for
+  each of the other three. Its pictures are stills of the big picture's films
+  (`Still`), never new drawings. What it says is in the package's `pitch.ts`.
+- The header has only the package's logo and name, and leads to the landing page.
 - The sidebar has the kestack logo, which leads to the homepage, then the
-  library to read about, then the three parts. One part is open at a time. A
-  folded part that holds this page still shows that one entry: you are here.
+  library to read about, then three entries: Big picture, The workflow and
+  Explainers. Nothing unfolds there. What is inside a part is in the list on its
+  bar, and every part with a voice plays on that same bar.
+- One font, web-platform's Inter, for the pages, the pictures and the sentence.
+  Only the homepage has a headline font of its own.
 - The title of an explainer is its question.
 
 ## The big picture
@@ -149,7 +152,7 @@ The line between them is the most important rule of the code.
 - **The topic on the bar changes smoothly**: its colour turns into the next one,
   and its name rolls up as the story goes on and down as it goes back.
 - **The bar is the progress** of the whole story. It fills softly, as the topic's
-  row in the sidebar does. There is no line, no dots and no times.
+  row in the list does. There is no line, no dots and no times.
 - A press is a press. A drag, from anywhere on the bar, moves the story from
   where it is, by as much as the finger moves. The name, the sentence and the
   picture follow it, and the voice waits until it is let go.
@@ -302,7 +305,7 @@ and each has one job.
 - There are eight: `clay`, `honey`, `leaf`, `ice`, `sand`, `plum`, `rose` and
   `stone`, each strong and soft, in `shared/colours/`. Use only these, by name, never a
   value of your own. `rose` is only for what fails, is missing or is refused.
-- **On the map** a topic has one colour, the same in the sidebar and around its
+- **On the map** a topic has one colour, the same in the list and around its
   film. Topics side by side differ.
 - **In a film** colours have their own meaning, its vocabulary. Write it at the
   top of the film, such as `{ task: 'honey', project: 'leaf' }`, and use each

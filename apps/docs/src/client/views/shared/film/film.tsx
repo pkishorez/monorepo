@@ -94,7 +94,7 @@ export function Words({
           dy="0.36em"
           textAnchor={align}
           fontSize={size}
-          className="font-loud transition-[fill] duration-700"
+          className="font-semibold tracking-[-0.015em] transition-[fill] duration-700"
           style={{ fill: ink }}
         >
           {children}

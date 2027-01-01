@@ -76,7 +76,7 @@ export function TopicBlock({
         <b
           key={word}
           data-word
-          className="absolute top-0 left-0 origin-top-left font-loud leading-none whitespace-nowrap"
+          className="absolute top-0 left-0 origin-top-left font-semibold tracking-[-0.015em] leading-none whitespace-nowrap"
           style={{ fontSize: NAME_SIZE }}
         >
           {word}

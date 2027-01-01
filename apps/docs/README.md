@@ -106,7 +106,7 @@ ships: visitors of the old site still have its Service Worker.
 `shared/packages/` lists the packages the site knows, in groups. The icon at the
 top left opens the sidebar. On the homepage it is a drawer with that list
 (`factory/package-drawer.tsx`). On a package's pages it stays beside the page on a
-wide window, and shows that package's own pages and topics; the button at its top switches
+wide window, and shows that package's three parts; the button at its top switches
 to another package (`package/package-menu.tsx`). Both are one `MenuPanel` from
 `shared/menu/`.
 
@@ -127,8 +127,8 @@ its code is, and how to add a topic or a package are in the
 [its plan](docs/std-toolkit-plan.md).
 
 - `BigPictureRoom` holds the one `<audio>` every sentence plays in, around both
-  pages. An iPhone lets an element play by itself only after a tap has started it
-  once.
+  pages, so the landing page and back keeps your place. An iPhone lets an element
+  play by itself only after a tap has started it once.
 - Each block is moved and scaled straight on the page by `stage/draw.ts`, once a
   frame, outside React.
 

@@ -6,14 +6,8 @@ words come later.
 
 ## The page for the library
 
-A pitch, told by one scene. The words and the blocks change as you scroll, and
-go back as you scroll back.
-
-1. Your app's data, looked after.
-2. Say what you keep.
-3. Keep it anywhere: change the database, not your code.
-4. Change your mind: add a field, and old rows follow along.
-5. Let agents help: an edit to a shipped version is refused.
+It is made, in [pitch.ts](../src/client/views/package/std-toolkit/pitch.ts), which
+holds every sentence.
 
 ## Big picture
 
