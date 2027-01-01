@@ -156,19 +156,19 @@ function Frame({ model, state, send, flows, small }: BodyProps) {
           place={model.button}
           shortcut={shortcut}
           isSmall={isSmall}
-          beside={
+          beside={(at) => (
             <AnimatePresence>
               {isSmall && (
                 <Small
                   key="small"
-                  place={model.button}
+                  place={at}
                   onExpand={() => send({ _tag: 'Opened' })}
                 >
                   {small}
                 </Small>
               )}
             </AnimatePresence>
-          }
+          )}
           onPress={() => send({ _tag: 'Pressed' })}
           onMove={(to) => send({ _tag: 'Moved', to })}
         />

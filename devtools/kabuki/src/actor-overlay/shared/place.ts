@@ -26,12 +26,15 @@ export const cardAt = ({ x, y }: Place) => ({
 
 const GAP = 8;
 
-export const besideAt = ({ x, y }: Place) => {
+export const isBelow = ({ y }: Place): boolean => y < 0.5;
+
+export const besideAt = (place: Place) => {
+  const { x, y } = place;
   const top = `${y} * (100% - ${BUTTON}px)`;
   return {
     left: `${x * 100}%`,
     transform: `translateX(${-x * 100}%)`,
-    ...(y < 0.5
+    ...(isBelow(place)
       ? {
           top: `calc(${top} + ${BUTTON + GAP}px)`,
           maxHeight: `calc(100% - ${top} - ${BUTTON + GAP}px)`,

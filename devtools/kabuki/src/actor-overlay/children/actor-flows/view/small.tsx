@@ -126,7 +126,9 @@ function Now(self: Self) {
         aria-hidden
         className={cn(
           'size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none',
-          isListed && 'rotate-180',
+          isListed
+            ? 'rotate-180 group-data-[opens=down]/player:rotate-0'
+            : 'group-data-[opens=down]/player:rotate-180',
         )}
       />
     </Pressable>
@@ -193,34 +195,61 @@ function Forward(self: Self) {
   );
 }
 
-export function Small(self: Self) {
+const SURFACE_CLASS =
+  'rounded-sheet border border-border bg-popover shadow-popup';
+
+function All(self: Self) {
   const isOfStates = isComponent(self);
+  const away = { opacity: 0, scale: useReduceMotion() ? 1 : 0.96 };
   return (
-    <>
-      {self.model.isListed && (
-        <div className="min-h-0 overflow-y-auto overscroll-contain border-b-(length:--hairline) border-border px-2 py-1">
-          <Steps
-            label={isOfStates ? 'States' : 'Steps'}
-            title={isOfStates ? 'Show this state' : 'Play from here'}
-            rows={partRows(self).map((row) => ({ ...row, about: null }))}
-            card={false}
-            onPlayFrom={(to) => self.send({ _tag: 'Sought', to })}
-          />
-        </div>
+    <motion.div
+      data-slot="small-player-list"
+      initial={away}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={away}
+      transition={SPRING}
+      className={cn(
+        SURFACE_CLASS,
+        'max-h-80 min-h-0 origin-bottom overflow-y-auto overscroll-contain px-4 py-1 group-data-[opens=down]/player:origin-top',
       )}
-      <Now {...self} />
-      <div className="flex shrink-0 items-center p-1 pt-0 pe-(--expand-room)">
-        <Back {...self} />
-        <Play {...self} />
-        <Forward {...self} />
-        <span
-          role="status"
-          className="min-w-0 flex-1 truncate ps-1 text-caption text-muted-foreground tabular-nums"
-        >
-          {flowSaid(self)}
-        </span>
-        <NextSpeed {...self} />
+    >
+      <Steps
+        label={isOfStates ? 'States' : 'Steps'}
+        title={isOfStates ? 'Show this state' : 'Play from here'}
+        rows={partRows(self).map((row) => ({ ...row, about: null }))}
+        card={false}
+        onPlayFrom={(to) => self.send({ _tag: 'Sought', to })}
+      />
+    </motion.div>
+  );
+}
+
+export function Small(self: Self) {
+  return (
+    <div className="flex min-h-0 flex-col gap-2 group-data-[opens=down]/player:flex-col-reverse">
+      <AnimatePresence>
+        {self.model.isListed && <All key="all" {...self} />}
+      </AnimatePresence>
+      <div
+        className={cn(
+          SURFACE_CLASS,
+          'flex shrink-0 flex-col overflow-hidden group-data-[opens=down]/player:flex-col-reverse',
+        )}
+      >
+        <Now {...self} />
+        <div className="flex shrink-0 items-center p-1 pe-(--expand-room) group-data-[opens=down]/player:pb-0 group-data-[opens=up]/player:pt-0">
+          <Back {...self} />
+          <Play {...self} />
+          <Forward {...self} />
+          <span
+            role="status"
+            className="min-w-0 flex-1 truncate ps-1 text-caption text-muted-foreground tabular-nums"
+          >
+            {flowSaid(self)}
+          </span>
+          <NextSpeed {...self} />
+        </div>
       </div>
-    </>
+    </div>
   );
 }
