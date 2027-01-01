@@ -68,18 +68,11 @@ export const cuesReached = (
   word: number,
   topic: Placed,
 ): ReadonlySet<string> => {
-  const now = story[at];
-  const isInside = now?.topic === topic && now.place === 'inside';
   return new Set(
     topic.topic.inside.flatMap((written) => {
       const { says, cues } = readLine(written);
       const spoken = story.findIndex(({ line }) => line.says === says);
-      const upTo =
-        !isInside || (spoken >= 0 && spoken < at)
-          ? Infinity
-          : spoken === at
-            ? word
-            : -1;
+      const upTo = spoken < at ? Infinity : spoken === at ? word : -1;
       return [...cues].filter(([, on]) => on <= upTo).map(([cue]) => cue);
     }),
   );

@@ -1699,71 +1699,32 @@
     ]
   },
   {
-    "says": "Two things about single table design are hard.",
-    "clip": "two-things-about-single-table-design-are-hard.m4a",
-    "seconds": 3,
+    "says": "Single table design has two pain points: migrations, and joins.",
+    "clip": "single-table-design-has-two-pain-points-migrations-and-joins.m4a",
+    "seconds": 5.32,
     "at": [
       0,
-      0.2,
-      0.58,
-      0.98,
-      1.36,
-      1.6,
-      2.04,
-      2.54
+      0.4,
+      0.66,
+      1.18,
+      1.62,
+      2.1,
+      2.48,
+      3.66,
+      4.16,
+      4.68
     ]
   },
   {
-    "says": "Your app changes, but nothing changes the rows you already saved.",
-    "clip": "your-app-changes-but-nothing-changes-the-rows-you-already-sa.m4a",
-    "seconds": 4.24,
-    "at": [
-      0.03,
-      0.19,
-      0.43,
-      1.23,
-      1.43,
-      1.93,
-      2.47,
-      2.69,
-      3.01,
-      3.29,
-      3.57
-    ]
-  },
-  {
-    "says": "And one query never gives you a project with its tasks.",
-    "clip": "and-one-query-never-gives-you-a-project-with-its-tasks.m4a",
-    "seconds": 3.8,
+    "says": "We will start with migrations.",
+    "clip": "we-will-start-with-migrations.m4a",
+    "seconds": 1.39,
     "at": [
       0,
-      0.22,
-      0.5,
-      0.88,
-      1.3,
-      1.6,
-      1.82,
-      2.02,
-      2.38,
-      2.94,
-      3.16
-    ]
-  },
-  {
-    "says": "std-toolkit has an answer to both: first migrations, then joins.",
-    "clip": "std-toolkit-has-an-answer-to-both-first-migrations-then-join.m4a",
-    "seconds": 6.05,
-    "at": [
-      0.05,
-      0.93,
-      1.27,
-      1.39,
-      1.75,
-      2.11,
-      3.01,
-      3.75,
-      4.81,
-      5.05
+      0.18,
+      0.3,
+      0.52,
+      0.72
     ]
   },
   {

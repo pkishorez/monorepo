@@ -23,9 +23,11 @@ const Picture = memo(function Picture({
 export function TopicBlock({
   one,
   cues,
+  picks,
   isLit,
 }: {
   readonly one: Placed;
+  readonly picks: number;
   readonly cues: ReadonlySet<string>;
   readonly isLit: boolean;
 }) {
@@ -58,7 +60,7 @@ export function TopicBlock({
         data-film
         className="absolute top-0 left-0 origin-top-left overflow-hidden text-foreground opacity-0"
       >
-        <Picture one={one} cues={[...cues].join(CUE)} />
+        <Picture key={picks} one={one} cues={[...cues].join(CUE)} />
       </div>
       {name.split(' ').map((word) => (
         <b

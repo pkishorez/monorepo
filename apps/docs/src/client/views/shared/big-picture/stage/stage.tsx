@@ -59,12 +59,14 @@ export function Stage({
   at,
   word,
   isPicked,
+  picks,
 }: {
   readonly root: Placed;
   readonly story: readonly Moment[];
   readonly at: number;
   readonly word: number;
   readonly isPicked: boolean;
+  readonly picks: number;
 }) {
   const still = useReducedMotion() ?? false;
   const { host, size, hasFonts } = useSize();
@@ -134,6 +136,7 @@ export function Stage({
           <TopicBlock
             key={one.id}
             one={one}
+            picks={picks}
             cues={cuesReached(story, at, word, one)}
             isLit={now !== undefined && isLit(root, now, word, one)}
           />

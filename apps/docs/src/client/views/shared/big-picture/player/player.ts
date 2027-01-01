@@ -17,6 +17,7 @@ export interface Telling {
   readonly hasBegun: boolean;
   readonly isOver: boolean;
   readonly isPicked: boolean;
+  readonly picks: number;
   readonly told: ReadonlySet<Placed>;
 }
 
@@ -44,6 +45,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     hasBegun: false,
     isOver: false,
     isPicked: true,
+    picks: 0,
     told: new Set(),
   };
   let phase: Phase = 'before';
@@ -135,6 +137,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
       hasBegun: true,
       isOver: false,
       isPicked: true,
+      picks: now.picks + 1,
     });
     load();
     unlock();

@@ -72,7 +72,7 @@ function Caption() {
 
 export function BigPicture() {
   const { root, player } = useRoom();
-  const { story, at, word, isPlaying, hasBegun, isOver, isPicked } =
+  const { story, at, word, isPlaying, hasBegun, isOver, isPicked, picks } =
     useTelling();
   const [isMapOpen, setIsMapOpen] = useState(false);
   const map = useId();
@@ -121,6 +121,7 @@ export function BigPicture() {
             at={at}
             word={word}
             isPicked={isPicked}
+            picks={picks}
           />
         </div>
         <OpenMap

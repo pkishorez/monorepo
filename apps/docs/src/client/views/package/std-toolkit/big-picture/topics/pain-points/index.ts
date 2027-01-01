@@ -8,10 +8,8 @@ export const painPoints: Topic = {
   colour: 'plum',
   film: PainPointsFilm,
   inside: [
-    'Two things about single table design are [hard].',
-    'Your app [changes], but nothing changes the rows you [already saved|old].',
-    'And one query never gives you [a project with its tasks|joins].',
+    'Single table design has two pain points: [migrations|first], and [joins|second].',
   ],
-  open: 'std-toolkit has an answer to both: first [migrations], then [joins].',
+  open: 'We will start with [migrations].',
   topics: [migrations, joins],
 };

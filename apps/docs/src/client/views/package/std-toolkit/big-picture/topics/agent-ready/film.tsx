@@ -34,7 +34,7 @@ function SchemaLine({
   readonly isBroken?: boolean;
 }) {
   return (
-    <Shake when={isBroken}>
+    <Shake when={isBroken} after={0.4}>
       <Slab
         size={[168, 38]}
         fill={isBroken ? 'rose-soft' : isChanged ? 'plum-soft' : 'card'}
@@ -87,15 +87,17 @@ export function AgentReadyFilm({ reached }: FilmProps) {
   const hasThird = reached('changes') && !reached('edit');
   const verdict = isInTable
     ? 'Checked once more'
-    : isFailed
-      ? 'No. The test fails.'
-      : isEdited
-        ? 'An old version changed?'
-        : isAccepted
-          ? 'Yes. Accept it, and ship.'
-          : reached('version')
-            ? 'A new version?'
-            : 'Are they the same?';
+    : isFixing
+      ? 'A new version'
+      : isFailed
+        ? 'No. The test fails.'
+        : isEdited
+          ? 'An old version changed?'
+          : isAccepted
+            ? 'Yes. Accept it, and ship.'
+            : reached('version')
+              ? 'A new version?'
+              : 'Are they the same?';
   return (
     <Film>
       {CODERS.map(({ name, y }, i) => (
@@ -129,12 +131,6 @@ export function AgentReadyFilm({ reached }: FilmProps) {
             <SchemaLine name={name} kind={kind} />
           </Part>
         ))}
-        <Part
-          at={isAccepted ? [0, row(2)] : [196, row(2)]}
-          isShown={isAccepted}
-        >
-          <SchemaLine name="Who" kind="text" />
-        </Part>
       </Part>
       <Part at={[298, 116]}>
         <Sheet
@@ -154,8 +150,14 @@ export function AgentReadyFilm({ reached }: FilmProps) {
           );
         })}
         <Part at={[0, row(2)]} isShown={hasThird}>
-          <SchemaLine name="Who" kind="text" isChanged={!isAccepted} />
+          <SchemaLine name="Who" kind="text" isChanged={!reached('accept')} />
         </Part>
+      </Part>
+      <Part
+        at={[reached('accept') ? 102 : 298, 116 + row(2)]}
+        isShown={isAccepted}
+      >
+        <SchemaLine name="Who" kind="text" />
       </Part>
       <Cross at={[384, 96]} isShown={isMistaken} />
       <Part at={[isTaken ? 180 : 376, 28]} isShown={isLocked}>
@@ -166,33 +168,30 @@ export function AgentReadyFilm({ reached }: FilmProps) {
         size={[182, 206]}
         isShown={reached('new') && !isCompared}
       />
-      <Part at={[200, 276]} isShown={isCompared && !isFixing}>
-        <Shake when={isFailed}>
-          <Slab
-            size={[388, 60]}
-            fill={
-              isFailed
-                ? 'rose-soft'
-                : isAccepted || isInTable
-                  ? 'leaf'
-                  : 'panel'
-            }
-            edge={isFailed ? 'var(--rose)' : 'transparent'}
-            says={verdict}
-            textSize={20}
-          />
-        </Shake>
-      </Part>
-      <Part at={[102, 276]} isShown={isFixing}>
-        <Slab size={[188, 60]} fill="leaf" says="A new version" textSize={18} />
-      </Part>
       <Part at={[298, 276]} isShown={reached('explicit') && isFixing}>
         <Slab
           size={[188, 60]}
           fill="clay"
           says="Explicit migration"
-          textSize={18}
+          textSize={19}
         />
+      </Part>
+      <Part at={[isFixing ? 102 : 200, 276]} isShown={isCompared}>
+        <Shake when={isFailed} after={0.4}>
+          <Slab
+            size={[isFixing ? 188 : 388, 60]}
+            fill={
+              isFailed
+                ? 'rose-soft'
+                : isAccepted || isFixing || isInTable
+                  ? 'leaf'
+                  : 'panel'
+            }
+            edge={isFailed ? 'var(--rose)' : 'transparent'}
+            says={verdict}
+            textSize={19}
+          />
+        </Shake>
       </Part>
       <Tick at={[374, 250]} isShown={isAccepted || isInTable} />
       <Cross at={[374, 250]} isShown={isFailed} />

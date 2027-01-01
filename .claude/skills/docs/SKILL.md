@@ -248,6 +248,13 @@ of its parts:
   what does not work, takes half a second.
 - Inside a picture, a move starts just before the word it belongs to, so its fast
   middle falls on the word.
+- Words that change fade from one to the other, and so does a dashed edge that
+  becomes solid. Nothing is swapped from one frame to the next.
+- What moves passes over what stays, never behind it. What is done fades where it
+  is: it does not travel back.
+- One thing takes the place of another by becoming it: the same block changes its
+  size, its colour and its words.
+- A topic starts with its first picture, never with a flash of its last one.
 - Few things at once, with room around them. When it feels tight, take
   something out before making anything smaller.
 - A name never leaves its block and never crosses its own picture. One that
@@ -350,7 +357,7 @@ it does, say why first.
 
 ## Before it is done
 
-1. Watch every move slowly, on a phone and on a desktop, in both themes.
+1. Record it, and look at every move frame by frame, on a phone and on a desktop, in both themes.
 2. Look at the moments in the middle of a move, not only its ends: that is
    where words leave their blocks.
 3. Play it from start to end without touching it. Then jump about on the map

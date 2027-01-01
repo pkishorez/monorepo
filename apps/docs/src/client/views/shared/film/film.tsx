@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { type Colour, ON_COLOUR, soft, strong } from '../colours/index.ts';
 
 export const GLIDE = { duration: 0.9, ease: [0.74, 0, 0.2, 1] } as const;
 export const FADE = { duration: 0.5, ease: 'easeInOut' } as const;
+
+const SWAP = { duration: 0.3, ease: 'easeInOut' } as const;
 
 export type Spot = readonly [x: number, y: number];
 export type Fill = Colour | `${Colour}-soft` | 'panel' | 'card' | 'none';
@@ -76,17 +78,26 @@ export function Words({
   readonly align?: 'start' | 'middle' | 'end';
 }) {
   return (
-    <text
-      x={at[0]}
-      y={at[1]}
-      dy="0.36em"
-      textAnchor={align}
-      fontSize={size}
-      className="font-loud transition-[fill] duration-700"
-      style={{ fill: ink }}
-    >
-      {children}
-    </text>
+    <AnimatePresence initial={false}>
+      <motion.g
+        key={children}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1, transition: { ...SWAP, delay: 0.2 } }}
+        exit={{ opacity: 0, transition: SWAP }}
+      >
+        <text
+          x={at[0]}
+          y={at[1]}
+          dy="0.36em"
+          textAnchor={align}
+          fontSize={size}
+          className="font-loud transition-[fill] duration-700"
+          style={{ fill: ink }}
+        >
+          {children}
+        </text>
+      </motion.g>
+    </AnimatePresence>
   );
 }
 
@@ -114,11 +125,11 @@ export function Slab({
         height={height}
         rx={Math.min(14, height / 3)}
         strokeWidth="2"
-        {...(isDashed && { strokeDasharray: '5 5' })}
-        className="transition-[fill,stroke,x,y,width,height] duration-900 ease-[cubic-bezier(0.74,0,0.2,1)]"
+        className="transition-[fill,stroke,stroke-dasharray,x,y,width,height] duration-900 ease-[cubic-bezier(0.74,0,0.2,1)]"
         style={{
           fill: paint(fill),
           stroke: edge ?? 'transparent',
+          strokeDasharray: isDashed ? '5 5' : '5 0',
         }}
       />
       {says !== undefined && (

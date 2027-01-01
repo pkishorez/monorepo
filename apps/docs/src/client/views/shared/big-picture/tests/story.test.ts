@@ -101,6 +101,7 @@ it('gives a film its cues as they are said, and all of them once it is left', ()
   const reached = (at: number, word: number) => [
     ...cuesReached(story, at, word, one),
   ];
+  expect(reached(0, 0)).toEqual([]);
   expect(reached(first, 0)).toEqual([]);
   expect(reached(first, 1)).toEqual(['red']);
   expect(reached(first + 1, 1)).toEqual(['red']);
