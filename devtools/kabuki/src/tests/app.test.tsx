@@ -136,7 +136,7 @@ it('opens with Ctrl /, and closes with its button, which it remembers', async ()
   expect(isOpen()).toBe(false);
   await shortcut();
   await until(isOpen);
-  await until(() => button('Run all'));
+  await until(() => button('New flow'));
   await press('Hide the flows');
   await until(() => !isOpen());
   expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({

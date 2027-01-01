@@ -76,7 +76,7 @@ A function Kabuki calls with each app it starts, which returns how to stop it; g
 _Avoid_: plugin, hook, extension
 
 **Overlay**:
-The Flows of an app on its fakes, over the app in its own page, drawn by `fakeApp`: a Button and a Card, shown and hidden by the Button or `Ctrl /`. A real app has none. While the list is open the app under it is dimmed.
+The Flows of an app on its fakes, over the app in its own page, drawn by `fakeApp`: a Button and a Card, shown and hidden by the Button or `Ctrl /`. A real app has none. While the Card is open the app under it is dimmed.
 _Avoid_: panel, drawer, tray, sheet, popup, Inspector
 
 **Button**:
@@ -84,11 +84,11 @@ The round floating button that shows and hides the Flows, dragged anywhere on th
 _Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
 
 **Card**:
-The Flows beside the Button, and while one plays a small strip with the step it is at.
+The Flows beside the Button, always of one size: the list, or one Flow with its steps. It closes the moment a Flow plays.
 _Avoid_: popup, mini mode, widget
 
 **Flagged**, **Changed**:
-Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, each to tick off once a person has checked it.
+Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.
 _Avoid_: new, unread, modified
 
 **Starts with**:

@@ -8,15 +8,14 @@ import type {
 } from '../../../../server/rpc/session/contract/index.ts';
 import { Flows } from '../index.ts';
 import {
-  beside,
-  changed,
+  changedRows,
   choices,
   flowName,
   flowRows,
   flowSaid,
-  isStrip,
+  nextFlow,
   partRows,
-  runSaid,
+  placeInList,
 } from '../shared/index.ts';
 
 const NOTES = 'the notes';
@@ -84,8 +83,6 @@ const LISTED = {
   ],
 };
 
-const MOUNTED = { props: { isCard: true } };
-
 const STORY = ['opens', 'writes', 'saves'];
 
 const report = (failedAt: number | null = null): FlowReport => ({
@@ -110,7 +107,7 @@ const story = (
 ) =>
   Effect.runPromise(
     Effect.scoped(
-      Effect.map(Story.make(Flows, MOUNTED), (s) => {
+      Effect.map(Story.make(Flows), (s) => {
         s.resolve('listed', { _tag: 'FlowsListed', listed });
         tell(s);
       }),
@@ -131,15 +128,24 @@ const marks = (s: Steps<typeof Flows>) =>
 const playing = (s: Steps<typeof Flows>) =>
   s.running
     .map(({ name }) => name)
-    .filter((name) => !['sound', 'notes', 'listed'].includes(name));
+    .filter((name) => !['sound', 'notes', 'listed', 'keepSeen'].includes(name));
 
-const plays = (s: Steps<typeof Flows>) =>
+const marked = (at: number, done = at) =>
+  ({
+    _tag: 'Marked',
+    mark: { _tag: 'Playing', at, total: 3, done: done / 3 },
+  }) as const;
+
+const started = { _tag: 'Started' } as const;
+
+const ended = (isOk: boolean) =>
+  ({ _tag: 'Marked', mark: { _tag: 'Ended', isOk } }) as const;
+
+const plays = (s: Steps<typeof Flows>, id = 'notes/saves') =>
   s
-    .send({ _tag: 'FlowOpened', id: 'notes/saves' })
-    .emitted({
-      _tag: 'Marked',
-      mark: { _tag: 'Playing', at: 0, total: 3, done: 0 },
-    })
+    .send({ _tag: 'PickPlayed', id })
+    .emitted(marked(0))
+    .emitted(started)
     .expectRunning('story');
 
 const unmarked = { _tag: 'Marked', mark: { _tag: 'Nothing' } } as const;
@@ -212,47 +218,56 @@ describe('Adding a step', () => {
     }, many));
 });
 
-describe('What an agent changed', () => {
-  const noted = {
-    _tag: 'NotesRead',
-    notes: {
-      flagged: { at: 7, flows: ['notes/saves', 'notes/drops', 'notes/gone'] },
-      tested: { 'notes/saves': null, 'notes/drops': 'no room' },
-    },
-    seen: ['notes/saves'],
-  } as const;
+const noted = {
+  _tag: 'NotesRead',
+  notes: {
+    flagged: { at: 7, flows: ['notes/saves', 'notes/drops', 'notes/gone'] },
+    tested: { 'notes/saves': null, 'notes/drops': 'no room' },
+  },
+  seen: ['notes/saves'],
+} as const;
 
-  it('comes first, with how each went and which are ticked off', () =>
+const unfolds = (s: Steps<typeof Flows>, ...ids: ReadonlyArray<string>) =>
+  ids.forEach((id) => s.send({ _tag: 'Folded', id, isOpen: true }));
+
+describe('The list', () => {
+  it('starts folded, the changed ones too, and each opens by itself', () =>
     story((s) => {
-      expect(changed(seen(s))).toBeNull();
       s.resolve('notes', noted);
-      const now = changed(seen(s));
-      expect(now?.left).toBe(1);
-      expect(now?.groups).toMatchObject([
-        {
-          name: 'Notes',
-          rows: [
-            {
-              id: 'notes/saves',
-              starts: 'Starts with no notes',
-              mark: 'Passed',
-              isSeen: true,
-            },
-            {
-              id: 'notes/drops',
-              mark: 'Failed',
-              why: 'no room',
-              isSeen: false,
-            },
-          ],
-        },
+      const ids = () =>
+        [...changedRows(seen(s)), ...flowRows(seen(s))].map(({ id }) => id);
+      expect(ids()).toEqual(['changed:', 'notes']);
+      unfolds(s, 'changed:');
+      expect(ids()).toEqual(['changed:', 'changed:notes', 'notes']);
+      unfolds(s, 'changed:notes');
+      expect(ids()).toEqual([
+        'changed:',
+        'changed:notes',
+        'changed:notes/saves',
+        'changed:notes/drops',
+        'notes',
+      ]);
+    }));
+});
+
+describe('What an agent changed', () => {
+  it('says how each went, and how many are left to check', () =>
+    story((s) => {
+      expect(changedRows(seen(s))).toEqual([]);
+      s.resolve('notes', noted);
+      unfolds(s, 'changed:', 'changed:notes');
+      expect(changedRows(seen(s))).toMatchObject([
+        { count: 1, mark: 'Failed', isSeen: false },
+        { count: 1, mark: 'Failed', isSeen: false },
+        { why: null, mark: 'Passed', isSeen: true },
+        { why: 'no room', mark: 'Failed', isSeen: false },
       ]);
     }));
 
   it('keeps each tick, and takes it back', () =>
     story((s) => {
       s.resolve('notes', noted)
-        .send({ _tag: 'Ticked', id: 'notes/drops', isSeen: true })
+        .send({ _tag: 'Ticked', id: 'changed:notes/drops', isSeen: true })
         .expectRunning('keepSeen')
         .send({ _tag: 'Ticked', id: 'notes/saves', isSeen: false });
       expect(s.model.seen).toEqual(['notes/drops']);
@@ -262,6 +277,77 @@ describe('What an agent changed', () => {
         args: { flaggedAt: 7, flows: ['notes/drops'] },
       });
       s.expectRunning('keepSeen');
+    }));
+
+  it('ticks one off once it was watched and passed, never at Instant', () =>
+    story((s) => {
+      s.resolve('notes', { ...noted, seen: [] });
+      s.send({ _tag: 'SpeedPicked', speed: 'instant' });
+      plays(s).send({ _tag: 'Ended', report: report() }).emitted(ended(true));
+      expect(s.model.seen).toEqual([]);
+      s.send({ _tag: 'SpeedPicked', speed: 1 })
+        .send({ _tag: 'Left' })
+        .send({ _tag: 'PickPlayed', id: 'notes/saves' })
+        .emitted(marked(0))
+        .emitted(started)
+        .send({ _tag: 'Ended', report: report() })
+        .emitted(ended(true))
+        .expectRunning('keepSeen');
+      expect(s.model.seen).toEqual(['notes/saves']);
+    }));
+});
+
+describe('One after another', () => {
+  it('begins with the first not ticked off, and goes on to the last by itself', () =>
+    story((s) => {
+      s.resolve('notes', { ...noted, seen: [] });
+      plays(s, 'changed:');
+      expect(s.model.flow).toBe('notes/saves');
+      expect(placeInList(seen(s))).toBe('1 of 2');
+      s.send({ _tag: 'Ended', report: report() })
+        .emitted(ended(true))
+        .expectRunning('keepSeen')
+        .resolve('rest', { _tag: 'Rested' })
+        .emitted(marked(0))
+        .expectRunning('story');
+      expect(s.model.flow).toBe('notes/drops');
+      expect(nextFlow(seen(s))).toBeNull();
+      s.send({ _tag: 'Ended', report: report() })
+        .emitted(ended(true))
+        .expectRunning('keepSeen');
+      expect(playing(s)).toEqual([]);
+      s.send({ _tag: 'Left' })
+        .send({ _tag: 'Ticked', id: 'notes/drops', isSeen: false })
+        .expectRunning('keepSeen');
+      plays(s, 'changed:');
+      expect(s.model.flow).toBe('notes/drops');
+    }));
+
+  it('stops at one that fails, and by itself goes on only when asked', () =>
+    story((s) => {
+      plays(s, 'notes')
+        .send({ _tag: 'Ended', report: report(1) })
+        .emitted(ended(false));
+      expect(playing(s)).toEqual([]);
+      s.send({ _tag: 'Left' });
+      plays(s).send({ _tag: 'Ended', report: report() }).emitted(ended(true));
+      expect(playing(s)).toEqual([]);
+      s.send({ _tag: 'AutoplayTurned', isOn: true });
+      expect(playing(s)).toEqual(['rest']);
+      s.send({ _tag: 'AutoplayTurned', isOn: false });
+      expect(playing(s)).toEqual([]);
+    }));
+
+  it('goes to the next at once when told to, also while one plays', () =>
+    story((s) => {
+      plays(s)
+        .send({ _tag: 'NextPlayed' })
+        .emitted(marked(0))
+        .emitted(started)
+        .expectRunning('story');
+      expect(s.model.flow).toBe('notes/drops');
+      s.send({ _tag: 'NextPlayed' });
+      expect(s.model.flow).toBe('notes/drops');
     }));
 });
 
@@ -274,68 +360,48 @@ describe('Playing', () => {
       plays(s);
     }));
 
-  it('marks the step and the act it is at, and says how long it took', () =>
+  it('opens a flow without playing it, and shows how it last went', () =>
     story((s) => {
-      plays(s)
-        .send(at(1, 1))
-        .emitted({
-          _tag: 'Marked',
-          mark: { _tag: 'Playing', at: 1, total: 3, done: 1.5 / 3 },
-        });
-      expect(marks(s)).toEqual(['Done', 'Now', 'None']);
-      expect(partRows(seen(s))[1]?.acts.map(({ mark }) => mark)).toEqual([
-        'Done',
-        'Now',
-      ]);
-      s.send({ _tag: 'Ended', report: report() }).emitted(unmarked);
-      expect(marks(s)).toEqual(['Done', 'Done', 'Done']);
-      expect(flowSaid(seen(s))).toBe('Passed · 6 s');
-      s.send({ _tag: 'Stopped' });
+      s.send({ _tag: 'FlowOpened', id: 'notes/saves' });
+      expect(s.state).toEqual({ _tag: 'Idle' });
       expect(marks(s)).toEqual(['None', 'None', 'None']);
+      s.send({ _tag: 'Played' })
+        .emitted(marked(0))
+        .emitted(started)
+        .send({ _tag: 'Ended', report: report(1) })
+        .emitted(ended(false))
+        .send({ _tag: 'Left' })
+        .send({ _tag: 'FlowOpened', id: 'notes/saves' });
+      expect(marks(s)).toEqual(['Done', 'Failed', 'None']);
     }));
 
-  it('is small each time it plays, and stays as it was when it goes to a step', () =>
+  it('marks the step it is at, and says how long it took', () =>
     story((s) => {
-      plays(s);
-      expect(isStrip(seen(s))).toBe(true);
-      s.send({ _tag: 'Spread', isSpread: true })
-        .send(goesTo(1))
-        .emitted(marked(1));
-      expect(isStrip(seen(s))).toBe(false);
-      s.send({ _tag: 'Refused', why: 'gone' })
-        .emitted(unmarked)
-        .send({ _tag: 'Played' })
-        .emitted(marked(0));
-      expect(isStrip(seen(s))).toBe(true);
+      plays(s).send(at(1, 1)).emitted(marked(1, 1.5));
+      expect(marks(s)).toEqual(['Done', 'Now', 'None']);
+      expect(flowSaid(seen(s))).toBe('Step 2 of 3');
+      s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
+      expect(marks(s)).toEqual(['Done', 'Done', 'Done']);
+      expect(flowSaid(seen(s))).toBe('Passed · 6 s');
     }));
 
   it('shows the step that failed, and says why', () =>
     story((s) => {
       plays(s)
         .send({ _tag: 'Ended', report: report(1) })
-        .emitted(unmarked);
+        .emitted(ended(false));
       expect(marks(s)).toEqual(['Done', 'Failed', 'None']);
-      expect(partRows(seen(s))[1]).toMatchObject({
-        why: 'no room',
-        acts: [{ mark: 'Failed' }, { mark: 'None' }],
-      });
-      expect(beside(seen(s))).toEqual({ back: 0, next: 2 });
+      expect(partRows(seen(s))[1]?.why).toBe('no room');
     }));
 
   it('says why it could not play', () =>
     story((s) => {
-      plays(s).send({ _tag: 'Refused', why: 'gone' }).emitted(unmarked);
+      plays(s).send({ _tag: 'Refused', why: 'gone' }).emitted(ended(false));
       expect(partRows(seen(s))[0]).toMatchObject({
         mark: 'Failed',
         why: 'gone',
       });
     }));
-
-  const marked = (at: number, done = at) =>
-    ({
-      _tag: 'Marked',
-      mark: { _tag: 'Playing', at, total: 3, done: done / 3 },
-    }) as const;
 
   const goesTo = (to: number) => ({ _tag: 'Sought', to }) as const;
 
@@ -345,17 +411,19 @@ describe('Playing', () => {
         .send(at(2))
         .emitted(marked(2))
         .send(goesTo(1))
-        .emitted(marked(1));
+        .emitted(marked(1))
+        .emitted(started);
       expect(s.state).toMatchObject({ from: 1, at: null, isPaused: false });
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
-      expect(beside(seen(s))).toEqual({ back: 0, next: 2 });
       s.expectRunning('story')
         .send({ _tag: 'Ended', report: report() })
-        .emitted(unmarked)
+        .emitted(ended(true))
         .send(goesTo(7));
       expect(s.state).toEqual({ _tag: 'Idle' });
-      expect(beside(seen(s))).toEqual({ back: 2, next: null });
-      s.send(goesTo(2)).emitted(marked(2)).expectRunning('story');
+      s.send(goesTo(2))
+        .emitted(marked(2))
+        .emitted(started)
+        .expectRunning('story');
       expect(marks(s)).toEqual(['Done', 'Done', 'Now']);
     }));
 
@@ -367,9 +435,10 @@ describe('Playing', () => {
         .send({ _tag: 'Paused' })
         .resolve('setSpeed', undefined)
         .send(goesTo(2))
-        .emitted(marked(2));
+        .emitted(marked(2))
+        .emitted(started);
       expect(s.state).toMatchObject({ from: 2, isPaused: true });
-      s.send({ _tag: 'Resumed' }).send({ _tag: 'Paused' });
+      s.send({ _tag: 'Resumed' }).emitted(started).send({ _tag: 'Paused' });
       expect(playing(s)).toEqual(['story']);
       expect(s.state).toMatchObject({ from: 2, at: null, isPaused: true });
     }));
@@ -384,7 +453,7 @@ describe('Playing', () => {
         .send({ _tag: 'SpeedPicked', speed: 3 })
         .send({ _tag: 'SpeedPicked', speed: 'instant' });
       expect(playing(s)).toEqual(['story']);
-      s.send({ _tag: 'Resumed' });
+      s.send({ _tag: 'Resumed' }).emitted(started);
       expect(s.running).toContainEqual({
         kind: 'command',
         name: 'setSpeed',
@@ -394,73 +463,41 @@ describe('Playing', () => {
     }));
 });
 
-describe('Running several', () => {
-  const checked = (id: string, failedAt: number | null = null) =>
-    ({ _tag: 'Checked', id, report: report(failedAt) }) as const;
-
-  it('plays every flow of a group in order, and marks each and the group', () =>
-    story((s) => {
-      s.send({ _tag: 'GroupPlayed', id: 'notes' });
-      s.resolve('check', checked('notes/saves'));
-      expect(runSaid(seen(s))).toBe('2 of 2');
-      s.resolve('check', checked('notes/drops', 1));
-      expect(runSaid(seen(s))).toBe('1 failed, 1 passed');
-      expect(flowRows(seen(s)).map(({ id, mark }) => [id, mark])).toEqual([
-        ['notes', 'Failed'],
-        ['notes/saves', 'Passed'],
-        ['notes/drops', 'Failed'],
-      ]);
-      s.send({ _tag: 'FlowOpened', id: 'notes/drops' });
-      expect(marks(s)).toEqual(['Done', 'Failed', 'None']);
-      expect(isStrip(seen(s))).toBe(false);
-      s.send({ _tag: 'Left' });
-      plays(s);
-    }));
-
-  it('checks no more after the one it is at, once stopped', () =>
-    story((s) => {
-      s.send({ _tag: 'GroupPlayed', id: null })
-        .send({ _tag: 'Stopped' })
-        .resolve('check', checked('notes/saves'));
-      expect(s.state).toEqual({ _tag: 'Idle' });
-    }));
-});
-
 describe('its rules', () => {
   it('never plays two things at once, nor a story that cannot happen', () => {
     expect(
-      Story.explore(Flows, MOUNTED, {
-        messages: [
-          ...['opens', ...LISTED.steps.map(({ id }) => id)].map(
-            (id) => ({ _tag: 'Added', id }) as const,
-          ),
-          { _tag: 'Sought', to: 1 },
-          { _tag: 'Paused' },
-          { _tag: 'Resumed' },
-          { _tag: 'AddingTurned', isAdding: true },
-          { _tag: 'Left' },
-          { _tag: 'FlowsListed', listed: LISTED },
-          { _tag: 'FlowOpened', id: 'notes/saves' },
-          { _tag: 'Played' },
-          { _tag: 'Stopped' },
-          { _tag: 'Ended', report: report() },
-          { _tag: 'Refused', why: 'gone' },
-          { _tag: 'GroupPlayed', id: 'notes' },
-        ],
-        commands: {
-          check: [
-            { _tag: 'Checked', id: 'notes/saves', report: report() },
-            { _tag: 'Checked', id: 'notes/drops', report: report() },
+      Story.explore(
+        Flows,
+        {},
+        {
+          messages: [
+            ...['opens', ...LISTED.steps.map(({ id }) => id)].map(
+              (id) => ({ _tag: 'Added', id }) as const,
+            ),
+            { _tag: 'Sought', to: 1 },
+            { _tag: 'Paused' },
+            { _tag: 'Resumed' },
+            { _tag: 'AddingTurned', isAdding: true },
+            { _tag: 'Left' },
+            { _tag: 'FlowsListed', listed: LISTED },
+            { _tag: 'FlowOpened', id: 'notes/saves' },
+            { _tag: 'Played' },
+            { _tag: 'Ended', report: report() },
+            { _tag: 'Refused', why: 'gone' },
+            { _tag: 'PickPlayed', id: 'notes' },
+            { _tag: 'NextPlayed' },
+            { _tag: 'Rested' },
+            { _tag: 'AutoplayTurned', isOn: false },
           ],
+          invariant: ({ running, model }) =>
+            running.filter(({ name }) => name === 'story' || name === 'rest')
+              .length <= 1 &&
+            (model.story.length === 0 ||
+              model.listed?.openings.some(({ id }) => id === model.story[0]) ===
+                true),
+          depth: 30,
         },
-        invariant: ({ running, model }) =>
-          running.filter(({ name }) => name === 'story' || name === 'check')
-            .length <= 1 &&
-          (model.story.length === 0 ||
-            model.listed?.openings.some(({ id }) => id === model.story[0]) ===
-              true),
-        depth: 30,
-      }).closed,
+      ).closed,
     ).toBe(true);
   });
 });

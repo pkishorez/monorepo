@@ -1,19 +1,16 @@
 import { Flow } from '@kestack/kabuki/fake';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type {
-  ActRow,
-  Beside,
-  Changed,
-  ChangedGroup,
   ChoiceGroup,
   FlowMark,
   FlowRow,
   FlowsShape,
+  NextFlow,
   PartMark,
   PartRow,
 } from '../shape.ts';
 
-type Data = Pick<InstanceOf<typeof FlowsShape>, 'model' | 'state' | 'props'>;
+type Data = Pick<InstanceOf<typeof FlowsShape>, 'model' | 'state'>;
 
 type Listed = NonNullable<Data['model']['listed']>;
 
@@ -23,7 +20,8 @@ const NONE: Listed = { flows: [], openings: [], steps: [] };
 
 const listedFlows = ({ model }: Data): Listed => model.listed ?? NONE;
 
-export const isListed = ({ model }: Data): boolean => model.listed !== null;
+export const isListed = ({ model }: Data): boolean =>
+  model.listed !== null && model.notes !== null;
 
 const SHORTEST_SAID = 0.5;
 
@@ -42,9 +40,6 @@ const startsWith = (starts: string | null | undefined) =>
 
 const partAbout = (part: Part) =>
   'about' in part ? part.about : startsWith(part.starts);
-
-const flowStarts = ({ openings }: Listed, { story }: Listed['flows'][number]) =>
-  startsWith(openings.find(({ id }) => id === story[0])?.starts);
 
 export const flowStory = (data: Data, id: string): ReadonlyArray<string> =>
   listedFlows(data).flows.find((one) => one.id === id)?.story ?? [];
@@ -86,11 +81,11 @@ export const choices = (data: Data): ReadonlyArray<ChoiceGroup> => {
 export const hasFlows = (data: Data): boolean =>
   listedFlows(data).openings.length > 0;
 
-export const isInFlow = ({ model }: Data): boolean =>
+export const isInFlow = ({ model }: Pick<Data, 'model'>): boolean =>
   model.story.length > 0 || model.isAdding;
 
-export const isOwn = ({ model }: Data): boolean =>
-  model.isOwn || model.isAdding;
+export const isOwn = ({ model }: Pick<Data, 'model'>): boolean =>
+  isInFlow({ model }) && model.flow === null;
 
 export const flowName = (data: Data): string => {
   const { story } = data.model;
@@ -104,8 +99,6 @@ export const flowName = (data: Data): string => {
   );
 };
 
-export const isBusy = ({ state }: Data): boolean => state._tag !== 'Idle';
-
 export const isPlaying = ({ state }: Data): boolean => state._tag === 'Playing';
 
 export const isPaused = ({ state }: Data): boolean =>
@@ -114,13 +107,11 @@ export const isPaused = ({ state }: Data): boolean =>
 export const isStep = ({ model }: Data, at: number): boolean =>
   model.story[at] !== undefined;
 
-export const isShowingTimeline = (data: Data): boolean =>
+const hasPlayed = (data: Data): boolean =>
   isPlaying(data) || data.model.report !== null;
 
-export const isStrip = (data: Data): boolean =>
-  data.props?.isCard === true &&
-  isShowingTimeline(data) &&
-  !data.model.isSpread;
+export const hasPassed = ({ model }: Data): boolean =>
+  model.report?.ok === true;
 
 export const isCurrent = ({ mark }: Pick<PartRow, 'mark'>): boolean =>
   mark === 'Now' || mark === 'Failed';
@@ -130,60 +121,36 @@ const currentStep = ({ model, state }: Data): number =>
     ? (state.at?.step ?? state.from)
     : (model.report?.failure?.step ?? model.story.length);
 
-export const beside = (data: Data): Beside => {
-  const at = currentStep(data);
-  return {
-    back: at > 0 ? at - 1 : null,
-    next: at + 1 < data.model.story.length ? at + 1 : null,
-  };
-};
-
 const partMark = (data: Data, index: number): PartMark => {
-  if (!isShowingTimeline(data)) return 'None';
+  if (!hasPlayed(data)) return 'None';
   const at = currentStep(data);
   if (index !== at) return index < at ? 'Done' : 'None';
   return isPlaying(data) ? 'Now' : 'Failed';
 };
 
-const actsDone = ({ model, state }: Data, count: number): number => {
-  if (state._tag !== 'Playing') return model.report?.failure?.act ?? count;
-  if (state.at === null || state.at.step === 0) return 0;
+const actsDone = ({ state }: Data, count: number): number => {
+  if (state._tag !== 'Playing' || state.at === null || state.at.step === 0)
+    return 0;
   return state.at.act ?? count;
 };
-
-const actMark = (mark: PartMark, act: number, done: number): PartMark =>
-  mark === 'None' || mark === 'Done'
-    ? mark
-    : act < done
-      ? 'Done'
-      : act === done
-        ? mark
-        : 'None';
 
 export const partRows = (data: Data): ReadonlyArray<PartRow> =>
   storyParts(data).map((part, index) => {
     const mark = partMark(data, index);
-    const count = part.do.length;
-    const done =
-      mark === 'Now' || mark === 'Failed' ? actsDone(data, count) : 0;
     return {
       name: part.name,
       about: partAbout(part),
       mark,
       why:
         mark === 'Failed' ? (data.model.report?.failure?.reason ?? null) : null,
-      acts: part.do.map((says, act): ActRow => ({
-        says,
-        mark: actMark(mark, act, done),
-      })),
-      share: mark === 'Done' ? 1 : count === 0 ? 0 : done / count,
     };
   });
 
 export const markPlaying = (data: Data) => {
   const at = currentStep(data);
   const total = data.model.story.length;
-  const share = partRows(data)[at]?.share ?? 0;
+  const count = storyParts(data)[at]?.do.length ?? 0;
+  const share = count === 0 ? 0 : actsDone(data, count) / count;
   return {
     _tag: 'Marked',
     mark: { _tag: 'Playing', at, total, done: (at + share) / total },
@@ -192,20 +159,81 @@ export const markPlaying = (data: Data) => {
 
 export const flowSaid = (data: Data): string | null => {
   const { report, story } = data.model;
-  if (isPlaying(data)) return `${currentStep(data) + 1} of ${story.length}`;
-  if (report === null) return null;
-  if (!report.ok) return 'Failed';
+  const parts = storyParts(data);
+  if (isPlaying(data))
+    return `Step ${currentStep(data) + 1} of ${story.length}`;
+  if (report === null)
+    return parts[0] === undefined ? null : partAbout(parts[0]);
+  if (!report.ok) return `Failed at step ${currentStep(data) + 1}`;
   const seconds = report.steps.findLast(({ to }) => to !== null)?.to ?? 0;
   return seconds < SHORTEST_SAID
     ? 'Passed'
     : `Passed · ${Math.round(seconds)} s`;
 };
 
-const flowMark = (
-  { model, state }: Data,
-  ids: ReadonlyArray<string>,
-): FlowMark => {
-  if (state._tag === 'Checking' && ids.includes(state.id)) return 'Checking';
+export const CHANGED = 'changed:';
+
+const isOfChanged = (row: string) => row.startsWith(CHANGED);
+
+export const flowOfRow = (row: string): string =>
+  isOfChanged(row) ? row.slice(CHANGED.length) : row;
+
+export const listOfRow = (row: string): string | null =>
+  isOfChanged(row) ? CHANGED : null;
+
+export const isFlagged = ({ model }: Data, id: string): boolean =>
+  model.notes?.flagged?.flows.includes(id) === true;
+
+const isSeen = ({ model }: Data, id: string): boolean =>
+  model.seen.includes(id);
+
+const flowsIn = (data: Data, row: string | null): ReadonlyArray<string> => {
+  const ids = Flow.under(
+    listedFlows(data),
+    row === null ? null : flowOfRow(row) || null,
+  );
+  return row !== null && isOfChanged(row)
+    ? ids.filter((id) => isFlagged(data, id))
+    : ids;
+};
+
+export const firstIn = (data: Data, row: string): string | undefined => {
+  const ids = flowsIn(data, row);
+  return isOfChanged(row)
+    ? (ids.find((id) => !isSeen(data, id)) ?? ids[0])
+    : ids[0];
+};
+
+export const isGroup = (data: Data, row: string): boolean =>
+  flowStory(data, flowOfRow(row)).length === 0;
+
+export const nextFlow = (data: Data): NextFlow | null => {
+  const { flow, within } = data.model;
+  if (flow === null) return null;
+  const ids = flowsIn(data, within);
+  const id = ids[ids.indexOf(flow) + 1];
+  const next = listedFlows(data).flows.find((one) => one.id === id);
+  return next === undefined ? null : { id: next.id, name: next.name };
+};
+
+export const placeInList = (data: Data): string | null => {
+  const { flow, within } = data.model;
+  if (flow === null) return null;
+  const ids = flowsIn(data, within);
+  return `${ids.indexOf(flow) + 1} of ${ids.length}`;
+};
+
+const flowWhy = (
+  { results, notes }: Data['model'],
+  id: string,
+): string | null | undefined => {
+  const here = results[id];
+  return here === undefined
+    ? notes?.tested[id]
+    : (here.failure?.reason ?? null);
+};
+
+const flowMark = ({ model }: Data, ids: ReadonlyArray<string>): FlowMark => {
   const known = ids.flatMap((id) => {
     const why = flowWhy(model, id);
     return why === undefined ? [] : [why];
@@ -214,93 +242,64 @@ const flowMark = (
   return known.length > 0 && known.length === ids.length ? 'Passed' : 'None';
 };
 
-const flowWhy = (
-  { results, notes }: Data['model'],
-  id: string,
-): string | null | undefined => {
-  const here = results[id];
-  return here === undefined ? notes.tested[id] : (here.failure?.reason ?? null);
-};
-
-const isFolded = ({ model }: Data, id: string) =>
-  !(model.folds[id] ?? !id.includes('/'));
-
-const rowFor = (
-  data: Data,
-  listed: Listed,
-  one: Listed['flows'][number],
-): FlowRow => {
-  const { id, name, depth, kind } = one;
-  const isGroup = kind === 'group';
-  const ids = Flow.under(listed, id);
-  return {
-    id,
-    name,
-    starts: isGroup ? null : flowStarts(listed, one),
-    depth,
-    isGroup,
-    isOpen: !isFolded(data, id),
-    count: ids.length,
-    mark: flowMark(data, ids),
-    why: isGroup ? null : (flowWhy(data.model, id) ?? null),
-  };
-};
-
 const groupsAbove = (
   { flows }: Pick<Listed, 'flows'>,
   parent: string | null,
-): ReadonlyArray<Listed['flows'][number]> => {
+): ReadonlyArray<string> => {
   const group = flows.find(({ id }) => id === parent);
   return group === undefined
     ? []
-    : [...groupsAbove({ flows }, group.parent), group];
+    : [...groupsAbove({ flows }, group.parent), group.id];
 };
 
-export const flowRows = (data: Data): ReadonlyArray<FlowRow> => {
+const rowsOf = (data: Data, list: string): ReadonlyArray<FlowRow> => {
   const listed = listedFlows(data);
-  return listed.flows
-    .filter(({ parent }) =>
-      groupsAbove(listed, parent).every(({ id }) => !isFolded(data, id)),
-    )
-    .map((one) => rowFor(data, listed, one));
-};
-
-export const CHANGED = 'changed';
-
-export const changed = (data: Data): Changed | null => {
-  const { notes, seen, folds } = data.model;
-  const listed = listedFlows(data);
-  const flagged = new Set(notes.flagged?.flows);
-  const flows = listed.flows.filter(({ id }) => flagged.has(id));
-  if (flows.length === 0) return null;
-  const groups = new Map<string, ChangedGroup>();
-  for (const one of flows) {
-    const id = one.parent ?? '';
-    groups.set(id, {
+  const ofChanged = isOfChanged(list);
+  return listed.flows.flatMap((one) => {
+    const id = `${list}${one.id}`;
+    const ids = flowsIn(data, id);
+    const isShown = groupsAbove(listed, one.parent).every(
+      (above) => data.model.folds[`${list}${above}`] === true,
+    );
+    if (ids.length === 0 || !isShown) return [];
+    const isGroup = one.kind === 'group';
+    const isAllSeen = ids.every((flow) => isSeen(data, flow));
+    return {
       id,
-      name: groupsAbove(listed, one.parent)
-        .map(({ name }) => name)
-        .join(' › '),
-      rows: [
-        ...(groups.get(id)?.rows ?? []),
-        { ...rowFor(data, listed, one), isSeen: seen.includes(one.id) },
-      ],
-    });
-  }
-  return {
-    groups: [...groups.values()],
-    left: flows.filter(({ id }) => !seen.includes(id)).length,
-    isOpen: folds[CHANGED] ?? true,
-  };
+      name: one.name,
+      why: isGroup ? null : (flowWhy(data.model, one.id) ?? null),
+      depth: ofChanged ? one.depth + 1 : one.depth,
+      isGroup,
+      isOpen: data.model.folds[id] === true,
+      count: ofChanged
+        ? ids.filter((flow) => !isSeen(data, flow)).length
+        : ids.length,
+      mark: flowMark(data, ids),
+      isSeen: ofChanged ? isAllSeen : null,
+    };
+  });
 };
 
-export const runSaid = ({ model, state }: Data): string | null => {
-  const results = Object.values(model.results);
-  if (state._tag === 'Checking')
-    return `${results.length + 1} of ${results.length + 1 + state.next.length}`;
-  if (results.length === 0) return null;
-  const failed = results.filter(({ ok }) => !ok).length;
-  return failed === 0
-    ? `${results.length} passed`
-    : `${failed} failed, ${results.length - failed} passed`;
+export const flowRows = (data: Data): ReadonlyArray<FlowRow> =>
+  rowsOf(data, '');
+
+export const changedRows = (data: Data): ReadonlyArray<FlowRow> => {
+  const ids = flowsIn(data, CHANGED);
+  if (ids.length === 0) return [];
+  const isOpen = data.model.folds[CHANGED] === true;
+  const left = ids.filter((id) => !isSeen(data, id)).length;
+  return [
+    {
+      id: CHANGED,
+      name: 'Changed',
+      why: null,
+      depth: 0,
+      isGroup: true,
+      isOpen,
+      count: left,
+      mark: flowMark(data, ids),
+      isSeen: left === 0,
+    },
+    ...(isOpen ? rowsOf(data, CHANGED) : []),
+  ];
 };

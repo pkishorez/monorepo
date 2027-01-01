@@ -1,7 +1,6 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import type { FlowReport } from '../../../server/rpc/session/contract/index.ts';
 import { AGAIN } from '../../../server/rpc/contract/index.ts';
 import { FlowNotes } from '../../../services/flow-notes/contract/index.ts';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
@@ -88,37 +87,7 @@ export const setSpeed = Command.make('setSpeed', {
     ).pipe(Effect.ignore),
 });
 
-const failedWith = (reason: string): FlowReport => ({
-  ok: false,
-  steps: [],
-  failure: { step: 0, act: null, reason },
-});
+const REST = '1500 millis';
 
-export const check = Command.make('check', {
-  args: Schema.Struct({
-    id: Schema.String,
-    story: Schema.Array(Schema.String),
-  }),
-  run: ({ id, story }) => {
-    const checked = (report: FlowReport) => ({
-      _tag: 'Checked' as const,
-      id,
-      report,
-    });
-    return Effect.flatMap(KabukiSession, (session) =>
-      Stream.runLast(session.playFlow({ story, speed: 'instant' })),
-    ).pipe(
-      Effect.flatMap(Effect.fromOption),
-      Effect.map((news) =>
-        checked(news._tag === 'Ended' ? news.report : failedWith(AWAY)),
-      ),
-      Effect.catchTags({
-        FlowRefused: ({ reason }) =>
-          Effect.succeed(checked(failedWith(reason))),
-        RpcClientError: () => Effect.succeed(checked(failedWith(AWAY))),
-        NoSuchElementError: () => Effect.succeed(checked(failedWith(AWAY))),
-      }),
-      Effect.catchDefect(() => Effect.succeed(checked(failedWith(AWAY)))),
-    );
-  },
-});
+export const rest = (self: Self) =>
+  Effect.andThen(Effect.sleep(REST), self.send({ _tag: 'Rested' }));

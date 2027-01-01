@@ -18,53 +18,60 @@ with the `kabuki_*` MCP tools. Why is in
 
 - **A floating button** shows and hides the Flows, at once and with no motion.
   Drag it anywhere: it stays there. While a Flow plays, a ring around it fills
-  step by step. `Ctrl /` does the same.
+  step by step, and once it ended the button says whether it passed or failed.
+  `Ctrl /` does the same.
 - **The Flows are a card** beside the button, and on a phone as wide as the
-  screen. The app is dimmed while the list is open, and clear while a flow plays.
-  A tap on the dimmed app, or Escape, closes the card.
+  screen. It has one size, whatever it shows, and the app is dimmed under it. A tap
+  on the dimmed app, or Escape in the list, closes it.
+- **The moment a Flow is played the card closes**, and only the button stays over
+  the app. Shown again, it is where it was left: at the Flow that plays, and its step.
+  Showing and hiding it never stops or pauses what plays.
 - **Pulled down with a finger** it is put away, from anywhere on it that has
-  nothing left to scroll. What plays goes on.
+  nothing left to scroll.
 - It is above all else on the page. When the app opens a dialog or a popover,
   DevTools comes back over it.
 
 ## The Flows
 
-What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md).
+What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md). There are
+two screens, the list and one Flow, and nothing on either moves by itself.
+
+### The list
 
 - **Changed** is on top when an agent flagged flows with `flows_build`: the ones
-  its work touched, under the group each is in. Tick one off once it is checked;
-  the ticks are kept on this device until other flows are flagged.
-- **Flows** are in groups, as deep as the app has them.
-  Under a name, **Starts with** says how the app is as it opens: who is signed in,
-  and what is there.
-- **Tap a flow and it plays**: the app opens anew on fresh Fakes, at **Instant** or
-  0.5 to 3 times as fast as it would really be. **‹** goes back to the list, where
-  it was left.
-- **Run all**, or ▶ on a group, plays each at Instant and marks it passed or
-  failed, with why. What `flows_test` played is marked the same.
+  its work touched, in the same groups as all others, with how many are left to check.
+  A flow is ticked off once it was watched to its end and passed, at any speed but
+  Instant, or by hand. The ticks are kept on this device until other flows are flagged.
+- **All groups start folded**, those of Changed too, as deep as the app has them.
+- **Tap a flow** to open it. **▶** beside it plays it at once.
+- **▶ on a group**, or on Changed, plays its flows one after another. Changed begins with
+  the first that is not ticked off.
+- A mark says whether a flow passed or failed when it was last played, here or with
+  `flows_test`. One that failed says why.
 - **New flow** puts one together: it begins with how the app opens, and **Add
   step** lists only what may happen next.
+
+### One Flow
+
+- **All its steps**, the first with **Starts with**: who is signed in, and what is there.
+  While it plays the step it is at is marked, and one that failed says why.
+- **Play** opens the app anew on fresh Fakes, at **Instant** or 0.5 to 3 times as fast as
+  it would really be. **Tap a step** to play from there: the app gets to where that step
+  begins at once, and plays on, or stands still when paused.
+- **Pause** stops the app's time. Instant can't be paused.
+- **Next** plays the flow after this one: the next changed one when it was opened from
+  Changed, else the next of the list, or of the group that plays.
+- **Autoplay** goes on to the next by itself, a moment after one passed. It stops at one that
+  fails. It is on when a group is played, and off when one flow is picked.
 - **A cursor shows what it touches**: it glides to a button, goes down on it and
   springs back up, and the button sinks under it with a ripple inside. What is out of
   sight is scrolled to first. On a field it goes away while the words are typed
   at a person's pace, with the field lit around its edge, and is back when they are done. What a Fake does, such
   as the phone's back, has none. It stands still while paused, and Instant has none.
-- **Sounds**, the speaker on an open flow, makes its clicks and typing heard. It is off
+- **Sounds**, the speaker, makes its clicks and typing heard. It is off
   until turned on, and kept on this device. An iPhone set to silent stays silent.
   Turned on from another page, they are heard once the app's own page was tapped.
-- **The timeline** goes back and forth: tap any step, a part of the bar, or **Step
-  back** and **Step forward**. The app is opened anew, gets to where that step begins
-  at once, and plays on, or stands still when paused. **Pause** stops the app's time.
-  Instant can't be paused.
-- **While it plays the card is one small strip**, so that the app stays in sight:
-  **Pause**, the step it is at with what it does, and the bar. The app shows through it. **All
-  steps** opens the timeline, with the speed and the way back.
-- **The bar and the ring round the button say the same**: the steps done, and how
-  much of the step it is at. A dot on the bar is where it is now.
-- **With a finger**: swipe right goes back, from what plays to the Flows, which are where they were left. On the small
-  strip a swipe left or right goes a step on or back, one up shows all
-  steps, and one down there makes it small again. A finger along the bar shows
-  each step it is over, and goes to the one it leaves at. Each has a button too.
+- **‹**, a swipe right or Escape goes back to the list, where it was left, and ends what plays.
 
 ## The panel
 

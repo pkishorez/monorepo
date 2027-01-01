@@ -20,6 +20,8 @@ const GAP = 8;
 
 const CARD = 'var(--card-width)';
 
+const TALLEST = '40rem';
+
 export const besideButton = ({ x, y }: Place) => {
   const above = `${y} * (100% - ${BUTTON}px)`;
   const across = {
@@ -30,11 +32,11 @@ export const besideButton = ({ x, y }: Place) => {
     ? {
         ...across,
         top: `calc(${above} + ${BUTTON + GAP}px)`,
-        maxHeight: `calc(100% - ${above} - ${BUTTON + GAP}px)`,
+        height: `min(${TALLEST}, 100% - ${above} - ${BUTTON + GAP}px)`,
       }
     : {
         ...across,
         bottom: `calc(100% - ${above} + ${GAP}px)`,
-        maxHeight: `calc(${above} - ${GAP}px)`,
+        height: `min(${TALLEST}, ${above} - ${GAP}px)`,
       };
 };

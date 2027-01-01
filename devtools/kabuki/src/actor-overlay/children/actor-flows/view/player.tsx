@@ -2,10 +2,8 @@ import {
   PauseIcon,
   PlayIcon,
   RotateCcwIcon,
-  SkipBackIcon,
   SkipForwardIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Select,
@@ -14,8 +12,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
+import { Switch } from '@kestack/web-platform/ui/components/switch';
+import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import type { FlowSpeed } from '../../../../server/rpc/session/contract/index.ts';
-import type { Beside } from '../shape.ts';
+import {
+  hasPassed,
+  isOwn,
+  isPaused,
+  isPlaying,
+  nextFlow,
+} from '../shared/index.ts';
+import type { FlowsShape } from '../shape.ts';
+
+type Self = ViewPropsOf<typeof FlowsShape>;
 
 const SPEEDS: ReadonlyArray<FlowSpeed> = ['instant', 0.5, 1, 1.5, 2, 3];
 
@@ -24,111 +33,104 @@ const ITEMS = SPEEDS.map((speed) => ({
   label: speed === 'instant' ? 'Instant' : `${speed}×`,
 }));
 
-function Skip({
-  label,
-  to,
-  onSeek,
-  children,
-}: {
-  readonly label: string;
-  readonly to: number | null;
-  readonly onSeek: (to: number) => void;
-  readonly children: ReactNode;
-}) {
+function Play(self: Self) {
+  const { model, send } = self;
+  if (isPlaying(self)) {
+    const paused = isPaused(self);
+    return (
+      <Button
+        className="min-w-0 flex-1"
+        disabled={model.speed === 'instant'}
+        onClick={() => send({ _tag: paused ? 'Resumed' : 'Paused' })}
+      >
+        {paused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
+        {paused ? 'Resume' : 'Pause'}
+      </Button>
+    );
+  }
+  const isAgain = model.report !== null;
   return (
     <Button
-      variant="secondary"
-      size="icon"
-      aria-label={label}
-      disabled={to === null}
-      onClick={() => to !== null && onSeek(to)}
+      variant={
+        hasPassed(self) && nextFlow(self) !== null ? 'secondary' : 'primary'
+      }
+      className="min-w-0 flex-1"
+      onClick={() => send({ _tag: 'Played' })}
     >
-      {children}
+      {isAgain ? <RotateCcwIcon aria-hidden /> : <PlayIcon aria-hidden />}
+      {isAgain ? 'Again' : 'Play'}
     </Button>
   );
 }
 
-export function Player({
-  speed,
-  isPlaying,
-  isPaused,
-  beside,
-  onSpeed,
-  onSeek,
-  onPlay,
-  onPause,
-  onResume,
-}: {
-  readonly speed: FlowSpeed;
-  readonly isPlaying: boolean;
-  readonly isPaused: boolean;
-  readonly beside: Beside | null;
-  readonly onSpeed: (speed: FlowSpeed) => void;
-  readonly onSeek: (to: number) => void;
-  readonly onPlay: () => void;
-  readonly onPause: () => void;
-  readonly onResume: () => void;
-}) {
+function Speed(self: Self) {
+  const { speed } = self.model;
+  const playing = isPlaying(self);
   return (
-    <div className="flex shrink-0 gap-2 px-4 pb-4 pt-3">
-      {beside !== null && (
-        <Skip label="Step back" to={beside.back} onSeek={onSeek}>
-          <SkipBackIcon aria-hidden />
-        </Skip>
-      )}
-      {isPlaying ? (
-        <Button
-          variant="secondary"
-          className="min-w-0 flex-1"
-          labels={['Pause', 'Resume']}
-          disabled={speed === 'instant'}
-          onClick={isPaused ? onResume : onPause}
-        >
-          {isPaused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
-          {isPaused ? 'Resume' : 'Pause'}
-        </Button>
-      ) : (
-        <Button className="min-w-0 flex-1" onClick={onPlay}>
-          {beside === null ? (
-            <PlayIcon aria-hidden />
-          ) : (
-            <RotateCcwIcon aria-hidden />
-          )}
-          {beside === null ? 'Play' : 'Again'}
-        </Button>
-      )}
-      {beside !== null && (
-        <Skip label="Step forward" to={beside.next} onSeek={onSeek}>
-          <SkipForwardIcon aria-hidden />
-        </Skip>
-      )}
-      <Select
-        items={ITEMS}
-        value={`${speed}`}
-        disabled={isPlaying && speed === 'instant'}
-        onValueChange={(next) => {
-          const picked = SPEEDS.find((one) => `${one}` === next);
-          if (picked !== undefined) onSpeed(picked);
-        }}
+    <Select
+      items={ITEMS}
+      value={`${speed}`}
+      disabled={playing && speed === 'instant'}
+      onValueChange={(next) => {
+        const picked = SPEEDS.find((one) => `${one}` === next);
+        if (picked !== undefined)
+          self.send({ _tag: 'SpeedPicked', speed: picked });
+      }}
+    >
+      <SelectTrigger aria-label="Speed" className="w-26 shrink-0">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {ITEMS.map(({ value, label }) => (
+          <SelectItem
+            key={value}
+            value={value}
+            disabled={playing && value === 'instant'}
+          >
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function Next(self: Self) {
+  const { model, send } = self;
+  const next = nextFlow(self);
+  return (
+    <div className="flex items-center gap-3">
+      <Button
+        variant={hasPassed(self) && next !== null ? 'primary' : 'secondary'}
+        className="min-w-0 flex-1 justify-start"
+        disabled={next === null}
+        onClick={() => send({ _tag: 'NextPlayed' })}
       >
-        <SelectTrigger
-          aria-label="Speed"
-          className={beside === null ? 'w-26 shrink-0' : 'w-22 shrink-0'}
-        >
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {ITEMS.map(({ value, label }) => (
-            <SelectItem
-              key={value}
-              value={value}
-              disabled={isPlaying && value === 'instant'}
-            >
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <SkipForwardIcon aria-hidden />
+        <span className="truncate">
+          {next === null ? 'This is the last one' : `Next: ${next.name}`}
+        </span>
+      </Button>
+      <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2 text-caption text-muted-foreground">
+        Autoplay
+        <Switch
+          aria-label="Autoplay"
+          checked={model.isAutoplay}
+          onCheckedChange={(isOn) => send({ _tag: 'AutoplayTurned', isOn })}
+        />
+      </label>
+    </div>
+  );
+}
+
+export function Player(self: Self) {
+  return (
+    <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-4">
+      <div className="flex gap-2">
+        <Play {...self} />
+        <Speed {...self} />
+      </div>
+      {!isOwn(self) && <Next {...self} />}
     </div>
   );
 }

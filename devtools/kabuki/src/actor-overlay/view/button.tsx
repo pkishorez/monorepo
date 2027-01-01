@@ -1,4 +1,4 @@
-import { ListVideoIcon, XIcon } from 'lucide-react';
+import { CheckIcon, CircleAlertIcon, ListVideoIcon, XIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -13,8 +13,33 @@ export const ROOM_CLASS =
 
 const STARTS = 6;
 
-const said = (mark: Mark): string =>
-  mark._tag === 'Playing' ? `, step ${mark.at + 1} of ${mark.total}` : '';
+const said = (mark: Mark): string => {
+  switch (mark._tag) {
+    case 'Nothing':
+      return '';
+    case 'Playing':
+      return `, step ${mark.at + 1} of ${mark.total}`;
+    case 'Ended':
+      return mark.isOk ? ', it passed' : ', it failed';
+  }
+};
+
+function Icon({
+  isOpen,
+  mark,
+}: {
+  readonly isOpen: boolean;
+  readonly mark: Mark;
+}) {
+  if (isOpen) return <XIcon aria-hidden className="size-4" />;
+  if (mark._tag !== 'Ended')
+    return <ListVideoIcon aria-hidden className="size-4" />;
+  return mark.isOk ? (
+    <CheckIcon aria-hidden className="size-5" />
+  ) : (
+    <CircleAlertIcon aria-hidden className="size-5 text-destructive" />
+  );
+}
 
 interface Held {
   readonly x: number;
@@ -92,11 +117,7 @@ export function FloatingButton({
         }}
         className="pointer-events-auto absolute grid touch-none place-items-center rounded-full border border-border bg-popover text-foreground shadow-popup select-none focus-visible:outline-2 focus-visible:outline-ring"
       >
-        {isOpen ? (
-          <XIcon aria-hidden className="size-4" />
-        ) : (
-          <ListVideoIcon aria-hidden className="size-4" />
-        )}
+        <Icon isOpen={isOpen} mark={mark} />
         {mark._tag === 'Playing' && (
           <svg
             aria-hidden

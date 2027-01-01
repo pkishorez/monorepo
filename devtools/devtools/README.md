@@ -175,8 +175,8 @@ me the flows":
 1. It picks the flows its work touched, and plays them with `flows_test`.
 2. `flows_build` builds the app on its fakes and answers links: one for this Mac, one
    for any phone on the same Wi-Fi, and one for anywhere while the tunnel is on.
-3. Open one. The button on the page lists the flows, **Changed** ones on top. Tap one
-   to play it over the app, and tick it off once it is checked.
+3. Open one. The button on the page lists the flows, **Changed** ones on top. ▶
+   there plays them one after another over the app, and ticks off each that passed.
 
 How it works:
 

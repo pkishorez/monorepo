@@ -18,7 +18,6 @@ export const SessionFlows = SessionFlowsShape.build({
   children: {
     flows: Actor.child(Flows, {
       while: (self) => isThere(showing(self)),
-      props: () => ({ isCard: false }),
     }),
   },
 });
