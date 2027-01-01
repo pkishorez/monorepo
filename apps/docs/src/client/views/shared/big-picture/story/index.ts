@@ -1,5 +1,6 @@
 export { readLine } from './line.ts';
 export { isSameSight, sightOn } from './sight.ts';
+export { skipWithinTopic } from './skip.ts';
 export {
   cuesReached,
   isLit,

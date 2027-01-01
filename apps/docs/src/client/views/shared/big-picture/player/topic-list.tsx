@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
 import { strong } from '../../colours/index.ts';
-import { type Placed, shareTold } from '../story/index.ts';
+import type { Placed } from '../story/index.ts';
 import { useRoom, useTelling } from './room.tsx';
+import { ToldFill } from './told-fill.tsx';
 
 function Row({
   one,
@@ -16,7 +17,7 @@ function Row({
   readonly onFold: () => void;
   readonly onPick: (topic: Placed) => void;
 }) {
-  const { story, at, word, told, hasBegun, isOver } = useTelling();
+  const { story, at, told, hasBegun, isOver } = useTelling();
   const isHere = hasBegun && !isOver && story[at]?.topic === one;
   const { name, colour } = one.topic;
   return (
@@ -29,13 +30,7 @@ function Row({
         onClick={() => onPick(one)}
         className="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 overflow-hidden rounded-control px-2 text-left text-control [--press-weight:0.5] hover:bg-foreground/5 aria-[current]:bg-foreground/6 md:min-h-10"
       >
-        {isHere && (
-          <span
-            aria-hidden
-            className="absolute inset-0 origin-left bg-foreground/8 transition-transform duration-300 ease-linear"
-            style={{ transform: `scaleX(${shareTold(story, at, word)})` }}
-          />
-        )}
+        {isHere && <ToldFill />}
         <span
           aria-hidden
           className="relative h-4 w-5 shrink-0 rounded-[5px]"

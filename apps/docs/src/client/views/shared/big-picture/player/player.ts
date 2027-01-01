@@ -4,6 +4,7 @@ import {
   type Moment,
   type Placed,
   sightOn,
+  skipWithinTopic,
   storyStartingAt,
 } from '../story/index.ts';
 import type { Voice } from './voice.ts';
@@ -67,12 +68,13 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     audio?.pause();
   };
 
+  const wordAt = (time: number) =>
+    (clip()?.at.filter((start) => start <= time + A_LITTLE_EARLY).length ?? 0) -
+    1;
   const listen = () => {
     clearInterval(listening);
     listening = setInterval(() => {
-      const time = (audio?.currentTime ?? 0) + A_LITTLE_EARLY;
-      const word =
-        (clip()?.at.filter((start) => start <= time).length ?? 0) - 1;
+      const word = wordAt(audio?.currentTime ?? 0);
       if (word > now.word) set({ word });
     }, TICK);
   };
@@ -152,6 +154,29 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     later(speak, TO_SETTLE.still);
   };
 
+  const secondsIn = ({ line }: Moment) => voice.get(line.says)?.seconds ?? 0;
+  const timeNow = () => {
+    const now = moment();
+    if (phase === 'before' || !now) return 0;
+    return phase === 'after' ? secondsIn(now) : (audio?.currentTime ?? 0);
+  };
+  const skip = (by: number) => {
+    const from = moment();
+    if (!from || !now.hasBegun) return;
+    const here = { at: now.at, time: timeNow() };
+    const there = skipWithinTopic(now.story, here, by, secondsIn);
+    if (there === here) return;
+    hush();
+    set({ at: there.at, isPicked: false, isOver: false });
+    if (there.at !== here.at) load();
+    if (audio) audio.currentTime = there.time;
+    phase = 'during';
+    set({ word: wordAt(there.time) });
+    const to = moment();
+    if (now.isPlaying && to)
+      later(speak, isMove(from, to) ? TO_SETTLE.move : 0);
+  };
+
   return {
     hear: (hear: () => void) => {
       hearers.add(hear);
@@ -167,6 +192,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     },
     startAt,
     pause,
+    skip,
     toggle: () => (now.isPlaying ? pause() : play()),
   };
 };

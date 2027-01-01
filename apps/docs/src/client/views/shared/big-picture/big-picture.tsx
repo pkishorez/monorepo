@@ -1,14 +1,45 @@
 import { useEffect, useId, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronDownIcon, PauseIcon, PlayIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  RotateCwIcon,
+} from 'lucide-react';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
 import { OpenMap } from './open-map.tsx';
-import { useRoom, useTelling } from './player/index.ts';
+import { ToldFill, useRoom, useTelling } from './player/index.ts';
 import { SmallMap } from './small-map.tsx';
 import { Stage } from './stage/index.ts';
 
 const isOnControl = ({ target }: KeyboardEvent) =>
   target instanceof Element && target.closest('button, a, input') !== null;
+
+const SKIP = 5;
+
+function SkipButton({ by }: { readonly by: number }) {
+  const { player } = useRoom();
+  const Turn = by < 0 ? RotateCcwIcon : RotateCwIcon;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      haptic="light"
+      aria-label={`${by < 0 ? 'Back' : 'Forward'} ${SKIP} seconds`}
+      onClick={() => player.skip(by)}
+      className="relative size-12 rounded-full [&_svg]:size-8"
+    >
+      <Turn aria-hidden strokeWidth={1.5} />
+      <span
+        aria-hidden
+        className="absolute inset-0 grid place-items-center pt-px text-[0.6875rem] font-bold"
+      >
+        {SKIP}
+      </span>
+    </Button>
+  );
+}
 
 function Caption() {
   const { story, at, word, hasBegun } = useTelling();
@@ -46,8 +77,8 @@ export function BigPicture() {
   const [isMapOpen, setIsMapOpen] = useState(false);
   const map = useId();
   const now = story[at];
-  const name =
-    hasBegun && !isOver && now ? now.topic.topic.name : root.topic.name;
+  const isTelling = hasBegun && !isOver;
+  const name = isTelling && now ? now.topic.topic.name : root.topic.name;
 
   useEffect(() => {
     const press = (event: KeyboardEvent) => {
@@ -69,13 +100,14 @@ export function BigPicture() {
           aria-controls={map}
           aria-label={`${name}. Map of topics`}
           onClick={() => setIsMapOpen(!isMapOpen)}
-          className="-ml-2 flex h-12 items-center gap-3 rounded-surface px-2.5 text-left [--press-weight:0.5] hover:bg-foreground/5"
+          className={`relative -ml-2 flex h-12 items-center gap-3 overflow-hidden rounded-surface px-2.5 text-left [--press-weight:0.5] ${isTelling ? 'bg-foreground/6' : 'hover:bg-foreground/5'}`}
         >
+          {isTelling && <ToldFill />}
           <SmallMap />
-          <span className="text-control font-semibold">{name}</span>
+          <span className="relative text-control font-semibold">{name}</span>
           <ChevronDownIcon
             aria-hidden
-            className={`-ml-1 size-4 text-muted-foreground transition-transform duration-250 ease-out ${isMapOpen ? 'rotate-180' : ''}`}
+            className={`relative -ml-1 size-4 text-muted-foreground transition-transform duration-250 ease-out ${isMapOpen ? 'rotate-180' : ''}`}
           />
         </Pressable>
       </div>
@@ -98,27 +130,31 @@ export function BigPicture() {
         />
       </div>
       <Caption />
-      <div className="flex h-16 shrink-0 items-center justify-center">
+      <div className="flex h-16 shrink-0 items-center justify-center gap-5">
         {hasBegun ? (
-          <Button
-            size="icon"
-            aria-label={
-              isOver ? 'Play from the start' : isPlaying ? 'Pause' : 'Play'
-            }
-            onClick={player.toggle}
-            className="size-14 rounded-full [&_svg]:size-6"
-          >
-            {isPlaying ? (
-              <PauseIcon aria-hidden fill="currentColor" strokeWidth={0} />
-            ) : (
-              <PlayIcon
-                aria-hidden
-                fill="currentColor"
-                strokeWidth={0}
-                className="translate-x-px"
-              />
-            )}
-          </Button>
+          <>
+            <SkipButton by={-SKIP} />
+            <Button
+              size="icon"
+              aria-label={
+                isOver ? 'Play from the start' : isPlaying ? 'Pause' : 'Play'
+              }
+              onClick={player.toggle}
+              className="size-14 rounded-full [&_svg]:size-6"
+            >
+              {isPlaying ? (
+                <PauseIcon aria-hidden fill="currentColor" strokeWidth={0} />
+              ) : (
+                <PlayIcon
+                  aria-hidden
+                  fill="currentColor"
+                  strokeWidth={0}
+                  className="translate-x-px"
+                />
+              )}
+            </Button>
+            <SkipButton by={SKIP} />
+          </>
         ) : (
           <Button onClick={player.toggle}>
             <PlayIcon aria-hidden fill="currentColor" strokeWidth={0} />

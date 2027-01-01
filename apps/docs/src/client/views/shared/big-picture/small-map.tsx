@@ -33,7 +33,7 @@ export function SmallMap() {
     <svg
       viewBox={`${left} 0 ${width} ${height}`}
       aria-hidden="true"
-      className="h-9 w-12 shrink-0 overflow-visible"
+      className="relative h-9 w-12 shrink-0 overflow-visible"
     >
       {topics.map((one) => {
         const share =

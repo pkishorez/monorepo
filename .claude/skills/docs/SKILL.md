@@ -142,10 +142,14 @@ The line between them is the most important rule of the code.
      it ended. Two sentences in one block are about 0.8 seconds apart.
 - Silence at either end of a clip is not played, and the pauses inside a
   sentence are kept.
-- **Two controls**, and no more: play or pause at the bottom, and the map at
-  the top. No steps, arrows or time slider, and the picture is not pressed.
+- **Few controls**: at the bottom play or pause, with 5 seconds back and 5
+  seconds on beside it, and the map at the top. No steps or time slider, and the
+  picture is not pressed.
+- Skipping stays in the topic being told. Back stops at its start, and on stops
+  a second before its end, so only the voice itself goes on to the next one.
 - **The map button** is a miniature of the map beside the topic's name. The
-  block being told fills as it goes, and a told one stays filled.
+  block being told fills as it goes, and a told one stays filled. The button
+  itself fills too, as the topic's row in the sidebar does.
 - **The open map** is a compact list over the picture. The picture goes soft
   behind it and plays on, with the sentence and the pause button still clear.
   Picking a topic closes the list and starts the voice there. The button, a
