@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef } from 'react';
+import { type PointerEvent, useRef, useState } from 'react';
 import {
   ChevronUpIcon,
   PauseIcon,
@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { GestureZone, useGesture } from '@kestack/use-gesture';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
+import { AnimatePresence, motion } from 'motion/react';
+import { ON_COLOUR, strong } from '../colours/index.ts';
 import { useRoom, useTelling } from './player/index.ts';
 
 export const SKIP = 5;
@@ -137,6 +139,39 @@ function PlayButton() {
   );
 }
 
+const ROLL = {
+  enter: (way: number) => ({ y: `${way * 70}%`, opacity: 0 }),
+  rest: { y: '0%', opacity: 1 },
+  leave: (way: number) => ({ y: `${way * -70}%`, opacity: 0 }),
+};
+
+function RollingName({ name }: { readonly name: string }) {
+  const { at, isHeld } = useTelling();
+  const [shown, setShown] = useState({ name, at, way: 1 });
+  if (shown.name !== name) setShown({ name, at, way: at < shown.at ? -1 : 1 });
+  return (
+    <span className="relative grid h-7 min-w-0 flex-1 items-center overflow-hidden text-left text-control font-semibold">
+      <AnimatePresence initial={false} custom={shown.way}>
+        <motion.span
+          key={name}
+          custom={shown.way}
+          variants={ROLL}
+          initial="enter"
+          animate="rest"
+          exit="leave"
+          transition={{
+            duration: isHeld ? 0.2 : 0.5,
+            ease: [0.65, 0, 0.35, 1],
+          }}
+          className="col-start-1 row-start-1 truncate"
+        >
+          {name}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
 interface MapButton {
   readonly map: string;
   readonly isMapOpen: boolean;
@@ -147,7 +182,7 @@ function Controls({ map, isMapOpen, onMap }: MapButton) {
   const { root } = useRoom();
   const { story, at, share, isHeld, hasBegun, isOver } = useTelling();
   const topic = hasBegun && !isOver ? story[at]?.topic : undefined;
-  const { name } = (topic ?? root).topic;
+  const { name, colour } = (topic ?? root).topic;
   return (
     <div
       {...useDrag()}
@@ -168,22 +203,28 @@ function Controls({ map, isMapOpen, onMap }: MapButton) {
           style={{ transform: `scaleX(${share})` }}
         />
       </div>
-      <SkipButton by={-SKIP} />
-      <PlayButton />
-      <SkipButton by={SKIP} />
       <Pressable
         aria-expanded={isMapOpen}
         aria-controls={map}
         aria-label={`${name}. Map of topics`}
         onClick={onMap}
-        className="relative ml-auto flex h-12 min-w-0 items-center gap-1.5 rounded-surface pr-2 pl-3 [--press-weight:0.5] hover:bg-foreground/5"
+        className="relative mr-1 flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-surface px-2 [--press-weight:0.5] hover:bg-foreground/5"
       >
-        <span className="truncate text-control font-semibold">{name}</span>
-        <ChevronUpIcon
+        <span
           aria-hidden
-          className={`size-4 shrink-0 text-muted-foreground transition-transform duration-250 ease-out ${isMapOpen ? 'rotate-180' : ''}`}
-        />
+          className="grid size-6 shrink-0 place-items-center rounded-[7px] transition-colors duration-500 ease-in-out"
+          style={{ background: strong(colour), color: ON_COLOUR }}
+        >
+          <ChevronUpIcon
+            strokeWidth={2.5}
+            className={`size-4 transition-transform duration-250 ease-out ${isMapOpen ? 'rotate-180' : ''}`}
+          />
+        </span>
+        <RollingName name={name} />
       </Pressable>
+      <SkipButton by={-SKIP} />
+      <PlayButton />
+      <SkipButton by={SKIP} />
     </div>
   );
 }

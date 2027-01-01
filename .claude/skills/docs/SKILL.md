@@ -142,9 +142,12 @@ The line between them is the most important rule of the code.
      it ended. Two sentences in one block are about 0.8 seconds apart.
 - Silence at either end of a clip is not played, and the pauses inside a
   sentence are kept.
-- **One bar** under the sentence holds every control: 5 seconds back, play or
-  pause, 5 seconds on, and the name of the topic, which opens the map. Nothing is
-  at the top, and the picture is not pressed.
+- **One bar** under the sentence holds every control. On the left is the topic,
+  its colour and its name, which opens the map. On the right are 5 seconds back,
+  play or pause, and 5 seconds on. Nothing is at the top, and the picture is not
+  pressed.
+- **The topic on the bar changes smoothly**: its colour turns into the next one,
+  and its name rolls up as the story goes on and down as it goes back.
 - **The bar is the progress** of the whole story. It fills softly, as the topic's
   row in the sidebar does. There is no line, no dots and no times.
 - A press is a press. A drag, from anywhere on the bar, moves the story from
@@ -154,8 +157,9 @@ The line between them is the most important rule of the code.
 - **A picked topic arrives** as it does in the story: the map as the sentence
   before it left it, and then the move into the topic. So its first sentence has
   to make sense to someone who did not hear the one before.
-- **The open map** is a compact list over the picture. The picture goes soft
-  behind it and plays on, with the sentence and the pause button still clear.
+- **The open map** is a compact list that grows out of the topic on the bar, its
+  rows in line with it. The picture and the sentence go soft behind it and play
+  on, and every button stays clear.
   Picking a topic closes the list and starts the voice there. The name, a
   press beside the rows, or Esc closes it. Space pauses.
 - At the end the whole map stays in sight.

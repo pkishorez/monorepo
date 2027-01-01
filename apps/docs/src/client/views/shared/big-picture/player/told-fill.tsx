@@ -7,7 +7,7 @@ export function ToldFill() {
     <span
       key={story[at]?.topic.id}
       aria-hidden
-      className="absolute inset-0 origin-left bg-foreground/8 transition-transform duration-300 ease-linear"
+      className="absolute inset-0 origin-left bg-foreground/8 transition-[transform,opacity] duration-300 ease-linear starting:opacity-0"
       style={{ transform: `scaleX(${shareTold(story, at, word)})` }}
     />
   );

@@ -61,17 +61,20 @@ export function BigPicture() {
     <div className="mx-auto flex size-full max-w-5xl flex-col px-4 md:px-8 pb-[max(1.25rem,var(--safe-bottom))]">
       <div className="relative -mx-4 md:-mx-8 min-h-0 flex-1">
         <div
-          className={`absolute inset-0 transition-[filter,opacity] duration-350 ease-in-out ${isMapOpen ? 'opacity-40 blur-md' : ''}`}
+          className={`absolute inset-0 flex flex-col transition-[filter,opacity] duration-250 ease-out ${isMapOpen ? 'opacity-40 blur-md' : ''}`}
         >
-          <Stage
-            root={root}
-            story={story}
-            at={at}
-            word={word}
-            isPicked={isPicked}
-            picks={picks}
-            isHeld={isHeld}
-          />
+          <div className="relative min-h-0 flex-1">
+            <Stage
+              root={root}
+              story={story}
+              at={at}
+              word={word}
+              isPicked={isPicked}
+              picks={picks}
+              isHeld={isHeld}
+            />
+          </div>
+          <Caption />
         </div>
         <OpenMap
           id={map}
@@ -79,7 +82,6 @@ export function BigPicture() {
           onClose={() => setIsMapOpen(false)}
         />
       </div>
-      <Caption />
       <Bar
         isMapOpen={isMapOpen}
         map={map}
