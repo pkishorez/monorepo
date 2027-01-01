@@ -9,17 +9,19 @@ The docs website is for people. Pictures and a voice do the telling, with as
 few words on the screen as possible. Every package is explained in the same
 form, so someone who knows one knows how to read the next.
 
-Understandable beats impressive. When a picture is clever but has to be worked
-out, make it plainer.
+**Simple beats everything else.** Simple words, simple pictures, one idea at a
+time. When a sentence or a picture has to be worked out, make it plainer. When
+it can go, take it out.
 
 What a package's pages say is in its own plan, such as
 [std-toolkit-plan.md](../../../apps/docs/docs/std-toolkit-plan.md). This skill
 holds only what is the same for all of them. How the site is built is in its
 [README](../../../apps/docs/README.md).
 
-**What is made.** The big picture, with std-toolkit as the model to copy. The
-landing page is still a title and three cards, and the workflow and the
-explainers are not designed yet.
+**What is made.** The big picture, with std-toolkit as the model to copy. Its
+code still goes in and out with a camera, and is being rebuilt to grow in place
+as written here. The landing page is still a title and three cards, and the
+workflow and the explainers are not designed yet.
 
 ## A package's pages
 
@@ -49,30 +51,47 @@ belong together. How to use each one is the workflow's job.
 Everything is a **topic**: a name, a colour, a picture and a few sentences.
 Every topic is the same plain block. There are no frames and no other kinds.
 
-A person decides where the big picture stops, with one question: **can you
-follow the next topic without this one?**
+| Topic       | What it is                            | Where it is                                            |
+| ----------- | ------------------------------------- | ------------------------------------------------------ |
+| **Child**   | A part that a topic breaks down into  | Below it on the map, joined by a line                  |
+| **Sibling** | Another part, or choice, of one topic | Beside it. Three at most                               |
+| **Nested**  | More about the same thing             | Inside the open block, only its name. Never on the map |
 
-- No: it is a **main topic**, and always told, in two or three sentences.
-- Yes: it is a **deeper topic**, and told only when someone picks it.
+One question decides between child and nested: **can you follow the rest
+without it?**
+
+- No: it is a child, and always told, in two or three sentences.
+- Yes: it is nested, and told only when someone picks it. It is an explainer,
+  and the list of explainers has it too.
+
+There is one level of nesting. A nested topic that needs its own is a child.
 
 Where there are two answers to one problem, each is a topic. Both look alike
 until both are told. Then the one not taken turns hollow, and nothing leaves it.
 
-### The three places a sentence is said
+### How the map moves
 
-| Place      | What is in sight                      | What it is for                       |
-| ---------- | ------------------------------------- | ------------------------------------ |
-| **Inside** | The topic alone, with its picture     | What it is                           |
-| **Back**   | The topic above it, and its topics    | Why there is a next one. At most one |
-| **Open**   | The topic, with its own topics around | What it is made of, before going in  |
+The camera never zooms. A block grows, and the map makes room.
 
-The story is the tree, read from top to bottom: inside, back, open, then each
-main topic in turn. Nobody writes an order, a camera move or a time by hand.
-The very last sentence is said over the whole map.
+1. **Grow.** The block being told grows where it stands. Its siblings move
+   aside and what is below moves down, and both fade back. Its picture comes as
+   the voice starts.
+2. **Shrink.** It goes back to a small block, so the whole map so far is in
+   sight for a moment.
+3. **Go on.** The camera slides to the next block, and that one grows.
 
-What else is in sight: where you came from and what stood beside it, very
-faint, and nothing at all while inside. A block that holds more only says how
-many topics it has.
+- The lines between blocks never go away, and stay on their blocks as they move.
+- The children of the open block wait below it in grey. Each gets its colour on
+  the word that names it. Nothing further down is shown.
+- A nested topic lifts out of its name, over the open block, and goes back into
+  it. The map does not move.
+- The tree grows down, on a phone and on a desktop.
+
+The story is the tree, read from top to bottom. A sentence is said in one of
+three places: **inside** the open block, which says what it is; **back** on the
+map, which says why there is a next one, at most once; or **open**, on the map
+with its children, which says what it is made of. Nobody writes an order, a
+camera move or a time by hand. The last sentence is said over the whole map.
 
 ### What is shared, and what is free
 
@@ -81,7 +100,7 @@ The line between them is the most important rule of the code.
 | Shared by every package: `shared/big-picture/` | Owned by each topic: its own folder     |
 | ---------------------------------------------- | --------------------------------------- |
 | Playing the voice, and what comes next         | Its sentences                           |
-| Going in, out and on to the next               | Its **film**: what happens in its block |
+| Growing, shrinking and going on to the next    | Its **film**: what happens in its block |
 | The block around a film, and its name          | What the colours in that film stand for |
 | The map, small and open                        | The topics under it                     |
 
@@ -95,10 +114,14 @@ The line between them is the most important rule of the code.
 
 ### How it plays
 
-- It plays by itself, from the first main topic to the last, like someone
-  talking: a tenth to a quarter of a second between two sentences, also from
-  one topic to the next. Silence at either end of a clip is not played. After a
-  deeper topic it goes on with the next main one.
+- It plays by itself, from the first topic to the last, and after a nested topic
+  goes on where it was. Each idea gets time to land:
+  1. The voice ends, and everything stands still for about half a second.
+  2. The map moves.
+  3. The voice comes back while the block is landing, 1.3 to 1.5 seconds after
+     it ended. Two sentences in one block are about 0.8 seconds apart.
+- Silence at either end of a clip is not played, and the pauses inside a
+  sentence are kept.
 - **Two controls**, and no more: play or pause at the bottom, and the map at
   the top. No steps, arrows or time slider, and the picture is not pressed.
 - **The map button** is a miniature of the map beside the topic's name. The
@@ -108,13 +131,12 @@ The line between them is the most important rule of the code.
   Picking a topic closes the list and starts the voice there. The button, a
   press beside the rows, or Esc closes it. Space pauses.
 - At the end the whole map stays in sight.
-- One recording serves a phone and a desktop. Only the place of each topic
-  differs: across on a desktop, down on a phone.
+- One recording serves a phone and a desktop.
 
 ## The workflow
 
 Steps in the order someone takes them, on a timeline. After each step the
-reader chooses: go deeper here, or on to the next. Its player is not designed
+reader chooses: more about this one, or on to the next. Its player is not designed
 yet.
 
 ## Explainers
@@ -124,10 +146,16 @@ designed yet.
 
 ## Words
 
+- **Simple technical English.** Short sentences, twelve words or fewer where it
+  can be. One idea in each. Everyday verbs: keep, find, ask, add, change.
+- A new word is explained in the sentence that brings it: "An entity is one kind
+  of thing."
+- One example runs through a whole package, such as a to-do app, and its things
+  look the same in every picture.
 - Start a topic straight with its substance. Only its last sentence may lead
   on. No "hey", no "next we will look at".
 - Each sentence builds on the one before. If one can go, it goes.
-- Plain words, and the same word for the same thing everywhere.
+- The same word for the same thing everywhere.
 - No code on the screen in a big picture.
 - Everything said is true. Check it against the package's code first, and
   write what you checked in the package's plan. What is not proven, such as how
@@ -146,12 +174,11 @@ designed yet.
 - What is said is what moves, on the word that says it. Nothing moves for show.
 - A thing keeps its shape and its place. What becomes something else glides
   into it, so the eye never has to look for it again.
-- Go in, back out, go into the next. Never sideways between far topics. Only a
-  topic picked by hand fades straight in.
+- A topic picked by hand fades straight in, when it is far away on the map.
 - Every move starts slow, goes fast, and stops slow: about 0.9 seconds inside a
   film and 1.5 for going in or out. No springs and no bounce.
-- A move starts just before the word it belongs to, so its fast middle falls on
-  the word. The next sentence starts while the last move is still landing.
+- Inside a picture, a move starts just before the word it belongs to, so its fast
+  middle falls on the word.
 - Few things at once, with room around them. When it feels tight, take
   something out before making anything smaller.
 - A name never leaves its block and never crosses its own picture. One that
@@ -230,7 +257,7 @@ in the topic above.
 ### Add a topic
 
 1. Make its folder under the topic it belongs to, with an `index.ts`, and add
-   it there: to `topics` when it is a main one, to `deeper` when it is not.
+   it there: to `topics` when it is a child, to `deeper` when it is nested.
 2. Write its sentences: `inside`, and `back` and `open` when they are needed.
    Mark the words that move something, as in
    `'To answer a question, you [join] them again.'`. Where the mark needs
