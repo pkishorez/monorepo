@@ -24,6 +24,7 @@
 
 **Minor**
 
+- `ui/components/brand-icons` gives the logos of Claude, ChatGPT, Gemini, Grok, GitHub Copilot, OpenCode and other AI companies, each a component, such as `ClaudeIcon`.
 - `ui/blocks/trail` gives `Trail`, `TrailScreen`, `TrailNext` and `TrailBack`: screens opened one from another. On a phone it is a Stack. From `md` the newest is the largest, and each one before it lies behind it a step smaller.
 - `ui/blocks/title-drawer` gives `TitleDrawer`: a place's large title over a line on how it is, opening a drawer with more about it. `TitleDrawerUpdate` is its row that says whether the place is up to date, and `TitleDrawerLoading` the same title while its place still loads.
 - `ui/blocks/build-report` gives `BuildReport`: how something's builds went, with the button to build again or stop, and the error to copy.

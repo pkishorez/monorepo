@@ -271,6 +271,11 @@ const TABLE = [
             summary: 'A key or a shortcut, shown as a key cap.',
           },
           {
+            slug: 'brand-icons',
+            title: 'Brand icons',
+            summary: 'The logos of Claude, ChatGPT, Gemini and others.',
+          },
+          {
             slug: 'scroll-area',
             title: 'Scroll area',
             summary: 'A region that scrolls inside itself, with a thin bar.',

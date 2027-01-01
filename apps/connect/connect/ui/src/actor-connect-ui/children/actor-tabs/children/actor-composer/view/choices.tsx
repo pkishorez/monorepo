@@ -30,7 +30,7 @@ export function Choices({
           <AccountMark
             provider={agent.provider}
             name={agent.name}
-            size="tiny"
+            size="bare"
           />
         )}
         <span

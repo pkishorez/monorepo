@@ -27,11 +27,11 @@ const Which = {
   model: Schema.String.annotate({ examples: ['opus', 'sonnet'] }),
 };
 
-const Tab = Schema.Literals(['Favourites', 'All']);
+const Tab = Schema.String.annotate({ examples: ['favourites', 'claude'] });
 
 export const ModelsShape = Actor.define('Models', {
   description:
-    'The models of every account on one Computer: all of them, to star the ones the User keeps as Favourites, and the Favourites in their order, where the first one starts every new chat',
+    'The models of every account on one Computer: the Favourites in their order, where the first one starts every new chat, and each account’s own, to star',
   requires: [
     Cloud,
     CloudUi,
@@ -52,7 +52,6 @@ export const ModelsShape = Actor.define('Models', {
   model: {
     tab: Schema.NullOr(Tab),
     wanted: Schema.String,
-    unfolded: Schema.Array(AgentId),
     opened: Schema.NullOr(Schema.Struct(Which)),
     refused: Schema.NullOr(Why),
   },
@@ -60,17 +59,14 @@ export const ModelsShape = Actor.define('Models', {
     Went,
     TabPicked: Schema.Struct({ tab: Tab }).annotate({
       title: 'Show another tab',
-      description: 'Shows the Favourites, or every model.',
+      description:
+        'Shows the Favourites, or the models of one account by its id.',
     }),
     Searched: Schema.Struct({
       text: Schema.String.annotate({ examples: ['', 'opus'] }),
     }).annotate({
       title: 'Search the models',
       description: 'Shows only the models with this in their name.',
-    }),
-    Unfolded: Schema.Struct({ agentId: AgentId }).annotate({
-      title: 'Show all of an account',
-      description: 'Shows every model of an account, not only the first ones.',
     }),
     FavouriteSwitched: Schema.Struct({
       ...Which,

@@ -1,4 +1,3 @@
-import { StarIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -8,27 +7,21 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
-import {
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsPanels,
-  TabsTab,
-} from '@kestack/web-platform/ui/components/tabs';
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type {
   AgentSeen,
   ChatSettings,
 } from '../../../../../../../../replica/index.ts';
-import { howLine, modelUsed, withModel } from '../../../../../shared/index.ts';
-import { AccountMark, How } from '../../../../../view/shared/index.ts';
+import { withModel } from '../../../../../shared/index.ts';
+import { How, ModelTabs } from '../../../../../view/shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 import {
   agentsShown,
-  FAVOURITES,
+  favouriteChosen,
   favouritesShown,
   modelChosen,
+  mostRows,
   noAccountSaid,
   tabNow,
 } from '../shared/index.ts';
@@ -39,9 +32,6 @@ import { Favourites } from './favourites.tsx';
 const AS_IT_COMES = { model: null, effort: null, speed: null };
 
 type Self = ViewPropsOf<typeof ModelPickerShape>;
-
-const PANEL_CLASS =
-  'flex flex-col gap-3 [scrollbar-width:none] px-5 pt-3.5 pb-8 [mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)] [&::-webkit-scrollbar]:hidden';
 
 export function Body(self: Self) {
   const { root, props, model, send } = self;
@@ -75,6 +65,7 @@ function Choosing(self: Self) {
   const shown = agentsShown(props);
   const favourites = favouritesShown(self);
   const chosen = modelChosen(props);
+  const none = agent === null ? noAccountSaid(props) : null;
   const pick = (one: AgentSeen, picked: ChatSettings) =>
     send({
       _tag: 'SetupPicked',
@@ -84,83 +75,63 @@ function Choosing(self: Self) {
     });
   return (
     <>
-      <div className="flex items-center gap-3.5">
-        {agent !== null && (
-          <AccountMark
-            provider={agent.provider}
-            name={agent.name}
-            size="large"
+      <DrawerTitle className={none === null ? 'sr-only' : ''}>
+        {none === null ? 'Model' : none.title}
+      </DrawerTitle>
+      {none !== null && <DrawerDescription>{none.about}</DrawerDescription>}
+      <ModelTabs
+        fill
+        tab={tabNow(self)}
+        agents={shown}
+        onTab={(tab) => send({ _tag: 'TabPicked', tab })}
+        className="-mx-6 flex-none gap-0 border-b-(length:--hairline) border-border"
+        listClassName="mx-6 mb-2 max-w-[calc(100%-3rem)] self-start"
+        panelClassName="px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{
+          height: `min(var(--spacing-row) * ${mostRows(self)} + 4rem, 44dvh)`,
+        }}
+        favourites={
+          <Favourites
+            favourites={favourites}
+            chosen={favouriteChosen(self)}
+            onPick={pick}
+          />
+        }
+        modelsOf={(one) => (
+          <AccountModels
+            computerId={computerId}
+            agent={one}
+            chosen={one.agentId === agent?.agentId ? chosen : null}
+            favourites={favourites}
+            onPick={(model) =>
+              pick(
+                one,
+                withModel(
+                  one,
+                  one.agentId === agent?.agentId && settings !== null
+                    ? settings
+                    : AS_IT_COMES,
+                  model,
+                ),
+              )
+            }
+            onStar={(model, isOn) =>
+              send({
+                _tag: 'FavouriteSwitched',
+                agentId: one.agentId,
+                model,
+                isOn,
+              })
+            }
+            onSetUp={() =>
+              send({
+                _tag: 'Went',
+                to: { _tag: 'Agent', computerId, agent: one.agentId },
+              })
+            }
           />
         )}
-        <Now {...self} />
-      </div>
-      <Tabs
-        fill
-        value={tabNow(self)}
-        onValueChange={(next) => send({ _tag: 'TabPicked', tab: String(next) })}
-        className="-mx-5 h-[min(22rem,46dvh)] flex-none gap-0"
-      >
-        <TabsList look="line" aria-label="What to choose from" className="px-5">
-          <TabsTab value={FAVOURITES} aria-label="Favourites">
-            <StarIcon aria-hidden className="size-5" />
-          </TabsTab>
-          {shown.map(({ agentId, provider, name }) => (
-            <TabsTab key={agentId} value={agentId} aria-label={name}>
-              <AccountMark provider={provider} name={name} size="tiny" />
-            </TabsTab>
-          ))}
-        </TabsList>
-        <TabsPanels>
-          <TabsPanel value={FAVOURITES} className={PANEL_CLASS}>
-            <Favourites
-              favourites={favourites}
-              agent={agent}
-              model={chosen}
-              onPick={pick}
-            />
-          </TabsPanel>
-          {shown.map((one) => (
-            <TabsPanel
-              key={one.agentId}
-              value={one.agentId}
-              className={PANEL_CLASS}
-            >
-              <AccountModels
-                computerId={props.computer.computerId}
-                agent={one}
-                chosen={one.agentId === agent?.agentId ? chosen : null}
-                favourites={favourites}
-                onPick={(model) =>
-                  pick(
-                    one,
-                    withModel(
-                      one,
-                      one.agentId === agent?.agentId && settings !== null
-                        ? settings
-                        : AS_IT_COMES,
-                      model,
-                    ),
-                  )
-                }
-                onStar={(model, isOn) =>
-                  send({
-                    _tag: 'FavouriteSwitched',
-                    agentId: one.agentId,
-                    model,
-                    isOn,
-                  })
-                }
-                onSetUp={() =>
-                  send({
-                    _tag: 'Went',
-                    to: { _tag: 'Agent', computerId, agent: one.agentId },
-                  })
-                }
-              />
-            </TabsPanel>
-          ))}
-        </TabsPanels>
-      </Tabs>
+      />
       {agent !== null && settings !== null && (
         <How
           agent={agent}
@@ -193,10 +164,7 @@ function Choosing(self: Self) {
             <Button
               variant="secondary"
               haptic="light"
-              className={cn(
-                'h-13 rounded-surface px-10 text-control',
-                !isNew && 'flex-1',
-              )}
+              className={cn('h-11 px-8', !isNew && 'flex-1')}
             />
           }
         >
@@ -204,24 +172,5 @@ function Choosing(self: Self) {
         </DrawerClose>
       </div>
     </>
-  );
-}
-
-function Now({ props }: Self) {
-  const { agent, settings } = props;
-  const none = noAccountSaid(props);
-  const how =
-    agent === null || settings === null ? '' : howLine(agent, settings);
-  return (
-    <div className="min-w-0 flex-1">
-      <DrawerTitle className="truncate py-0 pr-0 text-title">
-        {agent === null ? none.title : modelUsed(agent, settings)}
-      </DrawerTitle>
-      <DrawerDescription className="truncate text-label font-normal">
-        {agent === null
-          ? none.about
-          : [agent.name, how].filter((part) => part !== '').join(' · ')}
-      </DrawerDescription>
-    </div>
   );
 }

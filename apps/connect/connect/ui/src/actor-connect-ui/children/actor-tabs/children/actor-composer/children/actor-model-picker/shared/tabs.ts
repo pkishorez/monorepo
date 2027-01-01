@@ -1,4 +1,5 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { FAVOURITES, models } from '../../../../../shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 import { favouritesShown } from './favourites.ts';
 
@@ -6,8 +7,6 @@ type Self = Pick<
   InstanceOf<typeof ModelPickerShape>,
   'props' | 'data' | 'model'
 >;
-
-export const FAVOURITES = 'favourites';
 
 export const agentsShown = ({
   isNew,
@@ -26,3 +25,10 @@ export const tabNow = (self: Self): string => {
     ? FAVOURITES
     : props.agent.agentId;
 };
+
+export const mostRows = (self: Self) =>
+  Math.max(
+    3,
+    favouritesShown(self).length,
+    ...agentsShown(self.props).map((agent) => models(agent).length + 1),
+  );

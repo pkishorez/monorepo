@@ -282,7 +282,7 @@ function AccountRow({
           className={rowClass({ lines: 2 })}
           onClick={onOpen}
         >
-          <AccountMark provider={provider} name={name} size="small" />
+          <AccountMark provider={provider} name={name} size="glyph" />
           <ListText>
             <ListTitle>{name}</ListTitle>
             <ListCaption>{line}</ListCaption>

@@ -9,13 +9,14 @@
 - A Computer lists its Local Apps apart: those that run, those that are stopped, and those whose code is there and not added. **Add a Local App** makes a new one with the Assistant, or takes one from a folder, and both show the same card first. Removing one never deletes its code.
 - Another Computer shows up by itself while you wait for it.
 - Add an account of Claude, ChatGPT, Grok, GitHub Copilot, OpenCode Go, Gemini or another provider, from any device: with a sign-in, or with a key. Connect says so once it is connected. Its page says what is left of its usage, and installs or updates Claude Code when that is needed.
-- One page lists every model of a Computer. Star the ones you use: the first starts every new chat, each with the thinking and speed you gave it, and they follow you to every device.
+- One page has your favourite models, and a tab for each account with its models to star. The first favourite starts every new chat, each with the thinking and speed you gave it, and they follow you to every device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
 - The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
 - You can talk to the Assistant. Your words show as you say them, on the device and with no network, and nothing is sent until you send it. Send at once, before the words are even there, or keep them to fix a word or say more. Throw away what you just said, with Undo. A phone call ends it, and keeps what you said. Typed and spoken words are one text.
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
-- Beside a chat's field is its model, by its name and its account's mark. It opens your favourites and the models of each account, and a chat keeps what it has.
+- Each account shows the real logo of its provider.
+- Beside a chat's field is its model, by its name and its account's mark. It opens your favourites, with a tab for each account and its models, where a star keeps one. A chat keeps what it has.
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
 - Updating Connect updates its Apps with it, and each App can be updated on its own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { AgentSeen } from '../../../../../../../../../../../../replica/index.ts';
-import { favouriteFor } from '../../../../../../../../../shared/index.ts';
+import {
+  FAVOURITES,
+  favouriteFor,
+} from '../../../../../../../../../shared/index.ts';
 import { Models } from '../index.ts';
 import { modelsShown, tabNow } from '../shared/index.ts';
 
@@ -62,18 +65,16 @@ const seen = ({
   agent: first = null,
   tab = null,
   wanted = '',
-  unfolded = [],
   favourites = [],
 }: {
   readonly agent?: string | null;
-  readonly tab?: 'All' | null;
+  readonly tab?: string | null;
   readonly wanted?: string;
-  readonly unfolded?: ReadonlyArray<string>;
   readonly favourites?: ReadonlyArray<ReturnType<typeof favouriteFor>>;
 }) =>
   ({
     props: { ...props, agent: first },
-    model: { tab, wanted, unfolded, opened: null, refused: null },
+    model: { tab, wanted, opened: null, refused: null },
     data: { favourites: { value: { _tag: 'Success', value: { favourites } } } },
   }) as unknown as Parameters<typeof tabNow>[0];
 
@@ -90,10 +91,10 @@ describe('Models', () => {
     expect(s.running).toHaveLength(before + 2);
   });
 
-  it('stays on all models while the first one is starred', () => {
+  it('stays on the account while the first one is starred', () => {
     const s = Story.start(Models, { props });
     s.send({ _tag: 'FavouriteSwitched', ...OPUS, isOn: true });
-    expect(s.model.tab).toBe('All');
+    expect(s.model.tab).toBe('claude');
   });
 
   it('closes a Favourite that was made the first, and says why when that failed', () => {
@@ -108,37 +109,26 @@ describe('Models', () => {
 });
 
 describe('the tab', () => {
-  it('opens at the Favourites, or at all models when it has none or came from an account', () => {
-    const favourites = [favouriteFor('ada-mini', CLAUDE, 'opus')];
-    expect(tabNow(seen({ favourites }))).toBe('Favourites');
-    expect(tabNow(seen({}))).toBe('All');
-    expect(tabNow(seen({ favourites, agent: 'claude' }))).toBe('All');
+  const favourites = [favouriteFor('ada-mini', CLAUDE, 'opus')];
+
+  it('opens at the Favourites, or at an account when there are none or it was opened from one', () => {
+    expect(tabNow(seen({ favourites }))).toBe(FAVOURITES);
+    expect(tabNow(seen({}))).toBe('claude');
+    expect(tabNow(seen({ favourites, agent: 'openai' }))).toBe('openai');
+  });
+
+  it('stays at the one picked, unless that account is gone', () => {
+    expect(tabNow(seen({ favourites, tab: 'openai' }))).toBe('openai');
+    expect(tabNow(seen({ favourites, tab: 'removed' }))).toBe(FAVOURITES);
   });
 });
 
-describe('the models', () => {
-  const shown = (given: Parameters<typeof seen>[0]) =>
-    modelsShown(seen(given)).map(
-      ({ agent: { agentId }, shown: some, more }) => [
-        agentId,
-        some.length,
-        more,
-      ],
-    );
-
-  it('show the first ones of a long account until it is unfolded', () => {
-    expect(shown({})).toEqual([
-      ['claude', 2, 0],
-      ['openai', 5, 4],
-    ]);
-    expect(shown({ unfolded: ['openai'] }).at(-1)).toEqual(['openai', 9, 0]);
-  });
-
-  it('start with the account they were opened from', () => {
-    expect(shown({ agent: 'openai' })[0]?.[0]).toBe('openai');
-  });
-
-  it('show every one that is searched for, and no account without one', () => {
-    expect(shown({ wanted: ' gpt ' })).toEqual([['openai', 9, 0]]);
+describe('the models of an account', () => {
+  it('can be searched only when there are many', () => {
+    expect(modelsShown(seen({}), CLAUDE).isSearchable).toBe(false);
+    expect(modelsShown(seen({}), MANY).isSearchable).toBe(true);
+    expect(
+      modelsShown(seen({ wanted: ' gpt 3 ' }), MANY).found.map(({ id }) => id),
+    ).toEqual(['gpt 3']);
   });
 });

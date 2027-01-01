@@ -67,6 +67,8 @@ export const isFavourite = (
     (one) => one.agent.agentId === agentId && one.model === model,
   );
 
+export const FAVOURITES = 'favourites';
+
 export const favouriteFor = (
   computerId: string,
   agent: AgentSeen,

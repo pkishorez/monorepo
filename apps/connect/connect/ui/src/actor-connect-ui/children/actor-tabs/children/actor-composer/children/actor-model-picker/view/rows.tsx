@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { CheckIcon } from 'lucide-react';
+import { ListItem, rowClass } from '@kestack/web-platform/ui/blocks/list';
 import { Radio } from '@kestack/web-platform/ui/components/radio-group';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { CARD_ROW_CLASS } from '../../../../../view/shared/index.ts';
 
 const PICKED_CLASS =
-  'group/option transition-colors duration-150 ease-out has-data-checked:font-medium has-data-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring has-data-pressed:bg-foreground/5 pointer-fine:hover:bg-foreground/4';
+  'group/option has-data-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring';
 
 const OVER_ROW_CLASS =
   'absolute inset-0 size-full rounded-none opacity-0 data-disabled:opacity-0 pointer-fine:size-full';
@@ -13,34 +13,37 @@ const OVER_ROW_CLASS =
 export function OptionRow({
   value,
   label,
+  name,
   isOff = false,
-  className,
+  lead,
   end,
-  children,
 }: {
   readonly value: string;
   readonly label: string;
+  readonly name: string;
   readonly isOff?: boolean;
-  readonly className?: string;
-  readonly end?: ReactNode;
-  readonly children: ReactNode;
+  readonly lead?: ReactNode;
+  readonly end: ReactNode;
 }) {
   return (
-    <div className={cn(CARD_ROW_CLASS, PICKED_CLASS, className)}>
-      <div aria-hidden className="flex min-w-0 flex-1 items-center gap-3">
-        {children}
+    <ListItem divider="none">
+      <div className={cn(rowClass(), PICKED_CLASS)}>
+        {lead}
+        <span
+          aria-hidden
+          className="flex min-w-0 flex-1 items-center gap-2 text-control"
+        >
+          <span className="truncate">{name}</span>
+          <CheckIcon className="size-5 shrink-0 scale-50 opacity-0 transition-[opacity,scale] duration-150 ease-out group-has-data-checked/option:scale-100 group-has-data-checked/option:opacity-100 motion-reduce:scale-100" />
+        </span>
+        <Radio
+          value={value}
+          aria-label={label}
+          disabled={isOff}
+          className={OVER_ROW_CLASS}
+        />
+        {end}
       </div>
-      <CheckIcon
-        aria-hidden
-        className="size-5 shrink-0 scale-50 opacity-0 transition-[opacity,scale] duration-150 ease-out group-has-data-checked/option:scale-100 group-has-data-checked/option:opacity-100 motion-reduce:scale-100"
-      />
-      <Radio
-        value={value}
-        aria-label={label}
-        disabled={isOff}
-        className={OVER_ROW_CLASS}
-      />
-      {end}
-    </div>
+    </ListItem>
   );
 }

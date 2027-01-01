@@ -62,7 +62,7 @@ export function AddAccount({
             <Row
               key={provider}
               mark={
-                <AccountMark provider={provider} name={name} size="small" />
+                <AccountMark provider={provider} name={name} size="glyph" />
               }
               name={name}
               onPress={() => onAdd(provider)}
@@ -166,7 +166,7 @@ function Providers({
           {found?.slice(0, MOST_SHOWN).map(({ id, name }) => (
             <Row
               key={id}
-              mark={<AccountMark provider={id} name={name} size="small" />}
+              mark={<AccountMark provider={id} name={name} size="glyph" />}
               name={name}
               onPress={() => onAdd(id)}
             />

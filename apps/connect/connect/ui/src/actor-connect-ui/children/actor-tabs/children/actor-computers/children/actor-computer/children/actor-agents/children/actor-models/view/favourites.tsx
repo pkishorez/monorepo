@@ -1,16 +1,12 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   List,
-  ListCaption,
   ListChevron,
   ListItem,
-  ListSection,
-  ListText,
-  ListTitle,
   ROW_DATA,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Drawer,
   DrawerClose,
@@ -39,50 +35,31 @@ export function Favourites(self: Self) {
   const { props, send } = self;
   const { computerId } = props.computer;
   const favourites = favouritesNow(self);
-  const [first, ...others] = favourites;
-  if (isLoading(self)) return <Skeleton className="mt-6 h-16 w-full" />;
-  if (first === undefined)
-    return (
-      <div className="flex flex-col items-center gap-4 pt-10 text-center">
-        <p className="max-w-64 text-label text-balance text-muted-foreground">
-          Star the models you use most. The first one starts every new chat.
-        </p>
-        <Button
-          variant="secondary"
-          onClick={() => send({ _tag: 'TabPicked', tab: 'All' })}
-        >
-          See all models
-        </Button>
-      </div>
-    );
-  const open = ({ agent, model }: FavouriteShown) =>
-    send({ _tag: 'FavouriteOpened', agentId: agent.agentId, model });
+  const [first] = favourites;
+  if (isLoading(self)) return <Skeleton className="mt-4 h-row w-full" />;
   return (
-    <>
-      <ListSection title="New chats start with" className="mt-4">
-        <List card navigable aria-label="New chats start with">
-          <Row computerId={computerId} favourite={first} onOpen={open} />
+    <div className="flex flex-col gap-3 pt-4">
+      {first !== undefined && (
+        <List card settles navigable aria-label="Favourites">
+          {favourites.map((one) => (
+            <Row
+              key={one.key}
+              computerId={computerId}
+              favourite={one}
+              onOpen={({ agent, model }) =>
+                send({ _tag: 'FavouriteOpened', agentId: agent.agentId, model })
+              }
+            />
+          ))}
         </List>
-      </ListSection>
-      {others.length > 0 && (
-        <ListSection title="Then">
-          <List card settles navigable aria-label="Other Favourites">
-            {others.map((one) => (
-              <Row
-                key={one.key}
-                computerId={computerId}
-                favourite={one}
-                onOpen={open}
-              />
-            ))}
-          </List>
-        </ListSection>
       )}
-      <p className="pt-3 text-caption text-pretty text-muted-foreground">
-        They’re the same on all your devices.
+      <p className="text-label font-normal text-pretty text-muted-foreground">
+        {first === undefined
+          ? 'Star the models you use most. The first one starts every new chat.'
+          : `New chats start with ${first.name}.`}
       </p>
       <OneFavourite {...self} />
-    </>
+    </div>
   );
 }
 
@@ -98,24 +75,26 @@ function Row({
   const { agent, model, name } = favourite;
   const saving = about.favourite({ computerId, agentId: agent.agentId, model });
   return (
-    <ListItem divider="glyph">
+    <ListItem divider="check">
       <SavingRow about={saving} name={name}>
         <button
           type="button"
-          aria-label={`${name}, ${aboutLine(favourite)}`}
           {...ROW_DATA}
-          className={rowClass({ lines: 2 })}
+          aria-label={`${name}, ${aboutLine(favourite)}`}
+          className={rowClass()}
           onClick={() => onOpen(favourite)}
         >
           <AccountMark
             provider={agent.provider}
             name={agent.name}
-            size="small"
+            size="bare"
           />
-          <ListText>
-            <ListTitle>{name}</ListTitle>
-            <ListCaption>{aboutLine(favourite)}</ListCaption>
-          </ListText>
+          <span className="min-w-0 flex-1 truncate text-control">{name}</span>
+          <span className="max-w-1/2 truncate text-label font-normal text-muted-foreground">
+            {favourite.how === '' && !favourite.isGone
+              ? agent.name
+              : aboutLine(favourite)}
+          </span>
           <RowSaving about={saving} />
           <ListChevron />
         </button>
