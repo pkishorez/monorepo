@@ -21,6 +21,7 @@ import {
 } from './voice.ts';
 
 const PACE_MS = 90;
+const LATE_MS = 900;
 const DRAFTS = 2;
 const PEAKS_KEPT = 2000 / PEAK_MS;
 const SAMPLE = 'Remind me to water the plants on Friday';
@@ -34,6 +35,7 @@ const KeptNote = Schema.Struct({
   said: Schema.Array(Word),
   written: Schema.Number,
   problem: Schema.NullOr(Schema.String),
+  isLate: Schema.Boolean,
 });
 type KeptNote = typeof KeptNote.Type;
 
@@ -42,6 +44,7 @@ const State = Schema.Struct({
   isRefused: Schema.Boolean,
   isUnplugged: Schema.Boolean,
   breaks: Schema.Boolean,
+  isLate: Schema.Boolean,
   notes: Schema.Array(KeptNote),
 });
 type State = typeof State.Type;
@@ -76,7 +79,8 @@ const nowOf = (note: KeptNote): NoteNow => ({
   ms: note.ms,
   wave: waveOf(note),
   words: note.said.slice(0, note.written),
-  draft: note.problem === null ? note.said.slice(note.written) : [],
+  draft:
+    note.problem === null && !note.isLate ? note.said.slice(note.written) : [],
   preparing: null,
   problem: note.problem,
 });
@@ -86,18 +90,21 @@ const settled = (note: KeptNote, breaks: boolean): KeptNote =>
     ? { ...note, problem: note.problem ?? BROKEN }
     : { ...note, written: note.said.length };
 
+const saidAll = (note: KeptNote): KeptNote =>
+  note.unsaid.reduce<KeptNote>((now) => heardMore(now, false), note);
+
 const heardMore = (note: KeptNote, breaks: boolean): KeptNote => {
   const [text, ...unsaid] = note.unsaid;
   const ms = note.ms + PACE_MS;
   const grown = { ...note, ms, unsaid };
-  if (text === undefined) return settled(grown, breaks);
+  if (text === undefined) return note.isLate ? grown : settled(grown, breaks);
   const said = [...note.said, { text, atMs: note.ms, endMs: ms }];
   return breaks || note.problem !== null
     ? { ...grown, said, problem: note.problem ?? BROKEN }
     : {
         ...grown,
         said,
-        written: Math.max(note.written, said.length - DRAFTS),
+        written: note.isLate ? 0 : Math.max(note.written, said.length - DRAFTS),
       };
 };
 
@@ -180,9 +187,18 @@ const voiceOn = (
       active(id),
       change(id, (note) => ({ ...note, state: 'Recording' })),
     ),
-    stop: change(id, (note, { breaks }) =>
-      isActive(note) ? { ...settled(note, breaks), state: 'Stopped' } : note,
-    ),
+    stop: Effect.gen(function* () {
+      const note = yield* find(id);
+      if (note === undefined || !isActive(note)) return;
+      if (note.isLate) {
+        yield* change(id, (now) => ({ ...saidAll(now), state: 'Stopped' }));
+        yield* Effect.sleep(LATE_MS);
+      }
+      yield* change(id, (now, { breaks }) => ({
+        ...settled(now, breaks),
+        state: 'Stopped',
+      }));
+    }),
     beginMark: Effect.map(talking(id), ({ ms: atMs }) => {
       const mark = (one: Omit<Mark, 'id' | 'atMs'>) =>
         Effect.gen(function* () {
@@ -247,6 +263,7 @@ const voiceOn = (
               said: [],
               written: 0,
               problem: null,
+              isLate: now.isLate,
             };
             return [
               Effect.succeed(id),
@@ -347,6 +364,7 @@ export const voice = Fake.make({
     isRefused: false,
     isUnplugged: false,
     breaks: false,
+    isLate: false,
     notes: [],
   },
   controls: {
@@ -379,6 +397,10 @@ export const voice = Fake.make({
       ...now,
       breaks: false,
     })),
+    WriteLate: control(
+      'Shows no words until a moment after the recording ends, as a slow device does.',
+      (now) => ({ ...now, isLate: true }),
+    ),
     UnplugMicrophone: control(
       'Takes the microphone off this device, which ends a recording under way.',
       (now) => ({ ...interrupted(now), isUnplugged: true }),
