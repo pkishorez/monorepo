@@ -1,5 +1,5 @@
-import { Effect } from 'effect';
-import type { Scope, SubscriptionRef } from 'effect';
+import { Effect, SubscriptionRef } from 'effect';
+import type { Scope } from 'effect';
 import { Failed, makeAgent } from '@kestack/ai-toolkit/agent';
 import type { AgentService, StartInput } from '@kestack/ai-toolkit/agent';
 import { makeAntigravity } from '@kestack/ai-toolkit/harness/antigravity/fake';
@@ -39,9 +39,22 @@ export const openAgent = (
         const message = whyNotReady(now, home) ?? whyNoModel(now, home, input);
         if (message !== null) return yield* new Failed({ message });
       });
+    const isHanded = ({ prompt }: Pick<StartInput, 'prompt'>) =>
+      SubscriptionRef.update(state, (now) => ({
+        ...now,
+        handed: [...now.handed, prompt],
+      }));
     return {
       ...agent,
-      start: (input) => Effect.andThen(mayStart(input), agent.start(input)),
-      send: (input) => Effect.andThen(mayStart(input), agent.send(input)),
+      start: (input) =>
+        mayStart(input).pipe(
+          Effect.andThen(agent.start(input)),
+          Effect.tap(() => isHanded(input)),
+        ),
+      send: (input) =>
+        mayStart(input).pipe(
+          Effect.andThen(agent.send(input)),
+          Effect.tap(() => isHanded(input)),
+        ),
     };
   });

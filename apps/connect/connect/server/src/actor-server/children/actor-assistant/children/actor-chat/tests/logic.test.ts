@@ -72,11 +72,29 @@ describe('Ready', () => {
     story((s) => {
       ready(s);
       expect(unsent(here(s))).toEqual(FIRST);
-      s.send({ _tag: 'Prompted', run: 'run-1' });
       begun(s, 'first');
       expect(unsent(here(s))).toEqual(SECOND);
       begun(s, 'second');
       expect(isAsked(here(s))).toBe(false);
+    }));
+
+  it('calls a prompt begun only once the agent took it, in the order they were handed over', () =>
+    story((s) => {
+      ready(s);
+      s.send({ _tag: 'Handed', promptId: 'first' });
+      expect(unsent(here(s))).toEqual(SECOND);
+      expect(s.model.begun).toEqual([]);
+      s.send({ _tag: 'Handed', promptId: 'second' });
+      expect(isAsked(here(s))).toBe(false);
+      s.send({ _tag: 'Taken' }).emitted({
+        _tag: 'PromptBegun',
+        promptId: 'first',
+      });
+      s.send({ _tag: 'Taken' }).emitted({
+        _tag: 'PromptBegun',
+        promptId: 'second',
+      });
+      expect(s.model.handed).toEqual([]);
     }));
 
   it('is asked again by a stop and by an answer, until each is done', () =>
@@ -112,6 +130,9 @@ describe('every order of events', () => {
         expect(new Set(model.replies.map(({ request }) => request)).size).toBe(
           model.replies.length,
         );
+        expect(
+          model.handed.filter((promptId) => model.begun.includes(promptId)),
+        ).toEqual([]);
       },
       workers: {
         recover: [{ _tag: 'Recovered' }],
@@ -121,6 +142,8 @@ describe('every order of events', () => {
         { _tag: 'StopAsked' },
         { _tag: 'AnswerAsked', request: 'color', reply: null },
         { _tag: 'Answered', request: 'color' },
+        { _tag: 'Handed', promptId: 'second' },
+        { _tag: 'Taken' },
         { _tag: 'Begun', promptId: 'first' },
       ],
       depth: 5,

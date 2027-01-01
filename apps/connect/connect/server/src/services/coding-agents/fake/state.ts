@@ -58,6 +58,7 @@ export type Part = typeof Part.Type;
 export const State = Schema.Struct({
   homes: Schema.Record(Schema.String, HomeState),
   answers: Schema.Array(Schema.Array(Part)),
+  handed: Schema.Array(Schema.String),
   checksHeld: Schema.Boolean,
   startsHeld: Schema.Boolean,
   repliesHeld: Schema.Boolean,

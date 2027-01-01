@@ -14,7 +14,6 @@ const Input = { chatId: Schema.String, connect: Schema.String };
 
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
 const Request = Schema.String.annotate({ examples: ['color'] });
-const Run = Schema.String.annotate({ examples: ['run-1'] });
 const At = Schema.Finite.annotate({ examples: [1, 5] });
 const Stops = Schema.Finite.annotate({ examples: [1, 2] });
 
@@ -34,7 +33,7 @@ export const ChatShape = Actor.define('Chat', {
   model: {
     ...Input,
     begun: Schema.Array(Schema.String),
-    prompted: Schema.NullOr(Schema.String),
+    handed: Schema.Array(Schema.String),
     stops: Schema.Finite,
     stopped: Schema.Finite,
     replies: Schema.Array(
@@ -44,7 +43,8 @@ export const ChatShape = Actor.define('Chat', {
   state: { Recovering: {}, Ready: {} },
   message: {
     Recovered: {},
-    Prompted: { run: Run },
+    Handed: { promptId: PromptId },
+    Taken: {},
     Begun: { promptId: PromptId },
     SessionHeard: { session: SessionSchema, at: At },
     StopAsked: {},

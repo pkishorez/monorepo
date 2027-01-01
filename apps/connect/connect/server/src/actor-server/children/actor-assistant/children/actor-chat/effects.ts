@@ -1,4 +1,4 @@
-import { Cause, Clock, Effect, Stream } from 'effect';
+import { Cause, Clock, Effect, Equal, Stream } from 'effect';
 import { interrupted } from '@kestack/ai-toolkit/agent';
 import type { AgentError, StartInput } from '@kestack/ai-toolkit/agent';
 import type { Data } from '@kestack/ai-toolkit/projection';
@@ -12,13 +12,15 @@ import {
 import type { AgentRecord } from '../../../../../services/assistant-data/contract/index.ts';
 import { CodingAgents } from '../../../../../services/coding-agents/contract/index.ts';
 import type { LiveAgent } from '../../../../../services/coding-agents/contract/index.ts';
-import { isAtRest } from '../../shared/index.ts';
 import type { ChatShape } from './shape.ts';
 import {
   allUnsent,
   instructionsFor,
   isAsked,
   isInterrupted,
+  isReplying,
+  isResting,
+  nextTaken,
   runsWith,
   toolsPath,
   unsent,
@@ -139,15 +141,22 @@ const follow = (self: Self, live: LiveAgent) =>
           at: yield* Clock.currentTimeMillis,
         });
       const here = yield* self.get;
-      const isPrompt = event.data.type === 'prompted' && event.run !== null;
+      const isTaken =
+        event.data.type === 'prompted' || event.data.type === 'steered';
       yield* (yield* AssistantData).say(
         here.model.chatId,
         event,
-        isPrompt ? (unsent(here)?.due ?? null) : null,
+        isTaken ? (nextTaken(here)?.due ?? null) : null,
       );
-      if (isPrompt) yield* self.send({ _tag: 'Prompted', run: event.run });
+      if (isTaken) yield* self.send({ _tag: 'Taken' });
     }),
   );
+
+const begin = (self: Self, promptId: string) =>
+  Effect.gen(function* () {
+    yield* self.send({ _tag: 'Begun', promptId });
+    yield* self.until(({ model }) => model.begun.includes(promptId));
+  });
 
 const hand = (
   self: Self,
@@ -158,6 +167,9 @@ const hand = (
   stops: number,
 ) =>
   Effect.gen(function* () {
+    const { promptId } = prompt;
+    yield* self.send({ _tag: 'Handed', promptId });
+    yield* self.until((here) => unsent(here)?.promptId !== promptId);
     const begun = yield* Effect.raceFirst(
       Effect.result(
         session === null
@@ -174,6 +186,7 @@ const hand = (
         type: 'ended',
         status: 'cancelled',
       });
+      yield* begin(self, promptId);
       return session;
     }
     if (begun._tag === 'Failure') {
@@ -182,22 +195,16 @@ const hand = (
         status: 'failed',
         error: whyOf(begun.failure),
       });
+      yield* begin(self, promptId);
       return session;
     }
-    const { run } = begun.success;
-    yield* self.until(({ model }) => model.prompted === run);
     return begun.success.session;
-  });
-
-const begin = (self: Self, promptId: string) =>
-  Effect.gen(function* () {
-    yield* self.send({ _tag: 'Begun', promptId });
-    yield* self.until(({ model }) => model.begun.includes(promptId));
   });
 
 const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
   Effect.gen(function* () {
     let session = (yield* self.get).props.session?.session ?? null;
+    let using: ReturnType<typeof runsWith> | null = null;
     while (true) {
       const now = yield* self.until(isAsked);
       const { stops, stopped, replies } = now.model;
@@ -230,11 +237,15 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
         const agent = yield* agentOf(self);
         const isMoved = agent.home !== opened.home;
         const isFresh = prompt.due !== null;
-        if (isMoved || isFresh) {
+        const wanted = runsWith(now.props.settings);
+        const isOther = using !== null && !Equal.equals(using, wanted);
+        if (isMoved || isFresh || isOther) {
           const isElse = (here: Parameters<typeof unsent>[0]) =>
             isInterrupted(here) || unsent(here)?.promptId !== prompt.promptId;
           const next = yield* self.until(
-            (here) => isAtRest(here.props.session) || isElse(here),
+            (here) =>
+              isElse(here) ||
+              (isMoved || isFresh ? isResting(here) : !isReplying(here)),
           );
           if (isElse(next)) continue;
           if (isMoved) return;
@@ -252,7 +263,7 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
             isFresh ? null : session,
             stops,
           )) ?? session;
-        yield* begin(self, prompt.promptId);
+        using = wanted;
       }
     }
   });

@@ -24,7 +24,7 @@ const recordingOf = (json: object): Recording => json as Recording;
 
 const answersOf = (json: object): Answers => json as Answers;
 
-export const recordings: ReadonlyArray<Recording> = [
+const recorded: ReadonlyArray<Recording> = [
   create,
   send,
   fork,
@@ -37,6 +37,25 @@ export const recordings: ReadonlyArray<Recording> = [
   background,
   subagent,
 ].map(recordingOf);
+
+const wakesAt = recordingOf(background).entries.findLastIndex(
+  (entry) =>
+    'message' in entry &&
+    entry.message.type === 'system' &&
+    entry.message.subtype === 'init',
+);
+
+export const recordings: ReadonlyArray<Recording> = [
+  ...recorded,
+  {
+    name: 'job',
+    entries: recordingOf(background).entries.slice(0, wakesAt),
+  },
+  {
+    name: 'wakes',
+    entries: recordingOf(background).entries.slice(wakesAt, wakesAt + 1),
+  },
+];
 
 export const answers: Answers = answersOf(answersJson);
 

@@ -151,6 +151,7 @@ export const codingAgents = Fake.make({
   state: State,
   initial: {
     answers: [],
+    handed: [],
     checksHeld: false,
     startsHeld: false,
     repliesHeld: false,
