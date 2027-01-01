@@ -41,7 +41,7 @@
 - `StatusDot` draws `ready` in green and has a new tone `waiting`, in amber, for what waits for a person.
 - `ContextMenu` takes `align`, `SwipeRow` takes `returns`, `AccountMenu` takes `onSettings`, and `Page` takes `notices`, messages above its content that fade in as the content makes room.
 - `setReduceMotion('system' | 'on' | 'off')` in `ui/foundations` keeps motion down, or lets it play, whatever the device says. Every component, `motion-reduce:` and `motion-safe:` follow it, as do `useReduceMotion()` and `isMotionReduced()`.
-- `ui/blocks/settle` gives `Settle`: things in a column that come, go and change places in view, in answer to a press, and never on a `Trail`'s screen behind another. `List` takes `settles`, for its rows.
+- `ui/blocks/settle` gives `Settle`: things in a column that come, go and change places in view, whatever changed them, and never on a `Trail`'s screen behind another. `List` takes `settles`, for its rows.
 - `HeaderTitle` takes `large`, for the page an app opens on, and `AccountList` is the rows of the account switcher alone, for an app that keeps who is signed in itself.
 - `ListGlyph` is the soft square that leads a row that is a thing. `ui/foundations` exports `useLarge`, and `ui/components/resizable` exports `useDefaultLayout`.
 - `ui/shell.css`, imported after `ui/styles.css`, is for an app that is one fixed screen: the page never scrolls, only what is inside it does.

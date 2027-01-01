@@ -52,24 +52,43 @@ describe('a List that settles', () => {
       setReduceMotion(choice);
       await draw(['Todos', 'Notes']);
       await draw(['Notes', 'Library']);
-      await vi.waitFor(() => expect(rows()).toEqual(['Notes', 'Library']));
+      expect(rows()).toEqual(['Notes', 'Library']);
     },
   );
 
-  it('moves only in answer to a press, so what loads is simply there', async () => {
+  it('fades in what comes later with nothing pressed, and not what it is first drawn with', async () => {
     const opacityOf = (at: number) =>
       Number(
         host.querySelectorAll<HTMLElement>('ul > li')[at]!.style.opacity || 1,
       );
     await draw(['Todos']);
+    expect(opacityOf(0)).toBe(1);
     await draw(['Todos', 'Notes']);
-    expect(opacityOf(1)).toBe(1);
-    act(() => host.click());
-    await draw(['Todos', 'Notes', 'Library']);
-    expect(opacityOf(2)).toBeLessThan(0.5);
+    expect(opacityOf(0)).toBe(1);
+    expect(opacityOf(1)).toBeLessThan(0.5);
   });
 
-  it('draws no row again for a press that changes nothing', async () => {
+  it('lets go of a row at once, and slides the next from where it was', async () => {
+    const ROW = 50;
+    const rects = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        const row = this.closest('ul > li');
+        const at =
+          row === null ? 0 : [...row.parentElement!.children].indexOf(row);
+        return new DOMRect(0, at * ROW, 400, ROW);
+      });
+    await draw(['Todos', 'Notes']);
+    await draw(['Notes']);
+    expect(rows()).toEqual(['Notes']);
+    const { transform } = host.querySelector<HTMLElement>('ul > li')!.style;
+    rects.mockRestore();
+    const [, x, y] = /translate\(([\d.]+)px, ([\d.]+)px\)/.exec(transform)!;
+    expect(Number(x)).toBe(0);
+    expect(Number(y)).toBeGreaterThan(ROW / 2);
+  });
+
+  it('draws no row again for a press', async () => {
     let drawn = 0;
     const Row = () => {
       drawn += 1;
@@ -101,7 +120,6 @@ describe('a List that settles', () => {
         ),
       );
     await drawHeld(['Todos']);
-    act(() => host.click());
     await drawHeld(['Todos', 'Notes']);
     const added = host.querySelectorAll<HTMLElement>('p')[1]!.parentElement!;
     expect(Number(added.style.opacity || 1)).toBe(1);

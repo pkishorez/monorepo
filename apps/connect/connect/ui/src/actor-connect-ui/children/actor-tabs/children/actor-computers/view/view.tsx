@@ -70,7 +70,7 @@ export function Body(
               </Header>
             }
           >
-            <Settle>
+            <Settle key={isLoading(known) ? 'loading' : 'loaded'}>
               {isUnknown(known) && (
                 <div key="unknown" className="pt-4">
                   <Button

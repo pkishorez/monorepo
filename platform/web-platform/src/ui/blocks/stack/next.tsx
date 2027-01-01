@@ -6,7 +6,6 @@ import {
   useRef,
 } from 'react';
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { GestureZone, useBackSwipe } from '@kestack/use-gesture';
 import {
   animate,
@@ -83,7 +82,7 @@ export function StackNext({
       </GestureZone>
     </>
   );
-  return over === null ? <Beside>{screen}</Beside> : createPortal(screen, over);
+  return <Beside over={over}>{screen}</Beside>;
 }
 
 function Sheet({
