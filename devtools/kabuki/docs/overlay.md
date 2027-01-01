@@ -60,7 +60,8 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 - **All groups start folded**, those of Changed too, as deep as the app has them.
 - **Tap a flow** to open it. **▶** beside it plays it at once.
 - **▶ on a group**, or on Changed, plays its flows one after another. Changed begins with
-  the first that is not ticked off.
+  the first that is not ticked off. On a group of components it plays the first of them, over and
+  over.
 - A mark says whether a flow passed or failed when it was last played, here or with
   `flows_test`. One that failed says why.
 - **New flow** puts one together: it begins with how the app opens, and **Add

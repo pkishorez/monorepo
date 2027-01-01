@@ -308,10 +308,12 @@ replaced it and why.
      itself.
   4. `SPRING`, with no bounce: what a finger moves or lets go of.
   5. `Settle`: things in a list or a page that come, go or change places
-     because of a press. It is the one place that animates layout, on
-     `SPRING`. What loads or changes by itself is simply there: when each
-     answer moved the page as it landed, opening one was half a second of
-     sliding.
+     whatever caused it. It is the one place that animates layout, on
+     `SPRING`. What it is first drawn with is simply there. It once moved
+     only within a second of a press, so that answers landing one by one did
+     not slide a page as it opened, but that guessed: a slow answer to a
+     press snapped. What stands in while something loads is as tall as what
+     comes, so that little moves.
 
   `ease-in` is only for a quiet exit of 150ms at most.
 

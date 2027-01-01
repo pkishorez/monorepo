@@ -410,7 +410,6 @@ export const play = (
       const hands = handsAt(step);
       setPaceAt(step);
       yield* tell({ step, act: one.do.length > 0 ? 0 : null, at: now() });
-      setPaceAt(step);
       if (!hands.isInstant) yield* clock.sleep(Duration.millis(1));
       mark(step, { from: now() });
       for (const [act, what] of one.do.entries()) {

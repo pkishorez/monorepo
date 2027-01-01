@@ -221,9 +221,9 @@ The landing does not go away: it turns into the opening.
 
 ## What moves
 
-- **Only what you did moves**, and only a little: what you add falls into its place, what
-  you remove fades, and the rest slides up. `Settle` does it. What loads, or changes by
-  itself, is simply there.
+- **A list moves the same way whatever changed it**, you or something outside: what is
+  new fades into its place, what is removed goes at once, and the rest slides. `Settle`
+  does it. What a page opens with is simply there.
 - **You feel what you did or waited for**, never what happens by itself: a Computer you
   were waiting for is felt as it lands, one that goes away is not.
 - **Reduce motion** follows the device until it is chosen in Settings. Apps follow it too.
