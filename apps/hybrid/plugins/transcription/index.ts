@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema, Semaphore, Stream } from 'effect';
+import { Context, Effect, Layer, Option, Semaphore, Stream } from 'effect';
 import {
   AudioRecorder,
   active,
@@ -6,110 +6,135 @@ import {
   transaction,
   type Recording,
 } from '../audio-recorder/index.ts';
-import { Word, words, timeline, type Chunk } from './timeline.ts';
-export { timeline, Word };
-export const Transcript = Schema.Struct({
-  frames: Schema.Number,
-  words: Schema.Array(Word),
-});
+import { appleEngine } from './apple.ts';
+import type { Engine } from './engine.ts';
+import { tinyEngine } from './tiny-asr/index.ts';
+import { EMPTY, timeline, type Transcript, type Word } from './timeline.ts';
+export { EMPTY, overlaps, timeline, Transcript, Word } from './timeline.ts';
+
+const LONGEST = rate * 25;
 const read = (id: string) =>
   Effect.tryPromise(
-    async (): Promise<Transcript> =>
+    async () =>
       ((await transaction('transcripts', (s) => s.get(id))) as
         | Transcript
-        | undefined) ?? { frames: 0, words: [] },
+        | undefined) ?? EMPTY,
   );
+const save = (id: string, transcript: Transcript) =>
+  Effect.tryPromise(() =>
+    transaction(
+      'transcripts',
+      (s) => s.put({ ...transcript, draft: [], heard: transcript.frames }, id),
+      'readwrite',
+    ),
+  );
+const later =
+  (ms: number) =>
+  (word: Word): Word => ({
+    text: word.text,
+    atMs: word.atMs + ms,
+    endMs: word.endMs + ms,
+  });
+
+interface Listening {
+  id: string;
+  start: number;
+  transcript: Transcript;
+}
+
 const make = Effect.gen(function* () {
   const audio = yield* AudioRecorder;
   const lock = yield* Semaphore.make(1);
-  let engine: Worker | undefined;
-  let progress = 0;
-  const recognize = (data: Int16Array) =>
-    Effect.tryPromise(
-      (signal) =>
-        new Promise<Chunk[]>((resolve, reject) => {
-          engine ??= new Worker(new URL('./worker.ts', import.meta.url), {
-            type: 'module',
-          });
-          const worker = engine;
-          const fail = (reason: unknown) => {
-            worker.terminate();
-            engine = undefined;
-            progress = 0;
-            reject(reason);
-          };
-          signal.onabort = () => fail(signal.reason);
-          worker.onerror = (e) => fail(new Error(e.message));
-          worker.onmessage = ({
-            data: message,
-          }: MessageEvent<{
-            error?: string;
-            chunks?: Chunk[];
-            progress?: number;
-          }>) => {
-            if (message.error) fail(new Error(message.error));
-            else if (message.chunks) resolve(message.chunks);
-            else progress = message.progress ?? 0;
-          };
-          worker.postMessage(data, [data.buffer]);
-        }),
-    );
-  const advance = (r: Recording) =>
+  const tiny = tinyEngine(({ id, from, to }) =>
+    from < to
+      ? Effect.runPromise(audio.samples(id, from, to - from))
+      : Promise.resolve(new Int16Array()),
+  );
+  const first = Option.getOrElse(appleEngine(), () => tiny);
+  let engine = first;
+  let listening: Listening | undefined;
+  const use = (next: Engine) => {
+    listening = undefined;
+    engine.close();
+    engine = next;
+  };
+  const listen = (r: Recording) =>
     Effect.gen(function* () {
-      const saved = yield* read(r.id);
-      const start = saved.frames;
-      const length = Math.min(r.frames - start, rate * 12);
-      if (length <= 0 || (active(r) && length < rate * 5)) return saved;
-      const pcm = yield* audio.samples(r.id, start, length);
-      let count = length;
-      if (active(r) || start + length < r.frames) {
-        let lowest = Infinity;
-        for (let end = length; end > length - rate; end -= 320) {
-          let energy = 0;
-          for (let i = end - 320; i < end; i++) energy += Math.abs(pcm[i]!);
-          if (energy < lowest) {
-            lowest = energy;
-            count = end;
-          }
-        }
-      }
-      const clip = pcm.slice(0, count);
-      const chunks = clip.some((n) => Math.abs(n) > 64)
-        ? yield* recognize(clip)
-        : [];
-      const next = {
-        frames: start + count,
-        words: [...saved.words, ...words(chunks, start / 16, count / 16)],
+      if (listening?.id === r.id && listening.transcript.heard <= r.frames)
+        return listening;
+      const { frames, words } = yield* read(r.id);
+      return {
+        id: r.id,
+        start: frames,
+        transcript: { frames, words, draft: [], heard: frames },
       };
-      yield* Effect.tryPromise(() =>
-        transaction('transcripts', (s) => s.put(next, r.id), 'readwrite'),
+    });
+  const hear = (r: Recording): Effect.Effect<Transcript, unknown> =>
+    Effect.gen(function* () {
+      const { start, transcript: before } = yield* listen(r);
+      const from = before.heard;
+      const to = Math.min(r.frames, from + LONGEST);
+      const last = r.state !== 'recording' && to === r.frames;
+      if (before.frames >= r.frames || (from === to && !last)) return before;
+      const said = yield* Effect.tryPromise(() =>
+        engine.hear({
+          id: r.id,
+          from,
+          to,
+          first: from === start,
+          last,
+        }),
       );
-      return next;
-    }).pipe(lock.withPermits(1));
+      const settled = said.words.map(later(start / 16));
+      const end = settled.at(-1)?.endMs;
+      const transcript = {
+        frames: last
+          ? to
+          : end === undefined
+            ? before.frames
+            : Math.min(to, Math.round(end * 16)),
+        words: [...before.words, ...settled],
+        draft: said.draft.map(later(start / 16)),
+        heard: to,
+      };
+      if (transcript.frames > before.frames) yield* save(r.id, transcript);
+      listening = last ? undefined : { id: r.id, start, transcript };
+      return transcript;
+    });
+  const advance = (r: Recording) =>
+    hear(r).pipe(
+      Effect.catch((error) => {
+        const next = engine === tiny ? undefined : tiny;
+        use(next ?? first);
+        return next ? hear(r) : Effect.fail(error);
+      }),
+      Effect.onInterrupt(() => Effect.sync(() => use(first))),
+      lock.withPermits(1),
+    );
   const snapshot = (recording: Recording, transcript: Transcript) => ({
     ...transcript,
-    items: timeline(transcript.words, recording.markers),
+    items: timeline(
+      [...transcript.words, ...transcript.draft],
+      recording.markers,
+    ),
     complete: !active(recording) && transcript.frames >= recording.frames,
   });
   return {
     read: (recording: Recording) =>
       read(recording.id).pipe(Effect.map((t) => snapshot(recording, t))),
     advance,
-    progress: () => progress,
+    engine: () => engine.name,
+    progress: () => engine.progress(),
     transcribe: (recording: Recording) =>
       Stream.fromEffectRepeat(advance(recording)).pipe(
         Stream.map((t) => snapshot(recording, t)),
         Stream.takeUntil(
           (t) =>
-            t.complete ||
-            (recording.frames - t.frames < rate * 5 && active(recording)),
+            t.complete || (active(recording) && t.heard >= recording.frames),
         ),
       ),
-    close: () => {
-      engine?.terminate();
-      engine = undefined;
-      progress = 0;
-    },
+    warm: Effect.sync(() => engine.warm()),
+    close: () => use(first),
   };
 });
 export class Transcription extends Context.Service<
@@ -120,4 +145,3 @@ export class Transcription extends Context.Service<
     Layer.provide(AudioRecorder.layer),
   );
 }
-export type Transcript = typeof Transcript.Type;

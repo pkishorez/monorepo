@@ -1,11 +1,13 @@
 import { Context, Effect, Layer, Schema } from 'effect';
 import { capture, rate } from './capture.ts';
 import { transaction } from './storage.ts';
+import { loudest, peakSize } from './peaks.ts';
 import { wav } from './wav.ts';
 
 export const Marker = Schema.Struct({
   id: Schema.String,
   atMs: Schema.Number,
+  endMs: Schema.optionalKey(Schema.Number),
   label: Schema.String,
   metadata: Schema.Json,
 });
@@ -23,6 +25,8 @@ const save = (r: Recording) =>
 const read = (id: string) =>
   transaction('recordings', (s) => s.get(id)) as Promise<Recording | undefined>;
 export { rate, transaction };
+export { PEAK_MS } from './peaks.ts';
+export { Point, strokeMetadata } from './markers.ts';
 
 function make() {
   const input = capture();
@@ -80,8 +84,56 @@ function make() {
     } finally {
       if (!current) free();
     }
-    return { recording: next, level: status.level };
+    return { recording: next, wave: status.wave };
   };
+  const position = async () => {
+    const { recording } = await check(requireActive());
+    if (recording.state !== 'recording') throw new Error('Recording is paused');
+    return { recording, ms: (recording.frames * 1000) / rate };
+  };
+  const append = async (recording: Recording, marker: Marker) => {
+    const next = {
+      ...recording,
+      markers: [...recording.markers, marker].sort((a, b) => a.atMs - b.atMs),
+    };
+    await save(next);
+    current = next;
+    return marker;
+  };
+  const beginMarker = (label: string, initial: Schema.Json) =>
+    run(async () => {
+      const { recording, ms } = await position();
+      const id = crypto.randomUUID();
+      let metadata = structuredClone(initial);
+      let ended = false;
+      return {
+        atMs: ms,
+        update: (value: Schema.Json) =>
+          Effect.sync(() => {
+            metadata = structuredClone(value);
+          }),
+        point: run(async () => {
+          const { recording: now } = await position();
+          if (ended || now.id !== recording.id)
+            throw new Error('Marker no longer active');
+          ended = true;
+          return append(now, { id, atMs: ms, label, metadata });
+        }),
+        end: run(async () => {
+          const { recording: now, ms: end } = await position();
+          if (ended || now.id !== recording.id)
+            throw new Error('Marker no longer active');
+          ended = true;
+          return append(now, {
+            id,
+            atMs: ms,
+            endMs: Math.max(ms, end),
+            label,
+            metadata,
+          });
+        }),
+      };
+    });
   return {
     list: run(async () => {
       const all = (await transaction('recordings', (s) =>
@@ -133,21 +185,16 @@ function make() {
       current = r;
       return r;
     }),
+    beginMarker,
     addMarker: (label: string, metadata: Schema.Json) =>
       run(async () => {
-        const { recording } = await check(requireActive());
-        if (recording.state !== 'recording')
-          throw new Error('Recording is paused');
-        const marker = {
+        const { recording, ms } = await position();
+        return append(recording, {
           id: crypto.randomUUID(),
-          atMs: (recording.frames * 1000) / rate,
+          atMs: ms,
           label,
           metadata: structuredClone(metadata),
-        };
-        const next = { ...recording, markers: [...recording.markers, marker] };
-        await save(next);
-        current = next;
-        return marker;
+        });
       }),
     pause: run(async () => {
       const r = requireActive();
@@ -180,15 +227,22 @@ function make() {
         const r = await read(id);
         if (!r || active(r)) throw new Error('Stop recording first');
         const parts: Int16Array<ArrayBuffer>[] = [];
-        for (let start = 0; start < r.frames; start += rate * 15) {
+        const size = peakSize(r.frames);
+        const step = Math.floor((rate * 15) / size) * size;
+        const peaks: number[] = [];
+        for (let start = 0; start < r.frames; start += step) {
           const data = await input.read({
             id,
             start,
-            length: Math.min(rate * 15, r.frames - start),
+            length: Math.min(step, r.frames - start),
           });
+          peaks.push(...loudest(data, size));
           parts.push(data.slice());
         }
-        return URL.createObjectURL(wav(parts, r.frames));
+        return {
+          url: URL.createObjectURL(wav(parts, r.frames)),
+          peaks,
+        };
       }),
   };
 }
@@ -200,3 +254,4 @@ export class AudioRecorder extends Context.Service<
 }
 export type Marker = typeof Marker.Type;
 export type Recording = typeof Recording.Type;
+export type { Wave } from './peaks.ts';

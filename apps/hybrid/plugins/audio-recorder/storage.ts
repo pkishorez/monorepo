@@ -1,10 +1,14 @@
 let opening: Promise<IDBDatabase> | undefined;
 function database() {
   opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('hybrid-audio', 1);
-    request.onupgradeneeded = () => {
-      for (const store of ['recordings', 'samples', 'transcripts'])
-        request.result.createObjectStore(store);
+    const request = indexedDB.open('hybrid-audio', 3);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion === 0)
+        for (const store of ['recordings', 'samples', 'transcripts'])
+          request.result.createObjectStore(store);
+      if (oldVersion === 1)
+        request.transaction!.objectStore('transcripts').clear();
+      request.result.createObjectStore('models');
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);

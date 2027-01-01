@@ -22,6 +22,7 @@ import {
   playSound,
   readSettings,
   soundMoments,
+  warmSound,
 } from './shared/feel/index.ts';
 import { UpdatesLive } from './updates.ts';
 
@@ -104,6 +105,10 @@ const AppLive = Actor.define('App', {
               : Effect.void,
           ),
         ),
+    },
+    warmSound: {
+      each: ({ model }) => (model.feel.sounds ? ['on'] : []),
+      run: () => warmSound,
     },
     deepLinks: {
       run: (self) =>

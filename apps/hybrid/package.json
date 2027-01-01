@@ -22,7 +22,6 @@
     "@capacitor/app": "catalog:",
     "@capacitor/core": "catalog:",
     "@capacitor/keyboard": "catalog:",
-    "@huggingface/transformers": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
     "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",

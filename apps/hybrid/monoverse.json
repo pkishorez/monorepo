@@ -6,6 +6,10 @@
       "for": "*",
       "why": "The pages call the API server. The door holds only its client, never the server."
     },
+    "src/client/views/shared": {
+      "for": ["src/client/views"],
+      "why": "Pure components and the theme, shared by every view and the parts below them."
+    },
     "src/pages": {
       "for": "*",
       "why": "The root Actor and the views start from the app's Routes, and the views draw each page's Actor."

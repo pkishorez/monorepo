@@ -72,7 +72,6 @@ allowBuilds:
   '@prisma/client': false
 
 catalog:
-  '@huggingface/transformers': 3.8.1
   '@capacitor/android': 9.2.1
   '@capacitor/app': 9.0.3
   '@capacitor/cli': 9.2.1
