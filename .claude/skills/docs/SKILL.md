@@ -34,7 +34,7 @@ explainers are not designed yet.
 - The landing page is one scene whose words and blocks change as you scroll,
   and go back as you scroll back. It ends in **Start here**: a card for each of
   the other three.
-- The header says only the package's name.
+- The header has only the package's logo and name.
 - The sidebar has the kestack logo, which leads to the homepage, then the
   library to read about, then the three parts. One part is open at a time. A
   folded part that holds this page still shows that one entry: you are here.

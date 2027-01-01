@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { ArrowRightIcon } from 'lucide-react';
 import { Router } from '@kestack/kabuki/react/routing';
-import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { routes } from '../../../routes.ts';
-import { MenuButton } from '../shared/menu/index.ts';
 import type { Package } from '../shared/packages/index.ts';
 import { hasBigPicture } from './big-pictures.ts';
+import { PackageHeader } from './package-header.tsx';
 
 function Part({
   name,
@@ -37,15 +36,7 @@ export function Landing({
   readonly shown: Package;
 }) {
   return (
-    <Page
-      contentClassName="max-w-5xl"
-      header={
-        <Header>
-          <MenuButton />
-          <HeaderTitle className="md:pl-6">{name}</HeaderTitle>
-        </Header>
-      }
-    >
+    <Page contentClassName="max-w-5xl" header={<PackageHeader name={name} />}>
       <p className="mx-auto max-w-2xl px-2 py-16 text-center font-loud text-[2.25rem] leading-[1.1] text-balance @2xl/page:py-24 @2xl/page:text-[3.5rem]">
         {about}
       </p>

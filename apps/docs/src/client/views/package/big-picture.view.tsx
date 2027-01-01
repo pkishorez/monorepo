@@ -1,21 +1,12 @@
 import { View } from '@kestack/kabuki/react';
-import { Header, HeaderTitle } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
 import { BigPicture } from '../shared/big-picture/index.ts';
-import { MenuButton } from '../shared/menu/index.ts';
 import { BigPicturePage } from './actor.ts';
 import { hasBigPicture } from './big-pictures.ts';
+import { PackageHeader } from './package-header.tsx';
 
 export default View.make(BigPicturePage, ({ props: { name } }) => (
-  <Page
-    scroll={false}
-    header={
-      <Header>
-        <MenuButton />
-        <HeaderTitle className="md:pl-6">{name}</HeaderTitle>
-      </Header>
-    }
-  >
+  <Page scroll={false} header={<PackageHeader name={name} />}>
     {hasBigPicture(name) ? (
       <BigPicture />
     ) : (

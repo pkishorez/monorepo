@@ -20,12 +20,12 @@ import {
 import { routes } from '../../../routes.ts';
 import { TopicList, useRoom } from '../shared/big-picture/index.ts';
 import { MenuPanel } from '../shared/menu/index.ts';
-import { GROUPS, PACKAGES } from '../shared/packages/index.ts';
+import { GROUPS } from '../shared/packages/index.ts';
 import { hasBigPicture } from './big-pictures.ts';
+import { PackageName } from './package-name.tsx';
 
 function PackageSwitcher({ name }: { readonly name: string }) {
   const { push } = Router.useRouter<typeof routes>();
-  const shown = PACKAGES.find((one) => one.name === name);
   return (
     <Menu>
       <MenuTrigger
@@ -37,10 +37,7 @@ function PackageSwitcher({ name }: { readonly name: string }) {
           />
         }
       >
-        <span className="flex items-center gap-2.5">
-          {shown && <Mark id={shown.name} className="size-6 shrink-0" />}
-          {name}
-        </span>
+        <PackageName name={name} />
         <ChevronsUpDownIcon aria-hidden className="text-muted-foreground" />
       </MenuTrigger>
       <MenuContent className="min-w-(--anchor-width)">
