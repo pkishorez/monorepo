@@ -6,10 +6,16 @@ import {
   Sheet,
   Slab,
   Spotlight,
-  Tick,
+  Words,
 } from '../../../../../../shared/film/index.ts';
 
-const OPERATIONS = ['Insert', 'Query', 'Get', 'Update', 'Delete'] as const;
+const OPERATIONS = [
+  { name: 'Insert', says: '' },
+  { name: 'Query', says: 'Due today?' },
+  { name: 'Get', says: 'Home, 4' },
+  { name: 'Update', says: '' },
+  { name: 'Delete', says: 'Home, 4' },
+] as const;
 const TASKS = [
   { id: '1', title: 'Book flights', project: 'Trip', day: 'Today' },
   { id: '2', title: 'Fix door', project: 'Home', day: 'Friday' },
@@ -17,109 +23,79 @@ const TASKS = [
   { id: '4', title: 'Buy milk', project: 'Home', day: 'Today' },
 ] as const;
 const MINE = '4';
-const IN_PRIMARY = { 1: 136, 2: 222, 3: 174, 4: 260 } as const;
-const IN_GSI = { 1: 136, 2: 222, 3: 260, 4: 174 } as const;
-const IN_GSI_MOVED = { 1: 136, 2: 184, 3: 222, 4: 260 } as const;
-const PRIMARY = 102;
-const GSI = 298;
-const APP = 38;
+const ASKED = 84;
+const row = (i: number) => 168 + i * 41;
 
 export function OperationsFilm({ reached }: FilmProps) {
-  const now = OPERATIONS.findLast((name) => reached(name.toLowerCase()));
-  const isQuery = now === 'Query';
-  const isGet = now === 'Get';
-  const isKept = reached('keys') && !reached('delete');
+  const now = OPERATIONS.findLast(({ name }) => reached(name.toLowerCase()));
+  const isFound = reached('found') && now?.name === 'Query';
+  const isGot = now?.name === 'Get';
   const isFriday = reached('friday');
-  const isMoved = reached('moved');
-  const isSettled = reached('settled') && !reached('delete');
-  const gsi = isMoved ? IN_GSI_MOVED : IN_GSI;
+  const isDeleted = reached('delete');
+  const isOther = reached('projects');
+  const isIn = reached('insert');
   return (
     <Film>
-      <Part at={[200, APP]}>
-        <Sheet size={[392, 64]} />
+      {OPERATIONS.map(({ name }, i) => (
+        <Part key={name} at={[41 + i * 79.5, 24]}>
+          <Slab
+            size={[74, 40]}
+            fill={isOther || now?.name === name ? 'clay' : 'panel'}
+            says={name}
+          />
+        </Part>
+      ))}
+      <Part at={[200, 216]}>
+        <Sheet size={[392, 200]} title={isOther ? '' : 'Tasks'} />
+        <Part at={[0, -80]} isShown={isOther}>
+          <Words>Projects</Words>
+        </Part>
       </Part>
-      <Part at={[62, APP]}>
-        <Slab
-          size={[100, 44]}
-          fill={now === undefined ? 'card' : 'clay'}
-          says={now ?? 'Your app'}
-          textSize={18}
-        />
-      </Part>
-      <Part at={[252, APP]} isShown={now !== undefined && !isQuery && !isGet}>
-        <Cells
-          cells={[
-            { says: 'Buy milk', width: 100, fill: 'honey' },
-            { says: 'Home', width: 74, fill: 'leaf' },
-            { says: isFriday ? 'Friday' : 'Today', width: 74, fill: 'ice' },
-          ]}
-          height={40}
-          textSize={17}
-        />
-      </Part>
-      <Part at={[252, APP]} isShown={isQuery}>
-        <Slab size={[256, 40]} fill="plum" says="Due today?" textSize={18} />
-      </Part>
-      <Part at={[252, APP]} isShown={isGet}>
-        <Slab size={[256, 40]} fill="plum" says="Task 4?" textSize={18} />
-      </Part>
-      <Part at={[PRIMARY, 198]}>
-        <Sheet size={[192, 232]} title="Primary index" />
-      </Part>
-      <Part at={[GSI, 198]}>
-        <Sheet size={[192, 232]} title="GSI1" />
-      </Part>
-      {TASKS.map(({ id, title, project, day }) => {
+      {OPERATIONS.filter(({ says }) => says !== '').map(({ name, says }) => (
+        <Part
+          key={name}
+          at={[200, ASKED]}
+          isShown={now?.name === name && !isOther}
+        >
+          <Slab size={[168, 40]} fill="plum" says={says} textSize={18} />
+        </Part>
+      ))}
+      {TASKS.map(({ id, title, project, day }, i) => {
         const isMine = id === MINE;
-        const isOnApp = isMine && !reached('keys');
-        const isShown = !isMine || isKept;
         return (
-          <g key={id}>
-            <Part
-              at={isOnApp ? [252, APP] : [PRIMARY, IN_PRIMARY[id]]}
-              isShown={isShown}
-              isQuiet={isQuery || (isGet && !isMine)}
-            >
-              <Cells
-                cells={[
-                  { says: project, width: 54, fill: 'leaf' },
-                  { says: id, width: 26, fill: 'sand' },
-                  { says: title, width: 92, fill: 'honey' },
-                ]}
-                textSize={14}
-              />
-            </Part>
-            <Part
-              at={isOnApp ? [252, APP] : [GSI, gsi[id]]}
-              isShown={isShown}
-              isQuiet={isGet || (isQuery && day !== 'Today')}
-              after={isOnApp || isMoved ? 0 : 0.15}
-            >
-              <Cells
-                cells={[
-                  {
-                    says: isMine && isMoved ? 'Friday' : day,
-                    width: 54,
-                    fill: 'ice',
-                  },
-                  { says: id, width: 26, fill: 'sand' },
-                  { says: title, width: 92, fill: 'honey' },
-                ]}
-                textSize={14}
-              />
-            </Part>
-          </g>
+          <Part
+            key={id}
+            at={[200, isMine && !isIn ? ASKED : row(i)]}
+            isShown={!isOther && !(isMine && isDeleted)}
+            isQuiet={(isFound && day !== 'Today') || (isGot && !isMine)}
+          >
+            <Cells
+              cells={[
+                { says: id, width: 46, fill: 'sand' },
+                { says: title, width: 126, fill: 'honey' },
+                { says: project, width: 86, fill: 'leaf' },
+                {
+                  says: isMine && isFriday ? 'Friday' : day,
+                  width: 86,
+                  fill: 'ice',
+                },
+              ]}
+              height={36}
+              textSize={17}
+            />
+          </Part>
         );
       })}
-      <Spotlight at={[GSI, 155]} size={[180, 70]} isShown={isQuery} />
-      <Spotlight at={[PRIMARY, 260]} size={[180, 32]} isShown={isGet} />
+      {['Trip', 'Home'].map((name, i) => (
+        <Part key={name} at={[200, row(i)]} isShown={isOther} after={0.3}>
+          <Slab size={[354, 36]} fill="leaf" says={name} textSize={17} />
+        </Part>
+      ))}
       <Spotlight
-        at={[GSI, 222]}
-        size={[180, 108]}
-        isShown={isMoved && !reached('settled')}
+        at={[200, row(3)]}
+        size={[354, 36]}
+        isShown={isGot || (now?.name === 'Update' && !isDeleted)}
       />
-      <Tick at={[PRIMARY + 88, 90]} isShown={isSettled} />
-      <Tick at={[GSI + 88, 90]} isShown={isSettled} />
     </Film>
   );
 }

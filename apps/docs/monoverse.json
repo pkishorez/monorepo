@@ -14,6 +14,12 @@
       "for": ["src/client/views/shared/big-picture"],
       "why": "The topics and the order they are told in, read by the stage and the player."
     },
+    "src/client/views/package/std-toolkit/big-picture/topics/single-table-design/table/shared": {
+      "for": [
+        "src/client/views/package/std-toolkit/big-picture/topics/single-table-design/table"
+      ],
+      "why": "The four tasks and their two keys, which the films of the table and of both indexes draw."
+    },
     "src/client/views/shared/big-picture/testing.ts": {
       "for": ["src/client/views/package"],
       "why": "The one test every big picture needs, which also renders its films."

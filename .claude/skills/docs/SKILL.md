@@ -72,6 +72,14 @@ without it?**
 
 There is one level of nesting. A nested topic that needs its own is a child.
 
+Another question decides between a child and a **part of the same picture**: is
+it a _kind_ of the topic, or something the topic _has_?
+
+- A kind is a child: a keyed entity is a kind of entity.
+- What a thing has stays inside its block, side by side in one picture: a keyed
+  entity has a schema and access patterns. Tell one part to its end, then the
+  other, then show both together.
+
 Where there are two answers to one problem, each is a topic, and both look
 alike. Say how they **differ**, never which one is better, easier or more
 powerful: that is an opinion, and the reader has their own.
@@ -178,6 +186,20 @@ designed yet.
   far it scales, is measured before it is claimed.
 
 ## Telling a topic
+
+**Close the loop.** A topic answers one question, and is complete when it ends.
+It uses only words that were explained before it, and no later topic explains
+it again. When a sentence needs a second new idea, that idea is a topic of its
+own.
+
+**Show the data before you talk about it.** Say what the things are, and give
+every column its name, before a sentence uses one: first the projects and their
+tasks, then "the partition key is the project". Nobody should have to guess
+what a value stands for.
+
+**Where it gets complicated, say the idea and stop.** One or two sentences that
+make it clear, then "this gets an explainer of its own", and what to remember
+for now. Write the promised explainer in the package's plan.
 
 Assume the reader knows nothing about it. A topic is a small story, not a list
 of its parts:

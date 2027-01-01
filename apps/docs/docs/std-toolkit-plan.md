@@ -24,15 +24,15 @@ topics, with the nested ones in brackets:
 
 - std-toolkit: one way for your app to talk to its database, whichever it is
   - Single table design: where the idea comes from, and our one change to it
-    - Table: partition key and sort key, the primary index, secondary indexes
-    - Entities
-      - Single entity: only a primary index
-      - Keyed entity
-        - Schema: checked on every save and every read
-        - Access patterns: a question, its index, and its keys
+    - Table: each row has a place, given by two keys
+      - Primary index: a whole group, or one row
+      - Secondary index: the same rows, in other groups
+    - Entities: each stands alone, and only ids connect them
+      - Keyed entity: its schema and its access patterns, side by side
+      - Single entity: a schema, and nothing to search for
     - Operations: insert, query, get, update, delete
       - Transaction
-  - Pain points: what is hard with DynamoDB alone
+  - Pain points: what is hard about single table design
     - Migrations
       - Implicit: a new version of a schema
       - Explicit: a new version of the whole table
@@ -40,7 +40,7 @@ topics, with the nested ones in brackets:
   - Agent ready: the snapshot, and the test before you ship (persistent or
     disposable)
 
-One example runs through it: a to-do app. A task is honey, a project leaf, and
+One example runs through it: a to-do app with two projects, Trip and Home. A task is honey, a project leaf, and
 the settings sand.
 
 What was checked against the code, and what the sentences are careful about:
@@ -49,7 +49,12 @@ What was checked against the code, and what the sentences are careful about:
   table design, a project and its tasks may share one, and that is how you join.
 - **The database keeps an index in order, not std-toolkit.** Each time something
   is saved, std-toolkit makes its index keys again. That is all it does.
-- **The sort key is always the id**, in the primary index and in every other.
+- **The sort key is the id only in the primary index.** In a secondary index you
+  choose its fields. Without a choice, it is the time of the last change.
+- **Nothing checks an id that points to another entity.** There is no
+  referential integrity
+  ([ADR 0008](../../../foundation/toolkits/std-toolkit/docs/adr/0008-entity-references-are-visualization-metadata.md)).
+  Delete a project, and its tasks still hold its id.
 - **Joins are in `@kestack/replica-toolkit`**, which is built on TanStack DB.
 - **Every entity has its own groups.** Its name is part of the partition key, so
   one query never gives back a project with its tasks. Two questions, or a copy.
@@ -87,7 +92,9 @@ What was checked against the code, and what the sentences are careful about:
 
 ## Explainers
 
-How migrations work, how it scales, what
+The big picture promises three: why a group holds only one kind of thing, how to
+look after ids without referential integrity, and how an explicit migration
+works. Also: how it scales, what
 stops a wrong change, when data can be thrown away, what to do without joins.
 
 ## Checked against the code

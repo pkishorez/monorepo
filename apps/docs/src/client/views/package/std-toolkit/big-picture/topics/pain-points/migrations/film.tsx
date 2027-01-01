@@ -6,13 +6,14 @@ import {
   Shake,
   Sheet,
   Slab,
+  Words,
 } from '../../../../../../shared/film/index.ts';
 
 const COLOURS = { task: 'honey', added: 'plum' } as const;
 const ROWS = ['Buy milk', 'Book flights', 'Pack bags'] as const;
 const WAYS = [
-  { name: 'Implicit', cue: 'implicit', x: 104 },
-  { name: 'Explicit', cue: 'explicit', x: 296 },
+  { name: 'Implicit', does: 'New shape', cue: 'implicit', x: 104 },
+  { name: 'Explicit', does: 'New rows', cue: 'explicit', x: 296 },
 ] as const;
 
 export function MigrationsFilm({ reached }: FilmProps) {
@@ -72,9 +73,13 @@ export function MigrationsFilm({ reached }: FilmProps) {
           textSize={18}
         />
       </Part>
-      {WAYS.map(({ name, cue, x }) => (
+      {WAYS.map(({ name, does, cue, x }) => (
         <Part key={name} at={[x, 288]} isShown={reached(cue)}>
-          <Slab size={[176, 48]} fill="panel" says={name} textSize={19} />
+          <Slab size={[184, 56]} fill="panel" />
+          <Words at={[0, -11]} size={18}>
+            {name}
+          </Words>
+          <Words at={[0, 13]}>{does}</Words>
         </Part>
       ))}
     </Film>

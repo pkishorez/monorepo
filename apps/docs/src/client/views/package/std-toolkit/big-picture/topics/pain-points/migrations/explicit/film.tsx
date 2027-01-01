@@ -7,25 +7,28 @@ import {
   Shake,
   Sheet,
   Slab,
+  Spotlight,
 } from '../../../../../../../shared/film/index.ts';
 
-const COLOURS = { task: 'honey', project: 'leaf', app: 'clay' } as const;
+const COLOURS = { task: 'honey', note: 'ice', app: 'clay' } as const;
 const OLD = [
-  { task: 'Book flights', project: 'Trip' },
-  { task: 'Pack bags', project: 'Trip' },
-  { task: 'Buy milk', project: 'Home' },
+  { task: 'Book flights', note: 'Ask Maya' },
+  { task: 'Pack bags', note: 'Passport' },
+  { task: 'Buy milk', note: '2 litres' },
 ] as const;
 const NEW = [
   { name: 'Book flights', fill: COLOURS.task, from: 0, to: 0 },
-  { name: 'Trip', fill: COLOURS.project, from: 0, to: 3 },
+  { name: 'Ask Maya', fill: COLOURS.note, from: 0, to: 3 },
   { name: 'Pack bags', fill: COLOURS.task, from: 1, to: 1 },
+  { name: 'Passport', fill: COLOURS.note, from: 1, to: 4 },
   { name: 'Buy milk', fill: COLOURS.task, from: 2, to: 2 },
-  { name: 'Home', fill: COLOURS.project, from: 2, to: 4 },
+  { name: '2 litres', fill: COLOURS.note, from: 2, to: 5 },
 ] as const;
-const row = (i: number) => 62 + i * 37;
+const row = (i: number) => 53 + i * 32;
 
 export function ExplicitFilm({ reached }: FilmProps) {
   const isSplit = reached('own');
+  const hasNotes = reached('notes');
   const isAbsent = reached('absent') && !reached('version');
   const isAside = reached('absent');
   const hasNew = reached('version');
@@ -39,27 +42,33 @@ export function ExplicitFilm({ reached }: FilmProps) {
       </Part>
       <Part at={[isAside ? 102 : 200, 120]} isQuiet={isLive}>
         <Sheet size={[192, 228]} title={hasNew ? 'Version 1' : 'Your table'} />
-        {OLD.map(({ task, project }, i) => (
+        {OLD.map(({ task, note }, i) => (
           <Part key={task} at={[0, row(i) - 120]}>
             <Cells
               cells={[
-                { says: task, width: 108, fill: COLOURS.task },
+                { says: task, width: 98, fill: COLOURS.task },
                 {
-                  says: project,
-                  width: 60,
-                  fill: isSplit ? COLOURS.project : COLOURS.task,
+                  says: note,
+                  width: 74,
+                  fill: hasNotes ? COLOURS.note : COLOURS.task,
                 },
               ]}
-              height={32}
+              height={28}
+              textSize={14}
             />
           </Part>
         ))}
       </Part>
-      {['Trip', 'Home'].map((name, i) => (
+      <Spotlight
+        at={[251, row(1)]}
+        size={[74, 92]}
+        isShown={isSplit && !isAside}
+      />
+      {OLD.map(({ note }) => note).map((name, i) => (
         <Part key={name} at={[298, row(3 + i)]} isShown={isAbsent}>
           <Shake when={isAbsent} after={0.3}>
             <Slab
-              size={[168, 32]}
+              size={[168, 28]}
               fill="rose-soft"
               isDashed
               edge="var(--rose)"
@@ -78,14 +87,14 @@ export function ExplicitFilm({ reached }: FilmProps) {
             at={
               isMade && !isHalf
                 ? [298, row(to)]
-                : [fill === 'leaf' ? 158 : 72, row(from)]
+                : [fill === 'ice' ? 158 : 72, row(from)]
             }
             isShown={isMade && !isHalf}
             isQuiet={isWrong}
             after={isMade ? i * 0.12 : 0}
           >
             <Shake when={isWrong}>
-              <Slab size={[168, 32]} fill={fill} says={name} textSize={16} />
+              <Slab size={[168, 28]} fill={fill} says={name} textSize={16} />
             </Shake>
           </Part>
         );

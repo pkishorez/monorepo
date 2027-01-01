@@ -2,7 +2,6 @@ import type { FilmProps } from '../../../../../../../shared/big-picture/index.ts
 import {
   Film,
   Part,
-  Sheet,
   Slab,
   Words,
 } from '../../../../../../../shared/film/index.ts';
@@ -15,52 +14,70 @@ const OPERATIONS = [
 ] as const;
 
 export function SingleEntityFilm({ reached }: FilmProps) {
-  const isSet = reached('set') && !reached('reset');
-  const isUpdated = reached('update') && !reached('reset');
+  const hasSchema = reached('schema');
+  const hasNone = reached('none');
+  const hasStart = reached('start');
+  const isWorking = reached('get');
+  const isReset = reached('reset');
+  const isSet = reached('set') && !isReset;
+  const isUpdated = reached('update') && !isReset;
   const last = OPERATIONS.findLast(({ cue }) => reached(cue));
-  const hasKey = reached('primary');
+  const isSplit = hasNone && !hasStart;
   const fields = [
     { name: 'Theme', value: isSet ? 'Dark' : 'Light' },
     { name: 'Text', value: isSet && !isUpdated ? 'Large' : 'Small' },
   ];
+  const height = isWorking ? 200 : 276;
+  const middle = isWorking ? 140 : 178;
   return (
     <Film>
-      <Part at={[hasKey ? 268 : 200, 136]}>
-        <Sheet size={[224, 172]} title="Settings" />
+      <Part at={[200, 20]}>
+        <Words size={20}>Settings</Words>
+      </Part>
+      <Part at={[isSplit ? 102 : 200, 0]}>
+        <Part at={[0, middle]}>
+          <Slab size={[188, height]} fill="panel" />
+        </Part>
+        <Part at={[0, 60]} isShown={hasSchema}>
+          <Words>{hasStart ? 'At the start' : 'Schema'}</Words>
+        </Part>
+        <Part at={[0, 60]} isShown={isWorking}>
+          <Slab size={[140, 30]} fill="panel" says="Now" />
+        </Part>
         {fields.map(({ name, value }, i) => (
-          <Part key={name} at={[0, -14 + i * 58]}>
-            <Slab size={[200, 48]} fill="sand" />
-            <Words at={[-86, 0]} align="start" ink="var(--on-colour)">
-              {name}
-            </Words>
-            <Words at={[86, 0]} align="end" size={18} ink="var(--on-colour)">
-              {value}
-            </Words>
+          <Part key={name} at={[0, (isWorking ? 112 : 134) + i * 68]}>
+            <Slab size={[164, 52]} fill="sand" />
+            <Part at={[hasStart ? -70 : 0, 0]}>
+              <Words
+                align={hasStart ? 'start' : 'middle'}
+                size={18}
+                ink="var(--on-colour)"
+              >
+                {name}
+              </Words>
+            </Part>
+            <Part at={[70, 0]} isShown={hasStart} after={0.3}>
+              <Words align="end" size={18} ink="var(--on-colour)">
+                {value}
+              </Words>
+            </Part>
           </Part>
         ))}
       </Part>
-      <Part at={[200, 26]} isShown={reached('once') && !hasKey}>
-        <Words size={18}>Only one row</Words>
-      </Part>
-      <Part at={[76, 110]} isShown={hasKey}>
-        <Words size={17}>Primary index</Words>
-      </Part>
-      <Part at={[76, 158]} isShown={hasKey && !reached('name')}>
+      <Part at={[298, 178]} isShown={isSplit}>
         <Slab
-          size={[132, 52]}
+          size={[188, 276]}
           fill="none"
           isDashed
           edge="var(--muted-foreground)"
         />
-      </Part>
-      <Part
-        at={reached('name') ? [76, 158] : [268, 70]}
-        isShown={reached('name')}
-      >
-        <Slab size={[132, 52]} fill="leaf" says="Settings" textSize={18} />
+        <Words at={[0, -118]}>Access patterns</Words>
+        <Words at={[0, 0]} size={20} ink="var(--muted-foreground)">
+          None
+        </Words>
       </Part>
       {OPERATIONS.map(({ name, cue }, i) => (
-        <Part key={name} at={[54 + i * 97.5, 276]} isShown={reached('get')}>
+        <Part key={name} at={[54 + i * 97.5, 284]} isShown={isWorking}>
           <Slab
             size={[89, 48]}
             fill={last?.cue === cue ? 'clay' : 'panel'}

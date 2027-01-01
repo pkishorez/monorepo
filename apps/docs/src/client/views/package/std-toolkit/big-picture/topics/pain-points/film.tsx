@@ -64,7 +64,7 @@ export function PainPointsFilm({ reached }: FilmProps) {
       </Part>
       <Cross at={[190, 84]} isShown={isOld && !isJoin} />
       <Part at={[JOIN, 194]} isShown={isHard} after={isChanged ? 0 : 0.6}>
-        <Sheet size={[188, 236]} title={isJoin ? 'No joins' : ''} />
+        <Sheet size={[188, 236]} title={isJoin ? 'Not together' : ''} />
         <Part at={[0, 0]} isShown={!isJoin}>
           <Words size={48}>2</Words>
         </Part>
@@ -78,7 +78,12 @@ export function PainPointsFilm({ reached }: FilmProps) {
         ))}
       </Part>
       <Part at={[200, isHard ? 36 : 160]}>
-        <Slab size={[384, 56]} fill="stone" says="DynamoDB" textSize={22} />
+        <Slab
+          size={[384, 56]}
+          fill="stone"
+          says="Single table design"
+          textSize={22}
+        />
       </Part>
       <Line
         from={[JOIN, 172]}
