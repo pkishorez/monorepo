@@ -34,6 +34,8 @@ export interface Progress {
   readonly at: number;
   /** It stands still after this Step, until the clock is given a speed again. */
   readonly isStill?: true;
+  /** What is watched has not begun: the app opens, or gets at once to where it begins. */
+  readonly isSettingUp?: true;
 }
 
 /**
@@ -326,7 +328,7 @@ const openedAt = (
  * However it is played, the app opens at once. Given `from`, it also gets to that Step
  * at once, then plays at `speed` and tells where it is.
  * Given `stops`, the app's time stands still after each of those, until the clock is given
- * a speed again.
+ * a speed again. Of the Steps from an opening to the next stop, only the last is watched.
  *
  * The app is left on real time. Interrupted while it opens, it opens to the end first.
  */
@@ -353,8 +355,18 @@ export const play = (
   Effect.gen(function* () {
     const { clock, queue } = stage;
     const settle = queue.settle(PATIENCE);
+    const leadsToStop = (step: number) => {
+      if (stops.length === 0 || stops.includes(step)) return false;
+      const opened = path.findLastIndex(
+        ({ _tag }, at) => at <= step && _tag === 'Opening',
+      );
+      return !stops.some((stop) => stop >= opened && stop < step);
+    };
     const isAtOnce = (step: number) =>
-      speed === 'instant' || step < from || path[step]?._tag === 'Opening';
+      speed === 'instant' ||
+      step < from ||
+      path[step]?._tag === 'Opening' ||
+      leadsToStop(step);
     const handsAt = (step: number): Hands => ({
       clock,
       isInstant: isAtOnce(step),
@@ -375,8 +387,11 @@ export const play = (
         yield* clock.sleep(Duration.millis(1));
       });
     const restBefore = (step: number) => (isWalked && step !== from ? 0 : REST);
-    const tell = (progress: Progress) =>
-      progress.step < from ? Effect.void : onProgress(progress);
+    const tell = (progress: Progress) => {
+      if (progress.step < from) return Effect.void;
+      const isSettingUp = speed !== 'instant' && isAtOnce(progress.step);
+      return onProgress({ ...progress, ...(isSettingUp && { isSettingUp }) });
+    };
     setPaceAt(0);
     const start = clock.now();
     const now = () => Math.round(clock.now() - start) / 1_000;
@@ -402,16 +417,17 @@ export const play = (
     let runtime: Runtime<any> | undefined;
     for (const [step, one] of path.entries()) {
       const hands = handsAt(step);
-      setPaceAt(step);
       if (one._tag === 'Opening') {
-        mark(step, { from: now() });
         yield* tell({ step, act: null, at: now() });
+        setPaceAt(step);
+        mark(step, { from: now() });
         const opened = yield* Effect.result(openedAt(stage, hands, one));
         if (opened._tag === 'Failure')
           return failed(step, opened.failure.act, opened.failure.reason);
         runtime = opened.success;
       } else {
         yield* tell({ step, act: one.do.length > 0 ? 0 : null, at: now() });
+        setPaceAt(step);
         if (!hands.isInstant) yield* stay(hands, restBefore(step));
         mark(step, { from: now() });
         for (const [act, what] of one.do.entries()) {
