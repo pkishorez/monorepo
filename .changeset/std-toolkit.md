@@ -26,3 +26,7 @@
 - `DynamoDB.setup` migrates a big table in parts at once, as many as `parts` says.
 - `expectMigration`, in `/testing`, checks what a step makes of the rows you give it.
 - `SKILL.md`, in the package, tells an agent how to design, change and migrate a table.
+
+**Patch**
+
+- `D1.setup` goes on under `alchemy dev` when the local D1 restarts while it prepares the table.
