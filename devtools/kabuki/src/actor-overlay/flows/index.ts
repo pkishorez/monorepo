@@ -9,7 +9,9 @@ import {
   goesBackToStates,
   goesToNext,
   hidesPlayer,
+  keepsToHappy,
   listsSteps,
+  showsAllAgain,
   showsItAll,
   stepsThroughStates,
   leavesToTicked,
@@ -55,6 +57,11 @@ export const flows = {
       hidesPlayer,
       showsItAll,
       goesToNext,
+    ]),
+    'happy-path': Flow.make('Shows only the happy path, and then all', [
+      opensNotes,
+      keepsToHappy,
+      showsAllAgain,
     ]),
     own: Flow.make('Puts one of their own together, and plays it', [
       opensNotes,

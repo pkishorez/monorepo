@@ -7,18 +7,15 @@ import {
   givesRightKey,
   installs,
   isToldToUpdate,
-  makesOpusFirst,
   opensClaude,
   opensMissing,
   opensOld,
   nameIsThere,
   renameIsRefused,
-  renames,
   renamesAgain,
   renamesWhileAway,
   signsIn,
   signsOut,
-  starsTwo,
   startsChatGpt,
   updateFails,
   updates as updatesClaude,
@@ -35,18 +32,15 @@ import {
   downloadsScreen,
   findsPulse,
   fixesBuild,
-  goesHome,
   habits,
   looksAt,
   opens,
   opensAgain,
   opensWithNoScreen,
   pulseIsHidden,
-  removesAndUndoes,
   removesPulse,
   todos,
   todosIsUpToDate,
-  updatesTodos,
   changesAreSaved,
   changesWithNoCloud,
 } from './apps.ts';
@@ -78,23 +72,11 @@ import {
   updatesFromHome,
 } from './settings.ts';
 
+export { happyPath } from './happy-path.ts';
+
 export const flows = Flow.group('Computers', {
   one: Flow.group('One Computer', {
     apps: Flow.group('Its Apps', {
-      opens: Flow.make('Adds Todos, opens it, and goes back', [
-        oneComputer,
-        addsTodos,
-        looksAt(todos),
-        opens(todos),
-        goesHome(todos),
-      ]),
-      changes: Flow.make('Updates Todos, removes it, and takes it back', [
-        oneComputer,
-        addsTodos,
-        looksAt(todos),
-        updatesTodos,
-        removesAndUndoes(todos),
-      ]),
       'from-a-folder': Flow.make(
         'Adds an App from a folder, breaks it, and fixes it',
         [oneComputer, addsHabits, looksAt(habits), breaksBuild, fixesBuild],
@@ -156,20 +138,10 @@ export const flows = Flow.group('Computers', {
         addsWithKey,
         givesRightKey,
       ]),
-      renames: Flow.make('Gives Claude another name', [
-        oneComputer,
-        opensClaude,
-        renames,
-      ]),
       'signs-out': Flow.make('Signs out of Claude', [
         oneComputer,
         opensClaude,
         signsOut,
-      ]),
-      models: Flow.make('Stars two models, and picks which one goes first', [
-        oneComputer,
-        starsTwo,
-        makesOpusFirst,
       ]),
     }),
     'claude-code': Flow.group('Claude Code', {
@@ -237,12 +209,6 @@ export const flows = Flow.group('Computers', {
 });
 
 export const settings = Flow.group('Settings', {
-  updates: Flow.make('Connect has an update, and takes it', [
-    oneComputer,
-    opensSettings,
-    findsUpdate,
-    updates,
-  ]),
   'with-apps': Flow.make('Updates Connect, and Todos with it', [
     oneComputer,
     addsTodos,

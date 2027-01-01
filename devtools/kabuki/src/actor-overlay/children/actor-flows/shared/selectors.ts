@@ -261,14 +261,26 @@ export const tabOf = (data: Data, id: string): Tab =>
     ? 'states'
     : 'flows';
 
+export const hasHappy = (data: Data): boolean =>
+  listedFlows(data).flows.some(({ isHappy }) => isHappy === true);
+
+const isOnlyHappy = ({ model }: Data): boolean =>
+  model.isHappyOnly && model.tab === 'flows';
+
 const flowsIn = (data: Data, row: string | null): ReadonlyArray<string> => {
   const listed = listedFlows(data);
   const shown = shownKinds[data.model.tab];
+  const isHappyOnly = isOnlyHappy(data);
   const ids = Flow.under(
     listed,
     row === null ? null : flowOfRow(row) || null,
   ).filter((id) =>
-    listed.flows.some((one) => one.id === id && one.kind === shown),
+    listed.flows.some(
+      (one) =>
+        one.id === id &&
+        one.kind === shown &&
+        (!isHappyOnly || one.isHappy === true),
+    ),
   );
   return row !== null && isOfChanged(row)
     ? ids.filter((id) => isFlagged(data, id))
@@ -342,8 +354,9 @@ const groupsAbove = (
     : [...groupsAbove({ flows }, group.parent), group.id];
 };
 
-const isUnfolded = ({ model }: Data, row: string): boolean =>
-  model.folds[row] ?? model.tab === 'states';
+const isUnfolded = (data: Data, row: string): boolean =>
+  data.model.folds[row] ??
+  (data.model.tab === 'states' || (isOnlyHappy(data) && !isOfChanged(row)));
 
 const rowsOf = (data: Data, list: string): ReadonlyArray<FlowRow> => {
   const listed = listedFlows(data);

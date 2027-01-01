@@ -12,6 +12,7 @@ export {
   flowSaid,
   flowStory,
   hasFlows,
+  hasHappy,
   hasPassed,
   hasStates,
   inTab,

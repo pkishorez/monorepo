@@ -22,6 +22,7 @@ import {
   flowRows,
   flowSaid,
   hasFlows,
+  hasHappy,
   hasStates,
   inTab,
   isComponent,
@@ -61,6 +62,21 @@ const TABS: ReadonlyArray<{ readonly tab: Tab; readonly name: string }> = [
   { tab: 'flows', name: 'Flows' },
   { tab: 'states', name: 'States' },
 ];
+
+function HappyPath({ model, send }: Self) {
+  const { isHappyOnly } = model;
+  return (
+    <Button
+      variant={isHappyOnly ? 'secondary' : 'ghost'}
+      size="sm"
+      className={isHappyOnly ? '' : 'text-muted-foreground'}
+      aria-pressed={isHappyOnly}
+      onClick={() => send({ _tag: 'HappyTurned', isOn: !isHappyOnly })}
+    >
+      Happy path
+    </Button>
+  );
+}
 
 function Names(self: Self) {
   return (
@@ -124,22 +140,25 @@ function FlowList(self: Self) {
         No flows here. Only an app that runs on its fakes has them.
       </p>
     );
-  const newFlow = (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="text-muted-foreground"
-      aria-label="New flow"
-      title="New flow"
-      onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
-    >
-      <PlusIcon aria-hidden />
-    </Button>
+  const actions = (
+    <>
+      {hasHappy(self) && <HappyPath {...self} />}
+      <Button
+        variant="ghost"
+        size="icon"
+        className="text-muted-foreground"
+        aria-label="New flow"
+        title="New flow"
+        onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
+      >
+        <PlusIcon aria-hidden />
+      </Button>
+    </>
   );
   if (!hasStates(self))
     return (
       <>
-        <Header title="Flows">{newFlow}</Header>
+        <Header title="Flows">{actions}</Header>
         <Scroll>
           <Rows {...self} />
         </Scroll>
@@ -156,7 +175,7 @@ function FlowList(self: Self) {
       }}
       className="gap-0"
     >
-      <Header title={<Names {...self} />}>{tab === 'flows' && newFlow}</Header>
+      <Header title={<Names {...self} />}>{tab === 'flows' && actions}</Header>
       <TabsPanels>
         {TABS.map((one) => (
           <TabsPanel key={one.tab} value={one.tab} className={COLUMN_CLASS}>

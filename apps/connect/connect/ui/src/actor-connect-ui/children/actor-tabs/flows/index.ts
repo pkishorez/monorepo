@@ -3,6 +3,8 @@ import {
   buildJob,
   cleanUp,
   dinner,
+  firstHalf,
+  secondHalf,
   helper,
   instantWalk,
   overloadedInbox,
@@ -18,8 +20,8 @@ import {
   week,
   whileSignedOut,
 } from './asks.ts';
-import { opensFolded, showsAll, ticksMilk } from './cards.ts';
-import { asksToDelete, deletes, keeps, keptMilk, noMilk } from './deletes.ts';
+import { opensFolded, showsAll } from './cards.ts';
+import { asksToDelete, keeps, keptMilk } from './deletes.ts';
 import {
   asksForPulse,
   breaksPulse,
@@ -33,15 +35,12 @@ import {
   addsWorkAccount,
   changesComputer,
   connectsStudio,
-  keepsOpus,
   picksClaudeInstead,
   picksWorkAccount,
   sendsAndSwitches,
   sendsThere,
   signsWorkOut,
-  startsWithFavourite,
 } from './favourites.ts';
-import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import {
   bringsBack,
   closesPill,
@@ -131,11 +130,7 @@ import {
   wordsFail,
 } from './voice.ts';
 
-const firstHalf = 'What can I cook';
-
-const secondHalf = 'tonight?';
-
-const both = `${firstHalf} ${secondHalf}`;
+export { happyPath } from './happy-path.ts';
 
 const forTwo = 'And for two people?';
 
@@ -143,11 +138,6 @@ export const flows = Flow.group('Assistant', {
   bar,
   voice: Flow.group('Voice', {
     talking: Flow.group('Talking out loud', {
-      'straight-away': Flow.make('Talks, and sends it straight away', [
-        noChats,
-        talks(dinner.prompt),
-        sendsIt(dinner),
-      ]),
       'before-the-words': Flow.make('Sends before the words are there', [
         noChats,
         sendsAtOnce(dinner),
@@ -165,13 +155,6 @@ export const flows = Flow.group('Assistant', {
         'Sends before the words are there, and picks another Computer',
         [noChats, connectsStudio, sendsAndSwitches(dinner.prompt)],
       ),
-      'says-more': Flow.make('Accepts it, says more, and sends both', [
-        noChats,
-        talks(firstHalf),
-        accepts,
-        saysMore(secondHalf, { whole: both }),
-        sendsIt(dinner),
-      ]),
       'fixes-a-word': Flow.make('Fixes a word, and sends', [
         noChats,
         talks('What can I book tonight?'),
@@ -185,9 +168,9 @@ export const flows = Flow.group('Assistant', {
           noChats,
           talks(firstHalf),
           accepts,
-          saysMore(secondHalf, { whole: both }),
+          saysMore(secondHalf, { whole: dinner.prompt }),
           throwsAway({ keeps: firstHalf }),
-          undoesIt({ sees: both }),
+          undoesIt({ sees: dinner.prompt }),
           sendsWhatIsKept(dinner),
         ],
       ),
@@ -200,16 +183,6 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     moving: Flow.group('Moving around while you talk', {
-      'comes-back': Flow.make(
-        'Leaves while talking, and comes back by the pill',
-        [
-          noChats,
-          talks(dinner.prompt),
-          leavesForComputers,
-          returnsByPill,
-          sendsIt(dinner),
-        ],
-      ),
       'two-chats': Flow.make(
         'Talks in a second chat, and the first keeps its words',
         [
@@ -298,11 +271,6 @@ export const flows = Flow.group('Assistant', {
 
   chats: Flow.group('Chats', {
     talking: Flow.group('Writing', {
-      'first-chat': Flow.make('Starts a chat, and sends a follow-up', [
-        noChats,
-        asks(dinner),
-        says(thanks, { to: dinner }),
-      ]),
       stopped: Flow.make('Stops Claude, and asks for something else', [
         noChats,
         startsReading(week),
@@ -336,20 +304,6 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     several: Flow.group('Several chats', {
-      'leaves-while-it-writes': Flow.make(
-        'Asks something else while Claude writes',
-        [
-          noChats,
-          startsReading(week),
-          leavesItWriting(week),
-          asks(dinner),
-          leaves(dinner),
-          opens(week),
-          readsOn(week),
-          leaves(week),
-          opens(dinner, { sees: dinner.ends }),
-        ],
-      ),
       'one-breaks': Flow.make('Two work at once, and one breaks', [
         noChats,
         startsReading(overloadedInbox),
@@ -381,11 +335,6 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     asking: Flow.group('Asking you', {
-      answered: Flow.make('Claude asks which one, and you pick', [
-        noChats,
-        asks(train),
-        picks(train, 'Morning'),
-      ]),
       skipped: Flow.make('Claude asks which one, and you skip', [
         noChats,
         asks(train),
@@ -420,14 +369,6 @@ export const flows = Flow.group('Assistant', {
         asks(helper),
       ]),
     }),
-    memories: Flow.group('Remembering', {
-      forgotten: Flow.make('Claude remembers, and you have it forgotten', [
-        noChats,
-        asks(oatMilk),
-        forgets,
-        remembersAgain,
-      ]),
-    }),
     schedules: Flow.group('Doing it later', {
       planned: Flow.make('You plan the news, then change it on its card', [
         noChats,
@@ -454,12 +395,6 @@ export const flows = Flow.group('Assistant', {
 
   apps: Flow.group('Apps in a chat', {
     cards: Flow.group('Todos in a chat', {
-      ticks: Flow.make('Claude shows two todos, and you tick one', [
-        noChats,
-        addsTodos,
-        asks(twoTodos),
-        ticksMilk(twoTodos),
-      ]),
       folds: Flow.make('An old card folds away, and opens again', [
         noChats,
         addsTodos,
@@ -476,12 +411,6 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     deletes: Flow.group('Deleting in an App', {
-      allowed: Flow.make('Claude asks to delete a todo, and you let it', [
-        noChats,
-        addsTodos,
-        asksToDelete(noMilk),
-        deletes,
-      ]),
       kept: Flow.make('Claude asks to delete a todo, and you keep it', [
         noChats,
         addsTodos,
@@ -507,11 +436,6 @@ export const flows = Flow.group('Assistant', {
 
   models: Flow.group('Models and Favourites', {
     favourites: Flow.group('Favourites, accounts and Computers', {
-      kept: Flow.make('Stars a model, and new chats start with it', [
-        noChats,
-        keepsOpus,
-        startsWithFavourite(dinner),
-      ]),
       accounts: Flow.make(
         'Picks between two Claude accounts, and one is signed out',
         [

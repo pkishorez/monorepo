@@ -9,8 +9,8 @@ import type { FlowStage } from './stage.ts';
 /**
  * Flows: what a person does with the app, from opening it.
  *
- * `place`, `opens`, `make` and `group` write them, as docs/flows.md says. `states`
- * writes the forms one component can take.
+ * `place`, `opens`, `make`, `happy` and `group` write them, as docs/flows.md says.
+ * `states` writes the forms one component can take.
  * `list` gives all of a world as plain data, `under` the ids in a group,
  * `following` what may come next, and `pathThrough` what some ids stand for.
  * `stage` makes the Stage of an app in a browser, and `play` plays a path on it,

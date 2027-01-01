@@ -79,6 +79,8 @@ export interface Flow {
   readonly _tag: 'Flow';
   readonly name: string;
   readonly path: Path;
+  /** Whether all goes well in it, the way most people take. */
+  readonly isHappy: boolean;
 }
 
 type Slots<A> = KidsIn<A, Types<A>['state']['_tag']>;
@@ -245,6 +247,12 @@ const make = (name: string, path: Path): Flow => ({
   _tag: 'Flow',
   name,
   path: canHappen(path),
+  isHappy: false,
+});
+
+const happy = (name: string, path: Path): Flow => ({
+  ...make(name, path),
+  isHappy: true,
 });
 
 const group = (name: string, flows: Flows): Group => ({
@@ -264,4 +272,4 @@ export const partId = (part: Opening | Step): string =>
 export const stateIds = ({ name, states }: States): ReadonlyArray<string> =>
   states.map((state) => `${slug(name)}/${slug(state.name)}`);
 
-export const Written = { place, opens, make, states, group };
+export const Written = { place, opens, make, happy, states, group };
