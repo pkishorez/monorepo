@@ -41,6 +41,7 @@ import {
   agentLine,
   asksForYou,
   claudeCodeWork,
+  connectedLine,
   favouritesLine,
   mainToAdd,
   providerName,
@@ -137,6 +138,11 @@ export function Body({
         onSearch={(text) => send({ _tag: 'Searched', text })}
         onClose={stopAdding}
         onAdd={add}
+      />
+      <ToastNotice
+        type="success"
+        title={connectedLine(self)}
+        onGone={() => send({ _tag: 'NoticeGone' })}
       />
       <ToastNotice
         type="error"

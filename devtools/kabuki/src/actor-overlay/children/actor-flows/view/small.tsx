@@ -24,9 +24,8 @@ import {
   isPaused,
   isPlaying,
   nextFlow,
-  partAfter,
-  partBefore,
   partRows,
+  placeBefore,
 } from '../shared/index.ts';
 import type { FlowsShape, Line } from '../shape.ts';
 import { NextSpeed } from './speed.tsx';
@@ -98,7 +97,7 @@ function Mark({ mark, share }: Pick<Line, 'mark' | 'share'>) {
 }
 
 function Now(self: Self) {
-  const { key, text, mark, share } = currentLine(self);
+  const { key, text, mark, share, act, count } = currentLine(self);
   const far = useReduceMotion() ? 0 : 28;
   const { isListed } = self.model;
   return (
@@ -106,7 +105,10 @@ function Now(self: Self) {
       aria-expanded={isListed}
       aria-label={`${text}, ${isComponent(self) ? 'all states' : 'all steps'}`}
       onClick={() => self.send({ _tag: 'ListTurned', isOn: !isListed })}
-      className="flex h-11 shrink-0 items-center gap-2 pe-3.5 ps-3.5 text-start text-label"
+      className={cn(
+        'flex shrink-0 items-center gap-2 pe-3.5 ps-3.5 text-start text-label',
+        isComponent(self) ? 'h-11' : 'h-14',
+      )}
     >
       <span className="relative h-full min-w-0 flex-1 overflow-hidden">
         <AnimatePresence initial={false}>
@@ -119,7 +121,15 @@ function Now(self: Self) {
             className="absolute inset-0 flex items-center gap-2.5"
           >
             <Mark mark={mark} share={share} />
-            <span className="truncate">{text}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate">{text}</span>
+              {act !== null && (
+                <span className="flex gap-2 text-caption font-normal text-muted-foreground">
+                  <span className="min-w-0 flex-1 truncate">{act}</span>
+                  <span className="shrink-0 tabular-nums">{count}</span>
+                </span>
+              )}
+            </span>
           </motion.span>
         </AnimatePresence>
       </span>
@@ -157,15 +167,14 @@ function Play(self: Self) {
 }
 
 function Back(self: Self) {
-  const to = partBefore(self);
   return (
     <Button
       variant="ghost"
       size="icon"
       aria-label="Back"
       title="Back"
-      disabled={to === null}
-      onClick={() => to !== null && self.send({ _tag: 'Sought', to })}
+      disabled={placeBefore(self) === null}
+      onClick={() => self.send({ _tag: 'WentBack' })}
     >
       <ChevronLeftIcon aria-hidden />
     </Button>
@@ -173,8 +182,8 @@ function Back(self: Self) {
 }
 
 function Forward(self: Self) {
-  const to = partAfter(self);
-  const next = to === null ? nextFlow(self) : null;
+  const isGoing = isPlaying(self) || isComponent(self);
+  const next = isGoing ? null : nextFlow(self);
   const name = next === null ? 'Forward' : `Next: ${next.name}`;
   return (
     <Button
@@ -182,9 +191,9 @@ function Forward(self: Self) {
       size="icon"
       aria-label={name}
       title={name}
-      disabled={to === null && next === null}
+      disabled={!isGoing && next === null}
       onClick={() =>
-        self.send(to === null ? { _tag: 'NextPlayed' } : { _tag: 'Sought', to })
+        self.send({ _tag: isGoing ? 'WentForward' : 'NextPlayed' })
       }
     >
       {next === null ? (
@@ -219,7 +228,8 @@ function All(self: Self) {
         title={isOfStates ? 'Show this state' : 'Play from here'}
         rows={partRows(self).map((row) => ({ ...row, about: null }))}
         card={false}
-        onPlayFrom={(to) => self.send({ _tag: 'Sought', to })}
+        onPlayFrom={(to, act = 0) => self.send({ _tag: 'Sought', to, act })}
+        onFold={(id, isOpen) => self.send({ _tag: 'Folded', id, isOpen })}
       />
     </motion.div>
   );

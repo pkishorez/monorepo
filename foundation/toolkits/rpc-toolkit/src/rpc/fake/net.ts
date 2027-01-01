@@ -171,6 +171,7 @@ export const net = Fake.make({
     Cut: Fake.control(
       State,
       Host.annotate({
+        title: 'Cuts the line',
         description:
           'Cuts the line to host, as a server that is down or a computer that went offline: nothing reaches it, and its open sockets close.',
       }),
@@ -182,7 +183,10 @@ export const net = Fake.make({
     ),
     Restore: Fake.control(
       State,
-      Host.annotate({ description: 'Gives the line to host back.' }),
+      Host.annotate({
+        title: 'Gives the line back',
+        description: 'Gives the line to host back.',
+      }),
       ({ host }, state) =>
         SubscriptionRef.update(state, (now) => ({
           ...now,
@@ -192,6 +196,7 @@ export const net = Fake.make({
     HoldAnswers: Fake.control(
       State,
       Host.annotate({
+        title: 'Makes every answer wait',
         description:
           'Keeps every request and socket to host waiting, as a slow network does, until it lets them go.',
       }),
@@ -204,6 +209,7 @@ export const net = Fake.make({
     LetAnswersGo: Fake.control(
       State,
       Host.annotate({
+        title: 'Lets the answers come',
         description:
           'Lets the requests and sockets to host go on, and answers at once again.',
       }),

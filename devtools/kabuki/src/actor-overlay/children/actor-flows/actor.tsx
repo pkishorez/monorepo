@@ -1,6 +1,8 @@
 import { View } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { hasReached } from '../../../server/rpc/session/contract/index.ts';
 import type {
+  FlowPlace,
   FlowReport,
   FlowSpeed,
 } from '../../../server/rpc/session/contract/index.ts';
@@ -19,6 +21,7 @@ import { FlowsShape } from './shape.ts';
 import {
   canGoOnWith,
   currentStep,
+  isPlace,
   firstIn,
   flowOfRow,
   flowStory,
@@ -27,10 +30,11 @@ import {
   isGroup,
   isPreparing,
   isResting,
-  isStep,
   listOfRow,
   markPlaying,
   nextFlow,
+  placeAfter,
+  placeBefore,
   tabOf,
 } from './shared/index.ts';
 import { Body, Small } from './view/index.ts';
@@ -65,11 +69,15 @@ const upNext = ({ state }: Playing): Going => ({
   isPaused: false,
 });
 
-const startPlaying = (self: Data, at: number, going: Going) => {
+const BEGINNING: FlowPlace = { step: 0, act: 0 };
+
+const startPlaying = (self: Data, { step, act }: FlowPlace, going: Going) => {
   const state = {
     _tag: 'Playing' as const,
     ...going,
-    from: at,
+    from: step,
+    fromAct: act,
+    until: null,
     at: null,
   };
   return { state, model: FRESH, emit: markPlaying({ ...self, state }) };
@@ -81,12 +89,17 @@ const byPerson = <Started extends ReturnType<typeof startPlaying>>(
 
 const watched = (speed: FlowSpeed) => (speed === 'instant' ? 1 : speed);
 
-const goTo = (self: Data, to: number, going: Going) => {
-  if (!isStep(self, to)) return {};
+const goTo = (self: Data, to: FlowPlace, going: Going) => {
+  if (!isPlace(self, to)) return {};
   return byPerson({
     ...startPlaying(self, to, going),
     model: { ...FRESH, speed: watched(self.model.speed) },
   });
+};
+
+const goBack = (self: Data, run: number) => {
+  const to = placeBefore(self);
+  return to === null ? {} : goTo(self, to, { run, isPaused: true });
 };
 
 const playFlow = (
@@ -106,7 +119,7 @@ const playFlow = (
     story: flowStory(self, opened.flow),
   };
   return {
-    ...startPlaying({ ...self, model }, 0, { run, isPaused: false }),
+    ...startPlaying({ ...self, model }, BEGINNING, { run, isPaused: false }),
     model,
   };
 };
@@ -169,21 +182,41 @@ const stopping = <Model extends object>(self: Data, model: Model) => ({
 });
 
 const shownAgain = (self: Playing, report: FlowReport) => {
-  const again = startPlaying(self, 0, upNext(self));
+  const again = startPlaying(self, BEGINNING, upNext(self));
   const kept = self.state.from === 0 ? remembered(self, report) : { model: {} };
   return { ...again, ...kept, model: { ...again.model, ...kept.model } };
 };
 
-const paced = (self: Playing, speed: number, isPaused: boolean) => ({
+const paced = (
+  self: Playing,
+  speed: number,
+  isPaused: boolean,
+  until: FlowPlace | null = null,
+) => ({
   state: {
     ...self.state,
     isPaused,
+    until,
     ...(isPreparing(self) && { run: 1 - self.state.run }),
   },
   ...(!isPreparing(self) && {
-    command: setSpeed({ speed: isPaused ? 0 : speed }),
+    command: setSpeed({
+      speed: isPaused ? 0 : speed,
+      ...(until !== null && { until }),
+    }),
   }),
 });
+
+const nextState = (self: Data, run: number) =>
+  goTo(self, placeAfter(self) ?? BEGINNING, { run, isPaused: true });
+
+const goForward = (self: Playing) => {
+  const { speed } = self.model;
+  if (isComponent(self)) return nextState(self, 1 - self.state.run);
+  return speed === 'instant'
+    ? {}
+    : { ...paced(self, speed, false, placeAfter(self)), emit: started };
+};
 
 export const Flows = FlowsShape.build({
   init: () => ({
@@ -277,38 +310,57 @@ export const Flows = FlowsShape.build({
         NextPlayed: (_, self) => nextByPerson(self, 0),
         Rested: (_, self) => playNext(self, 0) ?? {},
         SpeedPicked: ({ speed }) => ({ model: { speed } }),
-        Played: (_, self) => goTo(self, 0, START),
-        Sought: ({ to }, self) =>
-          goTo(self, to, { run: 0, isPaused: isComponent(self) }),
+        Played: (_, self) => goTo(self, BEGINNING, START),
+        Sought: ({ to, act = 0 }, self) =>
+          goTo(
+            self,
+            { step: to, act },
+            { run: 0, isPaused: isComponent(self) },
+          ),
+        WentBack: (_, self) => goBack(self, 0),
+        WentForward: (_, self) => (isComponent(self) ? nextState(self, 0) : {}),
       },
     },
     Playing: {
       on: {
         Reached: ({ at }, self) => {
-          const state = { ...self.state, at };
+          const { until } = self.state;
+          const isThere = until !== null && hasReached(at, until);
+          const state = {
+            ...self.state,
+            at,
+            ...(isThere && { isPaused: true, until: null }),
+          };
           return { state, emit: markPlaying({ ...self, state }) };
         },
-        Sought: ({ to }, self) =>
-          goTo(self, to, {
-            run: 1 - self.state.run,
-            isPaused: isComponent(self) || self.state.isPaused,
-          }),
+        Sought: ({ to, act = 0 }, self) =>
+          goTo(
+            self,
+            { step: to, act },
+            {
+              run: 1 - self.state.run,
+              isPaused: isComponent(self) || self.state.isPaused,
+            },
+          ),
+        WentBack: (_, self) => goBack(self, 1 - self.state.run),
+        WentForward: (_, self) => goForward(self),
         SpeedPicked: ({ speed }, self) =>
           speed === 'instant' || self.model.speed === 'instant'
             ? {}
             : {
                 model: { speed },
-                ...(!self.state.isPaused && paced(self, speed, false)),
+                ...(!self.state.isPaused &&
+                  paced(self, speed, false, self.state.until)),
               },
         Paused: (_, self) =>
           self.model.speed === 'instant'
             ? {}
             : paced(self, self.model.speed, true),
         Resumed: (_, self) => {
-          const { speed, story } = self.model;
+          const { speed } = self.model;
           if (speed === 'instant') return {};
           return isComponent(self)
-            ? goTo(self, (currentStep(self) + 1) % story.length, upNext(self))
+            ? goTo(self, placeAfter(self) ?? BEGINNING, upNext(self))
             : { ...paced(self, speed, false), emit: started };
         },
         NextPlayed: (_, self) => nextByPerson(self, 1 - self.state.run),

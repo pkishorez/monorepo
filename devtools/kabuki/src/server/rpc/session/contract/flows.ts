@@ -38,6 +38,7 @@ export const ListedFlows = Schema.Struct({
       ends: Words,
       unless: Words,
       do: Words,
+      waits: Schema.optionalKey(Schema.Array(Schema.Number)),
     }),
   ),
 });
@@ -49,10 +50,18 @@ export const FlowSpeed = Schema.Union([
 ]);
 export type FlowSpeed = typeof FlowSpeed.Type;
 
+export const FlowPlace = Schema.Struct({
+  step: Schema.Number,
+  act: Schema.Number,
+});
+export type FlowPlace = typeof FlowPlace.Type;
+
 export const FlowAsked = Schema.Struct({
   story: Words,
   speed: FlowSpeed,
   from: Schema.optionalKey(Schema.Number),
+  fromAct: Schema.optionalKey(Schema.Number),
+  until: Schema.optionalKey(FlowPlace),
 });
 export type FlowAsked = typeof FlowAsked.Type;
 
@@ -86,6 +95,12 @@ export const FlowAt = Schema.Struct({
 });
 export type FlowAt = typeof FlowAt.Type;
 
+export const hasReached = (
+  { step, act }: Pick<FlowAt, 'step' | 'act'>,
+  place: FlowPlace,
+): boolean =>
+  step > place.step || (step === place.step && (act ?? Infinity) >= place.act);
+
 export const FlowNews = Schema.Union([
   Schema.TaggedStruct('At', { at: FlowAt }),
   Schema.TaggedStruct('Heard', { sound: FlowSound, tune: Schema.Number }),
@@ -93,7 +108,10 @@ export const FlowNews = Schema.Union([
 ]);
 export type FlowNews = typeof FlowNews.Type;
 
-export const FlowSpeedAsked = Schema.Struct({ speed: Schema.Number });
+export const FlowSpeedAsked = Schema.Struct({
+  speed: Schema.Number,
+  until: Schema.optionalKey(FlowPlace),
+});
 export type FlowSpeedAsked = typeof FlowSpeedAsked.Type;
 
 export const FlowSoundAsked = Schema.Struct({ isOn: Schema.Boolean });

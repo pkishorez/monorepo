@@ -219,9 +219,11 @@ sleep on it.
   be read before the next act, never over 1.5 seconds, and a Step is over, told as `isDone`,
   once all it must show is there. Everything else waits only for what really takes
   time, such as an animation, an answer that streams, or a line that connects again.
+- **Each act is shown by DevTools** in words. A control says the `title` of its payload, or else
+  its `description`: write what the outside does, `Gives the line back`.
 - **A Step's name is shown by DevTools** before it plays. What it says must
   then be seen: a Step that opens something also says that it is no longer loading.
-- **What is not watched is not shown as if it were.** Played from a later Step, those before
+- **What is not watched is not shown as if it were.** Played from a later Step, or from one of its acts, those before
   it are over at once, told as `isSettingUp`.
 - **Typing never takes more than 1.5 seconds**, however long the text. It comes in three
   parts at most, never letter by letter.
@@ -262,7 +264,7 @@ Flows by their keys, `{ assistant }`.
 - **An agent**, with DevTools' MCP tools. `flows_list` lists them, or what may
   come next in a story of its own. `flows_test` plays one, a group, a story,
   or all, and `flows_build` shows the changed ones to the user.
-- **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
+- **In code**, `Flow.play(stage, path, { speed, from, fromAct, onProgress, onTouch })`, on the Stage
   `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
   seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits
   for what it gives back, so whoever shows the hands also sets their pace. It is told

@@ -8,7 +8,7 @@
 - Computers opens on your Computer: its Apps, its accounts, its favourite models, and a way to bring another. With more than one it lists them. Pressing an App opens its settings, and removing one happens at once, with Undo.
 - A Computer lists its Local Apps apart: those that run, those that are stopped, and those whose code is there and not added. **Add a Local App** makes a new one with the Assistant, or takes one from a folder, and both show the same card first. Removing one never deletes its code.
 - Another Computer shows up by itself while you wait for it.
-- Add an account of Claude, ChatGPT, Grok, GitHub Copilot, OpenCode Go, Gemini or another provider, from any device: with a sign-in, or with a key. Its page says what is left of its usage, and installs or updates Claude Code when that is needed.
+- Add an account of Claude, ChatGPT, Grok, GitHub Copilot, OpenCode Go, Gemini or another provider, from any device: with a sign-in, or with a key. Connect says so once it is connected. Its page says what is left of its usage, and installs or updates Claude Code when that is needed.
 - One page lists every model of a Computer. Star the ones you use: the first starts every new chat, each with the thinking and speed you gave it, and they follow you to every device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
 - The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.

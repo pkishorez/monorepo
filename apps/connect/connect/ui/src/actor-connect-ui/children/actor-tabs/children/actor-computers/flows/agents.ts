@@ -238,7 +238,12 @@ export const approves = accountPage.step('Says yes on ChatGPT’s page', {
       }),
     ),
   ],
-  see: [text('ada@kestack.dev'), text('Usage'), button('Sign out')],
+  see: [
+    text('ChatGPT is connected'),
+    text('ada@kestack.dev'),
+    text('Usage'),
+    button('Sign out'),
+  ],
   needs: [facts.signingIn],
   ends: [facts.signingIn],
   gives: [facts.chatGpt],
@@ -251,7 +256,11 @@ const findsDeepSeek = [
   press(DEEPSEEK),
 ];
 
-const keyIsTaken = [text('Signed in'), button('See its models, 1')];
+const keyIsTaken = [
+  text(`${DEEPSEEK} is connected`),
+  text('Signed in'),
+  button('See its models, 1'),
+];
 
 export const addsWithRightKey = computers.step(
   `Finds ${DEEPSEEK}, and gives its key`,

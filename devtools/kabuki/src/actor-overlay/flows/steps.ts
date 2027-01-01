@@ -150,7 +150,19 @@ export const stopsIt = underWay.step('Stops it, and goes back to its steps', {
 export const listsSteps = underWay.step('Lists its steps, and pauses', {
   about: 'The list stays open over the app, and ticks each step off',
   do: [press('Writes a note, all steps'), press('Pause')],
-  see: [button('Play'), button('Saves it')],
+  see: [button('Play'), button('Saves it'), button('Types “Buy milk”')],
+});
+
+export const goesForward = underWay.step('Goes two actions forward', {
+  about: 'It does one for each tap, and stands still before the next',
+  do: [press('Forward'), press('Forward')],
+  see: [button('Saves it, all steps'), button('Play')],
+});
+
+export const playsFromAction = underWay.step('Plays from an action', {
+  about: 'Any step unfolds into its actions, also while it plays',
+  do: [press('Actions of Writes a note'), press('Taps “New”')],
+  see: [button('Writes a note, all steps'), button('Play')],
 });
 
 export const playsFromLast = underWay.step('Plays from its last step', {
@@ -158,7 +170,8 @@ export const playsFromLast = underWay.step('Plays from its last step', {
   see: [button('Saves it, all steps'), button('Play')],
 });
 
-export const goesBackOne = underWay.step('Goes one step back', {
+export const goesBackOne = underWay.step('Goes one action back', {
+  about: 'The app is as it was before the last action, and stands still',
   do: [press('Back')],
   see: [button('Writes a note, all steps')],
 });

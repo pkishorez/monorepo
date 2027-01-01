@@ -222,7 +222,8 @@ function OneFlow({
             label={isOfStates ? 'States' : 'Steps'}
             title={isOfStates ? 'Show this state' : 'Play from here'}
             rows={partRows(self)}
-            onPlayFrom={(to) => send({ _tag: 'Sought', to })}
+            onPlayFrom={(to, act = 0) => send({ _tag: 'Sought', to, act })}
+            onFold={(id, isOpen) => send({ _tag: 'Folded', id, isOpen })}
           />
         )}
         {story.length > 0 && next.length > 0 && (

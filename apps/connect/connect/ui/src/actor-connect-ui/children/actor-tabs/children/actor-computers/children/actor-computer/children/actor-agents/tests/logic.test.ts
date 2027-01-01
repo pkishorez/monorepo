@@ -120,7 +120,24 @@ describe('Agents', () => {
     });
     gives();
     s.resolve('giveKey', { _tag: 'KeyTaken' });
-    expect(s.model).toMatchObject({ givingKey: null, refused: null });
+    expect(s.model).toMatchObject({
+      givingKey: null,
+      refused: null,
+      connected: 'google',
+    });
+  });
+
+  it('says that an account is connected once its sign-in ends, and not after it was stopped', () => {
+    const s = start();
+    s.send({ _tag: 'SignInAsked', agentId: 'openai' });
+    expect(s.model).toMatchObject({ signingIn: 'openai', connected: null });
+    s.send({ _tag: 'SignInStopped', agentId: 'openai' });
+    expect(s.model.signingIn).toBeNull();
+    s.send({ _tag: 'SignInAsked', agentId: 'openai' });
+    s.send({ _tag: 'Connected', agentId: 'openai' });
+    expect(s.model).toMatchObject({ signingIn: null, connected: 'openai' });
+    s.send({ _tag: 'NoticeGone' });
+    expect(s.model.connected).toBeNull();
   });
 
   it('leaves an account that it signs out of', () => {

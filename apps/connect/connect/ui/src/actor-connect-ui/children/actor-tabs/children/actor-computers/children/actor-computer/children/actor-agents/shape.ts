@@ -58,6 +58,8 @@ export const AgentsShape = Actor.define('Agents', {
     searched: Schema.String,
     asking: Schema.NullOr(Asking),
     givingKey: Schema.NullOr(AgentId),
+    signingIn: Schema.NullOr(AgentId),
+    connected: Schema.NullOr(AgentId),
     refused: Schema.NullOr(Why),
   },
   message: {
@@ -110,6 +112,7 @@ export const AgentsShape = Actor.define('Agents', {
       description: 'Signs in to an account with an API key.',
     }),
     KeyTaken: {},
+    Connected: { agentId: AgentId },
     KeyRefused: { why: Why },
     Renamed: Schema.Struct({
       agentId: AgentId,

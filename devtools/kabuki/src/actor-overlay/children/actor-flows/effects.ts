@@ -1,6 +1,7 @@
 import { Effect, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { FlowPlace } from '../../../server/rpc/session/contract/index.ts';
 import { AGAIN } from '../../../server/rpc/contract/index.ts';
 import { FlowNotes } from '../../../services/flow-notes/contract/index.ts';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
@@ -40,13 +41,15 @@ export const playStory = (self: Self) => {
     const { model, state } = yield* self.get;
     if (state._tag !== 'Playing') return;
     const { story, speed } = model;
-    const { from, isPaused } = state;
+    const { from, fromAct, until, isPaused } = state;
     const session = yield* KabukiSession;
     yield* Stream.runForEach(
       session.playFlow({
         story,
         speed: isPaused ? 0 : speed,
         from,
+        fromAct,
+        ...(until !== null && { until }),
       }),
       (news) => {
         switch (news._tag) {
@@ -91,10 +94,13 @@ export const startOver = Command.make('startOver', {
 });
 
 export const setSpeed = Command.make('setSpeed', {
-  args: Schema.Struct({ speed: Schema.Number }),
-  run: ({ speed }) =>
+  args: Schema.Struct({
+    speed: Schema.Number,
+    until: Schema.optionalKey(FlowPlace),
+  }),
+  run: (asked) =>
     Effect.flatMap(KabukiSession, (session) =>
-      session.setFlowSpeed({ speed }),
+      session.setFlowSpeed(asked),
     ).pipe(Effect.ignore),
 });
 

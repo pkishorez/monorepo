@@ -15,9 +15,9 @@ import {
   flowRows,
   flowSaid,
   nextFlow,
-  partAfter,
-  partBefore,
   partRows,
+  placeAfter,
+  placeBefore,
   placeInList,
 } from '../shared/index.ts';
 
@@ -80,7 +80,8 @@ const LISTED = {
       from: NOTES,
       to: WRITING,
       gives: [DRAFT],
-      do: ['Taps “New”', 'Waits for “Saved”'],
+      do: ['Waits for “New”', 'Taps “New”', 'Waits for “Saved”', 'Types “tea”'],
+      waits: [0, 2],
     },
     {
       ...nothing,
@@ -439,7 +440,7 @@ describe('Playing', () => {
 
   it('marks the step it is at, and says how long it took', () =>
     story((s) => {
-      plays(s).send(at(1, 1)).emitted(marked(1, 1.5));
+      plays(s).send(at(1, 2)).emitted(marked(1, 1.5));
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
       expect(flowSaid(seen(s))).toBe('Step 2 of 3');
       s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
@@ -553,7 +554,7 @@ describe('The small player', () => {
 
   it('says the step it is at, ticks it as it ends, then says the next, and how it all went', () =>
     story((s) => {
-      plays(s).send(at(1, 1)).emitted(marked(1, 1.5));
+      plays(s).send(at(1, 2)).emitted(marked(1, 1.5));
       expect(line(s)).toMatchObject({
         text: 'Writes',
         mark: 'Now',
@@ -571,19 +572,95 @@ describe('The small player', () => {
       expect(line(s)).toMatchObject({ text: 'Writes', mark: 'Failed' });
     }));
 
-  it('goes back and forth between the steps to either end, and round and round between states', () =>
+  it('goes back and forth between the actions to either end, and round and round between states', () =>
     story((s) => {
-      const around = () => [partBefore(seen(s)), partAfter(seen(s))];
+      const around = () => [placeBefore(seen(s)), placeAfter(seen(s))];
+      const [opens, taps, types, saves] = [
+        { step: 0, act: 0 },
+        { step: 1, act: 0 },
+        { step: 1, act: 3 },
+        { step: 2, act: 0 },
+      ];
       plays(s);
-      expect(around()).toEqual([null, 1]);
+      expect(around()).toEqual([null, taps]);
+      s.send(at(1, 2)).emitted(marked(1, 1.5));
+      expect(around()).toEqual([opens, types]);
+      s.send(at(1, 3)).emitted(marked(1, 1.75));
+      expect(around()).toEqual([taps, saves]);
       s.send(at(2)).emitted(marked(2));
-      expect(around()).toEqual([1, null]);
+      expect(around()).toEqual([types, null]);
       s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
-      expect(around()).toEqual([2, null]);
+      expect(placeBefore(seen(s))).toEqual(saves);
       s.send({ _tag: 'PickPlayed', id: 'notes/page' })
         .emitted(shown(0, 1))
         .emitted(started);
-      expect(around()).toEqual([2, 1]);
+      expect(around()).toEqual([
+        { step: 2, act: 0 },
+        { step: 1, act: 0 },
+      ]);
+    }));
+
+  const speedSet = (s: Steps<typeof Flows>, args: object) => {
+    expect(s.running).toContainEqual({
+      kind: 'command',
+      name: 'setSpeed',
+      args,
+    });
+    s.resolve('setSpeed', undefined);
+  };
+
+  it('goes one action forward and pauses there, one more for each tap', () =>
+    story((s) => {
+      plays(s).send(at(1, 1)).emitted(marked(1, 1.25));
+      s.send({ _tag: 'WentForward' }).emitted(started);
+      speedSet(s, { speed: 1, until: { step: 1, act: 3 } });
+      s.send({ _tag: 'WentForward' }).emitted(started);
+      speedSet(s, { speed: 1, until: { step: 2, act: 0 } });
+      s.send({ _tag: 'SpeedPicked', speed: 2 });
+      speedSet(s, { speed: 2, until: { step: 2, act: 0 } });
+      s.send(at(1, 3)).emitted(marked(1, 1.75));
+      expect(s.state).toMatchObject({ isPaused: false });
+      s.send(at(2)).emitted(marked(2));
+      expect(s.state).toMatchObject({ isPaused: true, until: null });
+      s.send({ _tag: 'Resumed' }).emitted(started);
+      speedSet(s, { speed: 2 });
+      s.expectRunning('story');
+    }));
+
+  it('goes one action back and always pauses there, also once it ended', () =>
+    story((s) => {
+      plays(s).send(at(2)).emitted(marked(2));
+      s.send({ _tag: 'WentBack' }).emitted(marked(1)).emitted(started);
+      expect(s.state).toMatchObject({ from: 1, fromAct: 3, isPaused: true });
+      s.send({ _tag: 'WentBack' }).emitted(marked(1)).emitted(started);
+      expect(s.state).toMatchObject({ from: 1, fromAct: 0, isPaused: true });
+      s.send({ _tag: 'Ended', report: report() })
+        .emitted(ended(true))
+        .send({ _tag: 'WentBack' })
+        .emitted(marked(2))
+        .emitted(started);
+      expect(s.state).toMatchObject({ from: 2, fromAct: 0, isPaused: true });
+      s.expectRunning('story');
+    }));
+
+  it('lists the actions of the step it is at, those of others once unfolded, and plays from any', () =>
+    story((s) => {
+      const rows = () => partRows(seen(s));
+      const acts = () => rows()[1]?.acts.map(({ mark }) => mark);
+      plays(s);
+      expect(rows().map(({ isOpen }) => isOpen)).toEqual([true, false, false]);
+      s.send({ _tag: 'Folded', id: rows()[1]!.id, isOpen: true });
+      expect(rows()[1]).toMatchObject({ isOpen: true, count: '2' });
+      expect(acts()).toEqual(['None', 'None']);
+      s.send({ _tag: 'Sought', to: 1, act: 3 })
+        .emitted(marked(1))
+        .emitted(started);
+      expect(s.state).toMatchObject({ from: 1, fromAct: 3, isPaused: false });
+      expect(acts()).toEqual(['Done', 'Now']);
+      expect(line(s)).toMatchObject({ act: 'Types “tea”', count: '2 of 2' });
+      s.send({ _tag: 'Sought', to: 1, act: 2 });
+      expect(s.state).toMatchObject({ fromAct: 3 });
+      s.expectRunning('story');
     }));
 
   it('keeps its list open while it plays on, also into the next flow', () =>
