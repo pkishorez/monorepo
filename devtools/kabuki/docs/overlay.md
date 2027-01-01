@@ -62,12 +62,14 @@ two screens, the list and one Flow, and nothing on either moves by itself.
   it would really be. **Tap a step** to play from there: the app gets to where that step
   begins at once, and plays on, or stands still when paused.
 - **A title covers the app while it opens**, with the name of what comes next: the flow, or
-  the component and its state. Under it the app starts afresh. It lifts once it could be
-  read, and only then the playing begins.
+  the component and its state. It is at the top of the screen, wherever the button is, and
+  everything else is dimmed, the button and the strip too. Under it the app starts afresh. It
+  stays for 1.5 seconds, or for as long as the app needs, and only then the playing begins.
 - **Preparing**, just above the button, counts the seconds for as long as the title is there.
 - **A component's states** go on from one to the next where a person could. Where that
   needs a fresh start, the title comes between them. The strip says **Preparing**,
-  then **Playing**, and which state it is, such as 3 of 10, once it stands still.
+  then **Playing**, and which state it is, such as 3 of 10, once it stands still. Its
+  **Speed**, 0.5 to 3, is for the change that plays and all after it.
 - **Pause** stops the app's time. Instant can't be paused.
 - **Next** plays the flow after this one: the next changed one when it was opened from
   Changed, else the next of the list, or of the group that plays.

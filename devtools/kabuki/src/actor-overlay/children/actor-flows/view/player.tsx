@@ -5,15 +5,7 @@ import {
   SkipForwardIcon,
 } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@kestack/web-platform/ui/components/select';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import type { FlowSpeed } from '../../../../server/rpc/session/contract/index.ts';
 import {
   hasPassed,
   isComponent,
@@ -25,16 +17,10 @@ import {
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
 import { Autoplay } from './autoplay.tsx';
+import { Speed } from './speed.tsx';
 import { StatesPlayer } from './states-player.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
-
-const SPEEDS: ReadonlyArray<FlowSpeed> = ['instant', 0.5, 1, 1.5, 2, 3];
-
-const ITEMS = SPEEDS.map((speed) => ({
-  value: `${speed}`,
-  label: speed === 'instant' ? 'Instant' : `${speed}×`,
-}));
 
 function Play(self: Self) {
   const { model, send } = self;
@@ -63,38 +49,6 @@ function Play(self: Self) {
       {isAgain ? <RotateCcwIcon aria-hidden /> : <PlayIcon aria-hidden />}
       {isAgain ? 'Again' : 'Play'}
     </Button>
-  );
-}
-
-function Speed(self: Self) {
-  const { speed } = self.model;
-  const playing = isPlaying(self);
-  return (
-    <Select
-      items={ITEMS}
-      value={`${speed}`}
-      disabled={playing && speed === 'instant'}
-      onValueChange={(next) => {
-        const picked = SPEEDS.find((one) => `${one}` === next);
-        if (picked !== undefined)
-          self.send({ _tag: 'SpeedPicked', speed: picked });
-      }}
-    >
-      <SelectTrigger aria-label="Speed" className="w-26 shrink-0">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {ITEMS.map(({ value, label }) => (
-          <SelectItem
-            key={value}
-            value={value}
-            disabled={playing && value === 'instant'}
-          >
-            {label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
@@ -142,7 +96,7 @@ export function Player(self: Self) {
         {isReady && <Next {...self} />}
       </div>
       <div className="flex items-center gap-4">
-        <Speed {...self} />
+        <Speed {...self} className="w-26" />
         <span className="flex-1 text-caption text-muted-foreground tabular-nums">
           {placeInList(self)}
         </span>

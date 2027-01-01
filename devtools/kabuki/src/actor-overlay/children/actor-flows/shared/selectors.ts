@@ -161,6 +161,9 @@ export const isPreparing = ({ state }: Data): boolean =>
   state._tag === 'Playing' &&
   (state.at === null || state.at.isSettingUp === true);
 
+export const statesPace = ({ model }: Pick<Data, 'model'>): number =>
+  model.speed === 'instant' ? 1 : model.speed;
+
 export const isStill = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.at?.isStill === true;
 
