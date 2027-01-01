@@ -7,12 +7,12 @@ see it run.
 
 - `devtools/`: `@kestack/devtools`, the local DevTools server and app. It
   hosts Kabuki Sessions: it lists the Kabuki apps open now, places the
-  Kabuki Inspector for each, and serves Kabuki's MCP tools. Its words are in
+  Flows of each, and serves Kabuki's MCP tools. Its words are in
   [devtools/CONTEXT.md](devtools/CONTEXT.md).
 - `monoverse/`: `@kestack/monoverse`, the rules this repo's code follows.
   Who may import what, as each package's `monoverse.json` says, checked by
   `pnpm lint:monoverse`, and the oxlint rules every file follows.
-- `kabuki/`: `@kestack/devtools-kabuki`, the DevTools Overlay and Inspector of Kabuki apps. A running
+- `kabuki/`: `@kestack/devtools-kabuki`, the Flows over a Kabuki app on its fakes, and the panel. A running
   Kabuki app answers its calls, in the page or through the DevTools
   server.
 - `workbench/`: `@kestack/workbench`, the `app()` and `workbench()` a
@@ -33,8 +33,8 @@ its own job belongs in `platform/` or `foundation/`.
 - `monoverse/` imports nothing in this repo. Every package uses it to lint,
   so it must stay at the bottom.
 - `devtools/` uses the other two.
-- An app may use `kabuki/` to draw DevTools: the Overlay in Hybrid, and
-  the Inspector in Docs' live demos; and to connect a program to DevTools, as
+- An app may use `kabuki/` to draw DevTools: the panel in
+  Docs' live demos; and to connect a program to DevTools, as
   Connect's Launcher does.
 
 ## Rules

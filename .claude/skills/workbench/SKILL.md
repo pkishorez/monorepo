@@ -64,27 +64,10 @@ says.
 
 ## Flows
 
-An app that runs the `fake` way needs no other app and no sign-in, so it is the
-quickest way to see one app's screens. Its Flows are what a person does there,
-from opening it: each is a test at Instant, and something to watch at a speed.
-
-1. `workbench_start` the app the `fake` way, and open your browser on it: the
-   page itself plays them.
-2. `kabuki_flows` with the browser's name lists them in their groups, and
-   `kabuki_play_flow` plays one, a group, or without an `id` all of them.
-3. **To put a flow of your own together**, give `kabuki_flows` a `story`, `[]` at first.
-   It says what may come next. Add the id you pick and ask again, then give the
-   `story` to `kabuki_play_flow`, at Instant or at a speed. Take a screenshot of
-   where it ends.
-
-4. **To show the user a video**, `workbench_record` records one flow, or a `story` of
-   your own when no flow shows it. Give the user the file. Silent unless they ask.
-
-The user has the same in DevTools' button on the page.
-
-- Play the ones of each Actor you changed, at phone size and at desktop size.
-- `pnpm test` in the app plays all of them in Chrome, so a green test needs no
-  second play by hand. `vitest -t "<group>"` plays one group.
+Showing, testing and recording an app's Flows is the [flows](../flows/SKILL.md)
+skill, with the `flows_*` tools. Play the ones of each Actor you changed before you say
+it works. `pnpm test` in the app plays all of them in Chrome, so a green test needs no
+second play; `vitest -t "<group>"` plays one group.
 
 ## Scenarios
 

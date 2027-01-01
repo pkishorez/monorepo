@@ -13,10 +13,10 @@ server                  the one process on loopback
   web                   the app's files, and the guard on every request
 ui                      the browser app
   actor-app             the shell: a Sidebar with a section for each tool, and the page beside it
-    session-inspector   one Kabuki Session's Inspector, by its name, for any tool to place
+    session-flows       one Kabuki Session's Flows, by its name, for any tool to place
   kabuki-apps           the first tool: the Kabuki apps open now
     actor-kabuki-apps   its Sidebar section, apps and their Sessions as a tree
-    page                its page, a Session's Inspector
+    page                its page, a Session's Flows
   replica, services     the Kabuki Sessions, the choices kept on this device, and how the screens reach the server
 ```
 
@@ -39,8 +39,8 @@ one more Route.
 Kabuki apps watches the Kabuki Sessions through the server's
 `/kabuki/sessions`, kept as one Replica Single, so its section lists each
 new one by itself, under its app, folded or open as this device keeps it.
-Its page places the Session Inspector, the one piece any tool places to
-show a Session: it places the Inspector from `@kestack/devtools-kabuki` and
+Its page places the Session Flows, the one piece any tool places to
+show a Session: it places the Flows from `@kestack/devtools-kabuki` and
 Provides it the `KabukiSession` of that name, so a press here goes through
 the server to the app's own tab.
 
@@ -52,7 +52,7 @@ since any running app dials it.
 
 DevTools is a Kabuki app too: `ui/fake.tsx` starts the same screens on a
 fake server, with Flows. The Workbench's Tests page leads to the Flows of any app open on fakes: it reads the same list of Kabuki Sessions, and
-opens the one Inspector on its Play tab.
+opens the same Flows.
 
 What the code cannot say for itself is in
 [implementation-notes.md](./implementation-notes.md).

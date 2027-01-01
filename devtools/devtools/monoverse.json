@@ -16,7 +16,7 @@
     },
     "src/ui/actor-app/children/shared/*": {
       "for": ["src/ui"],
-      "why": "An Actor more than one tool places, such as a Kabuki Session's Inspector, by its name."
+      "why": "An Actor more than one tool places, such as a Kabuki Session's Flows, by its name."
     },
     "src/ui/actor-app/view/shared": {
       "for": ["src/ui"],

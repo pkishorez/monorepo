@@ -2,26 +2,23 @@
 
 devtools-kabuki has one job: let someone look inside a running Kabuki app and
 move it. Only the tab the app runs in has the Actors' code, so the tab answers
-every question itself, through the calls of one Service. The Inspector asks
-them, in the page or from DevTools.
+every question itself, through the calls of one Service. DevTools asks
+them, in the page or from its server.
 
 ## The parts
 
 ```text
-app.tsx               what an app imports: connect, the Overlay, and the Inspector inline
+app.tsx               what an app imports: connect, and the panel inline
 program.ts            what a program with no page imports: connectRuntime
-devtools.ts           what DevTools imports: the Inspector, the routes, KabukiSessions,
+devtools.ts           what DevTools imports: the Flows, the routes, KabukiSessions,
                       remoteKabukiSessionLayer
-actor-overlay         DevTools over the app: open or closed, a card or whole, its button and the shortcut
-  actor-link          what the Tab says of the page, and Retry, Change URL, Take over
-  actor-inspector     what DevTools shows, in four tabs; DevTools places it too
-    actor-actors      the app's Actors as a tree, the box, and Pick
-      actor-instance  one Actor in full: its values, its Workers, its actions
-    actor-fake-mode   what only an app on fakes has: its two Children, one shown
-      actor-flows     its Flows: their steps, playing one, and putting one together
-      actor-fakes     every Fake as it is now, with its controls
-    actor-console     code run in the page, and what it gave back
-actor-panel           the Inspector alone, where a page puts it
+actor-overlay         the app's Flows over it: open or closed, its button and the shortcut
+  actor-flows         the Flows: those flagged, all of them, playing one, and putting one
+                      together; DevTools places it too
+actor-panel           a running app inside out, where a page puts it, in two tabs
+  actor-actors        the app's Actors as a tree, the box, and Pick
+    actor-instance    one Actor in full: its values, its Workers, its actions
+  actor-console       code run in the page, and what it gave back
 actor-tab             the page's line to DevTools: where it dials, under which name,
                       and what came of it; its own Runtime, made by makeLink()
 services
@@ -30,7 +27,8 @@ services
                       and fakes and page for one in a browser
     remote/           answered through the DevTools Server
     fake/             answered by a FakeWorld, for the Overlay's Flows
-  page                keeps the Overlay open or closed, its width and its tab
+  flow-notes          which Flows are flagged, how each last went, and the ticks
+  page                keeps the Overlay open or closed, and where its button is
 server                where a tab and DevTools meet
   http/connect        the server takes a page's dial: token, origin, protocol
   rpc                 the calls on the wire, the dial's URL, and the list of live Kabuki Sessions
@@ -45,9 +43,9 @@ Overlay, and an Overlay opens with no line to DevTools.
 
 ## How they work together
 
-In the page, `KabukiDevtools` builds `KabukiSession` straight on the app and
-its FakeWorld, with `inPage`. Nothing is sent anywhere, and the Inspector over
-the app asks it directly.
+In the page, `fakeApp` and `KabukiPanel` build `KabukiSession` straight on the app and
+its FakeWorld, with `inPage`. Nothing is sent anywhere, and what is drawn
+over the app asks it directly.
 
 Through DevTools, `connect` attaches the app to the Tab, which chooses where
 to dial and under which name, then dials the DevTools Server over one socket
@@ -63,53 +61,46 @@ it answers and Reconnecting for 30 seconds after it stops, and the routes ask
 it only through `services/kabuki-sessions`. When the DevTools page or an agent asks something, the server passes the
 call down that socket, and the tab answers it with the same `inPage` calls,
 through `rpc/session`. In the DevTools page, `remoteKabukiSessionLayer` is a `KabukiSession`
-whose calls go to the server, so the same Inspector works in both places. Why
+whose calls go to the server, so the same Flows work in both places. Why
 the app answers and DevTools asks is in
 [ADR 0001](./adr/0001-the-app-serves-devtools-calls.md).
 
 A program does the same with `connectRuntime`, when its env names a DevTools:
 its Tab dials that one, and answers the `inProgram` calls.
 
-`makeLink()` makes the Tab's Runtime: given to both `connect` and
-`KabukiDevtools`, `connect` attaches the app to it, and the Overlay's Link
-reads it through `KabukiSession.link()` and sends it what a person asks.
-
-The Inspector reads and moves the app only through `KabukiSession`. Its
-three Children are its tabs: Actors, fake mode, which draws both Play and
-Fakes, and the Console. The Overlay always holds the Inspector, hidden while
-closed, as a card or beside the header that says whether DevTools sees the app. What each shows is
-in [inspector.md](./inspector.md).
+The Flows and the panel read and move the app only through `KabukiSession`. What
+each shows is in [overlay.md](./overlay.md). Which Flows an agent flagged comes from
+`flow-notes`: a fake page reads the `flows.json` beside it, which DevTools writes as
+it builds.
 
 ## The doors
 
 A part uses only the parts below it. The doors are the ones the Kabuki
 preset opens:
 
-- **`services/kabuki-session/contract`**: the Inspector asks through it, and
+- **`services/kabuki-session/contract`**: the Flows and the panel ask through it, and
   the server answers through it.
 - **`server/rpc/contract`** and each group's `contract/`: what the tab, the
   server and the DevTools page agree on, such as the path, the dial's URL,
   the protocol and how a value is printed.
 - **`shape.ts`**, **`shared`**, **`view/shared`**: an Actor's Shape,
-  selectors and drawing pieces, read by its Children. The Inspector's
-  `shared` holds the forms and the tabs; its `view/shared`, the actions and
-  fields an Actor in full and a Fake both draw.
+  selectors and drawing pieces, read by its Children.
 
 `monoverse.json` adds one restriction: the server and the services never
 import React.
 
 ## Where a change goes
 
-| A change like this                    | goes here                                                  |
-| ------------------------------------- | ---------------------------------------------------------- |
-| Another call                          | `services/kabuki-session`, `server/rpc/session`            |
-| A row shows one more thing            | `actor-inspector/children/actor-actors`                    |
-| An Actor in full shows one more thing | `actor-actors/children/actor-instance`                     |
-| A form takes a new kind of field      | `actor-inspector/shared/form.ts`, `view/shared/fields.tsx` |
-| Play or Fakes shows one more thing    | `actor-fake-mode/children/actor-play`, `actor-fakes`       |
-| The Console does more                 | `actor-inspector/children/actor-console`                   |
-| How DevTools opens over the app       | `actor-overlay`                                            |
-| A new MCP tool                        | `server/mcp/sessions`                                      |
-| Kabuki Sessions are named another way | `actor-tab`, `server/services/kabuki-sessions`             |
-| How a page dials, or backs off        | `actor-tab`                                                |
-| Who may dial                          | `server/http/connect`                                      |
+| A change like this                           | goes here                                       |
+| -------------------------------------------- | ----------------------------------------------- |
+| Another call                                 | `services/kabuki-session`, `server/rpc/session` |
+| The Flows show one more thing                | `actor-overlay/children/actor-flows`            |
+| What is known of a Flow from outside the app | `services/flow-notes`                           |
+| A row of the Actors shows one more thing     | `actor-panel/children/actor-actors`             |
+| An Actor in full shows one more thing        | `actor-actors/children/actor-instance`          |
+| The Console does more                        | `actor-panel/children/actor-console`            |
+| How the Flows open over the app              | `actor-overlay`                                 |
+| A new MCP tool                               | `server/mcp/sessions`                           |
+| Kabuki Sessions are named another way        | `actor-tab`, `server/services/kabuki-sessions`  |
+| How a page dials, or backs off               | `actor-tab`                                     |
+| Who may dial                                 | `server/http/connect`                           |

@@ -103,14 +103,13 @@ databases) is kept in IndexedDB as in real mode.
 
 The page shows no controls of its own. Give the FakeWorld to
 [`@kestack/devtools-kabuki`](../devtools/kabuki/README.md)
-(`KabukiDevtools` and `connect`, each with `world`), and DevTools drives it,
-over the app or beside it:
+(`fakeApp(world)`):
 
-- **Play** has its Flows: what a person does, played at once or at the speed
-  you pick.
-- **Fakes** has each Fake as it is now, with its controls.
-- **Actors** Sends any Message an Actor takes to that Instance, for what the
-  Fakes do not reach.
+- **A person** has its Flows over the app: what a person does, played at once or at the
+  speed they pick.
+- **An agent** has, with DevTools' MCP tools, the `flows_*` for the same, `kabuki_fakes`
+  and `kabuki_control` for each Fake as it is now and its controls, and `kabuki_send` for
+  any Message an Actor takes.
 
 ## The production check
 
