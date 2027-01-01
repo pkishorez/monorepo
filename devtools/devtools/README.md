@@ -178,6 +178,12 @@ me the flows":
 3. Open one. The button on the page lists the flows, **Changed** ones on top. ▶
    there plays them one after another over the app, and ticks off each that passed.
 
+**States**, beside Flows, has single components, such as a message bar, in
+[every state](../../foundation/kabuki/docs/flows.md#component-states) they can be in.
+Pick one: only that component is lit, and a strip takes you through its states. The
+button hides the strip, to see the app plain. Agents work with them through the same
+`flows_*` tools.
+
 How it works:
 
 - A build is at `/flows/<project>/<worktree>/<app>/`. Each app of each worktree has its

@@ -53,6 +53,15 @@ const listed: ListedFlows = {
     group('orders', 'Orders'),
     flow('orders/buys', 'Buys bread', 1),
     flow('orders/empty', 'Has nothing', 1),
+    {
+      ...flow('orders/till', 'The till', 1),
+      kind: 'states' as const,
+      states: [
+        { id: 'open', name: 'Open', about: null, step: 1 },
+        { id: 'shut', name: 'Shut', about: null, step: 2 },
+      ],
+      of: [{ by: 'role' as const, value: 'form' }],
+    },
     group('people', 'People'),
     group('people/in', 'Signing in', 'people'),
     flow('people/in/signs', 'Signs in', 2),
@@ -169,7 +178,7 @@ it('flags what changed, by flow or by group, and answers every link', () =>
         'people/in/signs',
         'people/in/empty',
       ]);
-      expect(built).toContain('3 flows flagged as changed, of 4');
+      expect(built).toContain('3 flows flagged as changed, of 5');
       expect(built).toContain(`http://127.0.0.1:14400${site.path}`);
       expect(built).toContain(`https://10.0.0.2:14401${site.path}`);
       expect(built).not.toContain('Anywhere');
@@ -203,21 +212,26 @@ it('tests on both sizes, keeps how each went, and lists them with it', () =>
       const tested = yield* shop.call('flows_test', { flows: ['orders'] });
       expect(tested).toBe(
         [
-          '1 of 2 flows passed, on a phone and on a desktop',
+          '2 of 3 flows passed, on a phone and on a desktop',
           '✗ orders/empty: on a phone, at “Pays”: no till',
           '✓ orders/buys',
+          '✓ orders/till',
         ].join('\n'),
       );
       expect(shop.noted().tested).toEqual({
         'orders/buys': null,
         'orders/empty': 'on a phone, at “Pays”: no till',
+        'orders/till': null,
       });
       const list = yield* shop.call('flows_list');
       expect(list.indexOf('orders/empty  Has nothing  ✗')).toBeLessThan(
         list.indexOf('All:'),
       );
       expect(list).toContain('orders/buys  Buys bread  ✓');
-      expect(yield* shop.call('flows_test')).toMatch(/^3 of 4 flows/);
+      expect(list).toContain(
+        'orders/till  The till  (component states: Open, Shut)  ✓',
+      );
+      expect(yield* shop.call('flows_test')).toMatch(/^4 of 5 flows/);
     }),
   ));
 
@@ -259,7 +273,7 @@ it('records a file of its own for each flow, size, sound and story', () =>
       ])
         yield* shop.call('flows_record', more);
       const files = shop.recorded.map(({ file }) => file);
-      expect(files).toHaveLength(6);
-      expect(new Set(files).size).toBe(6);
+      expect(files).toHaveLength(7);
+      expect(new Set(files).size).toBe(7);
     }),
   ));
