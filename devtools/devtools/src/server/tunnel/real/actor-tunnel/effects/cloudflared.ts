@@ -1,10 +1,11 @@
-import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Deferred, Effect } from 'effect';
+import { spawnKept } from '../../../../shared/index.js';
 import { TunnelFailed } from '../../../contract/index.js';
 
 const LONGEST_OPENING = '1 minute';
 const KEPT_LINES = 20;
+const NOT_FOUND = 127;
 
 const ADDRESS = /https:\/\/[-a-z0-9]+\.trycloudflare\.com/;
 const CONNECTED = /Registered tunnel connection/;
@@ -21,13 +22,12 @@ export const openCloudflared = (local: string) =>
     const ended = yield* Deferred.make<string>();
     yield* Effect.acquireRelease(
       Effect.sync(() => {
-        const child = spawn(
-          'cloudflared',
-          ['tunnel', '--no-autoupdate', '--protocol', 'http2', '--url', local],
-          { stdio: ['ignore', 'ignore', 'pipe'] },
+        const { kept, end: stop } = spawnKept(
+          `exec cloudflared tunnel --no-autoupdate --protocol http2 --url ${local}`,
+          { output: ['ignore', 'pipe'] },
         );
         const lines: Array<string> = [];
-        createInterface({ input: child.stderr }).on('line', (line) => {
+        createInterface({ input: kept.stderr! }).on('line', (line) => {
           lines.push(line);
           if (lines.length > KEPT_LINES) lines.shift();
           const found = ADDRESS.exec(line)?.[0];
@@ -40,22 +40,18 @@ export const openCloudflared = (local: string) =>
           Deferred.doneUnsafe(connected, failed(why));
           Deferred.doneUnsafe(ended, Effect.succeed(why));
         };
-        child.on('error', (error) =>
+        kept.on('error', ({ message }) => end(message));
+        kept.on('exit', (code) =>
           end(
-            'code' in error && error.code === 'ENOENT'
+            code === NOT_FOUND
               ? MISSING
-              : error.message,
+              : (lines.findLast((line) => FAILING.test(line)) ??
+                  'cloudflared stopped.'),
           ),
         );
-        child.on('exit', () =>
-          end(
-            lines.findLast((line) => FAILING.test(line)) ??
-              'cloudflared stopped.',
-          ),
-        );
-        return child;
+        return stop;
       }),
-      (child) => Effect.sync(() => child.kill('SIGTERM')),
+      (stop) => Effect.sync(stop),
     );
     const opened = yield* Deferred.await(address).pipe(
       Effect.tap(() => Deferred.await(connected)),

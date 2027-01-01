@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { expect, it } from 'vitest';
@@ -142,6 +142,18 @@ it('lists the builds of every worktree side by side', () =>
         '/flows/shop/main/shop-web/',
         '/flows/shop/fix-login/shop-web/',
       ]);
+    }),
+  ));
+
+it('never shows a build that came along when a worktree was copied', () =>
+  inShop(({ main, other }) =>
+    Effect.gen(function* () {
+      const built = yield* build(main);
+      cpSync(join(main, '.workbench'), join(other, '.workbench'), {
+        recursive: true,
+      });
+      const all = yield* Effect.flatMap(FlowSites, ({ list }) => list);
+      expect(all.map(({ folder }) => folder)).toEqual([built.folder]);
     }),
   ));
 

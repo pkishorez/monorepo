@@ -5,8 +5,7 @@ import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
 import { controlOf, fakesOf } from './fakes/fakes.ts';
-import { soundWakes } from './acting/sounds.ts';
-import { flowCalls } from './fakes/flows.ts';
+import { withoutFlows } from './fakes/without.ts';
 import { markOf } from './page/mark.ts';
 import { pickOn } from './page/pick.ts';
 
@@ -25,14 +24,27 @@ const unlinked: LinkCalls = {
   dialAt: () => Effect.void,
 };
 
+const flowsOn = (app: AppRuntime, world: FakeWorld | undefined) =>
+  world === undefined
+    ? Effect.succeed(withoutFlows('This app runs no FakeWorld'))
+    : Effect.gen(function* () {
+        const [{ flowCalls }, { soundWakes }] = yield* Effect.promise(() =>
+          Promise.all([
+            import('./fakes/flows.ts'),
+            import('./acting/sounds.ts'),
+          ]),
+        );
+        yield* soundWakes;
+        return flowCalls(app, world);
+      });
+
 export const inPage = (
   app: AppRuntime,
   world?: FakeWorld,
   link: LinkCalls = unlinked,
 ): Layer.Layer<KabukiSession> =>
-  Layer.merge(
-    world === undefined ? Layer.empty : Layer.effectDiscard(soundWakes),
-    Layer.succeed(KabukiSession)({
+  Layer.effect(KabukiSession)(
+    Effect.map(flowsOn(app, world), (flows) => ({
       ...appCalls(app),
 
       mark: (asked) => markOf(app, asked),
@@ -43,8 +55,8 @@ export const inPage = (
 
       control: (asked) => controlOf(world, asked),
 
-      ...flowCalls(app, world),
+      ...flows,
 
       ...link,
-    }),
+    })),
   );

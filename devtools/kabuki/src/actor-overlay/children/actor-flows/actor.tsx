@@ -26,6 +26,7 @@ import {
   isPreparing,
   isResting,
   isSeenThrough,
+  statesStood,
   isStep,
   isStill,
   listOfRow,
@@ -50,6 +51,7 @@ const NO_STORY = {
   story: [],
   flow: null,
   within: null,
+  stood: [],
   isAutoplay: false,
 };
 
@@ -104,6 +106,7 @@ const playFlow = (
     ...self.model,
     ...FRESH,
     ...opened,
+    stood: [],
     tab: tabOf(self, opened.flow),
     story: flowStory(self, opened.flow),
   };
@@ -316,8 +319,11 @@ export const Flows = FlowsShape.build({
           const state = { ...self.state, at };
           const now = { ...self, state };
           const { flow } = self.model;
+          const through =
+            flow !== null && isSeenThrough(now) ? seenThrough(now, flow) : null;
           return {
-            ...(flow !== null && isSeenThrough(now) && seenThrough(now, flow)),
+            ...through,
+            model: { ...through?.model, stood: statesStood(now) },
             state,
             emit: markPlaying(now),
           };

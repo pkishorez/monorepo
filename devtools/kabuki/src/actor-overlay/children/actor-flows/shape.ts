@@ -33,6 +33,7 @@ export const FlowsShape = Actor.define('Flows', {
     tab: Tab,
     flow: Schema.NullOr(Schema.String),
     within: Schema.NullOr(Schema.String),
+    stood: Schema.Array(Schema.Number),
     isAutoplay: Schema.Boolean,
     story: Schema.Array(Schema.String),
     speed: FlowSpeed,

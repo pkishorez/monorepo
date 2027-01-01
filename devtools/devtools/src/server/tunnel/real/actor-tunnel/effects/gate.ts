@@ -93,6 +93,11 @@ export const openGate = ({
       });
 
     const server = createServer((asked, answer) => {
+      if (!URL.canParse(asked.url ?? '/', to)) {
+        answer.writeHead(400);
+        answer.end();
+        return;
+      }
       const url = new URL(asked.url ?? '/', to);
       const given = url.searchParams.get(KEY);
       if (given !== null && isSame(given, key)) {
@@ -143,9 +148,6 @@ export const openGate = ({
         socket.write(`${lines.join('\r\n')}\r\n\r\n`);
         socket.write(before);
         upstream.write(first);
-        socket.on('data', () => {
-          usedAt = Date.now();
-        });
         pipeline(socket, upstream, socket, () => undefined);
       });
       socket.on('close', () => passed.destroy());

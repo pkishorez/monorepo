@@ -196,7 +196,7 @@ How it works:
   phone warns once.
 - `devtools_tunnel` puts all of DevTools behind one public link, through a Cloudflare
   quick tunnel, when asked. The link carries a key, and without it nothing answers. MCP
-  is never reached through it. It closes when asked, after two hours unused, or when
+  is never reached through it. It closes when asked, two hours after a page was last opened through it, or when
   DevTools stops. It needs `cloudflared`.
 - Which flows are flagged, and how each last went, is kept with its build in `.workbench/flows/<app>/`, and the
   ticks on the device.

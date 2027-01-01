@@ -9,7 +9,7 @@ import { Effect, Fiber } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Processes } from '../contract/index.js';
 import { processesLayer } from '../real/index.js';
-import { keeperProgram } from '../real/keeper.js';
+import { keeperProgram } from '../../../../shared/keeper.js';
 
 const folder = () => mkdtempSync(join(tmpdir(), 'processes-'));
 

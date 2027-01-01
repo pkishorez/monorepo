@@ -34,4 +34,5 @@
 
 - A Session whose line drops is Reconnecting for 30 seconds, then Gone. A call waits up to 10 seconds for it, and a stream follows it to its new line. A page that reloads gets its name back at once.
 - Code run in the page that has not settled in 10 seconds answers that it timed out.
+- A page without fakes no longer loads the code that plays Flows.
 - Nothing is recorded until the page dials DevTools or DevTools first reads the app.

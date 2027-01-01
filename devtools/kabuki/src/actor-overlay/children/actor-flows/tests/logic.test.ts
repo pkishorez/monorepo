@@ -592,6 +592,23 @@ describe('The states of a component', () => {
       s.resolve('setSpeed', undefined);
     }));
 
+  it('are not ticked off when only the last was looked at', () =>
+    story((s) => {
+      s.resolve('notes', {
+        ...noted,
+        notes: { flagged: { at: 7, flows: [PAGE] }, tested: {} },
+        seen: [],
+      });
+      picks(s, 1).send(still(2)).emitted(isIn(1, 2));
+      expect(s.model.seen).toEqual([]);
+      s.send({ _tag: 'Sought', to: 0 })
+        .emitted(isIn(0, 0, true))
+        .send(still(0))
+        .emitted(isIn(0, 1))
+        .expectRunning('keepSeen');
+      expect(s.model.seen).toEqual([PAGE]);
+    }));
+
   it('go through them all by themselves, and then are ticked off', () =>
     story((s) => {
       s.resolve('notes', {
