@@ -1,12 +1,20 @@
-import { CheckIcon, PlayIcon, XIcon } from 'lucide-react';
+import { PlayIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
+import {
+  List,
+  ListCheck,
+  ListItem,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Checkbox } from '@kestack/web-platform/ui/components/checkbox';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { FlowMark, FlowRow } from '../shape.ts';
 import { CHANGED } from '../shared/index.ts';
-import { Fold } from './fold.tsx';
-import { PRESS } from './press.ts';
+import type { FlowRow } from '../shape.ts';
+import { Fold, Mark } from './lead.tsx';
 
 interface Presses {
   readonly onOpen: (id: string) => void;
@@ -23,47 +31,34 @@ const leftSaid = ({ id, count, isSeen }: FlowRow) => {
   return isSeen === true ? null : count;
 };
 
-function Mark({ mark }: { readonly mark: FlowMark }) {
-  switch (mark) {
-    case 'Passed':
-      return (
-        <CheckIcon
-          aria-label="Passed"
-          className="size-4 text-muted-foreground"
-        />
-      );
-    case 'Failed':
-      return <XIcon aria-label="Failed" className="size-4 text-destructive" />;
-    case 'None':
-      return null;
-  }
-}
+const START = 1;
+
+const STEP = 1.25;
+
+const startsAt = (depth: number) =>
+  ({ '--start': `${START + depth * STEP}rem` }) as CSSProperties;
+
+const ROW = cn(rowClass(), 'w-auto min-w-0 flex-1 pe-2 lg:w-auto lg:pe-2');
 
 function Group({
   row,
   onFold,
 }: { readonly row: FlowRow } & Pick<Presses, 'onFold'>) {
-  const { id, name, isOpen, isSeen } = row;
+  const { id, name, isOpen, mark } = row;
   return (
     <button
+      {...ROW_DATA}
       type="button"
       aria-label={calledAs(row)}
       aria-expanded={isOpen}
       onClick={() => onFold(id, !isOpen)}
-      className={cn(
-        'flex h-11 min-w-0 flex-1 items-center gap-2 rounded-inset ps-2 text-left',
-        PRESS,
-      )}
+      className={cn(ROW, 'ps-(--start) lg:ps-(--start)')}
     >
       <Fold isOpen={isOpen} />
-      <span
-        className={cn(
-          'min-w-0 flex-1 truncate text-control',
-          isSeen === true && 'text-muted-foreground',
-        )}
-      >
-        {name}
-      </span>
+      <ListText>
+        <ListTitle>{name}</ListTitle>
+      </ListText>
+      {mark === 'Failed' && <Mark mark={mark} />}
       <span className="text-caption text-muted-foreground tabular-nums">
         {leftSaid(row)}
       </span>
@@ -76,48 +71,53 @@ function One({
   onOpen,
   onTick,
 }: { readonly row: FlowRow } & Pick<Presses, 'onOpen' | 'onTick'>) {
-  const { id, name, why, isSeen } = row;
+  const { id, name, why, mark, isSeen } = row;
   return (
     <>
-      {isSeen === null ? (
-        <span aria-hidden className="w-7.5 shrink-0" />
-      ) : (
-        <label className="grid min-h-11 w-7.5 shrink-0 cursor-pointer place-items-center">
-          <Checkbox
-            aria-label={`Checked: ${name}`}
-            checked={isSeen}
-            onCheckedChange={(checked) => onTick(id, checked === true)}
-          />
+      {isSeen !== null && (
+        <label className="flex min-h-row shrink-0 cursor-pointer self-stretch py-2.5 ps-(--start) pe-3 pointer-fine:py-2">
+          <ListCheck>
+            <Checkbox
+              aria-label={`Checked: ${name}`}
+              checked={isSeen}
+              onCheckedChange={(checked) => onTick(id, checked === true)}
+            />
+          </ListCheck>
         </label>
       )}
       <button
+        {...ROW_DATA}
         type="button"
         aria-label={calledAs(row)}
         onClick={() => onOpen(id)}
         className={cn(
-          'flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-inset py-2 text-left',
-          PRESS,
+          ROW,
+          isSeen === null ? 'ps-(--start) lg:ps-(--start)' : 'ps-0 lg:ps-0',
         )}
       >
-        <span
-          className={cn(
-            'text-control text-pretty',
-            isSeen === true && 'text-muted-foreground',
-          )}
-        >
-          {name}
-        </span>
-        {why !== null && (
-          <span className="line-clamp-3 text-caption wrap-anywhere text-destructive">
-            {why}
-          </span>
+        {isSeen === null && (
+          <ListCheck>
+            <Mark mark={mark} />
+          </ListCheck>
         )}
+        <ListText>
+          <ListTitle>
+            <span className="font-normal text-pretty whitespace-normal">
+              {name}
+            </span>
+          </ListTitle>
+          {why !== null && (
+            <span className="line-clamp-3 text-caption wrap-anywhere text-destructive">
+              {why}
+            </span>
+          )}
+        </ListText>
       </button>
     </>
   );
 }
 
-export function List({
+export function FlowRows({
   label,
   rows,
   ...presses
@@ -126,35 +126,32 @@ export function List({
   readonly rows: ReadonlyArray<FlowRow>;
 } & Presses) {
   return (
-    <ul aria-label={label} className="flex flex-col">
+    <List card navigable aria-label={label}>
       {rows.map((row) => (
-        <li
-          key={row.id}
-          style={
-            {
-              '--depth': row.isGroup ? row.depth : Math.max(0, row.depth - 1),
-            } as CSSProperties
-          }
-          className="flex items-center ps-[calc(var(--depth)*1.125rem)]"
-        >
-          {row.isGroup ? (
-            <Group row={row} onFold={presses.onFold} />
-          ) : (
-            <One row={row} onOpen={presses.onOpen} onTick={presses.onTick} />
-          )}
-          <span className="grid w-6 shrink-0 place-items-center">
-            <Mark mark={row.mark} />
-          </span>
-          <Button
-            variant="quiet"
-            size="icon"
-            aria-label={`Play ${calledAs(row)}`}
-            onClick={() => presses.onPlay(row.id)}
+        <ListItem key={row.id} divider="none">
+          <div
+            style={startsAt(
+              row.isGroup ? row.depth : Math.max(0, row.depth - 1),
+            )}
+            className="flex items-center pe-1"
           >
-            <PlayIcon aria-hidden className="size-3.5" />
-          </Button>
-        </li>
+            {row.isGroup ? (
+              <Group row={row} onFold={presses.onFold} />
+            ) : (
+              <One row={row} onOpen={presses.onOpen} onTick={presses.onTick} />
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Play ${calledAs(row)}`}
+              className="text-muted-foreground"
+              onClick={() => presses.onPlay(row.id)}
+            >
+              <PlayIcon aria-hidden />
+            </Button>
+          </div>
+        </ListItem>
       ))}
-    </ul>
+    </List>
   );
 }

@@ -84,7 +84,7 @@ The round floating button that shows and hides the Flows, dragged anywhere on th
 _Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
 
 **Card**:
-The Flows beside the Button, always of one size: the list, or one Flow with its steps. It closes the moment a Flow plays.
+The Flows in place of the Button, on a phone as a sheet from the bottom, always of one size: the list, or one Flow with its steps. It closes the moment a Flow plays.
 _Avoid_: popup, mini mode, widget
 
 **Flagged**, **Changed**:

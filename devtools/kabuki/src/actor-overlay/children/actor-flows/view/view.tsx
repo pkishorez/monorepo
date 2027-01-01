@@ -18,12 +18,11 @@ import {
   isInFlow,
   isListed,
   partRows,
-  placeInList,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
 import { Choices } from './choices.tsx';
 import { Header } from './header.tsx';
-import { List } from './list.tsx';
+import { FlowRows } from './list.tsx';
 import { Pages } from './pages.tsx';
 import { Player } from './player.tsx';
 import { Scroll } from './scroll.tsx';
@@ -35,8 +34,9 @@ function Sound({ model, send }: Self) {
   const { hasSound } = model;
   return (
     <Button
-      variant="quiet"
+      variant="ghost"
       size="icon"
+      className="text-muted-foreground"
       aria-label="Sounds"
       aria-pressed={hasSound}
       onClick={() => send({ _tag: 'SoundTurned', isOn: !hasSound })}
@@ -71,25 +71,23 @@ function FlowList(self: Self) {
   const changed = changedRows(self);
   return (
     <>
-      <Header title="Flows" said="What a person does with this app">
+      <Header title="Flows">
         <Button
-          variant="quiet"
-          size="sm"
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground"
+          aria-label="New flow"
+          title="New flow"
           onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
         >
           <PlusIcon aria-hidden />
-          New flow
         </Button>
       </Header>
       <Scroll>
         {changed.length > 0 && (
-          <div className="mx-2 rounded-surface bg-foreground/5">
-            <List label="Changed" rows={changed} {...presses} />
-          </div>
+          <FlowRows label="Changed" rows={changed} {...presses} />
         )}
-        <div className="px-2">
-          <List label="Flows" rows={flowRows(self)} {...presses} />
-        </div>
+        <FlowRows label="Flows" rows={flowRows(self)} {...presses} />
       </Scroll>
     </>
   );
@@ -110,9 +108,9 @@ function OneFlow({
       <Header
         title={flowName(self)}
         said={flowSaid(self)}
-        lead={
+        back={
           <Button
-            variant="quiet"
+            variant="ghost"
             size="icon"
             aria-label="Back to the flows"
             onClick={onBack}
@@ -121,9 +119,6 @@ function OneFlow({
           </Button>
         }
       >
-        <span className="shrink-0 px-1 text-caption text-muted-foreground tabular-nums">
-          {placeInList(self)}
-        </span>
         <Sound {...self} />
       </Header>
       <Scroll key={flow}>
@@ -137,7 +132,7 @@ function OneFlow({
           <Button
             variant="quiet"
             size="sm"
-            className="mx-2 self-start"
+            className="self-start"
             aria-expanded={isAdding}
             onClick={() => send({ _tag: 'AddingTurned', isAdding: !isAdding })}
           >

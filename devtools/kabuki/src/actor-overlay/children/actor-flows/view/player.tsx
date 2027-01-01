@@ -21,6 +21,7 @@ import {
   isPaused,
   isPlaying,
   nextFlow,
+  placeInList,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
 
@@ -96,41 +97,50 @@ function Speed(self: Self) {
 }
 
 function Next(self: Self) {
-  const { model, send } = self;
   const next = nextFlow(self);
   return (
-    <div className="flex items-center gap-3">
-      <Button
-        variant={hasPassed(self) && next !== null ? 'primary' : 'secondary'}
-        className="min-w-0 flex-1 justify-start"
-        disabled={next === null}
-        onClick={() => send({ _tag: 'NextPlayed' })}
-      >
-        <SkipForwardIcon aria-hidden />
-        <span className="truncate">
-          {next === null ? 'This is the last one' : `Next: ${next.name}`}
-        </span>
-      </Button>
-      <label className="flex h-11 shrink-0 cursor-pointer items-center gap-2 text-caption text-muted-foreground">
-        Autoplay
-        <Switch
-          aria-label="Autoplay"
-          checked={model.isAutoplay}
-          onCheckedChange={(isOn) => send({ _tag: 'AutoplayTurned', isOn })}
-        />
-      </label>
-    </div>
+    <Button
+      variant={hasPassed(self) && next !== null ? 'primary' : 'secondary'}
+      className="min-w-0 flex-1"
+      aria-label={next === null ? 'Next' : `Next: ${next.name}`}
+      title={next?.name}
+      disabled={next === null}
+      onClick={() => self.send({ _tag: 'NextPlayed' })}
+    >
+      <SkipForwardIcon aria-hidden />
+      Next
+    </Button>
+  );
+}
+
+function Autoplay({ model, send }: Self) {
+  return (
+    <label className="flex h-11 cursor-pointer items-center gap-2 text-label pointer-fine:h-9">
+      Autoplay
+      <Switch
+        aria-label="Autoplay"
+        checked={model.isAutoplay}
+        onCheckedChange={(isOn) => send({ _tag: 'AutoplayTurned', isOn })}
+      />
+    </label>
   );
 }
 
 export function Player(self: Self) {
+  const isReady = !isOwn(self);
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t border-border px-4 pt-3 pb-4">
+    <div className="flex shrink-0 flex-col gap-2 border-t-(length:--hairline) border-border px-4 pt-3 pb-[max(1rem,var(--safe-bottom,0px))]">
       <div className="flex gap-2">
         <Play {...self} />
-        <Speed {...self} />
+        {isReady && <Next {...self} />}
       </div>
-      {!isOwn(self) && <Next {...self} />}
+      <div className="flex items-center gap-4">
+        <Speed {...self} />
+        <span className="flex-1 text-caption text-muted-foreground tabular-nums">
+          {placeInList(self)}
+        </span>
+        {isReady && <Autoplay {...self} />}
+      </div>
     </div>
   );
 }

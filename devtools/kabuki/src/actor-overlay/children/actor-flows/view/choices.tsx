@@ -1,10 +1,14 @@
-import { cn } from '@kestack/web-platform/ui/foundations';
+import {
+  List,
+  ListItem,
+  ListSection,
+  ListText,
+  ListTitle,
+  ROW_DATA,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import type { ChoiceGroup, ChoiceRow } from '../shape.ts';
-import { Fold } from './fold.tsx';
-import { PRESS } from './press.ts';
-
-const ROW =
-  'flex min-h-11 min-w-0 flex-1 rounded-inset px-2 py-2 text-left pointer-fine:min-h-9 pointer-fine:py-1.5';
+import { Fold } from './lead.tsx';
 
 function Choice({
   choice: { name, about },
@@ -16,26 +20,27 @@ function Choice({
   readonly onPick: () => void;
 }) {
   return (
-    <li className="flex">
+    <ListItem divider={isInFold ? 'check' : 'text'}>
       <button
+        {...ROW_DATA}
         type="button"
         aria-label={name}
         onClick={onPick}
-        className={cn(
-          ROW,
-          'flex-col justify-center',
-          PRESS,
-          isInFold && 'ps-7.5',
-        )}
+        className={rowClass({ lines: about === null ? 1 : 2 })}
       >
-        <span className="text-control text-pretty">{name}</span>
-        {about !== null && (
-          <span className="text-caption text-pretty text-muted-foreground">
-            {about}
-          </span>
-        )}
+        {isInFold && <span aria-hidden className="w-6 shrink-0" />}
+        <ListText>
+          <ListTitle>
+            <span className="text-pretty whitespace-normal">{name}</span>
+          </ListTitle>
+          {about !== null && (
+            <span className="text-caption text-pretty text-muted-foreground">
+              {about}
+            </span>
+          )}
+        </ListText>
       </button>
-    </li>
+    </ListItem>
   );
 }
 
@@ -48,43 +53,39 @@ export function Choices({
   readonly onFold: (id: string, isOpen: boolean) => void;
   readonly onPick: (id: string) => void;
 }) {
-  return (
-    <div className="flex flex-col px-2">
-      {groups.map(({ id, name, choices, isFolding, isOpen }) => (
-        <section key={id} aria-label={name} className="flex flex-col">
-          {isFolding ? (
+  return groups.map(({ id, name, choices, isFolding, isOpen }) => (
+    <ListSection key={id} className="mt-0" title={isFolding ? undefined : name}>
+      <List card navigable aria-label={name}>
+        {isFolding && (
+          <ListItem>
             <button
+              {...ROW_DATA}
               type="button"
               aria-label={name}
               aria-expanded={isOpen}
               onClick={() => onFold(id, !isOpen)}
-              className={cn(ROW, 'items-center gap-2', PRESS)}
+              className={rowClass()}
             >
               <Fold isOpen={isOpen} />
-              <span className="min-w-0 flex-1 text-control">{name}</span>
+              <ListText>
+                <ListTitle>{name}</ListTitle>
+              </ListText>
               <span className="text-caption text-muted-foreground tabular-nums">
                 {choices.length}
               </span>
             </button>
-          ) : (
-            <h3 className="px-2 pt-2 pb-1 text-caption text-muted-foreground">
-              {name}
-            </h3>
-          )}
-          {isOpen && (
-            <ul className="flex flex-col">
-              {choices.map((choice) => (
-                <Choice
-                  key={choice.id}
-                  choice={choice}
-                  isInFold={isFolding}
-                  onPick={() => onPick(choice.id)}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-    </div>
-  );
+          </ListItem>
+        )}
+        {isOpen &&
+          choices.map((choice) => (
+            <Choice
+              key={choice.id}
+              choice={choice}
+              isInFold={isFolding}
+              onPick={() => onPick(choice.id)}
+            />
+          ))}
+      </List>
+    </ListSection>
+  ));
 }
