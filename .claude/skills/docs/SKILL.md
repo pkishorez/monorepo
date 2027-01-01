@@ -95,9 +95,10 @@ The line between them is the most important rule of the code.
 
 ### How it plays
 
-- It plays by itself, from the first main topic to the last, with a rest of
-  about a third of a second between sentences and just under a second between
-  topics. After a deeper topic it goes on with the next main one.
+- It plays by itself, from the first main topic to the last, like someone
+  talking: a tenth to a quarter of a second between two sentences, also from
+  one topic to the next. Silence at either end of a clip is not played. After a
+  deeper topic it goes on with the next main one.
 - **Two controls**, and no more: play or pause at the bottom, and the map at
   the top. No steps, arrows or time slider, and the picture is not pressed.
 - **The map button** is a miniature of the map beside the topic's name. The
@@ -147,8 +148,12 @@ designed yet.
   into it, so the eye never has to look for it again.
 - Go in, back out, go into the next. Never sideways between far topics. Only a
   topic picked by hand fades straight in.
-- As slow and soft as the voice: about 1.4 to 1.8 seconds for a move, easing in
-  and out, in the quiet between two sentences. No springs and no bounce.
+- Every move starts slow, goes fast, and stops slow: about 0.9 seconds inside a
+  film and 1.5 for going in or out. No springs and no bounce.
+- A move starts just before the word it belongs to, so its fast middle falls on
+  the word. The next sentence starts while the last move is still landing.
+- Few things at once, with room around them. When it feels tight, take
+  something out before making anything smaller.
 - A name never leaves its block and never crosses its own picture. One that
   needs two lines moves into one line, and never jumps.
 - New blocks slide out from behind the one they belong to, solid, never over
@@ -157,6 +162,26 @@ designed yet.
 - Nothing on the page shifts when a sentence or a button changes.
 - HTML and SVG, moved with Motion. 3D is for the homepage only.
 - With reduced motion, nothing travels: one picture fades into the next.
+
+### Pointing at things
+
+These are for every film, whatever page it is on. There are two ways to point,
+and each has one job.
+
+| Use           | When the voice             | How                                                         |
+| ------------- | -------------------------- | ----------------------------------------------------------- |
+| **Spotlight** | explains one thing         | A ring around it, and everything else fades back            |
+| **Arrow**     | says how two things belong | Both are lit, then one arrow is drawn from one to the other |
+
+- One at a time. A spotlight goes before an arrow comes, and the other way
+  round.
+- An arrow is for a relation that stands still. When a thing itself travels
+  from one place to the other, its movement says it: no arrow.
+- A spotlight goes around a thing: a block, a row, a table. Never around a word.
+- No marker: no underline, highlighter or hand-drawn circle. It does the
+  spotlight's job a second time, and two ways to say "look here" confuse.
+- Nothing is pointed at when only one thing is in the picture.
+- Each goes as soon as the voice moves on.
 
 ## Colours
 
