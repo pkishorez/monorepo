@@ -5,7 +5,7 @@ words come later. Every other package follows the same form.
 
 Three parts, each with its own shape.
 
-- **Big picture**: what is this? A tree, from one root to every part.
+- **Big picture**: what is this? A map you go into, one topic at a time.
 - **The workflow**: how do I work with it? A timeline of five steps.
 - **Explainers**: how does this one thing work? One question, three minutes.
 
@@ -30,39 +30,43 @@ being read still shows that one entry: you are here.
 
 ## Big picture
 
-A tree that reads from left to right, and from top to bottom on a phone. It
-replaces an earlier idea, a building of blocks: a building can't show a choice.
+A map of a few blocks that fits on one page, across on a desktop and down on a
+phone. Looking at it alone tells how std-toolkit is put together.
 
-- It opens on the whole tree, folds into its root, and grows from there. One
-  idea breaks into the next.
-- The camera tells where to look: in on one part, out to see where it sits, in
-  on the next. What is not being talked about is dimmed.
-- A thing breaks down in one of two ways, and they look different. **Parts**
-  belong together, and every one is explained. A **choice** has "or" between
-  its branches: one is explained to compare, then dimmed with a dashed line,
-  and we go on along the other.
-- A part opens where it stands and shows its picture inside; the tree makes
-  room.
-- Press any part, in the tree or in the sidebar, to go there. The sidebar has
-  the same tree.
-- It is not a video. Each moment is a state of the page, and the parts move from
-  one state to the next. There is no bar to drag, only 5 seconds back or
-  forward. After each part it pulls out, marks the next and waits.
-- One recording, two stagings: across on a desktop, down on a phone.
+Its words, the same on the map, in the sidebar and in what is said:
 
-The tree:
+- **Topic**: one idea. A solid block. It may hold smaller topics, and the block
+  says how many.
+- **Comparison**: a question with more than one answer. A frame around its ways.
+- **Way**: one answer. One is marked **our way**, and the map goes on from it.
+  The others are there to compare, and are dimmed.
 
-- Database
-  - Database system
-    - _or_ Many tables: as in most of SQL. To compare, and only briefly.
-    - _or_ One table: by Rick Houlihan, from the principles of DynamoDB. Our
-      road, and the part std-toolkit does.
-      - Entities: just one, or many
-      - Keys
-      - Access patterns: index
+How it moves, in the manner of Prezi:
+
+- It opens on the map. The small topics are not on it: they are inside their
+  block, and show only when the camera goes in.
+- The camera goes into a block, then into each small topic in it, then back out
+  to the map, where the next block is marked. There it waits.
+- The blocks never change place, so people learn where things are.
+- In a comparison neither way is marked until both are explained.
+- Press any block, on the map or in the sidebar, to go in.
+- The sidebar has the same map as a list. A topic's small topics show only while
+  you are in it.
+- It is not a video. Each moment is a state of the page. There is no bar to drag,
+  only 5 seconds back or forward.
+- One recording for a desktop and a phone.
+
+The map:
+
+- Database: data, database system
+  - How many tables? (comparison)
+    - Many tables: as in most of SQL. To compare, and only briefly.
+    - One table: our way. By Rick Houlihan, from the principles of DynamoDB.
+      - Entities: just one, many
+      - Access patterns: keys, index
       - Versions: evolution, snapshot
 
-Still to work out: the words, and the picture inside each part.
+Still to work out: the words, and the picture inside each topic.
 
 ## The workflow
 
