@@ -7,7 +7,7 @@ import {
   chatSeen,
   chatsSeen,
   setupLine,
-  shortSetup,
+  modelUsed,
   there,
 } from '../../../shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
@@ -172,7 +172,7 @@ export const modelLine = (now: Now) =>
   isAgentKnown(now) ? setupLine(agentNow(now), settingsNow(now)) : '…';
 
 export const modelNow = (now: Now) =>
-  isAgentKnown(now) ? shortSetup(agentNow(now), settingsNow(now)) : '…';
+  isAgentKnown(now) ? modelUsed(agentNow(now), settingsNow(now)) : '…';
 
 export const appsNow = (now: Now) => {
   const without = withoutNow(now);

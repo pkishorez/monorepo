@@ -184,7 +184,7 @@ export const stops = (chat: Chat) =>
   whileWriting(chat).step('Stops the answer', {
     do: [press('Stop the Assistant')],
     to: inChat(chat),
-    see: isDone('Stopped.'),
+    see: isDone('You stopped Claude'),
     unless: AWAY,
     ends: [facts.busy(chat)],
   });
