@@ -12,6 +12,13 @@ const SessionBefore = Schema.Struct({
   harness: Schema.Literals(['claude', 'codex', 'opencode', 'antigravity']),
 });
 
+const PromptBefore = Schema.Struct({
+  promptId: Schema.String,
+  text: Schema.String,
+  at: Schema.Finite,
+  due: Schema.NullOr(Schema.Finite),
+});
+
 const ModelBefore = {
   model: Schema.NullOr(Schema.String),
   effort: Schema.NullOr(Effort),
@@ -60,8 +67,8 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
   startedAt: Schema.Finite,
   saidAt: Schema.Finite,
   removedAt: Schema.NullOr(Schema.Finite),
-  prompts: Schema.Array(ChatPrompt),
-  begun: Schema.NullOr(ChatPrompt),
+  prompts: Schema.Array(PromptBefore),
+  begun: Schema.NullOr(PromptBefore),
   session: Schema.NullOr(SessionBefore),
   problem: Schema.NullOr(Schema.String),
   without: Schema.Array(Schema.String),
@@ -81,6 +88,20 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
       ...kept,
       session: sessionNow(session),
       settings: settingsNow(settings),
+    }),
+  )
+  .evolve(
+    'v4',
+    {
+      prompts: Schema.Array(ChatPrompt),
+      begun: Schema.NullOr(ChatPrompt),
+      without: Schema.Array(Schema.String),
+    },
+    ({ prompts, begun, ...kept }) => ({
+      ...kept,
+      prompts: prompts.map((prompt) => ({ ...prompt, files: [] })),
+      begun: begun === null ? null : { ...begun, files: [] },
+      without: [],
     }),
   )
   .build();

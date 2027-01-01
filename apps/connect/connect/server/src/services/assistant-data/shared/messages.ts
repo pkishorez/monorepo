@@ -2,7 +2,7 @@ import { Effect, Queue, Stream } from 'effect';
 import { project } from '@kestack/ai-toolkit/projection';
 import { connectServerTable } from '../../../db/index.ts';
 import type { MessageRecord } from '../../../db/index.ts';
-import type { MessageSaid, Said } from '../contract/index.ts';
+import type { Asked, MessageSaid, Said } from '../contract/index.ts';
 import { EVERY_ROW } from './every-row.ts';
 
 const { messages } = connectServerTable.entities;
@@ -12,7 +12,7 @@ const DIGITS = 12;
 const idAfter = (messageId: string | undefined) =>
   `${Number(messageId ?? 0) + 1}`.padStart(DIGITS, '0');
 
-export const say = (chatId: string, said: Said, due: number | null) =>
+export const say = (chatId: string, said: Said, asked: Asked | null) =>
   Effect.gen(function* () {
     const { items } = yield* messages.query(
       'primary',
@@ -23,7 +23,8 @@ export const say = (chatId: string, said: Said, due: number | null) =>
       chatId,
       messageId: idAfter(items[0]?.value.messageId),
       record: JSON.stringify(said),
-      due,
+      due: asked?.due ?? null,
+      files: asked?.files ?? [],
     });
   });
 
@@ -31,9 +32,12 @@ const drawn = ({
   messageId,
   record,
   due,
+  files,
 }: MessageRecord): ReadonlyArray<MessageSaid> => {
   const message = project({ id: messageId, record: JSON.parse(record) });
-  return message === null || message === undefined ? [] : [{ due, message }];
+  return message === null || message === undefined
+    ? []
+    : [{ due, files, message }];
 };
 
 export const readMessages = (chatId: string, after: string | null) =>

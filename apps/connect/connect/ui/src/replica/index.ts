@@ -24,6 +24,7 @@ import {
   AgentsSeen,
   ChatMessage,
   ChatSeen,
+  ChatFile,
   ChatSettings,
   FolderList,
   FoundFolder,
@@ -607,7 +608,11 @@ export const RemoveAgent = Replica.mutation('RemoveAgent', {
 
 const OneChat = { ...TheComputer, chatId: Schema.String };
 
-const NewPrompt = { promptId: Schema.String, text: Schema.String };
+const NewPrompt = {
+  promptId: Schema.String,
+  text: Schema.String,
+  files: Schema.optionalKey(Schema.Array(ChatFile)),
+};
 
 export const Chats = Replica.collection('chats', {
   group: ComputerGroup,
@@ -683,15 +688,19 @@ export const chatAsked = ({
   chatId,
   agentId,
   settings,
+  without = [],
   promptId,
   text,
+  files = [],
   at,
 }: {
   readonly chatId: string;
   readonly agentId: string;
   readonly settings: ChatSettings;
+  readonly without?: ReadonlyArray<string>;
   readonly promptId: string;
   readonly text: string;
+  readonly files?: ReadonlyArray<ChatFile>;
   readonly at: number;
 }): ChatSeen => ({
   chatId,
@@ -700,8 +709,9 @@ export const chatAsked = ({
   saidAt: at,
   status: 'Working',
   problem: null,
-  prompts: [{ promptId, text, at, due: null }],
+  prompts: [{ promptId, text, files, at, due: null }],
   settings,
+  without,
   asks: [],
 });
 
@@ -719,14 +729,32 @@ export const StartChat = Replica.mutation('StartChat', {
     ...Said,
     agentId: Schema.String,
     settings: ChatSettings,
+    without: Schema.optionalKey(Schema.Array(Schema.String)),
   }),
   error: NotDone,
   optimistic: ({ account, computer, ...asked }, { chats }) => {
     chats.at({ account, computer }).insert(chatAsked(asked));
   },
-  run: ({ chatId, agentId, settings, promptId, text, ...line }) =>
+  run: ({
+    chatId,
+    agentId,
+    settings,
+    without = [],
+    promptId,
+    text,
+    files = [],
+    ...line
+  }) =>
     onceThere(line, ({ chats }, at) =>
-      chats.start(at, { chatId, agentId, settings, promptId, text }),
+      chats.start(at, {
+        chatId,
+        agentId,
+        settings,
+        without,
+        promptId,
+        text,
+        files,
+      }),
     ),
 });
 
@@ -736,20 +764,23 @@ export const SendToChat = Replica.mutation('SendToChat', {
   args: Schema.Struct(Said),
   error: NotDone,
   optimistic: (
-    { account, computer, chatId, promptId, text, at },
+    { account, computer, chatId, promptId, text, files = [], at },
     { chats },
   ) => {
     chats.at({ account, computer }).update(chatId, (chat) => {
       if (chat.prompts.some((one) => one.promptId === promptId)) return;
-      chat.prompts = [...chat.prompts, { promptId, text, at, due: null }];
+      chat.prompts = [
+        ...chat.prompts,
+        { promptId, text, files, at, due: null },
+      ];
       chat.status = 'Working';
       chat.problem = null;
       chat.saidAt = at;
     });
   },
-  run: ({ chatId, promptId, text, ...line }) =>
+  run: ({ chatId, promptId, text, files = [], ...line }) =>
     onceThere(line, ({ chats }, at) =>
-      chats.send(at, { chatId, promptId, text }),
+      chats.send(at, { chatId, promptId, text, files }),
     ),
 });
 

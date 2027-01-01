@@ -59,7 +59,7 @@ export const assistantData = Fake.make({
           keepChat: (chat) => orFull(data.keepChat(chat)),
           keepSchedule: (schedule) => orFull(data.keepSchedule(schedule)),
           keepMemory: (memory) => orFull(data.keepMemory(memory)),
-          say: (chatId, said, due) => orFull(data.say(chatId, said, due)),
+          say: (chatId, said, asked) => orFull(data.say(chatId, said, asked)),
         };
       }),
     ).pipe(

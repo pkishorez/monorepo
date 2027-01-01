@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { SessionSchema } from '@kestack/ai-toolkit/projection';
 import {
   ChatAsk,
+  ChatFile,
   ChatPrompt,
   ChatSeen,
   ChatSettings,
@@ -10,6 +11,8 @@ import {
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import { NamedComputer } from '../../shared/index.ts';
+
+const Without = Schema.Array(Schema.String);
 
 const Id = Schema.String.annotate({ examples: ['todos', 'videos'] });
 const Turn = Schema.Finite.annotate({ examples: [1, 2] });
@@ -44,6 +47,7 @@ const Chat = Schema.Struct({
   begun: Schema.NullOr(ChatPrompt),
   session: Schema.NullOr(SessionSchema),
   problem: Schema.NullOr(Schema.String),
+  without: Without,
 });
 
 const Keeping = Schema.Struct({
@@ -55,7 +59,11 @@ const Refused = Schema.TaggedStruct('Refused', { why: Schema.String });
 
 const OneChat = { chatId: Schema.String };
 
-const Prompt = { promptId: Schema.String, text: Schema.String };
+const Prompt = {
+  promptId: Schema.String,
+  text: Schema.String,
+  files: Schema.Array(ChatFile),
+};
 
 export const AssistantShape = Actor.define('Assistant', {
   description:
@@ -85,6 +93,7 @@ export const AssistantShape = Actor.define('Assistant', {
     PromptBegun: { chatId: Id, promptId: PromptId },
     SessionChanged: { chatId: Id, session: SessionSchema, at: At },
     ChangeAsked: { chatId: Id, settings: ChatSettings },
+    UseAppsAsked: { chatId: Id, without: Without },
     LeaveAsked: { asked: Asked, call: Call },
     CallDropped: { chatId: Id, askId: AskId, call: Call },
     Decided: {
@@ -104,6 +113,7 @@ export const AssistantShape = Actor.define('Assistant', {
         ...OneChat,
         agentId: Schema.String,
         settings: ChatSettings,
+        without: Without,
         ...Prompt,
       },
       result: Schema.Void,
@@ -116,6 +126,11 @@ export const AssistantShape = Actor.define('Assistant', {
     },
     change: {
       args: { ...OneChat, settings: ChatSettings },
+      result: Schema.Void,
+      error: Refused,
+    },
+    useApps: {
+      args: { ...OneChat, without: Without },
       result: Schema.Void,
       error: Refused,
     },

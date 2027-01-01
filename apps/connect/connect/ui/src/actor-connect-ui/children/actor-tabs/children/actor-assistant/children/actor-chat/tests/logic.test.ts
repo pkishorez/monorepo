@@ -50,6 +50,7 @@ const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   problem: null,
   prompts: [],
   settings: { model: null, effort: null, speed: null },
+  without: [],
   asks: [],
 });
 
@@ -142,7 +143,9 @@ describe('Chat', () => {
       props: {
         ...props({
           ...chat(),
-          prompts: [{ promptId: 'first', text: 'My list', at: 1, due: null }],
+          prompts: [
+            { promptId: 'first', text: 'My list', files: [], at: 1, due: null },
+          ],
         }),
         sending: 'second',
       },
@@ -323,7 +326,13 @@ describe('what a chat shows', () => {
   });
 
   it('keeps what waits for its Computer or was refused, and starts no agent for it', () => {
-    const first = { promptId: 'first', text: 'My list', at: 1, due: null };
+    const first = {
+      promptId: 'first',
+      text: 'My list',
+      files: [],
+      at: 1,
+      due: null,
+    };
     const waiting = (saving: Unsent['saving'], promptId: string) => ({
       changeId: `${promptId}-change`,
       promptId,
@@ -353,7 +362,7 @@ describe('what a chat shows', () => {
     expect(
       lines([], {
         ...working,
-        prompts: [{ promptId: 'p', text: 'Go', at: 5, due: null }],
+        prompts: [{ promptId: 'p', text: 'Go', files: [], at: 5, due: null }],
       }).at(-1),
     ).toMatchObject({ kind: 'Doing', text: 'Starting…', since: 5 });
     expect(
@@ -443,7 +452,7 @@ describe('what a chat shows', () => {
 
   it('shows what was just asked before the agent has it, once, under one key', () => {
     const asked = {
-      prompts: [{ promptId: '1', text: 'Go', at: 9, due: null }],
+      prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: null }],
     };
     const before = lines([], asked);
     const after = lines([prompt('p', 'Go')], asked);
@@ -455,7 +464,7 @@ describe('what a chat shows', () => {
 
   it('shows the same words asked a second time', () => {
     const again = {
-      prompts: [{ promptId: '2', text: 'Go', at: 20, due: null }],
+      prompts: [{ promptId: '2', text: 'Go', files: [], at: 20, due: null }],
     };
     expect(kinds([prompt('p', 'Go'), end('completed')], again)).toEqual([
       'Said',
@@ -639,7 +648,9 @@ describe('what a chat shows', () => {
   });
 
   it('shows what it did by itself as a run, before and after it began', () => {
-    const waiting = { prompts: [{ promptId: '1', text: 'Go', at: 9, due: 5 }] };
+    const waiting = {
+      prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: 5 }],
+    };
     expect(lines([], waiting)).toEqual([
       { key: 'prompt/0', kind: 'Run', text: 'Go', due: 5, at: 9 },
     ]);

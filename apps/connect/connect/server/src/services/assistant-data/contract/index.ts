@@ -8,6 +8,7 @@ import type {
   AgentRecord,
   ChatRecord,
   MemoryRecord,
+  MessageRecord,
   ScheduleRecord,
 } from '../../../db/index.ts';
 
@@ -34,7 +35,7 @@ export class AssistantData extends Context.Service<
     readonly memories: Rows<MemoryRecord>;
     readonly keepMemory: (memory: MemoryRecord) => Kept;
     readonly forgetMemory: (memoryId: string) => Kept;
-    readonly say: (chatId: string, said: Said, due: number | null) => Kept;
+    readonly say: (chatId: string, said: Said, asked: Asked | null) => Kept;
     readonly messages: (
       chatId: string,
       after: string | null,
@@ -42,8 +43,9 @@ export class AssistantData extends Context.Service<
   }
 >()('Server/service/AssistantData') {}
 
-export interface MessageSaid {
-  readonly due: number | null;
+export type Asked = Pick<MessageRecord, 'due' | 'files'>;
+
+export interface MessageSaid extends Asked {
   readonly message: Message;
 }
 

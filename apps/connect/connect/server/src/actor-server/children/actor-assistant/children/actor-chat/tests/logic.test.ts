@@ -16,8 +16,14 @@ const IDLE: Session = {
   jobs: [],
 };
 
-const FIRST = { promptId: 'first', text: 'Hello', at: 1, due: null };
-const SECOND = { promptId: 'second', text: 'Again', at: 5, due: null };
+const FIRST = { promptId: 'first', text: 'Hello', files: [], at: 1, due: null };
+const SECOND = {
+  promptId: 'second',
+  text: 'Again',
+  files: [],
+  at: 5,
+  due: null,
+};
 
 const OPTIONS = {
   input: { chatId: 'todos', connect: 'http://connect.test' },
@@ -25,6 +31,7 @@ const OPTIONS = {
     computers: [],
     agentId: 'claude',
     settings: { model: null, effort: null, speed: null },
+    without: [],
     prompts: [FIRST, SECOND],
     session: null,
   },

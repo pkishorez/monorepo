@@ -57,6 +57,7 @@ const CHAT = {
   problem: null,
   prompts: [],
   settings: CHOSEN,
+  without: [],
   asks: [],
 };
 

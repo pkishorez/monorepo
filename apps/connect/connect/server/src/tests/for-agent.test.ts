@@ -51,6 +51,7 @@ const CHAT: ChatRecord = {
   title: 'Errands',
   agentId: 'claude',
   settings: { model: null, effort: null, speed: null },
+  without: [],
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -226,6 +227,7 @@ const asAgent = (
             chatId: CHAT.chatId,
             promptId: 'first',
             text: 'Hello',
+            files: [],
           });
           yield* test({
             ...started,

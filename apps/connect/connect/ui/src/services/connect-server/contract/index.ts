@@ -7,6 +7,7 @@ import type {
   AppsSeen,
   ChatMessage,
   ChatSeen,
+  ChatFile,
   ChatSettings,
   FolderList,
   FoundFolder,
@@ -102,6 +103,7 @@ export class ConnectServer extends Context.Service<
         chat: NewPrompt & {
           readonly agentId: string;
           readonly settings: ChatSettings;
+          readonly without: ReadonlyArray<string>;
         },
       ) => Asked;
       readonly send: (at: Reach, prompt: NewPrompt) => Asked;
@@ -207,6 +209,7 @@ export interface NewPrompt {
   readonly chatId: string;
   readonly promptId: string;
   readonly text: string;
+  readonly files: ReadonlyArray<ChatFile>;
 }
 
 export interface Reach {

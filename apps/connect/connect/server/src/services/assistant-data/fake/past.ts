@@ -104,6 +104,7 @@ export const writePast = (
         begun: null,
         session: null,
         problem: null,
+        without: [],
       };
       yield* keepChat(chat);
       const turns = at === 0 ? Math.ceil(messages / 2) : 1;

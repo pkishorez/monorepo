@@ -16,6 +16,7 @@ const STORED: ChatRecord = {
   title: 'My todos',
   agentId: 'claude',
   settings: { model: null, effort: null, speed: null },
+  without: [],
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -70,11 +71,13 @@ const using = ({ ui }: Started) => {
       chatId,
       agentId: 'claude',
       settings: SONNET,
+      without: [],
       promptId: text,
       text,
+      files: [],
     });
   const send = (text: string, chatId = 'todos') =>
-    ui['Chats.Send']({ chatId, promptId: text, text });
+    ui['Chats.Send']({ chatId, promptId: text, text, files: [] });
   const settled = (title: string, chatId = 'todos') =>
     Effect.andThen(
       ui['Chats.Rename']({ chatId, title }),
@@ -593,7 +596,13 @@ describe('a chat once Connect starts again', () => {
             ...STORED,
             session: WORKING,
             prompts: [
-              { promptId: 'next', text: 'And then?', at: 2, due: null },
+              {
+                promptId: 'next',
+                text: 'And then?',
+                files: [],
+                at: 2,
+                due: null,
+              },
             ],
           },
         ],
@@ -677,8 +686,10 @@ describe('a chat with an account that is not Claude', () => {
           chatId: 'todos',
           agentId,
           settings: { model: 'openai/gpt', effort: 'low', speed: null },
+          without: [],
           promptId: 'one',
           text: 'One',
+          files: [],
         });
         yield* drawn(ends(1));
         yield* send('Use local_apps');

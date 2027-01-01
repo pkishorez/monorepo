@@ -1,4 +1,5 @@
 import { Clock, Effect, Schedule, Stream } from 'effect';
+import type { ChatFile } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import type { ChatRecord } from '../../../services/assistant-data/contract/index.ts';
@@ -117,8 +118,10 @@ const agentHere = (agentId: string) =>
     );
   });
 
-const said = (text: string) =>
-  text.trim() === '' ? refuse('There is nothing to send.') : Effect.void;
+const said = (text: string, files: ReadonlyArray<ChatFile>) =>
+  text.trim() === '' && files.length === 0
+    ? refuse('There is nothing to send.')
+    : Effect.void;
 
 export const operations = {
   chats: (self) =>
@@ -130,9 +133,12 @@ export const operations = {
       ),
       Stream.toQueue({ capacity: 'unbounded' }),
     ),
-  start: (self, { chatId, agentId, settings, promptId, text }) =>
+  start: (
+    self,
+    { chatId, agentId, settings, without, promptId, text, files },
+  ) =>
     Effect.gen(function* () {
-      yield* said(text);
+      yield* said(text, files);
       yield* ready(self);
       yield* agentHere(agentId);
       const at = yield* Clock.currentTimeMillis;
@@ -142,14 +148,15 @@ export const operations = {
           chatId,
           agentId,
           settings,
-          prompt: { promptId, text, at, due: null },
+          without,
+          prompt: { promptId, text, files, at, due: null },
         }),
       });
       yield* onceKept(self, chatId);
     }),
-  send: (self, { chatId, promptId, text }) =>
+  send: (self, { chatId, promptId, text, files }) =>
     Effect.gen(function* () {
-      yield* said(text);
+      yield* said(text, files);
       yield* agentHere((yield* chatAt(self, chatId)).agentId);
       yield* self.send({
         _tag: 'SendAsked',
@@ -157,6 +164,7 @@ export const operations = {
         prompt: {
           promptId,
           text,
+          files,
           at: yield* Clock.currentTimeMillis,
           due: null,
         },
@@ -167,6 +175,12 @@ export const operations = {
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
       yield* self.send({ _tag: 'ChangeAsked', chatId, settings });
+      yield* onceKept(self, chatId);
+    }),
+  useApps: (self, { chatId, without }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      yield* self.send({ _tag: 'UseAppsAsked', chatId, without });
       yield* onceKept(self, chatId);
     }),
   ask: (self, asked) =>

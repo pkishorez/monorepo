@@ -23,10 +23,11 @@ export const chatsHandlers = (server: RunningServer) => {
       'Chats.Messages': ({ chatId, after }) =>
         data.messages(chatId, after).pipe(
           Stream.map((messages) =>
-            messages.map(({ due, message }) => ({
+            messages.map(({ due, files, message }) => ({
               id: message.id,
               chatId,
               due,
+              files,
               message,
             })),
           ),
@@ -50,6 +51,7 @@ export const chatsHandlers = (server: RunningServer) => {
           ),
         ),
       'Chats.Change': (asked) => answered(operations.change(asked)),
+      'Chats.UseApps': (asked) => answered(operations.useApps(asked)),
       'Chats.Decide': (asked) => answered(operations.decide(asked)),
       'Chats.Rename': (chat) => answered(operations.rename(chat)),
       'Chats.Remove': (chat) => answered(operations.remove(chat)),

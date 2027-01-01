@@ -19,6 +19,7 @@ const CHAT: ChatRecord = {
   title: 'Errands',
   agentId: 'claude',
   settings: { model: null, effort: null, speed: null },
+  without: [],
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -91,12 +92,13 @@ const using = ({ ui }: Started) => {
     ended: (count: number) =>
       messages((all) => partsOf(all, 'end').length === count),
     say: (text: string) =>
-      ui['Chats.Send']({ chatId: 'errands', promptId: text, text }),
+      ui['Chats.Send']({ chatId: 'errands', promptId: text, text, files: [] }),
     use: (tool: string, args: object) =>
       ui['Chats.Send']({
         chatId: 'errands',
         promptId: crypto.randomUUID(),
         text: `Use ${tool} ${JSON.stringify(args)}`,
+        files: [],
       }),
     schedules: (
       test?: (all: ReadonlyArray<{ readonly state: string }>) => boolean,
@@ -198,6 +200,7 @@ describe('a schedule', () => {
               {
                 promptId: `cleanup@${LONG_AGO}`,
                 text: 'Clean up my todos',
+                files: [],
                 at: LONG_AGO,
                 due: LONG_AGO,
               },

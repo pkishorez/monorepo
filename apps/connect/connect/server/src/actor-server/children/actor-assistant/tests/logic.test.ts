@@ -23,6 +23,7 @@ const CHAT: Chat = {
   title: 'My todos',
   agentId: 'claude',
   settings: { model: null, effort: null, speed: null },
+  without: [],
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -32,8 +33,14 @@ const CHAT: Chat = {
   problem: null,
 };
 
-const FIRST = { promptId: 'first', text: 'Hello', at: 1, due: null };
-const SECOND = { promptId: 'second', text: 'Again', at: 5, due: null };
+const FIRST = { promptId: 'first', text: 'Hello', files: [], at: 1, due: null };
+const SECOND = {
+  promptId: 'second',
+  text: 'Again',
+  files: [],
+  at: 5,
+  due: null,
+};
 
 const session = (status: Session['status']): Session => ({
   type: 'session',

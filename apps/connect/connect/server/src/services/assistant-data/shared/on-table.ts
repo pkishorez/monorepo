@@ -38,7 +38,7 @@ export const assistantDataOn = <E, R>(
         memories: kept(readMemories),
         keepMemory: (memory) => kept(keepMemory(memory)),
         forgetMemory: (memoryId) => kept(forgetMemory(memoryId)),
-        say: (chatId, said, due) => kept(say(chatId, said, due)),
+        say: (chatId, said, asked) => kept(say(chatId, said, asked)),
         messages: (chatId, after) =>
           readMessages(chatId, after).pipe(
             Stream.provideContext(table),

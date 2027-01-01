@@ -33,10 +33,11 @@ const CHAT: ChatRecord = {
   title: 'My todos',
   agentId: 'claude',
   settings: { model: null, effort: null, speed: null },
+  without: [],
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
-  prompts: [{ promptId: 'first', text: 'Hello', at: 1, due: null }],
+  prompts: [{ promptId: 'first', text: 'Hello', files: [], at: 1, due: null }],
   begun: null,
   session: null,
   problem: null,
@@ -60,6 +61,13 @@ const MEMORY: MemoryRecord = {
   text: 'Always keep answers short.',
   addedAt: 1,
   removedAt: null,
+};
+
+const PHOTO = {
+  fileId: 'photo',
+  name: 'Photo.jpg',
+  mediaType: 'image/jpeg',
+  bytes: 3,
 };
 
 const said = (prompt: string): Said => ({
@@ -99,6 +107,7 @@ const keepsTheContract = (
               found.map(
                 ({
                   due,
+                  files,
                   message: {
                     id,
                     parts: [part],
@@ -106,6 +115,7 @@ const keepsTheContract = (
                 }) => ({
                   id,
                   due,
+                  files,
                   text: part?.type === 'prompt' ? part.text : '',
                 }),
               ),
@@ -133,9 +143,9 @@ const keepsTheContract = (
         );
         yield* Effect.sleep('30 millis');
         yield* say('other', said('Elsewhere'), null);
-        yield* say('todos', said('Three'), 7);
+        yield* say('todos', said('Three'), { due: 7, files: [PHOTO] });
         expect((yield* Fiber.join(next)).flat()).toMatchObject([
-          { text: 'Three', due: 7 },
+          { text: 'Three', due: 7, files: [PHOTO] },
         ]);
         yield* forgetMessages('todos');
         expect(yield* chats).toHaveLength(1);

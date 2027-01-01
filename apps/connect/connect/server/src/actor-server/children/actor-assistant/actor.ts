@@ -112,7 +112,7 @@ export const Assistant = AssistantShape.build({
         RunDue: ({ chatId, runId, what, due, at }) => ({
           _tag: 'RunDue',
           chatId,
-          prompt: { promptId: runId, text: what, at, due },
+          prompt: { promptId: runId, text: what, files: [], at, due },
         }),
         RunsDropped: ({ chatId, scheduleId }) => ({
           _tag: 'RunsDropped',
@@ -178,6 +178,9 @@ export const Assistant = AssistantShape.build({
         }),
         ChangeAsked: ({ chatId, settings }, { model }) => ({
           model: asked(model, chatId, () => ({ settings })),
+        }),
+        UseAppsAsked: ({ chatId, without }, { model }) => ({
+          model: asked(model, chatId, () => ({ without })),
         }),
         LeaveAsked: ({ asked: { chatId, ask }, call }, { model }) => {
           if (isResting(find(model, chatId))) return {};

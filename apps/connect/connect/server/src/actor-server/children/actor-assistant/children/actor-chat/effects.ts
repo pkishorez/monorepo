@@ -108,7 +108,7 @@ const inputFor = (
 const sayNotBegun = (
   self: Self,
   harness: AgentService['harness'],
-  { text, due }: ChatPrompt,
+  prompt: ChatPrompt,
   ended: Extract<Data, { readonly type: 'ended' }>,
 ) =>
   Effect.gen(function* () {
@@ -116,7 +116,7 @@ const sayNotBegun = (
     const { say } = yield* AssistantData;
     const run = crypto.randomUUID();
     const at = yield* Clock.currentTimeMillis;
-    const asked: Data = { type: 'prompted', prompt: text, images: [] };
+    const asked: Data = { type: 'prompted', prompt: prompt.text, images: [] };
     yield* Effect.forEach([asked, ended], (data) =>
       say(
         model.chatId,
@@ -129,7 +129,7 @@ const sayNotBegun = (
           version: null,
           data,
         },
-        data === asked ? due : null,
+        data === asked ? prompt : null,
       ),
     );
   });
@@ -149,7 +149,7 @@ const follow = (self: Self, live: AgentService) =>
       yield* (yield* AssistantData).say(
         here.model.chatId,
         event,
-        isTaken ? (nextTaken(here)?.due ?? null) : null,
+        isTaken ? (nextTaken(here) ?? null) : null,
       );
       if (isTaken) yield* self.send({ _tag: 'Taken' });
     }),

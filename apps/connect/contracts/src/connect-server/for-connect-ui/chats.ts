@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
 import { AppAbout } from '../../../connect/app.ts';
+import { ChatFile } from './chat-file.ts';
 import { ChatSettings } from './chat-settings.ts';
 import { Refused } from './refused.ts';
 import { When } from './when.ts';
@@ -9,6 +10,7 @@ import { When } from './when.ts';
 export const ChatPrompt = Schema.Struct({
   promptId: Schema.String,
   text: Schema.String,
+  files: Schema.Array(ChatFile),
   at: Schema.Finite,
   due: Schema.NullOr(Schema.Finite),
 });
@@ -42,6 +44,7 @@ export const ChatSeen = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
   prompts: Schema.Array(ChatPrompt),
   settings: ChatSettings,
+  without: Schema.Array(Schema.String),
   asks: Schema.Array(ChatAsk),
 });
 
@@ -49,12 +52,19 @@ export const ChatMessage = Schema.Struct({
   id: Schema.String,
   chatId: Schema.String,
   due: Schema.NullOr(Schema.Finite),
+  files: Schema.Array(ChatFile),
   message: MessageSchema,
 });
 
 const OneChat = { chatId: Schema.String };
 
-const Prompt = { promptId: Schema.String, text: Schema.String };
+const Without = { without: Schema.Array(Schema.String) };
+
+const Prompt = {
+  promptId: Schema.String,
+  text: Schema.String,
+  files: Schema.Array(ChatFile),
+};
 
 export const ChatsCalls = RpcGroup.make(
   Rpc.make('Watch', {
@@ -73,6 +83,7 @@ export const ChatsCalls = RpcGroup.make(
       ...OneChat,
       agentId: Schema.String,
       settings: ChatSettings,
+      ...Without,
       ...Prompt,
     },
     error: Refused,
@@ -87,6 +98,7 @@ export const ChatsCalls = RpcGroup.make(
     payload: { ...OneChat, settings: ChatSettings },
     error: Refused,
   }),
+  Rpc.make('UseApps', { payload: { ...OneChat, ...Without }, error: Refused }),
   Rpc.make('Decide', {
     payload: {
       ...OneChat,

@@ -412,6 +412,7 @@ const chat = (more: Partial<ChatSeen> = {}): ChatSeen => ({
   problem: null,
   prompts: [],
   settings: AUTOMATICALLY,
+  without: [],
   asks: [],
   ...more,
 });
@@ -523,6 +524,7 @@ describe('what can be sent', () => {
       computerId: 'ada-mini',
       agentId: 'claude',
       settings: AUTOMATICALLY,
+      without: [],
     };
     expect(
       settingsNow(now({ given: props(), favourites: both, picked })),
