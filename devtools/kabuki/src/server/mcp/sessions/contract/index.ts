@@ -2,8 +2,6 @@ import { Schema } from 'effect';
 import { Tool, Toolkit } from 'effect/ai';
 import {
   ControlRefused,
-  FlowRefused,
-  FlowSpeed,
   InstanceNotFound,
   MessageRefused,
   Previewing,
@@ -109,28 +107,6 @@ export const SessionsTools = Toolkit.make(
     }),
     success: Text,
     failure: Schema.Union([KabukiSessionNotFound, ControlRefused]),
-  }),
-  Tool.make('kabuki_flows', {
-    description:
-      'In fake mode, read first: the app’s ready flows in their groups. With story, step ids of one of your own so far, what may happen next instead; [] for how it opens.',
-    parameters: Schema.Struct({
-      session: Schema.String,
-      story: Schema.optionalKey(Schema.Array(Schema.String)),
-    }),
-    success: Text,
-    failure: KabukiSessionNotFound,
-  }).annotate(Tool.Readonly, true),
-  Tool.make('kabuki_play_flow', {
-    description:
-      'Opens the app anew on fresh Fakes and plays one flow by id or last part, every flow of a group, your own story, or without either every flow. speed is instant by default, or 1 for as a person sees it. Answers ✓/✗.',
-    parameters: Schema.Struct({
-      session: Schema.String,
-      id: Schema.optionalKey(Schema.String),
-      story: Schema.optionalKey(Schema.Array(Schema.String)),
-      speed: Schema.optionalKey(FlowSpeed),
-    }),
-    success: Text,
-    failure: Schema.Union([KabukiSessionNotFound, FlowRefused]),
   }),
   Tool.make('js_eval', {
     description:

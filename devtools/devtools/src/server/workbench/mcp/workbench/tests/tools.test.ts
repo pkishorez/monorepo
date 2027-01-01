@@ -6,14 +6,6 @@ import {
   KabukiSessions,
 } from '@kestack/devtools-kabuki/devtools';
 import type { KabukiSessionSummary } from '@kestack/devtools-kabuki/devtools';
-import {
-  VideoFailed,
-  Videos,
-} from '../../../services/videos/contract/index.js';
-import type {
-  VideoAsked,
-  VideosCalls,
-} from '../../../services/videos/contract/index.js';
 import { inShop } from '../../../services/instances/tests/shop.js';
 import { Projects } from '../../../services/projects/contract/index.js';
 import { WorkbenchTools } from '../contract/index.js';
@@ -34,11 +26,9 @@ const call = (
   {
     evaluate = true,
     sessions = [],
-    videos = () => new VideoFailed({ message: 'no video' }),
   }: {
     readonly evaluate?: boolean;
     readonly sessions?: ReadonlyArray<KabukiSessionSummary>;
-    readonly videos?: VideosCalls['record'];
   } = {},
 ) =>
   Effect.gen(function* () {
@@ -48,10 +38,7 @@ const call = (
     return all.at(-1)?.result;
   }).pipe(
     Effect.provide(
-      handlers({ evaluate }).pipe(
-        Layer.provide(sessionsNow(sessions)),
-        Layer.provide(Layer.succeed(Videos)({ record: videos })),
-      ),
+      handlers({ evaluate }).pipe(Layer.provide(sessionsNow(sessions))),
     ),
   );
 
@@ -219,44 +206,5 @@ it('opens a browser on a web app, looks at it, uses it and closes it', () =>
       expect(gone.message).toBe(
         `There is no browser ${browser}. There are: none open.`,
       );
-    }),
-  ));
-
-it('records a flow of an app that runs, and says why when it could not', () =>
-  inShop(({ main }) =>
-    Effect.gen(function* () {
-      const asked: Array<VideoAsked> = [];
-      const videos = (one: VideoAsked) => {
-        asked.push(one);
-        return one.flow === null
-          ? new VideoFailed({ message: 'Give the id of one flow.' })
-          : Effect.succeed({ file: one.file, seconds: 14.9, problem: null });
-      };
-      const video = (more: Record<string, unknown>) =>
-        call(
-          'workbench_record',
-          { folder: main, instance: 'shop-web', size: 'phone', ...more },
-          { videos },
-        );
-      const why = (more: Record<string, unknown>) =>
-        Effect.map(
-          Effect.flip(video(more)),
-          (refused) => (refused as { message: string }).message,
-        );
-
-      expect(yield* why({ flow: 'buys' })).toMatch(/Start it first/);
-      yield* call('workbench_start', { folder: main, what: 'shop/web' });
-      expect(yield* why({})).toBe('Give the id of one flow.');
-      const file = `${main}/.workbench/videos/shop-web-orders-buys-phone-sound.mp4`;
-      expect(yield* video({ flow: 'orders/buys', sound: true })).toBe(
-        `${file}\n15 s`,
-      );
-      expect(asked.at(-1)).toMatchObject({ hasSound: true, story: null, file });
-
-      const long = Array.from({ length: 12 }, (_, at) => `a-long-step/${at}`);
-      yield* video({ flow: 'x', story: long });
-      yield* video({ flow: 'x', story: long, size: 'desktop' });
-      yield* video({ flow: 'x', story: [...long, 'one-more'] });
-      expect(new Set(asked.slice(-3).map((one) => one.file)).size).toBe(3);
     }),
   ));

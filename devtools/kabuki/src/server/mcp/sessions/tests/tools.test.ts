@@ -16,10 +16,7 @@ import {
   running,
   started,
 } from '../../../../services/kabuki-session/tests/diary.ts';
-import {
-  Lamp,
-  lampWorld,
-} from '../../../../services/kabuki-session/tests/lamp.ts';
+import {} from '../../../../services/kabuki-session/tests/lamp.ts';
 
 const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope>) =>
   Effect.runPromise(Effect.scoped(effect));
@@ -238,16 +235,14 @@ describe('the Kabuki tools over MCP', () => {
             'js_eval',
             'kabuki_control',
             'kabuki_fakes',
-            'kabuki_flows',
             'kabuki_instance',
             'kabuki_look',
-            'kabuki_play_flow',
             'kabuki_send',
             'kabuki_sessions',
             'kabuki_step',
             'kabuki_timeline',
           ]);
-          expect(JSON.stringify(tools).length).toBeLessThan(5_700);
+          expect(JSON.stringify(tools).length).toBeLessThan(4_900);
 
           const none = yield* call('kabuki_look', { session: 'diary' });
           expect(none.isError).toBe(true);
@@ -513,75 +508,5 @@ describe('the Kabuki tools over MCP', () => {
         }),
       ),
     20_000,
-  );
-
-  it(
-    'list the flows in their groups, say what may come next in a story, and play one, a group or a story of one’s own',
-    () =>
-      run(
-        Effect.gen(function* () {
-          const port = yield* Effect.promise(freePort);
-          yield* devtools(port);
-          const { call } = yield* mcp(port);
-          const world = lampWorld();
-          const { app } = yield* running(Lamp, world.layer);
-          yield* linked(port, 'lamp', app, world);
-          yield* until(call('kabuki_sessions'), (result) =>
-            textOf(result).startsWith('lamp'),
-          );
-          const flows = (story?: ReadonlyArray<string>) =>
-            Effect.map(
-              call('kabuki_flows', {
-                session: 'lamp',
-                ...(story === undefined ? {} : { story }),
-              }),
-              textOf,
-            );
-          const play = (asked: Record<string, unknown>) =>
-            call('kabuki_play_flow', { session: 'lamp', ...asked });
-
-          expect(yield* flows()).toBe(
-            [
-              '3 flows; kabuki_play_flow takes the id of one or of a group',
-              'power  Power',
-              '  power/on-and-off  On, then off',
-              '  power/lit  Is lit from the start',
-              '  power/stays-on  Stays on',
-            ].join('\n'),
-          );
-          const [opens] = (yield* flows([])).split('  ');
-          const [goesOn] = (yield* flows([opens!])).split('  ');
-          expect(yield* flows([opens!, goesOn!])).toMatch(
-            /The lights go off\n[^]*The lights stay on/,
-          );
-
-          const group = [
-            '2 of 3 flows passed',
-            '✓ power/on-and-off',
-            '✓ power/lit',
-            '✗ power/stays-on: at “The lights stay on”: the app is not at dark (Lamp)',
-          ].join('\n');
-          expect(textOf(yield* play({}))).toBe(group);
-          expect(textOf(yield* play({ id: 'power' }))).toBe(group);
-          expect(textOf(yield* play({ id: 'on-and-off' }))).toMatch(
-            /^✓ played\n/,
-          );
-          expect(textOf(yield* play({ story: [opens!, goesOn!] }))).toMatch(
-            /^✓ played\n[^]*Lamp  .*on: true/,
-          );
-
-          for (const asked of [
-            { id: 'nothing' },
-            { story: [opens!, goesOn!, goesOn!] },
-          ]) {
-            const refused = yield* play(asked);
-            expect(refused.isError).toBe(true);
-            expect(JSON.parse(textOf(refused))).toMatchObject({
-              _tag: 'FlowRefused',
-            });
-          }
-        }),
-      ),
-    40_000,
   );
 });

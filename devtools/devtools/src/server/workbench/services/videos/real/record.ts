@@ -2,15 +2,8 @@ import { mkdirSync, renameSync, rmSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { Effect, Fiber, Stream } from 'effect';
-import {
-  KabukiSessions,
-  flowsNamed,
-  flowsText,
-} from '@kestack/devtools-kabuki/devtools';
-import type {
-  FlowReport,
-  ListedFlows,
-} from '@kestack/devtools-kabuki/devtools';
+import { KabukiSessions } from '@kestack/devtools-kabuki/devtools';
+import type { FlowReport } from '@kestack/devtools-kabuki/devtools';
 import { urlInDevTools } from '../../../rpc/workbench/contract/index.js';
 import { Playwright } from '../../playwright/contract/index.js';
 import type { Video, VideoAsked } from '../contract/index.js';
@@ -28,21 +21,6 @@ const HELD_AT_THE_END = 1.25 * FRAMES_A_SECOND;
 
 const WENT_AWAY = failed('The app went away while it was recorded.');
 
-const storyIn = (listed: ListedFlows, { flow, story }: VideoAsked) =>
-  Effect.gen(function* () {
-    if (story !== null) return story;
-    const found =
-      flow === null
-        ? []
-        : yield* Effect.orElseSucceed(flowsNamed(listed, flow), () => []);
-    const [only, ...others] = found;
-    return only !== undefined && others.length === 0
-      ? only.story
-      : yield* failed(
-          `Give the id of one flow, or a story of step ids put together with kabuki_flows. ${flowsText(listed)}`,
-        );
-  });
-
 const problemIn = ({ failure, steps }: FlowReport) =>
   failure === null
     ? null
@@ -56,7 +34,7 @@ export const recordVideo =
       const sessions = yield* KabukiSessions;
       yield* ffmpegIsThere;
       const program = yield* playwright.download('Chrome');
-      const { address, file, size, hasSound } = asked;
+      const { address, file, size, hasSound, story } = asked;
       const session = `video-${randomUUID().slice(0, 8)}`;
       const camera = yield* openCamera({
         program,
@@ -66,8 +44,6 @@ export const recordVideo =
       yield* sessions
         .waitFor(session, LONGEST_DIAL)
         .pipe(Effect.mapError(() => failed(`${address} shows no Kabuki app.`)));
-      const listed = yield* sessions.ask(session, (client) => client.flows());
-      const story = yield* storyIn(listed, asked);
 
       const heard: Array<Heard> = [];
       let isBegun = false;

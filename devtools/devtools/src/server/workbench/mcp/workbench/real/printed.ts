@@ -7,7 +7,6 @@ import {
   neededBy,
   outOfDate,
 } from '../../../rpc/workbench/contract/index.js';
-import type { Video } from '../../../services/videos/contract/index.js';
 import type {
   App,
   Browser,
@@ -115,13 +114,6 @@ export const printedApps = (
       ].join('\n');
     })
     .join('\n');
-
-export const printedVideo = ({ file, seconds, problem }: Video) =>
-  [
-    file,
-    `${Math.round(seconds)} s`,
-    ...(problem === null ? [] : [problem]),
-  ].join('\n');
 
 const seconds = (from: number | null, to: number | null) =>
   from === null || to === null ? '' : `  ${Math.round((to - from) / 1000)} s`;
