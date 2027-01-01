@@ -47,6 +47,7 @@ const State = Schema.Struct({
   breaks: Schema.Boolean,
   isLate: Schema.Boolean,
   isStuck: Schema.Boolean,
+  areWordsHeld: Schema.Boolean,
   notes: Schema.Array(KeptNote),
 });
 type State = typeof State.Type;
@@ -211,6 +212,7 @@ const voiceOn = (
       if (note.isLate) {
         yield* change(id, (now) => ({ ...saidAll(now), state: 'Stopped' }));
         yield* Effect.sleep(LATE_MS);
+        yield* Fake.until(state, ({ areWordsHeld }) => !areWordsHeld);
       }
       yield* change(id, (now, { breaks }) => ({
         ...settled(now, breaks),
@@ -376,6 +378,7 @@ export const voice = Fake.make({
     breaks: false,
     isLate: false,
     isStuck: false,
+    areWordsHeld: false,
     notes: [],
   },
   controls: {
@@ -412,6 +415,14 @@ export const voice = Fake.make({
       'Shows no words until a moment after the recording ends, as a slow device does.',
       (now) => ({ ...now, isLate: true }),
     ),
+    HoldWords: control(
+      'Shows no words after a recording ends, until it lets them.',
+      (now) => ({ ...now, isLate: true, areWordsHeld: true }),
+    ),
+    LetWordsCome: control('Shows the words held.', (now) => ({
+      ...now,
+      areWordsHeld: false,
+    })),
     StopStuck: control(
       'Fails the next stop of a recording once, as a recorder that does not answer does.',
       (now) => ({ ...now, isStuck: true }),

@@ -140,12 +140,13 @@ export const sendsAndSwitches = (words: string) =>
   chats.step(`Says “${words}”, sends it, and looks at ${studio.name}`, {
     about: 'It is not sent to another Computer, and the words stay',
     do: [
-      voice.do.WriteLate(),
+      voice.do.HoldWords(),
       voice.do.SayNext({ text: words }),
       press('Talk'),
       press('Start a chat'),
       press(`Assistant, on ${macbook.name}`),
       Act.click(text(studio.name)),
+      voice.do.LetWordsCome(),
       Act.waitFor(kept('Ask the Assistant', words)),
     ],
     to: written.forNew,
