@@ -149,6 +149,8 @@ and shows both to the user, and its MCP tools do the same for you.
   [platform/web-platform/docs/touch.md](platform/web-platform/docs/touch.md).
 - Before writing, moving or reviewing code in a Kabuki app, use the
   `kabuki-guidelines` skill.
+- Before changing anything on the docs website, `apps/docs`, its words, pictures
+  and voice included, use the `docs` skill.
 - Every changeset bumps `patch`, breaking changes included: the packages are
   still on `0.x`. The exception is a plugin with native code, on `1.x`: it
   bumps `minor` for something new a website may use and `major` for a
