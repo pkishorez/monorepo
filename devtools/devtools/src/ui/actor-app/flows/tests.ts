@@ -119,7 +119,7 @@ export const opensFlows = worktree.step('Opens the Flows of the app on fakes', {
 });
 
 export const playsFlow = flowsPage.step('Plays one of its Flows', {
-  do: [press('Fills the cart')],
+  do: [press('Fills the cart'), press('Play')],
   see: [text('Passed · 2 s')],
   needs: [onFakes],
 });

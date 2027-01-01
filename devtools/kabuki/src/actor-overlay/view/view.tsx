@@ -12,7 +12,6 @@ import { keepOnTop } from './keep-on-top.ts';
 import { PutAway } from './put-away.tsx';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
-  readonly isStrip: boolean;
   readonly flows: ReactNode;
 };
 
@@ -25,12 +24,11 @@ export function Body(props: BodyProps) {
   return target === null ? null : createPortal(<Frame {...props} />, target);
 }
 
-function Frame({ model, state, send, isStrip, flows }: BodyProps) {
+function Frame({ model, state, send, flows }: BodyProps) {
   const large = useLarge();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const shown = state._tag === 'Open';
-  const dims = shown && !isStrip;
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -79,7 +77,7 @@ function Frame({ model, state, send, isStrip, flows }: BodyProps) {
         onClick={() => send({ _tag: 'Closed' })}
         className={cn(
           'absolute inset-0 bg-black/50 transition-opacity duration-200 ease-out',
-          dims ? 'pointer-events-auto' : 'opacity-0',
+          shown ? 'pointer-events-auto' : 'opacity-0',
         )}
       />
       <div className={ROOM_CLASS}>
@@ -97,7 +95,7 @@ function Frame({ model, state, send, isStrip, flows }: BodyProps) {
             event.preventDefault();
             send({ _tag: 'Closed' });
           }}
-          className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-card border border-border text-popover-foreground shadow-popup outline-none [--card-width:100%] data-away:pointer-events-none data-away:invisible data-away:**:transition-none md:[--card-width:24rem]"
+          className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-card border border-border bg-popover text-popover-foreground shadow-popup outline-none [--card-width:100%] data-away:pointer-events-none data-away:invisible data-away:**:transition-none md:[--card-width:24rem]"
         >
           <PutAway
             isOn={!large}
@@ -107,6 +105,12 @@ function Frame({ model, state, send, isStrip, flows }: BodyProps) {
             onAway={() => send({ _tag: 'Closed' })}
             className="relative flex min-h-0 flex-1 flex-col rounded-[inherit]"
           >
+            {!large && (
+              <span
+                aria-hidden
+                className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/15"
+              />
+            )}
             {flows}
           </PutAway>
         </motion.div>

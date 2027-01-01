@@ -16,25 +16,25 @@ const partId = Schema.String.annotate({
 });
 
 const flowId = Schema.String.annotate({
-  examples: ['notes', 'notes/keeps-one'],
+  examples: ['notes', 'notes/keeps-one', 'changed:', 'changed:notes/keeps-one'],
 });
 
 export const FlowsShape = Actor.define('Flows', {
   description:
     'What a person does with the app, step by step: picked and played, those an agent changed first, or put together from the steps there are',
   requires: [KabukiSession, FlowNotes],
-  props: { isCard: Schema.Boolean },
   model: {
     listed: Schema.NullOr(ListedFlows),
-    notes: NotedFlows,
+    notes: Schema.NullOr(NotedFlows),
     seen: Schema.Array(Schema.String),
-    isOwn: Schema.Boolean,
+    flow: Schema.NullOr(Schema.String),
+    within: Schema.NullOr(Schema.String),
+    isAutoplay: Schema.Boolean,
     story: Schema.Array(Schema.String),
     speed: FlowSpeed,
     hasSound: Schema.Boolean,
     report: Schema.NullOr(FlowReport),
     isAdding: Schema.Boolean,
-    isSpread: Schema.Boolean,
     folds: Schema.Record(Schema.String, Schema.Boolean),
     results: Schema.Record(Schema.String, FlowReport),
   },
@@ -46,7 +46,6 @@ export const FlowsShape = Actor.define('Flows', {
       at: Schema.NullOr(FlowAt),
       isPaused: Schema.Boolean,
     },
-    Checking: { id: Schema.String, next: Schema.Array(Schema.String) },
   },
   message: {
     FlowsListed: { listed: ListedFlows },
@@ -66,9 +65,23 @@ export const FlowsShape = Actor.define('Flows', {
       description: 'Closes the flow, and shows the list of them',
     }),
     FlowOpened: Schema.Struct({ id: flowId }).annotate({
-      title: 'Play a flow',
+      title: 'Open a flow',
       description:
-        'Opens the app anew on fresh Fakes and plays this flow; one that just failed shows where, and why',
+        'Shows the steps of this flow, without playing it; with “changed:” before its id, the next one is the next an agent changed',
+    }),
+    PickPlayed: Schema.Struct({ id: flowId }).annotate({
+      title: 'Play from the list',
+      description:
+        'Plays this flow, or those of a group one after another; “changed:” is all an agent changed, from the first not ticked off',
+    }),
+    NextPlayed: Schema.Struct({}).annotate({
+      title: 'Play the next flow',
+      description: 'Plays the flow after this one',
+    }),
+    AutoplayTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Turn autoplay on or off',
+      description:
+        'Whether the next flow plays by itself once this one went well',
     }),
     Ticked: Schema.Struct({ id: flowId, isSeen: Schema.Boolean }).annotate({
       title: 'Tick a changed flow off',
@@ -79,11 +92,6 @@ export const FlowsShape = Actor.define('Flows', {
       title: 'Fold a group',
       description:
         'Shows or hides the flows of a group, or the steps that may be added from it',
-    }),
-    Spread: Schema.Struct({ isSpread: Schema.Boolean }).annotate({
-      title: 'Show all steps',
-      description:
-        'While a flow plays on the card: all its steps, or only the one it is at, so the app behind it shows',
     }),
     SpeedPicked: Schema.Struct({ speed: FlowSpeed }).annotate({
       title: 'Pick a speed',
@@ -114,46 +122,27 @@ export const FlowsShape = Actor.define('Flows', {
       title: 'Resume',
       description: 'Lets the time of the app go on',
     }),
-    Stopped: Schema.Struct({}).annotate({
-      title: 'Stop',
-      description:
-        'Stops playing, leaves the app where it is, and shows the steps again',
-    }),
-    GroupPlayed: Schema.Struct({
-      id: Schema.NullOr(flowId).annotate({ examples: [null, 'notes'] }),
-    }).annotate({
-      title: 'Run flows',
-      description:
-        'Plays one flow, all of a group, or with null every one, at once, and marks each',
-    }),
     SoundKnown: { isOn: Schema.Boolean },
     Reached: { at: FlowAt },
     Ended: { report: FlowReport },
     Refused: { why: Schema.String },
-    Checked: { id: Schema.String, report: FlowReport },
+    Rested: {},
   },
-  emits: { Marked: { mark: Mark } },
+  emits: { Marked: { mark: Mark }, Started: {} },
 });
 
 export type PartMark = 'None' | 'Done' | 'Now' | 'Failed';
-
-export interface ActRow {
-  readonly says: string;
-  readonly mark: PartMark;
-}
 
 export interface PartRow {
   readonly name: string;
   readonly about: string | null;
   readonly mark: PartMark;
   readonly why: string | null;
-  readonly acts: ReadonlyArray<ActRow>;
-  readonly share: number;
 }
 
-export interface Beside {
-  readonly back: number | null;
-  readonly next: number | null;
+export interface NextFlow {
+  readonly id: string;
+  readonly name: string;
 }
 
 export interface ChoiceRow {
@@ -170,32 +159,16 @@ export interface ChoiceGroup {
   readonly isOpen: boolean;
 }
 
-export type FlowMark = 'None' | 'Checking' | 'Passed' | 'Failed';
+export type FlowMark = 'None' | 'Passed' | 'Failed';
 
 export interface FlowRow {
   readonly id: string;
   readonly name: string;
-  readonly starts: string | null;
+  readonly why: string | null;
   readonly depth: number;
   readonly isGroup: boolean;
   readonly isOpen: boolean;
   readonly count: number;
   readonly mark: FlowMark;
-  readonly why: string | null;
-}
-
-export interface ChangedRow extends FlowRow {
-  readonly isSeen: boolean;
-}
-
-export interface ChangedGroup {
-  readonly id: string;
-  readonly name: string;
-  readonly rows: ReadonlyArray<ChangedRow>;
-}
-
-export interface Changed {
-  readonly groups: ReadonlyArray<ChangedGroup>;
-  readonly left: number;
-  readonly isOpen: boolean;
+  readonly isSeen: boolean | null;
 }

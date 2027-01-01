@@ -1,6 +1,6 @@
 import { Actor } from '@kestack/kabuki';
-import { View, useChild } from '@kestack/kabuki/react';
-import { Flows, FlowsView, isStrip } from './children/actor-flows/index.ts';
+import { View } from '@kestack/kabuki/react';
+import { Flows, FlowsView } from './children/actor-flows/index.ts';
 import { keep } from './effects.ts';
 import { OverlayShape } from './shape.ts';
 import { Body } from './view/index.ts';
@@ -19,8 +19,10 @@ export const Overlay = OverlayShape.build({
   },
   children: {
     flows: Actor.child(Flows, {
-      props: () => ({ isCard: true }),
-      emits: { Marked: ({ mark }) => ({ _tag: 'Marked', mark }) },
+      emits: {
+        Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
+        Started: () => ({ _tag: 'Closed' }),
+      },
     }),
   },
   states: {
@@ -36,6 +38,9 @@ export const Overlay = OverlayShape.build({
       on: {
         Closed: (_, { model }) => ({
           state: { _tag: 'Closed' },
+          ...(model.mark._tag === 'Ended' && {
+            model: { mark: { _tag: 'Nothing' as const } },
+          }),
           command: keep({ shown: 'Closed', button: model.button }),
         }),
       },
@@ -44,9 +49,5 @@ export const Overlay = OverlayShape.build({
 });
 
 export const OverlayView = View.make(Overlay, (self) => (
-  <Body
-    {...self}
-    isStrip={useChild(self.children.flows, isStrip) ?? false}
-    flows={<FlowsView instance={self.children.flows} />}
-  />
+  <Body {...self} flows={<FlowsView instance={self.children.flows} />} />
 ));

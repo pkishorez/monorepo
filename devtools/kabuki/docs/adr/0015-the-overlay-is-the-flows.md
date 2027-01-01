@@ -14,10 +14,18 @@ watching it. Everything else was read by agents, which have the `kabuki_*` tools
   in the calls and the MCP tools.
 - **The flagged Flows are on top**, apart from the rest, each to tick off. An agent
   knows which ones its work touched, so a person never looks for them.
-- **One tap plays one.** It opens the app anew and plays. Back is the list, where it was.
+- **Two screens, the list and one Flow.** A tap opens a Flow with its steps; ▶ plays it.
+  Back is the list, where it was.
+- **The card closes the moment something plays**, so the whole app is in sight, and only the
+  button stays. It opens again at the same Flow. A small strip over the app was tried: it
+  hid part of what was to be watched, and was a third screen to learn.
+- **The card has one size**, and a Flow that goes on changes no row's height, so nothing
+  under a finger ever moves.
+- **Watching is what is made quick.** Changed plays through by itself, and a Flow that was
+  watched and passed is ticked off. Checking all at once is for agents, with `flows_test`.
 - **A Flow says what it starts with**, since a person can't see who is signed in before
   it has opened.
-- **The app is dimmed while the list is open**, and clear while a Flow plays.
+- **The app is dimmed while the card is open.**
 - **A real app has no button.** Without fakes there are no Flows to show.
 - **`KabukiPanel` keeps Actors and the Console**, for the docs, whose demos teach what is
   inside a Kabuki app.

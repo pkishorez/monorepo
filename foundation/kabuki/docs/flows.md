@@ -184,9 +184,9 @@ sleep on it.
 `FakeWorld.make(fakes, { flows })` holds them: groups and
 Flows by their keys, `{ assistant }`.
 
-- **A person**, in DevTools: tap one, and it plays over the app. **New flow** puts one
-  together from the steps there are. **Run all**,
-  or ▶ on a group, plays them at Instant.
+- **A person**, in DevTools: ▶ on one plays it over the app, and on a group all of it, one after
+  another. Tap one to see its steps, and play from any. **New flow** puts one
+  together from the steps there are.
 - **A test**, with one file for the app, on a phone and on a desktop in Chrome:
 
   ```ts

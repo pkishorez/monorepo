@@ -43,6 +43,20 @@ it('shows on its button how far a flow is, while it is closed too', () =>
     expect(s.model.mark).toEqual(mark);
   }));
 
+it('hides the flows the moment one plays, and keeps how it went until it is looked at', () =>
+  story('Open', (s) => {
+    s.childEmit('flows', { _tag: 'Started' }).expectRunning('keep');
+    expect(s.state).toEqual({ _tag: 'Closed' });
+    const mark = { _tag: 'Ended', isOk: true } as const;
+    s.childEmit('flows', { _tag: 'Marked', mark });
+    expect(s.model.mark).toEqual(mark);
+    s.send({ _tag: 'Opened' })
+      .expectRunning('keep')
+      .send({ _tag: 'Closed' })
+      .expectRunning('keep');
+    expect(s.model.mark).toEqual({ _tag: 'Nothing' });
+  }));
+
 it('always has its flows, in every Story of eight steps: never closed, as each change waits to be kept in the page', () => {
   expect(
     Story.explore(Overlay, mountedAs('Closed'), {

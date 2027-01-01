@@ -7,6 +7,7 @@ export const Mark = Schema.TaggedUnion({
     total: Schema.Number,
     done: Schema.Number,
   },
+  Ended: { isOk: Schema.Boolean },
 });
 
 export type Mark = typeof Mark.Type;

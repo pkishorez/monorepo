@@ -8,7 +8,6 @@ import {
 import { animate, motion } from 'motion/react';
 import type { AnimationPlaybackControls } from 'motion/react';
 import {
-  cn,
   feedback,
   isMotionReduced,
   SPRING,
@@ -17,39 +16,19 @@ import {
 } from '@kestack/web-platform/ui/foundations';
 
 export interface Page {
-  readonly id: string;
-  readonly slidesIn: boolean;
-  readonly swipesBack: boolean;
-  readonly isSeeThrough: boolean;
   readonly onBack: () => void;
   readonly draw: (back: () => void) => ReactNode;
 }
 
 const COMES = { ...SPRING, visualDuration: 0.25 };
 
-const place = (isTop: boolean, isHidden: boolean) =>
-  cn(
-    'flex min-h-0 flex-col',
-    isHidden && 'invisible',
-    isTop ? 'relative flex-1' : 'absolute inset-0',
-  );
-
-function Over({
-  page: { slidesIn, swipesBack, isSeeThrough, onBack, draw },
-  isTop,
-  isHidden,
-}: {
-  readonly page: Page;
-  readonly isTop: boolean;
-  readonly isHidden: boolean;
-}) {
+function Over({ onBack, draw }: Page) {
   const isPhone = !useLarge();
   const sheet = useRef<HTMLDivElement>(null);
   const coming = useRef<AnimationPlaybackControls | undefined>(undefined);
-  const enters = useRef(slidesIn && isPhone);
+  const enters = useRef(isPhone);
   const width = () => sheet.current?.clientWidth || innerWidth;
   const { x, back } = useBackSwipe({
-    enabled: isTop && swipesBack,
     width,
     onBack,
     onTake: () => coming.current?.stop(),
@@ -68,68 +47,52 @@ function Over({
   return (
     <motion.div
       ref={sheet}
-      inert={!isTop}
       style={{ x }}
-      className={cn(
-        place(isTop, isHidden),
-        !isSeeThrough &&
-          'bg-popover shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.25)]',
-      )}
+      className="absolute inset-0 flex min-h-0 flex-col bg-popover shadow-[-12px_0_32px_-16px_rgb(0_0_0/0.25)]"
     >
-      {draw(isPhone && swipesBack ? leave : onBack)}
+      {draw(isPhone ? leave : onBack)}
     </motion.div>
   );
 }
 
 export function Pages({
   first,
-  pages,
+  page,
 }: {
   readonly first: ReactNode;
-  readonly pages: ReadonlyArray<Page>;
+  readonly page: Page | null;
 }) {
   const isLarge = useLarge();
-  const top = pages.at(-1);
-  const isUnseen = top?.isSeeThrough === true;
   const root = useRef<HTMLDivElement>(null);
-  const count = useRef(pages.length);
+  const isOver = page !== null;
+  const was = useRef(isOver);
   useLayoutEffect(() => {
-    if (count.current === pages.length) return;
-    count.current = pages.length;
+    if (was.current === isOver) return;
+    was.current = isOver;
     const { activeElement } = document;
     if (
       activeElement === document.body ||
       root.current?.contains(activeElement)
     )
       root.current?.focus({ preventScroll: true });
-  }, [pages.length]);
+  }, [isOver]);
   return (
     <GestureProvider reducedMotion={useReduceMotion()}>
       <GestureZone
         ref={root}
         tabIndex={-1}
         onKeyDown={(event) => {
-          if (event.key !== 'Escape' || event.defaultPrevented || !top) return;
+          if (event.key !== 'Escape' || event.defaultPrevented || !page) return;
           event.preventDefault();
-          top.onBack();
+          page.onBack();
         }}
         style={isLarge ? { userSelect: 'text' } : undefined}
         className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-[inherit] outline-none"
       >
-        <div
-          inert={pages.length > 0}
-          className={cn(place(pages.length === 0, isUnseen), 'bg-popover')}
-        >
+        <div inert={isOver} className="flex min-h-0 flex-1 flex-col">
           {first}
         </div>
-        {pages.map((page, index) => (
-          <Over
-            key={page.id}
-            page={page}
-            isTop={index === pages.length - 1}
-            isHidden={isUnseen && index < pages.length - 1}
-          />
-        ))}
+        {page !== null && <Over {...page} />}
       </GestureZone>
     </GestureProvider>
   );

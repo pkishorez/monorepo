@@ -2,12 +2,7 @@ import { Act, Flow, Locator } from '@kestack/kabuki/fake';
 import { flowNotes } from '../../services/flow-notes/fake/index.ts';
 import { session } from '../../services/kabuki-session/fake/index.ts';
 import { Flows } from '../children/actor-flows/index.ts';
-import {
-  isInFlow,
-  isPlaying,
-  isShowingTimeline,
-} from '../children/actor-flows/shared/index.ts';
-import { Overlay } from '../index.ts';
+import { isInFlow, isPlaying } from '../children/actor-flows/shared/index.ts';
 
 const { role, text } = Locator;
 
@@ -22,30 +17,21 @@ const NO_ROOM = 'there is no room';
 const facts = {
   changed: 'flows an agent changed',
   own: 'a flow of their own',
-  ended: 'a flow played to its end',
+  going: 'changed flows playing one after another',
+  failed: 'a flow that failed',
 };
 
 const list = Flow.place(Flows, 'the flows', (flows) => !isInFlow(flows));
 
-const steps = Flow.place(
+const opened = Flow.place(
   Flows,
-  'the steps of a flow of their own',
-  (flows) => isInFlow(flows) && !isShowingTimeline(flows),
+  'the steps of a flow',
+  (flows) => isInFlow(flows) && !isPlaying(flows),
 );
 
-const underWay = Flow.place(Flows, 'a flow under way', isPlaying);
+const underWay = Flow.place(Flows, 'a flow that plays', isPlaying);
 
-const played = Flow.place(
-  Flows,
-  'how a flow went',
-  (flows) => isShowingTimeline(flows) && !isPlaying(flows),
-);
-
-const away = Flow.place(
-  Overlay,
-  'the app, with the flows hidden',
-  (overlay) => overlay._tag === 'Closed',
-);
+const isHidden = button('Hide the flows').absent();
 
 export const opensNotes = Flow.opens('Opens the flows over a notes app', {
   at: list,
@@ -65,140 +51,137 @@ export const opensChanged = Flow.opens('Opens the flows an agent changed', {
   gives: [facts.changed],
 });
 
-export const playsChanged = list.step('Plays the first of them', {
-  about: 'Only the step it is at shows, so the app behind is seen',
-  do: [press('Changed: Keeps a note'), session.do.Stepped({})],
+export const playsChanged = list.step('Plays all that changed', {
+  about: 'The flows hide at once, and only the button stays',
+  do: [press('Play Changed'), session.do.Stepped({})],
   to: underWay,
-  see: [text('2 of 3')],
+  see: [button('Show the flows, step 2 of 3'), isHidden],
+  needs: [facts.changed],
+  gives: [facts.going],
+});
+
+export const watchesFirst = underWay.step('Watches the first one', {
+  about: 'It passes, and the next one plays by itself',
+  do: [
+    session.do.Stepped({}),
+    session.do.Stepped({}),
+    Act.waitFor(button('Show the flows, step 1 of 3')),
+  ],
+  see: [isHidden],
+  needs: [facts.going],
+});
+
+export const looksAtNext = underWay.step('Shows the flows again', {
+  about: 'They are where they were: at the flow that plays',
+  do: [press('Show the flows, step 1 of 3')],
+  see: [button('Pause'), text('2 of 2')],
+  needs: [facts.going],
+});
+
+export const leavesToTicked = underWay.step('Goes back to the list', {
+  about: 'The one they watched is ticked off',
+  do: [press('Back to the flows')],
+  to: list,
+  see: [text('1 to check')],
+  needs: [facts.going],
+  ends: [facts.going],
+});
+
+export const findsWhatFailed = list.step('Finds the one that failed', {
+  do: [press('Changed'), press('Changed: Notes')],
+  see: [text(NO_ROOM), tick('Loses a note')],
   needs: [facts.changed],
 });
 
 export const ticksItOff = list.step('Ticks it off', {
-  do: [Act.click(tick('Keeps a note'))],
+  do: [Act.click(tick('Loses a note'))],
   see: [text('1 to check')],
   needs: [facts.changed],
 });
 
-export const readsWhatFailed = list.step('Reads why the other one failed', {
-  do: [],
-  see: [text(NO_ROOM)],
-  needs: [facts.changed],
-});
-
-export const putsAway = list.step('Hides the flows', {
-  do: [press('Hide the flows')],
-  to: away,
-  see: [button('Show the flows')],
-});
-
-export const bringsBack = away.step('Shows them again', {
-  do: [press('Show the flows')],
-  to: list,
-  see: [button('New flow')],
-});
-
-export const playsIt = list.step('Picks one, and it plays', {
-  about: 'Only the step it is at shows, so the app behind is seen',
-  do: [press('Keeps a note'), session.do.Stepped({})],
-  to: underWay,
-  see: [text('2 of 3'), text('Writes a note')],
+export const opensOne = list.step('Opens one', {
+  about: 'Its steps show, and nothing plays',
+  do: [press('Notes'), press('Keeps a note')],
+  to: opened,
+  see: [button('Play'), button('Writes a note')],
   unless: [facts.changed],
 });
 
-export const playsAnother = list.step('Picks the next one', {
-  do: [press('Loses a note')],
+export const playsIt = opened.step('Plays it', {
+  about: 'The flows hide at once, and only the button stays',
+  do: [press('Play'), session.do.Stepped({})],
   to: underWay,
-  see: [text('1 of 3')],
-  unless: [facts.changed],
-});
-
-export const goesBackOne = underWay.step('Pauses, and goes back a step', {
-  do: [press('Pause'), press('All steps'), press('Step back')],
-  see: [text('1 of 3'), button('Resume')],
-});
-
-const toTheEnd = [
-  press('Go to step 3'),
-  session.do.Stepped({}),
-  Act.waitFor(text('Passed · 3 s')),
-];
-
-export const goesToLast = underWay.step('Goes ahead to its last step', {
-  do: toTheEnd,
-  to: played,
-  see: [button('Again')],
-  gives: [facts.ended],
-});
-
-export const leavesToFlows = played.step('Goes back to the flows', {
-  do: [press('Back to the flows')],
-  to: list,
-  see: [button('New flow')],
-  needs: [facts.ended],
-  ends: [facts.ended],
+  see: [button('Show the flows, step 2 of 3'), isHidden],
   unless: [facts.own],
 });
 
-export const breaksOnTheWay = list.step('Picks one, and its last step fails', {
+export const pausesIt = underWay.step('Shows the flows, and pauses', {
+  about: 'They are where they were: at the flow that plays',
+  do: [press('Show the flows, step 2 of 3'), press('Pause')],
+  see: [button('Resume'), button('Writes a note')],
+});
+
+export const playsFromLast = underWay.step('Plays from its last step', {
+  do: [press('Saves it'), press('Show the flows, step 3 of 3')],
+  see: [button('Resume')],
+});
+
+export const goesToNext = underWay.step('Goes on to the next flow', {
+  about: 'It plays at once, with the flows hidden',
+  do: [press('Next: Loses a note')],
+  see: [button('Show the flows, step 1 of 3'), isHidden],
+});
+
+export const breaksOnTheWay = list.step('Plays one, and its last step fails', {
   do: [
     session.do.Broke({ id: 'writing/saves', reason: NO_ROOM }),
-    press('Keeps a note'),
+    press('Notes'),
+    press('Play Keeps a note'),
     session.do.Stepped({}),
     session.do.Stepped({}),
     session.do.Stepped({}),
   ],
-  to: played,
-  see: [text(NO_ROOM), text('Failed')],
+  to: opened,
+  see: [button('Show the flows, it failed'), isHidden],
+  gives: [facts.failed],
   unless: [facts.changed],
+});
+
+export const readsWhy = opened.step('Shows the flows, and reads why', {
+  do: [press('Show the flows, it failed')],
+  see: [text(NO_ROOM), text('Failed at step 3')],
+  needs: [facts.failed],
 });
 
 export const beginsNew = list.step('Begins a flow of their own', {
   do: [press('New flow')],
-  to: steps,
+  to: opened,
   see: [button('Opens the notes')],
   gives: [facts.own],
 });
 
-export const addsSteps = steps.step('Adds how it opens, and what comes next', {
+export const addsSteps = opened.step('Adds how it opens, and what comes next', {
   about: 'Only what fits there may be added',
   do: [press('Opens the notes'), press('Writes a note'), press('Saves it')],
   see: [button('Play')],
-});
-
-export const playsOwn = steps.step('Plays it to its end', {
-  do: [press('Play'), ...toTheEnd],
-  to: played,
-  see: [button('Again')],
   needs: [facts.own],
-  gives: [facts.ended],
 });
 
-export const goesBackToSteps = played.step('Goes back to its steps', {
-  do: [press('Back to the steps')],
-  to: steps,
-  see: [button('Play')],
-  needs: [facts.own, facts.ended],
-  ends: [facts.ended],
+export const playsOwn = opened.step('Plays it to its end', {
+  do: [
+    press('Play'),
+    session.do.Stepped({}),
+    session.do.Stepped({}),
+    session.do.Stepped({}),
+    press('Show the flows, it passed'),
+  ],
+  see: [text('Passed · 3 s'), button('Again')],
+  needs: [facts.own],
 });
 
-export const goesBackToFlows = steps.step('Goes back to the flows', {
+export const goesBackToFlows = opened.step('Goes back to the flows', {
   do: [press('Back to the flows')],
   to: list,
   see: [button('New flow')],
   ends: [facts.own],
-});
-
-export const runsAll = list.step('Runs all of them, and all pass', {
-  do: [press('Run all')],
-  see: [text('2 passed')],
-  unless: [facts.changed],
-});
-
-export const runsGroup = list.step('Runs a group, and one fails', {
-  do: [
-    session.do.Broke({ id: 'writing/saves', reason: NO_ROOM }),
-    press('Run Notes'),
-  ],
-  see: [text('1 failed, 1 passed'), text(NO_ROOM)],
-  unless: [facts.changed],
 });
