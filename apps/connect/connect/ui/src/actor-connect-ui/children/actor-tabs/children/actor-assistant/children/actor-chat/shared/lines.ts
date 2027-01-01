@@ -3,6 +3,7 @@ import { ShownCards } from '@kestack/connect-contracts/cards';
 import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
 import type { YourApp } from '../../../../../shared/index.ts';
+import type { Unsent } from '../../../shared/index.ts';
 import { ownTool } from './own-tools.ts';
 import type { OwnCard } from './own-tools.ts';
 
@@ -23,6 +24,8 @@ export type Line = { readonly key: string } & (
       readonly kind: 'Said';
       readonly text: string;
       readonly isUnread: boolean;
+      readonly saving: 'saved' | Unsent['saving'];
+      readonly changeId: string | null;
     }
   | {
       readonly kind: 'Run';
@@ -213,18 +216,31 @@ export const linesOf = (
   { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
   apps: Apps,
   dues: ReadonlyMap<string, number>,
+  unsent: ReadonlyArray<Unsent>,
 ): ReadonlyArray<Line> => {
   let lines: Array<Line> = [];
   const isWorking = status === 'Working';
   const last = items.at(-1);
   let steps: Array<Step> | null = null;
   let said = 0;
-  const say = (text: string, at: number, due: number | null) => {
+  const say = (
+    text: string,
+    at: number,
+    due: number | null,
+    change: Unsent | null = null,
+  ) => {
     const key = promptKey(said);
     said += 1;
     lines.push(
       due === null
-        ? { key, kind: 'Said', text, isUnread: false }
+        ? {
+            key,
+            kind: 'Said',
+            text,
+            isUnread: false,
+            saving: change?.saving ?? 'saved',
+            changeId: change?.changeId ?? null,
+          }
         : { key, kind: 'Run', text, due, at },
     );
   };
@@ -288,13 +304,22 @@ export const linesOf = (
     }
   }
   const waiting = prompts.filter((prompt) => !isBegun(prompt, items));
-  for (const prompt of waiting) say(prompt.text, prompt.at, prompt.due);
+  const changeOf = ({ promptId }: ChatSeen['prompts'][number]) =>
+    unsent.find((one) => one.promptId === promptId) ?? null;
+  for (const prompt of waiting)
+    say(prompt.text, prompt.at, prompt.due, changeOf(prompt));
+  for (const one of unsent)
+    if (one.saving === 'failed') say(one.text, one.at, null, one);
+  const isQueued =
+    isIdle(last) && waiting[0] !== undefined
+      ? changeOf(waiting[0])?.saving === 'queued'
+      : false;
   for (const ask of asks)
     lines.push({ key: `ask/${ask.askId}`, kind: 'Ask', ask });
   const isWriting = lines.some(
     (line) => line.kind === 'Reply' && line.isWriting,
   );
-  if (isWorking && !isWriting)
+  if (isWorking && !isWriting && !isQueued)
     lines.push({
       key: 'doing',
       kind: 'Doing',

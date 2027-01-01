@@ -16,6 +16,7 @@
 - `@kestack/replica-toolkit/rpc` serves Replica storage through an RPC group you already have. Every call of `ReplicaRpc.group` may fail, so whoever answers it can refuse any of them.
 - A Single has `effect.latest(args)`: it fetches again, waits for the answer and gives it.
 - `Sync.oldToNew` can be given `subscribe` alone, for a backend whose stream begins with every row after `after`.
+- `Replica.keepLines` removes the queued changes of every line but the ones you keep, such as those of an account that signed out.
 
 **Patch**
 

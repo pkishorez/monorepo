@@ -13,6 +13,9 @@ const untilBack = Effect.flatMap(Screen, ({ untilBack }) => untilBack);
 export const showTitleDrawer = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'TitleClosed' }));
 
+export const showNotSavedDrawer = (self: Self) =>
+  Effect.andThen(untilBack, self.send({ _tag: 'NotSavedClosed' }));
+
 export const showAddDialog = (self: Self) =>
   Effect.andThen(untilBack, self.send({ _tag: 'AddClosed' }));
 

@@ -13,7 +13,6 @@ import {
   blockedBy,
   canSend,
   modelLine,
-  nowThere,
   settingsNow,
   withModel,
 } from '../shared/index.ts';
@@ -160,19 +159,13 @@ const BROKEN = {
   words: words('Plan'),
 } as const;
 
-const PROMPT = {
-  computerId: 'ada-mini',
+const NOT_SENT = {
+  _tag: 'NotSent',
   chatId: 'a-chat',
   promptId: 'first',
   text: 'Plan my week',
-  agentId: 'claude',
-  settings: ON_OPUS,
-  without: ['library'],
-};
-
-const UNSENT = { ...PROMPT, why: 'No room' };
-
-const NOT_SENT = { _tag: 'NotSent', ...UNSENT } as const;
+  why: 'No room',
+} as const;
 
 const SETTLED = { _tag: 'Settled', promptId: 'first' } as const;
 
@@ -308,15 +301,6 @@ describe('Composer', () => {
     },
   );
 
-  it('forgets a recording that was thrown away unwritten once something else is sent', () => {
-    const s = start();
-    s.send(NOT_SENT).emitted(GONE).emitted(SETTLED);
-    talking(s).send({ _tag: 'AcceptAsked' }).send(BROKEN);
-    s.send({ _tag: 'DropAsked' });
-    s.send({ _tag: 'RetryAsked', promptId: 'first' });
-    s.expectRunning('forget');
-  });
-
   it('stops typing when the bar is put away, and folds up for a new recording', () => {
     const away = start(null, { isShown: false });
     away
@@ -350,20 +334,14 @@ describe('Composer', () => {
     expect(commands(s)).not.toContain('startChat');
   });
 
-  it('closes a chat that did not start, and starts it again as it was asked', () => {
+  it('gives the words back when they can’t be kept, and closes a chat that did not start', () => {
     const s = start();
+    s.send({ _tag: 'Typed', text: 'and more' });
     s.send(NOT_SENT).emitted(GONE).emitted(SETTLED);
-    expect(s.model.unsent).toEqual([UNSENT]);
-    s.send({ _tag: 'RetryAsked', promptId: 'first' })
-      .emitted({
-        _tag: 'Sending',
-        chatId: 'a-chat',
-        promptId: 'first',
-      })
-      .emitted(opens('a-chat'));
-    expect(s.model.unsent).toEqual([]);
-    s.resolve('startChat', NOT_SENT).emitted(GONE).emitted(SETTLED);
-    expect(s.model.unsent).toEqual([UNSENT]);
+    expect(s.model).toMatchObject({
+      text: 'Plan my week and more',
+      refused: 'No room',
+    });
   });
 
   it('leaves an open chat open when something more is not sent', () => {
@@ -372,22 +350,9 @@ describe('Composer', () => {
     expect(() => s.emitted(GONE)).toThrow();
   });
 
-  it('keeps each thing not sent until it is dropped, or there after all', () => {
-    const s = start('a-chat');
-    s.send(NOT_SENT).emitted(SETTLED);
-    s.send({ ...NOT_SENT, promptId: 'second' });
-    s.emitted({ ...SETTLED, promptId: 'second' });
-    s.send({ _tag: 'UnsentDropped', promptId: 'second' });
-    expect(s.model.unsent).toEqual([UNSENT]);
-    s.send({ _tag: 'Arrived', promptId: 'first' });
-    expect(s.model.unsent).toEqual([]);
-  });
-
-  it('asks nothing of a Computer that is away', () => {
+  it('changes nothing in a chat of a Computer that is away', () => {
     const s = start('a-chat', { link: 'Unreached' });
     const before = commands(s);
-    s.send(NOT_SENT).emitted(SETTLED);
-    s.send({ _tag: 'RetryAsked', promptId: 'first' });
     s.send({ _tag: 'AppSwitched', app: 'todos', isOn: false });
     s.send({
       _tag: 'SetupPicked',
@@ -396,7 +361,6 @@ describe('Composer', () => {
       settings: ON_OPUS,
     });
     expect(commands(s)).toEqual(before);
-    expect(s.model.unsent).toEqual([UNSENT]);
   });
 
   it('switches the Apps of the next chat, one by one or all at once', () => {
@@ -488,7 +452,6 @@ const now = ({
   agents = [CLAUDE],
   chats = [chat()],
   picked = null,
-  unsent = [],
 }: {
   readonly given?: ReturnType<typeof props>;
   readonly agents?: ReadonlyArray<AgentSeen>;
@@ -498,11 +461,10 @@ const now = ({
     readonly agentId: string;
     readonly settings: ChatSettings;
   } | null;
-  readonly unsent?: ReadonlyArray<typeof UNSENT>;
 }) =>
   ({
     props: given,
-    model: { picked, without: [], unsent },
+    model: { picked, without: [] },
     data: { agents: known({ agents }), chats: known(chats) },
   }) as unknown as Parameters<typeof canSend>[0];
 
@@ -520,7 +482,7 @@ describe('what can be sent', () => {
     [
       'a Computer that is away',
       now({ given: props('a-chat', { link: 'Unreached' }) }),
-      false,
+      true,
     ],
     ['a chat that is gone', now({ chats: [] }), false],
     ['an agent that is gone', now({ agents: [] }), false],
@@ -588,17 +550,6 @@ describe('what can be sent', () => {
       why: 'Ada-Mini has no agent yet.',
       fix: 'SetUp',
     });
-  });
-
-  it('is there after all only once the Computer says so', () => {
-    const prompts = [{ promptId: 'first', text: '', at: 1, due: null }];
-    const seen = (status: string) =>
-      now({
-        unsent: [UNSENT],
-        chats: [{ ...chat({ prompts }), $sync: { status } }],
-      });
-    expect(nowThere(seen('synced'))).toEqual(['first']);
-    expect(nowThere(seen('pending'))).toEqual([]);
   });
 });
 

@@ -1,11 +1,13 @@
 import {
   Cause,
   Context,
+  Data,
   Effect,
   Equal,
   Layer,
   Option,
   RcMap,
+  Schedule,
   Stream,
 } from 'effect';
 import type { Scope } from 'effect';
@@ -24,7 +26,13 @@ const PATIENCE = '10 seconds';
 
 const KEPT_OPEN = '30 seconds';
 
+const TO_ASK_AGAIN = '1 second';
+
 export type Told<E> = Exclude<E, RpcClientError.RpcClientError> | Refused;
+
+class ComputerAway extends Data.TaggedError('ComputerAway')<{
+  readonly why: string;
+}> {}
 
 type Ask = <Client, A, E, R>(
   computerId: string,
@@ -42,6 +50,8 @@ export class AppServers extends Context.Service<
   {
     readonly contract: AnyAppContract;
     readonly ask: Ask;
+    /** As `ask`, but waits for a Computer that is away, and asks again after a broken line. */
+    readonly askOnceThere: Ask;
     readonly follow: Follow;
     readonly reachable: (computerId: string) => Stream.Stream<boolean>;
   }
@@ -85,14 +95,17 @@ export const appServersLayer = (contract: AnyAppContract) =>
           Stream.changesWith((left, right) => Equal.equals(left, right)),
         );
 
-      const ask: Ask = (computerId, call) =>
+      const attempt = <Client, A, E, R>(
+        computerId: string,
+        call: (server: Client) => Effect.Effect<A, E, R>,
+      ): Effect.Effect<A, Told<E> | ComputerAway, R> =>
         Effect.scoped(
           Effect.gen(function* () {
             const computer = yield* Stream.runHead(at(computerId)).pipe(
               Effect.map(Option.getOrNull),
             );
             const name = computer?.name ?? 'That Computer';
-            const away = new Refused({ why: `${name} cannot be reached` });
+            const away = new ComputerAway({ why: `${name} cannot be reached` });
             const address = computer?.server ?? null;
             if (address === null) return yield* away;
             const { server, line } = yield* RcMap.get(connections, address);
@@ -105,7 +118,7 @@ export const appServersLayer = (contract: AnyAppContract) =>
                 orElse: () => Effect.fail(away),
               }),
             );
-            const gone = new Refused({
+            const gone = new ComputerAway({
               why: `${name} went away before it answered`,
             });
             const lost = Stream.merge(
@@ -119,13 +132,33 @@ export const appServersLayer = (contract: AnyAppContract) =>
               call(server as never).pipe(
                 Effect.mapError((error) =>
                   lineFailed(error)
-                    ? new Refused({ why: error.message })
+                    ? new ComputerAway({ why: error.message })
                     : error,
                 ),
                 Effect.catchCauseIf(Cause.hasInterruptsOnly, () => gone),
               ),
               lost,
             );
+          }),
+        ) as never;
+
+      const ask: Ask = (computerId, call) =>
+        attempt(computerId, call).pipe(
+          Effect.mapError((error) =>
+            error instanceof ComputerAway
+              ? new Refused({ why: error.why })
+              : error,
+          ),
+        ) as never;
+
+      const askOnceThere: Ask = (computerId, call) =>
+        serverAt(computerId).pipe(
+          Stream.filter((address) => address !== null),
+          Stream.runHead,
+          Effect.andThen(attempt(computerId, call)),
+          Effect.retry({
+            while: (error) => error instanceof ComputerAway,
+            schedule: Schedule.spaced(TO_ASK_AGAIN),
           }),
         ) as never;
 
@@ -159,6 +192,7 @@ export const appServersLayer = (contract: AnyAppContract) =>
       return {
         contract,
         ask,
+        askOnceThere,
         follow,
         reachable: (computerId) =>
           Stream.map(serverAt(computerId), (address) => address !== null),

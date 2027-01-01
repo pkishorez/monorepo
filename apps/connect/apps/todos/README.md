@@ -11,8 +11,9 @@ the `Todos` collection, `AddTodo`, `UpdateTodo` and `DeleteTodo`, for its UI and
 for an AI, with no Kabuki. Its UI is a Kabuki app on web-platform that shows the todos
 of every Computer the User chose in one list. Each Computer's rows are a
 replica-toolkit Collection of their own, fed by that Computer's subscription
-and kept on the device, so the list opens with no Computer reachable. A row
-whose Computer is away says so and cannot change.
+and kept on the device, so the list opens with no Computer reachable. A todo
+added, changed or deleted while its Computer is away is dimmed, says “In queue”, and is
+sent once the Computer is back. One that was refused says why, and can be tried again.
 
 In a chat, its cards are drawn by `src/app-cards.tsx`, so a todo is ticked right there.
 

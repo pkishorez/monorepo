@@ -8,10 +8,20 @@ import {
   Updates,
 } from '@kestack/connect-sdk/ui';
 import { Replica } from '@kestack/replica-toolkit';
-import { AddTodo, DeleteTodo, UpdateTodo, TodoList } from '../replica/index.ts';
+import {
+  AddTodo,
+  DeleteTodo,
+  TodoChanges,
+  TodoList,
+  UpdateTodo,
+} from '../replica/index.ts';
 
 const TODO_ID = Schema.String.annotate({
   examples: ['0b6c7d1e-2f4a-4c1b-9d3e-5a6b7c8d9e0f'],
+});
+
+const CHANGE_ID = Schema.String.annotate({
+  examples: ['7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f'],
 });
 
 const COMPUTER_ID = Schema.String.annotate({ examples: ['ada-macbook'] });
@@ -59,10 +69,12 @@ export const TodosShape = Actor.define('Todos', {
     release: Updates.data,
     todos: Computers.eachData(TodoList),
     thing: Things.data,
+    changes: TodoChanges.data,
   },
   state: {
     Listing: {},
     TitleOpen: {},
+    NotSavedOpen: { changeId: Schema.String },
     Adding: {
       title: Schema.String,
       computerId: Schema.NullOr(Schema.String),
@@ -132,6 +144,22 @@ export const TodosShape = Actor.define('Todos', {
     }).annotate({
       title: 'Delete a todo',
       description: 'Deletes the todo from its Computer, with a way to undo it',
+    }),
+    NotSavedOpened: Schema.Struct({ changeId: CHANGE_ID }).annotate({
+      title: 'See why it is not saved',
+      description: 'Opens the drawer about a change that was not saved',
+    }),
+    NotSavedClosed: Schema.Struct({}).annotate({
+      title: 'Close it',
+      description: 'Closes that drawer, and keeps the change',
+    }),
+    TryAgainAsked: Schema.Struct({}).annotate({
+      title: 'Try again',
+      description: 'Sends the change that is open once more',
+    }),
+    DiscardAsked: Schema.Struct({}).annotate({
+      title: 'Discard',
+      description: 'Forgets the change that is open',
     }),
     UndoAsked: Schema.Struct({}).annotate({
       title: 'Undo',

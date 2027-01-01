@@ -28,3 +28,16 @@ export const awayLine = (computers: AppComputers | null): string => {
     ? 'No Computer runs this App'
     : `${new Intl.ListFormat('en').format(names)} can’t be reached`;
 };
+
+/**
+ * How the changes of one row stand, for a `Saving`: `queued` while its
+ * Computer is away, and `failed` once it refused one and nothing else waits.
+ */
+export const howSaved = (
+  changes: ReadonlyArray<{ readonly status: string }>,
+  computer: Pick<Computer, 'reachable'>,
+): 'saved' | 'sending' | 'queued' | 'failed' => {
+  if (changes.some(({ status }) => status === 'queued' || status === 'pending'))
+    return computer.reachable ? 'sending' : 'queued';
+  return changes.some(({ status }) => status === 'failed') ? 'failed' : 'saved';
+};

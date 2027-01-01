@@ -8,6 +8,7 @@ import {
   HeaderTitle,
 } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
+import { NotSaved } from '@kestack/web-platform/ui/blocks/saving';
 import {
   Trail,
   TrailBack,
@@ -28,7 +29,7 @@ import {
 } from '../../../../../view/shared/index.ts';
 import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isRunning, linesIn } from '../shared/index.ts';
+import { isRunning, linesIn, openWhy } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import type { Picked } from './asked.tsx';
 import { ChatLine } from './chat-line.tsx';
@@ -72,7 +73,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                       </MenuTrigger>
                       <MenuContent align="end">
                         <ChatActions
-                          isOff={!isHere}
+                          isOff={!isHere || props.unsent.length > 0}
                           onRename={() => setNaming(true)}
                           onRemove={() => send({ _tag: 'RemoveAsked' })}
                         />
@@ -134,6 +135,12 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
           </Page>
         </TrailScreen>
       </Trail>
+      <NotSaved
+        change={openWhy(self)}
+        onClose={() => send({ _tag: 'WhyClosed' })}
+        onDiscard={() => send({ _tag: 'DiscardAsked' })}
+        onRetry={() => send({ _tag: 'TryAgainAsked' })}
+      />
       <Rename
         isOpen={isNaming}
         title="Rename this chat"

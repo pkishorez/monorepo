@@ -7,6 +7,7 @@ export {
   liveCards,
   liveKey,
   messagesOf,
+  openWhy,
   promptSent,
   ranLine,
   shownFrom,

@@ -10,6 +10,7 @@ export {
   scheduleLine,
   schedulesSeen,
 } from './selectors.ts';
+export { chatShown, chatsShown, Unsent, unsentIn } from './unsent.ts';
 export {
   dayOptions,
   draftFor,

@@ -1,16 +1,19 @@
-import { Locator } from '@kestack/kabuki/fake';
+import { Act, Locator } from '@kestack/kabuki/fake';
 import { codingAgents, macbook, net } from '../../../../fakes/index.ts';
+import type { Ask } from './asks.ts';
 import {
   button,
   CLAUDE,
   facts,
+  goesBack,
   inChat,
   onMacbook,
+  press,
   whileWriting,
 } from './places.ts';
 import type { Chat } from './places.ts';
 
-const { text } = Locator;
+const { label, text } = Locator;
 
 const lines = [macbook.address, macbook.launcher].map((host) => ({ host }));
 
@@ -28,6 +31,43 @@ export const lineIsBack = (chat: Chat) =>
   inChat(chat).step(`The line to ${macbook.name} is back`, {
     do: lines.map((line) => net.do.Restore(line)),
     see: [text(away).absent()],
+    ends: [facts.noLine],
+  });
+
+const inQueue = text('In queue');
+
+export const saysAndStartsAway = (more: Ask, chat: Chat, next: Ask) =>
+  inChat(chat).step(`The line drops, and you say more and start another chat`, {
+    do: [
+      ...lines.map((line) => net.do.Cut(line)),
+      Act.waitFor(text(away)),
+      Act.type(label('Reply'), more.prompt),
+      press('Send reply'),
+      Act.waitFor(inQueue),
+      goesBack,
+      Act.waitFor(inQueue),
+      Act.type(label('Ask the Assistant'), next.prompt),
+      press('Start a chat'),
+    ],
+    to: inChat(next),
+    see: [inQueue, text(away)],
+    gives: [facts.noLine, facts.said(more, chat), facts.chat(next)],
+  });
+
+export const bothAreSent = (more: Ask, chat: Chat, next: Ask) =>
+  inChat(next).step('The line is back, and both are sent', {
+    do: [
+      ...[more, next].map(({ answer }) =>
+        onMacbook(codingAgents.do.Answer({ parts: answer })),
+      ),
+      ...lines.map((line) => net.do.Restore(line)),
+      Act.waitFor(text(next.ends)),
+      goesBack,
+      Act.click(text(chat.prompt)),
+    ],
+    to: inChat(chat),
+    see: [text(more.ends), inQueue.absent(), text(away).absent()],
+    needs: [facts.said(more, chat), facts.chat(next)],
     ends: [facts.noLine],
   });
 

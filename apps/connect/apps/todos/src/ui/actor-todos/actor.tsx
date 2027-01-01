@@ -5,8 +5,19 @@ import {
   Things,
   Updates,
 } from '@kestack/connect-sdk/ui';
-import { DeleteTodo, TodoList, UpdateTodo } from '../replica/index.ts';
-import { add, putBack, showAddDialog, showTitleDrawer } from './effects.ts';
+import {
+  DeleteTodo,
+  TodoChanges,
+  TodoList,
+  UpdateTodo,
+} from '../replica/index.ts';
+import {
+  add,
+  putBack,
+  showAddDialog,
+  showNotSavedDrawer,
+  showTitleDrawer,
+} from './effects.ts';
 import { TodosShape } from './shape.ts';
 import { isBlank, isThing } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -59,6 +70,9 @@ export const Todos = TodosShape.build({
     Listing: {
       on: {
         TitleOpened: () => ({ state: { _tag: 'TitleOpen' } }),
+        NotSavedOpened: ({ changeId }) => ({
+          state: { _tag: 'NotSavedOpen', changeId },
+        }),
         AddOpened: () => ({
           state: { _tag: 'Adding', title: '', computerId: null, problem: null },
         }),
@@ -70,6 +84,20 @@ export const Todos = TodosShape.build({
     TitleOpen: {
       on: { TitleClosed: () => ({ state: { _tag: 'Listing' } }) },
       workers: { drawer: { run: showTitleDrawer } },
+    },
+    NotSavedOpen: {
+      on: {
+        NotSavedClosed: () => ({ state: { _tag: 'Listing' } }),
+        TryAgainAsked: (_, { state: { changeId } }) => ({
+          state: { _tag: 'Listing' },
+          command: TodoChanges.retry(changeId),
+        }),
+        DiscardAsked: (_, { state: { changeId } }) => ({
+          state: { _tag: 'Listing' },
+          command: TodoChanges.dismiss(changeId),
+        }),
+      },
+      workers: { notSaved: { run: showNotSavedDrawer } },
     },
     Adding: {
       on: {
@@ -97,6 +125,7 @@ export const Todos = TodosShape.build({
     release: Updates.read(),
     todos: Computers.readEach(TodoList),
     thing: Things.read(),
+    changes: TodoChanges.read(),
   },
 });
 

@@ -75,7 +75,12 @@ const Prompt = Schema.Struct({
   without: Schema.Array(AppId).annotate({ examples: [[], ['library']] }),
 });
 
-const NotSent = Schema.Struct({ ...Prompt.fields, why: Why });
+const NotSent = Schema.Struct({
+  chatId: ChatId,
+  promptId: PromptId,
+  text: Text,
+  why: Why,
+});
 
 const Unwritten = Schema.Struct({ noteId: NoteId, why: Why, words: Words });
 
@@ -122,7 +127,6 @@ export const ComposerShape = Actor.define('Composer', {
     isUnfolded: Schema.Boolean,
     picked: Schema.NullOr(Setup),
     without: Schema.Array(AppId),
-    unsent: Schema.Array(NotSent),
     notice: Schema.NullOr(Notice),
     refused: Schema.NullOr(Why),
   },
@@ -177,14 +181,6 @@ export const ComposerShape = Actor.define('Composer', {
       description:
         'Sends what was typed or said, and starts a chat with it when this is for a new one. While the agent works, it reads this at its next step. Its ids are new ones; an open chat ignores the first.',
     }),
-    RetryAsked: Schema.Struct({ promptId: PromptId }).annotate({
-      title: 'Try again',
-      description: 'Sends something that could not be sent, once more.',
-    }),
-    UnsentDropped: Schema.Struct({ promptId: PromptId }).annotate({
-      title: 'Don’t send it',
-      description: 'Forgets something that could not be sent.',
-    }),
     DrawerShown: Schema.Struct({
       drawer: AssistantPlace.fields.drawer,
     }).annotate({
@@ -217,7 +213,6 @@ export const ComposerShape = Actor.define('Composer', {
     Started: { promptId: PromptId },
     Sent: { promptId: PromptId },
     NotSent,
-    Arrived: { promptId: PromptId },
     Changed: {},
     NotChanged: { why: Why },
     ChatLeft: {},
@@ -234,7 +229,7 @@ export const ComposerShape = Actor.define('Composer', {
   data: { agents: KnownAgents.data, chats: KnownChats.data },
 });
 
-export { ChatId, NotSent, Prompt };
+export { ChatId, Prompt };
 
 export type Prompt = typeof Prompt.Type;
 export type Unwritten = typeof Unwritten.Type;

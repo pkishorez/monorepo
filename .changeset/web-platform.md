@@ -58,6 +58,7 @@
 - `ToastNotice` is a toast for what the app's state says: it shows once, leaves after a few seconds or as soon as the state goes, and `onGone` clears the state.
 - `press` is the class for how a control answers a finger, `--press-depth` how far it goes, and `ease-land` the spring it lands with.
 - A `Button` rolls its label when the words change, and `labels` keeps room for the widest one, so nothing beside it moves. `ui/components/roll` gives `Roll`, the same for an icon or any other words.
+- The `saving` block shows how far a change is, beside what changed: dimmed on its way, “In queue” while it waits, a check that lands once it is saved, and a button to why it was refused, with Discard and Try again.
 
 **Patch**
 

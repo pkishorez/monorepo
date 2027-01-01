@@ -7,7 +7,9 @@ import {
 } from '@kestack/web-platform/ui/blocks/chat';
 import type { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
+import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import type { ChatShape } from '../shape.ts';
 import { cardSeen, ranLine, shownFrom } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
@@ -49,7 +51,22 @@ export function ChatLine({
     case 'Said':
       return (
         <>
-          <Message from="user">{line.text}</Message>
+          <div className="flex items-center justify-end gap-2">
+            <Saving
+              status={line.saving}
+              why={`Why “${line.text}” is not sent`}
+              onWhy={() => {
+                if (line.changeId !== null)
+                  send({ _tag: 'WhyOpened', changeId: line.changeId });
+              }}
+            />
+            <Message
+              from="user"
+              className={cn('ml-0', savingClass(line.saving))}
+            >
+              {line.text}
+            </Message>
+          </div>
           {line.isUnread && (
             <p className="mt-1.5 pr-1 text-right text-caption text-pretty text-muted-foreground">
               Stopped before {agent} read this

@@ -14,8 +14,10 @@ closed on every device.
   one lives on the Computer being looked at. Switching is not choosing another primary,
   and choosing one moves no chat.
 - **A dot on the tab** says that a chat waits for an answer, on any Computer.
-- **Away, its chats can be read**, from the copy on the device. Nothing can be asked
-  until it is back.
+- **Away, its chats can be read**, from the copy on the device. What you
+  say then, in a chat or to start one, waits as “In queue” on the device, and is sent in
+  order once it is back. Anything else, such as renaming a chat or answering a question,
+  needs the Computer.
 
 ## A chat
 

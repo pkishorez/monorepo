@@ -6,6 +6,7 @@ import type {
   CollectionDef,
   MutationDef,
   QueryDef,
+  QueuedMutationDef,
   ReplicaStorage,
   SingleDef,
 } from '@kestack/replica-toolkit';
@@ -123,6 +124,30 @@ interface ChangeOptions<Rows, Args, E> {
 }
 
 type Taken = Record<string, any>;
+
+const optimisticRows = (at: {
+  readonly insert: (row: any) => void;
+  readonly update: (id: string, change: (draft: any) => void) => void;
+  readonly delete: (id: string) => void;
+}) => ({
+  insert: (row: object) => at.insert({ ...row, _u: '', _d: false }),
+  update: at.update,
+  delete: at.delete,
+});
+
+const keep = (
+  at: {
+    readonly upsert: (rows: ReadonlyArray<any>) => void;
+    readonly remove: (ids: ReadonlyArray<string>) => void;
+  },
+  entity: Entity | null,
+  saved: Saved<object>,
+) => {
+  const row = stdRow(saved);
+  if (row._d && entity !== null)
+    at.remove([String((row as Taken)[entity.idField])]);
+  else at.upsert([row]);
+};
 
 /**
  * An App's contract on every Computer of the User, as replica-toolkit
@@ -277,7 +302,9 @@ export const appReplica = <const Parts extends AppParts>(
     AppServers | ReplicaStorage | IdOf<Rows>,
     Rows | typeof ReplicaStorage
   > => {
-    const { input } = contract.parts[name] as unknown as Mutation;
+    const { input, changes: entity } = contract.parts[
+      name
+    ] as unknown as Mutation;
     const { changes, optimistic } = (options ?? {}) as {
       readonly changes?: RowsOf<Entity>;
       readonly optimistic?: (input: unknown, rows: unknown) => void;
@@ -290,23 +317,70 @@ export const appReplica = <const Parts extends AppParts>(
       error: Refused,
       optimistic: (args, { rows }) => {
         if (optimistic === undefined) return;
-        const at = rows.at({ computerId: args.computerId });
-        optimistic(args, {
-          insert: (row: object) => at.insert({ ...row, _u: '', _d: false }),
-          update: at.update,
-          delete: at.delete,
-        });
+        optimistic(
+          args,
+          optimisticRows(rows.at({ computerId: args.computerId })),
+        );
       },
       run: ({ computerId, ...rest }) =>
         ask(computerId, (server): Effect.Effect<Saved<object>, Refused> =>
           (server as Taken)[name](rest),
         ),
       commit: (saved, { computerId }, { rows }) => {
-        if (changes !== undefined)
-          rows.at({ computerId }).upsert([stdRow(saved)]);
+        if (changes !== undefined) keep(rows.at({ computerId }), entity, saved);
       },
     }) as never;
   };
 
-  return { ask, collection, single, mutation };
+  const offlineMutation = <
+    const Name extends {
+      [One in Kind<Parts, Mutation<any, any>>]: EntityOf<
+        Parts[One]
+      > extends Entity
+        ? One
+        : never;
+    }[Kind<Parts, Mutation<any, any>>],
+    Rows extends RowsOf<EntityOf<Parts[Name]>>,
+  >(
+    name: Name,
+    {
+      changes,
+      optimistic,
+    }: Required<
+      ChangeOptions<Rows, ArgsOf<Parts[Name]>, EntityOf<Parts[Name]>>
+    >,
+  ): QueuedMutationDef<
+    Name,
+    ArgsSchema<Parts[Name]>,
+    Refused,
+    AppServers | ReplicaStorage | IdOf<Rows>,
+    Rows | typeof ReplicaStorage
+  > => {
+    const { input, changes: entity } = contract.parts[
+      name
+    ] as unknown as Mutation;
+    return Replica.mutation(name, {
+      requires: { rows: changes as RowsOf<Entity> },
+      args: argsOf<Parts[Name]>(input),
+      error: Refused,
+      queue: ({ computerId }) => computerId,
+      optimistic: (args, { rows }) =>
+        optimistic(
+          args,
+          optimisticRows(rows.at({ computerId: args.computerId })) as never,
+        ),
+      run: ({ computerId, ...rest }) =>
+        Effect.flatMap(servers, ({ askOnceThere }) =>
+          askOnceThere(
+            computerId,
+            (server): Effect.Effect<Saved<object>, Refused> =>
+              (server as Taken)[name](rest),
+          ),
+        ),
+      commit: (saved, { computerId }, { rows }) =>
+        keep(rows.at({ computerId }), entity, saved),
+    }) as never;
+  };
+
+  return { ask, collection, single, mutation, offlineMutation };
 };

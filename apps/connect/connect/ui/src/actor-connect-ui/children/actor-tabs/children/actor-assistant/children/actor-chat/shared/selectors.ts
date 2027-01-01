@@ -33,6 +33,7 @@ export const duesIn = ({
 interface Drawn {
   readonly chat: Self['props']['chat'];
   readonly apps: Self['props']['apps'];
+  readonly unsent: Self['props']['unsent'];
   readonly lines: ReadonlyArray<Line>;
 }
 
@@ -40,19 +41,21 @@ const linesCache = new WeakMap<object, Drawn>();
 
 export const linesIn = ({
   data,
-  props: { chat, apps },
+  props: { chat, apps, unsent },
 }: Pick<Self, 'data' | 'props'>): ReadonlyArray<Line> => {
   if (chat === null) return [];
   const read = data.messages.value;
   const known = linesCache.get(read);
-  if (known?.chat === chat && known.apps === apps) return known.lines;
+  if (known?.chat === chat && known.apps === apps && known.unsent === unsent)
+    return known.lines;
   const lines = linesOf(
     view(messagesOf({ data })),
     chat,
     apps,
     duesIn({ data }),
+    unsent,
   );
-  linesCache.set(read, { chat, apps, lines });
+  linesCache.set(read, { chat, apps, unsent, lines });
   return lines;
 };
 
@@ -150,6 +153,22 @@ export const shownFrom = (
 };
 
 export type ShownFrom = ReturnType<typeof shownFrom>;
+
+export const openWhy = ({
+  props: { unsent, computer },
+  model,
+}: Pick<Self, 'props' | 'model'>) => {
+  const open = unsent.find(({ changeId }) => changeId === model.whyOpen);
+  return open === undefined || open.saving !== 'failed'
+    ? null
+    : {
+        title: 'This message is not sent',
+        why: open.why,
+        tried: `Say “${open.text}”`,
+        on: computer.name,
+        at: open.at,
+      };
+};
 
 export const isRunning = ({ chat }: Self['props']) =>
   chat !== null && chat.status !== 'Resting';

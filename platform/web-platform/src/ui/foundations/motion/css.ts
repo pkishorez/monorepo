@@ -8,12 +8,13 @@ import {
   PAIR_CURVE,
   PRESS,
   PUNCH,
+  SAVED,
 } from './motion.ts';
 
 const HEADER = header({
   from: 'motion.ts',
   test: 'motion',
-  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` coming in, seen for long enough to be read, and letting go. \`press\` is how a control answers a finger: down at once while it is \`data-pressed\`, then landing with \`ease-land\`. \`--press-depth\` is how far it goes, and \`--press-weight\` how much more a small control does. Under a mouse it goes a third as far, and lands without going past.`,
+  about: `Our curves for Tailwind's \`ease-out\`, \`ease-in-out\` and \`ease-in\`, on the element marked \`${THEME_ATTRIBUTE}\` and all inside it. And \`animate-shown-late\`, for what says something is loading: it fades in only once the wait is long. \`animate-pair-*\` moves the two dots of a \`Spinner\`, and \`animate-loader-*\` is a \`Loader\` coming in, seen for long enough to be read, and letting go. \`animate-saved\` is the check of a change that arrived: it lands, is seen, and goes. \`press\` is how a control answers a finger: down at once while it is \`data-pressed\`, then landing with \`ease-land\`. \`--press-depth\` is how far it goes, and \`--press-weight\` how much more a small control does. Under a mouse it goes a third as far, and lands without going past.`,
 });
 
 const marked = (): string =>
@@ -138,6 +139,42 @@ const land = (): string =>
     '}',
   ].join('\n');
 
+const saved = (): string => {
+  const { shownMs, landed, leaves, from } = SAVED;
+  return [
+    '@theme {',
+    `  --animate-saved: saved ${shownMs}ms both;`,
+    `  --animate-saved-still: saved-still ${shownMs}ms both;`,
+    '',
+    '  @keyframes saved {',
+    '    from {',
+    '      opacity: 0;',
+    `      transform: scale(${from});`,
+    '      animation-timing-function: var(--ease-land);',
+    '    }',
+    `    ${landed}%,`,
+    `    ${leaves}% {`,
+    '      opacity: 1;',
+    '      transform: none;',
+    '    }',
+    '    to {',
+    '      opacity: 0;',
+    '    }',
+    '  }',
+    '  @keyframes saved-still {',
+    '    from,',
+    '    to {',
+    '      opacity: 0;',
+    '    }',
+    `    ${landed}%,`,
+    `    ${leaves}% {`,
+    '      opacity: 1;',
+    '    }',
+    '  }',
+    '}',
+  ].join('\n');
+};
+
 const press = (): string => {
   const depth = `var(--press-depth, ${PRESS.depth})`;
   return [
@@ -175,4 +212,4 @@ const press = (): string => {
 
 /** The whole of `motion.css`: the curves on the marked element, what shows late, how loading moves, and how a press does. */
 export const renderMotionCss = (): string =>
-  `${[HEADER, shownLate(), pair(), loader(), land(), press(), marked()].join('\n\n')}\n`;
+  `${[HEADER, shownLate(), pair(), loader(), land(), saved(), press(), marked()].join('\n\n')}\n`;

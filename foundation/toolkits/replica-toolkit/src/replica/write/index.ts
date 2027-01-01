@@ -1,6 +1,6 @@
 export { QUEUED, makeMutation } from './mutation.js';
 export { optimistic } from './attempt.js';
-export { makeOutbox } from './outbox/index.js';
+export { keepLines, makeOutbox } from './outbox/index.js';
 export { ReplicaMutationError, makeTransactions } from './transactions.js';
 export type {
   MutationDef,

@@ -228,7 +228,8 @@ page, and a tab for each App that is on a Computer. Its rules are in
   frame has no storage: each App's `ui.mjs`, one IndexedDB database per account and App for its rows, and the
   files the User chose to keep, until the App forgets one or is on no Computer.
   So Connect opens, and its Apps show what they know, with nothing reachable.
-  Nothing can be changed on a Computer that is away.
+  A change an App makes with `offlineMutation` is kept there too, until its Computer is
+  back; any other fails on a Computer that is away.
 
 When [Connect runs alone](../connect/ui/README.md#run-it-alone), its Computer is a
 Kabuki Machine running its own Launcher and Connect server, and a pretend App
@@ -369,8 +370,10 @@ made on purpose, to come back to.
 - **An AI's tools are one Computer's.** On another Computer, add them there.
 - **Only a collection's newest 50 rows come at once.** An AI asks for more with
   `skip`; there is no search.
-- **A change made while a Computer is away fails.** Keeping it until the Computer is
-  back comes next.
+- **Library changes nothing on a Computer that is away.** Todos does, with
+  `offlineMutation`.
+- **A change that waits is never upgraded.** When a new version of an App can no longer
+  read it, it is not sent and not shown.
 
 ### Cloud and releases
 

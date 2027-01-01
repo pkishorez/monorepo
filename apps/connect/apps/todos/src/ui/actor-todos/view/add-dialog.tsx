@@ -1,5 +1,4 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { reachableComputers } from '@kestack/connect-sdk/ui';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Dialog,
@@ -20,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
-import { isBlank, placeForNew } from '../shared/index.ts';
+import { isBlank, placeForNew, placesForNew } from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 
 export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
@@ -28,7 +27,7 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
   const adding = state._tag === 'Adding' ? state : null;
   const title = adding?.title ?? '';
   const problem = adding?.problem ?? null;
-  const open = reachableComputers(self.data.computers.value);
+  const open = placesForNew(self);
   const place = placeForNew(self);
   return (
     <Dialog
@@ -44,7 +43,7 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
           onSubmit={(event) => {
             event.preventDefault();
             if (place !== null)
-              send({ _tag: 'AddConfirmed', computerId: place });
+              send({ _tag: 'AddConfirmed', computerId: place.computerId });
           }}
         >
           <DialogBar>
@@ -78,11 +77,11 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
             <Field>
               <FieldLabel>Computer</FieldLabel>
               <Select
-                items={open.map(({ computerId, name }) => ({
+                items={open.map(({ computerId, name, reachable }) => ({
                   value: computerId,
-                  label: name,
+                  label: reachable ? name : `${name} · Away`,
                 }))}
-                value={place}
+                value={place?.computerId ?? null}
                 onValueChange={(computerId) => {
                   if (computerId !== null)
                     send({ _tag: 'PlacePicked', computerId });
@@ -92,14 +91,22 @@ export function AddDialog(self: ViewPropsOf<typeof TodosShape>) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {open.map(({ computerId, name }) => (
+                  {open.map(({ computerId, name, reachable }) => (
                     <SelectItem key={computerId} value={computerId}>
-                      {name}
+                      {reachable ? name : `${name} · Away`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
+          )}
+          {place !== null && !place.reachable && (
+            <p
+              role="status"
+              className="text-label font-normal text-muted-foreground"
+            >
+              {place.name} is away. It gets this once it is back.
+            </p>
           )}
         </form>
       </DialogContent>

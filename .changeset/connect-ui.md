@@ -23,3 +23,4 @@
 - An App opens and updates behind a loader of its own, and shows once all of it is ready. The tab bar stays.
 - When Connect has an update, **Update** waits at the top of the Computers. A Computer that restarts says "Starting…", and nothing on its page moves while it is away.
 - An App that fails says how: its download failed, it crashed, or it showed nothing. **Try again** opens it again, and a Local App that crashed has **Reload** right there.
+- What you say to the Assistant while its Computer is away waits in its chat as “In queue”, also after a reload, and is sent once the Computer is back. So does a new chat.

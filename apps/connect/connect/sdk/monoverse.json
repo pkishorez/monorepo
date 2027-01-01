@@ -14,6 +14,10 @@
       "for": ["src/fake"],
       "why": "A fake Connect runs the App's real server and gives its UI the real services."
     },
+    "src/server/handlers.ts": {
+      "for": ["src/fake"],
+      "why": "A fake Connect refuses changes in front of the App's real handlers, as a full disk does."
+    },
     "src/server/define.ts": {
       "for": ["src/fake"],
       "why": "A fake Connect runs the App's real server and gives its UI the real services."

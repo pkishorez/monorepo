@@ -13,14 +13,7 @@ import {
   ModelPicker,
   ModelPickerView,
 } from './children/actor-model-picker/index.ts';
-import {
-  arrived,
-  forget,
-  rewrite,
-  sendPrompt,
-  startChat,
-  talk,
-} from './effects.ts';
+import { forget, rewrite, sendPrompt, startChat, talk } from './effects.ts';
 import { ComposerShape } from './shape.ts';
 import type { Prompt, Setup, Unwritten } from './shape.ts';
 import {
@@ -29,7 +22,6 @@ import {
   canTalk,
   isChatGone,
   joined,
-  nowThere,
   settingsNow,
   textOf,
   withoutNow,
@@ -52,26 +44,16 @@ const CHANGED = {
     ({ _tag: 'NotChanged', why: message }) as const,
 };
 
-const others = ({ model: { unsent } }: Pick<Self, 'model'>, which: string) =>
-  unsent.filter(({ promptId }) => promptId !== which);
-
 const forgetting = ({ model: { notice } }: Pick<Self, 'model'>) =>
   notice?._tag === 'ThrownAway' && notice.unwritten !== null
     ? [forget({ noteId: notice.unwritten.noteId })]
     : [];
 
 const sending = (self: Self, prompt: Prompt) => {
-  const at = there(self.props);
-  if (at === null) return null;
   const { chatId, promptId, computerId } = prompt;
-  const { account, address, key } = at;
-  const args = { account, address, key, prompt };
+  const args = { account: self.props.account.id, prompt };
   const said = { _tag: 'Sending', chatId, promptId } as const;
-  const model = {
-    refused: null,
-    notice: null,
-    unsent: others(self, promptId),
-  };
+  const model = { refused: null, notice: null };
   const command = [
     self.props.chatId === null ? startChat(args) : sendPrompt(args),
     ...forgetting(self),
@@ -109,7 +91,6 @@ const sendingText = (
     settings,
     without: withoutNow(self),
   });
-  if (sent === null) return { model: { text } };
   return {
     ...sent,
     model: { ...sent.model, text: '', picked: null, without: [] },
@@ -183,7 +164,6 @@ export const Composer = ComposerShape.build({
       isUnfolded: false,
       picked: null,
       without: [],
-      unsent: [],
       notice: null,
       refused: null,
     },
@@ -200,7 +180,6 @@ export const Composer = ComposerShape.build({
     })),
   },
   workers: {
-    arrived: { each: nowThere, run: arrived },
     putAway: {
       while: ({ props, model }) => model.isTyping && !props.isShown,
       run: ({ send }) => send({ _tag: 'TypingTurned', isOn: false }),
@@ -220,28 +199,14 @@ export const Composer = ComposerShape.build({
     }),
     TypingTurned: ({ isOn }) => ({ model: { isTyping: isOn } }),
     Unfolded: ({ isOn }) => ({ model: { isUnfolded: isOn } }),
-    RetryAsked: ({ promptId }, self) => {
-      const again = self.model.unsent.find((one) => one.promptId === promptId);
-      return again === undefined ||
-        (self.props.chatId !== null && !canSend(self))
-        ? {}
-        : (sending(self, again) ?? {});
-    },
-    UnsentDropped: ({ promptId }, self) => ({
-      model: { unsent: others(self, promptId) },
-    }),
-    Arrived: ({ promptId }, self) => ({
-      model: { unsent: others(self, promptId) },
-    }),
     Started: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
     Sent: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
-    NotSent: ({ _tag, ...prompt }, self) => {
-      const { chatId, promptId } = prompt;
+    NotSent: ({ chatId, promptId, text, why }, { props, model }) => {
       const settled = { _tag: 'Settled', promptId } as const;
       return {
-        model: { unsent: [...others(self, promptId), prompt] },
+        model: { text: joined(text, model.text), refused: why },
         emit:
-          self.props.chatId === null
+          props.chatId === null
             ? [{ _tag: 'ChatGone', chatId }, settled]
             : settled,
       };

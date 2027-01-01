@@ -8,11 +8,12 @@
  * `animate-shown-late`, for what says something is loading: it fades in
  * only once the wait is long. `animate-pair-*` moves the two dots of a
  * `Spinner`, and `animate-loader-*` is a `Loader` coming in, seen for long
- * enough to be read, and letting go. `press` is how a control answers a
- * finger: down at once while it is `data-pressed`, then landing with
- * `ease-land`. `--press-depth` is how far it goes, and `--press-weight`
- * how much more a small control does. Under a mouse it goes a third as
- * far, and lands without going past.
+ * enough to be read, and letting go. `animate-saved` is the check of a
+ * change that arrived: it lands, is seen, and goes. `press` is how a
+ * control answers a finger: down at once while it is `data-pressed`, then
+ * landing with `ease-land`. `--press-depth` is how far it goes, and
+ * `--press-weight` how much more a small control does. Under a mouse it
+ * goes a third as far, and lands without going past.
  */
 
 @theme {
@@ -269,6 +270,37 @@
     0.9865,
     1
   );
+}
+
+@theme {
+  --animate-saved: saved 1200ms both;
+  --animate-saved-still: saved-still 1200ms both;
+
+  @keyframes saved {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+      animation-timing-function: var(--ease-land);
+    }
+    35%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes saved-still {
+    from,
+    to {
+      opacity: 0;
+    }
+    35%,
+    70% {
+      opacity: 1;
+    }
+  }
 }
 
 @utility press {

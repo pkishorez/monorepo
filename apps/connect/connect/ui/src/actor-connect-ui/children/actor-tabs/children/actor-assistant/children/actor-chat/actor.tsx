@@ -3,6 +3,7 @@ import {
   AddAskedApp,
   DecideAsk,
   MessagesOfChat,
+  SentMessages,
 } from '../../../../../../../replica/index.ts';
 import { there } from '../../../../shared/index.ts';
 import { answerChat, showCard, stopChat } from './effects.ts';
@@ -23,6 +24,7 @@ export const Chat = ChatShape.build({
       answered: [],
       refused: null,
       enlarged: null,
+      whyOpen: null,
       cards: {},
     },
     state: { _tag: 'Still' },
@@ -84,6 +86,28 @@ export const Chat = ChatShape.build({
               )
             : DecideAsk.run({ ...which, isYes, when }, CHANGED),
       };
+    },
+    WhyOpened: ({ changeId }) => ({ model: { whyOpen: changeId } }),
+    WhyClosed: () => ({ model: { whyOpen: null } }),
+    TryAgainAsked: (_, { model: { whyOpen } }) =>
+      whyOpen === null
+        ? {}
+        : {
+            model: { whyOpen: null },
+            command: SentMessages.retry(whyOpen),
+          },
+    DiscardAsked: (_, { props, model: { whyOpen } }) => {
+      if (whyOpen === null) return {};
+      const model = { whyOpen: null };
+      return props.hasStarted
+        ? { model, command: SentMessages.dismiss(whyOpen) }
+        : {
+            model,
+            command: props.unsent.map(({ changeId }) =>
+              SentMessages.dismiss(changeId),
+            ),
+            emit: { _tag: 'Gone' },
+          };
     },
     CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
     CardClosed: () => ({ model: { enlarged: null } }),

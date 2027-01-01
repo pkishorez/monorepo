@@ -1,9 +1,10 @@
 import { PlusIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { AppTitle, reachableComputers } from '@kestack/connect-sdk/ui';
+import { AppTitle } from '@kestack/connect-sdk/ui';
 import { GestureProvider } from '@kestack/use-gesture';
 import { Header, HeaderActions } from '@kestack/web-platform/ui/blocks/header';
 import { Page } from '@kestack/web-platform/ui/blocks/page';
+import { NotSaved } from '@kestack/web-platform/ui/blocks/saving';
 import { Trail, TrailScreen } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -12,7 +13,12 @@ import {
   ToastNotice,
 } from '@kestack/web-platform/ui/components/toast';
 import pkg from '../../../../package.json' with { type: 'json' };
-import { problemWithThing, todoRows } from '../shared/index.ts';
+import {
+  openNotSaved,
+  placesForNew,
+  problemWithThing,
+  todoRows,
+} from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 import { AddDialog } from './add-dialog.tsx';
 import { Todos } from './todos.tsx';
@@ -63,9 +69,7 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
                   {todoRows(self).rows.length > 0 && (
                     <HeaderActions className="pr-3">
                       <Button
-                        disabled={
-                          reachableComputers(data.computers.value).length === 0
-                        }
+                        disabled={placesForNew(self).length === 0}
                         onClick={() => send({ _tag: 'AddOpened' })}
                       >
                         <PlusIcon aria-hidden />
@@ -107,6 +111,12 @@ export function Body(self: ViewPropsOf<typeof TodosShape>) {
           onGone={() => send({ _tag: 'NoticeGone', notice: 'deleted' })}
         />
         <Toaster toaster={toaster} />
+        <NotSaved
+          change={openNotSaved(self)}
+          onClose={() => send({ _tag: 'NotSavedClosed' })}
+          onDiscard={() => send({ _tag: 'DiscardAsked' })}
+          onRetry={() => send({ _tag: 'TryAgainAsked' })}
+        />
         <AddDialog {...self} />
       </div>
     </GestureProvider>

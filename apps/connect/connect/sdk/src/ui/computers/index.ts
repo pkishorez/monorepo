@@ -11,6 +11,7 @@ export {
   awayLine,
   computerForNew,
   hasManyComputers,
+  howSaved,
   reachableComputers,
 } from './shown.ts';
 export { howIsThing, thingLine, Things, thingsLayer } from './things.ts';

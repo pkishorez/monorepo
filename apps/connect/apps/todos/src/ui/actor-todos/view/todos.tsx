@@ -5,12 +5,9 @@ import {
   Trash2Icon,
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  awayLine,
-  hasManyComputers,
-  reachableComputers,
-} from '@kestack/connect-sdk/ui';
+import { awayLine, hasManyComputers } from '@kestack/connect-sdk/ui';
 import { List, ListItem } from '@kestack/web-platform/ui/blocks/list';
+import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { SwipeRow } from '@kestack/web-platform/ui/blocks/swipe-row';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CheckboxRow } from '@kestack/web-platform/ui/components/checkbox';
@@ -25,7 +22,12 @@ import {
 import { MenuItem } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { hasNoComputer, isThing, todoRows } from '../shared/index.ts';
+import {
+  hasNoComputer,
+  isThing,
+  placesForNew,
+  todoRows,
+} from '../shared/index.ts';
 import type { TodosShape } from '../shape.ts';
 import { TodoTitle } from '../../shared/index.ts';
 
@@ -65,7 +67,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
         ))}
       </div>
     );
-  if (status === 'away')
+  if (status === 'away' && placesForNew(self).length === 0)
     return (
       <Empty>
         <EmptyIcon>
@@ -87,7 +89,7 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
         <EmptyDescription>
           Add what comes up, and tick it off here.
         </EmptyDescription>
-        {reachableComputers(computers).length > 0 && (
+        {placesForNew(self).length > 0 && (
           <EmptyActions>
             <Button onClick={() => send({ _tag: 'AddOpened' })}>
               Add a todo
@@ -99,87 +101,100 @@ export function Todos(self: ViewPropsOf<typeof TodosShape>) {
   const namesComputers = hasManyComputers(computers);
   return (
     <List aria-label="Todos">
-      {rows.map(({ computer, row: { todoId, title, done, createdAt } }) => {
-        const { computerId, name, reachable } = computer;
-        const isOpened = isThing(self, computerId, todoId);
-        const change = (isDone: boolean) =>
-          send({ _tag: 'DoneChanged', computerId, todoId, done: isDone });
-        const remove = () =>
-          send({
-            _tag: 'DeleteAsked',
-            computerId,
-            todoId,
-            todo: { title, done, createdAt },
-          });
-        return (
-          <ListItem
-            key={`${computerId}/${todoId}`}
-            divider="check"
-            className="before:z-1"
-          >
-            <SwipeRow
-              className="rounded-none"
-              enabled={reachable}
-              onSwipe={remove}
+      {rows.map(
+        ({
+          computer,
+          row: { todoId, title, done, createdAt },
+          saving,
+          failedId,
+          isAdded,
+        }) => {
+          const { computerId, name } = computer;
+          const isOpened = isThing(self, computerId, todoId);
+          const change = (isDone: boolean) =>
+            send({ _tag: 'DoneChanged', computerId, todoId, done: isDone });
+          const remove = () =>
+            send({
+              _tag: 'DeleteAsked',
+              computerId,
+              todoId,
+              todo: { title, done, createdAt },
+            });
+          return (
+            <ListItem
+              key={`${computerId}/${todoId}`}
+              divider="check"
+              className="before:z-1"
             >
               <SwipeRow
                 className="rounded-none"
-                direction="right"
-                tone="quiet"
-                returns
-                label={done ? 'Not done' : 'Done'}
-                enabled={reachable}
-                onSwipe={() => change(!done)}
+                enabled={isAdded}
+                onSwipe={remove}
               >
-                <ContextMenu
-                  label={title}
-                  disabled={!reachable}
-                  className={cn(
-                    'flex items-center pr-2 hover:bg-foreground/5',
-                    isOpened && 'bg-foreground/5',
-                  )}
-                  items={
-                    <MenuItem destructive onClick={remove}>
-                      <Trash2Icon aria-hidden /> Delete
-                    </MenuItem>
-                  }
+                <SwipeRow
+                  className="rounded-none"
+                  direction="right"
+                  tone="quiet"
+                  returns
+                  label={done ? 'Not done' : 'Done'}
+                  enabled={isAdded}
+                  onSwipe={() => change(!done)}
                 >
-                  <div
-                    ref={isOpened ? keepInView : undefined}
-                    aria-current={isOpened || undefined}
-                    className="min-w-0 flex-1 scroll-my-2"
+                  <ContextMenu
+                    label={title}
+                    disabled={!isAdded}
+                    className={cn(
+                      'flex items-center pr-2 hover:bg-foreground/5',
+                      isOpened && 'bg-foreground/5',
+                    )}
+                    items={
+                      <MenuItem destructive onClick={remove}>
+                        <Trash2Icon aria-hidden /> Delete
+                      </MenuItem>
+                    }
                   >
-                    <CheckboxRow
-                      className="min-h-row px-(--gutter) not-data-disabled:hover:bg-transparent"
-                      title={<TodoTitle title={title} isDone={done} />}
-                      caption={
-                        namesComputers
-                          ? reachable
-                            ? name
-                            : `Can’t reach ${name}`
-                          : null
-                      }
-                      disabled={!reachable}
-                      checked={done}
-                      onCheckedChange={(checked) => change(checked === true)}
+                    <div
+                      ref={isOpened ? keepInView : undefined}
+                      aria-current={isOpened || undefined}
+                      className={cn(
+                        'min-w-0 flex-1 scroll-my-2',
+                        savingClass(saving),
+                      )}
+                    >
+                      <CheckboxRow
+                        className="min-h-row px-(--gutter) not-data-disabled:hover:bg-transparent"
+                        title={<TodoTitle title={title} isDone={done} />}
+                        caption={namesComputers ? name : null}
+                        disabled={!isAdded}
+                        checked={done}
+                        onCheckedChange={(checked) => change(checked === true)}
+                      />
+                    </div>
+                    <Saving
+                      status={saving}
+                      why={`Why “${title}” is not saved`}
+                      onWhy={() => {
+                        if (failedId !== null)
+                          send({ _tag: 'NotSavedOpened', changeId: failedId });
+                      }}
                     />
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-muted-foreground pointer-coarse:not-focus-visible:sr-only"
-                    disabled={!reachable}
-                    aria-label={`Delete ${title}`}
-                    onClick={remove}
-                  >
-                    <Trash2Icon aria-hidden />
-                  </Button>
-                </ContextMenu>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={!isAdded}
+                      className="text-muted-foreground pointer-coarse:not-focus-visible:sr-only"
+                      aria-label={`Delete ${title}`}
+                      onClick={remove}
+                    >
+                      <Trash2Icon aria-hidden />
+                    </Button>
+                  </ContextMenu>
+                </SwipeRow>
               </SwipeRow>
-            </SwipeRow>
-          </ListItem>
-        );
-      })}
+            </ListItem>
+          );
+        },
+      )}
     </List>
   );
 }

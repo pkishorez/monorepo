@@ -3,6 +3,7 @@ import { Accounts } from '@kestack/auth-toolkit/client';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Downloads } from '@kestack/plugin-downloads';
 import { Voice } from '@kestack/plugin-voice';
+import { Replica } from '@kestack/replica-toolkit';
 import { setReduceMotion } from '@kestack/web-platform/ui/foundations';
 import { AccountGroup, ReduceMotion } from '../replica/index.ts';
 import type { CloudUiShape } from './shape.ts';
@@ -143,6 +144,15 @@ const keepFiles = (accounts: ReadonlyArray<string>) =>
     );
   }).pipe(Effect.mapError(({ why }) => ({ message: why })));
 
+const keepQueued = (accounts: ReadonlyArray<string>) => {
+  const folders = accounts.map(
+    (account) => `${AccountGroup.path({ account })}/`,
+  );
+  return Replica.keepLines((queue) =>
+    folders.some((folder) => queue.startsWith(folder)),
+  );
+};
+
 const keepNotes = (accounts: ReadonlyArray<string>) =>
   Effect.flatMap(Voice, ({ notes }) => notes.keepOnly(accounts)).pipe(
     Effect.mapError(({ why }) => ({ message: why })),
@@ -165,6 +175,7 @@ export const keepAccounts = (accounts: ReadonlyArray<string>) =>
     Effect.all(
       [
         whyNot(AccountGroup.effect.keep(accounts)),
+        whyNot(keepQueued(accounts)),
         whyNot(keepFiles(accounts)),
         whyNot(keepNotes(accounts)),
       ],

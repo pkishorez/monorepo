@@ -1,5 +1,8 @@
 import { Deferred, Effect, Equal, Exit, Semaphore, Stream } from 'effect';
-import { ReplicaStorageError } from '../../../contract/index.js';
+import {
+  ReplicaStorage,
+  ReplicaStorageError,
+} from '../../../contract/index.js';
 import type { ReplicaStorageShape, Table } from '../../../contract/index.js';
 
 export const OUTBOX = '$outbox';
@@ -226,3 +229,25 @@ export const makeRecords = (
     run,
   };
 };
+
+export const keepLines = (isKept: (queue: string) => boolean) =>
+  Effect.flatMap(ReplicaStorage, (storage) =>
+    storage.lock(
+      `${OUTBOX}/change`,
+      Effect.scoped(
+        Effect.gen(function* () {
+          const table = yield* storage.open({
+            path: OUTBOX,
+            shape: SHAPE,
+            indexes: [],
+          });
+          const rows = yield* table.read();
+          const remove = rows
+            .filter(({ value }) => !isKept((value as Saved).queue))
+            .map(({ id }) => id);
+          if (remove.length > 0)
+            yield* table.write({ put: [], remove, meta: {} });
+        }),
+      ),
+    ),
+  );

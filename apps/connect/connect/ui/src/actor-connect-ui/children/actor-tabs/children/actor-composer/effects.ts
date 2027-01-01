@@ -11,17 +11,11 @@ import { titleNow } from './shared/index.ts';
 
 type Self = SelfOf<typeof ComposerShape>;
 
-const At = {
-  account: Schema.String,
-  address: Schema.String,
-  key: Schema.String,
-};
+const Sending = Schema.Struct({ account: Schema.String, prompt: Prompt });
 
-const Sending = Schema.Struct({ ...At, prompt: Prompt });
-
-const argsOf = ({ prompt, ...at }: typeof Sending.Type) =>
+const argsOf = ({ prompt, account }: typeof Sending.Type) =>
   Effect.map(Clock.currentTimeMillis, (now) => ({
-    ...at,
+    account,
     computer: prompt.computerId,
     chatId: prompt.chatId,
     promptId: prompt.promptId,
@@ -30,9 +24,15 @@ const argsOf = ({ prompt, ...at }: typeof Sending.Type) =>
   }));
 
 const notSent =
-  (prompt: Prompt) =>
+  ({ chatId, promptId, text }: Prompt) =>
   ({ message }: { readonly message: string }) =>
-    Effect.succeed({ _tag: 'NotSent', ...prompt, why: message } as const);
+    Effect.succeed({
+      _tag: 'NotSent',
+      chatId,
+      promptId,
+      text,
+      why: message,
+    } as const);
 
 export const startChat = Command.make('startChat', {
   args: Sending,
@@ -62,9 +62,6 @@ export const forget = Command.make('forget', {
       return { _tag: 'Changed' } as const;
     }),
 });
-
-export const arrived = (self: Self, promptId: string) =>
-  self.send({ _tag: 'Arrived', promptId });
 
 const saidIn = ({ words, draft, preparing }: NoteNow) => ({
   words,

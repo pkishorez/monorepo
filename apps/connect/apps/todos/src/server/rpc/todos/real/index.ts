@@ -35,9 +35,18 @@ export const todosHandlersLayer = appHandlersLayer(TodosContract, {
   AddTodo: ({ todoId, title, done, createdAt }) =>
     titled(
       title,
-      todos
-        .insert({ todoId, list: INBOX, title, done, createdAt })
-        .pipe(Effect.mapError(refused)),
+      todos.insert({ todoId, list: INBOX, title, done, createdAt }).pipe(
+        Effect.catch((error) =>
+          todos
+            .get({ list: INBOX, todoId })
+            .pipe(
+              Effect.flatMap((there) =>
+                there === null ? Effect.fail(error) : Effect.succeed(there),
+              ),
+            ),
+        ),
+        Effect.mapError(refused),
+      ),
     ),
   UpdateTodo: ({ todoId, ...changes }) =>
     titled(

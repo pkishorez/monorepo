@@ -81,6 +81,26 @@ it('keeps nothing of an account that is not signed in, whoever kept it', () =>
     }),
   ));
 
+it('forgets what an account that signed out had still to send', () =>
+  run(
+    Effect.gen(function* () {
+      const { open } = yield* ReplicaStorage;
+      const queued = yield* open({ path: '$outbox', shape: '1', indexes: [] });
+      yield* queued.write({
+        put: ['ada', 'ada%2Fgrace', 'grace'].map((account) => ({
+          id: account,
+          value: { queue: `account/${account}/computer/macbook` },
+        })),
+        remove: [],
+        meta: {},
+      });
+
+      yield* keepAccounts(['grace']);
+
+      expect((yield* queued.read()).map(({ id }) => id)).toEqual(['grace']);
+    }).pipe(Effect.scoped),
+  ));
+
 it('still deletes the rows when the files cannot be deleted, and says so', () =>
   run(
     Effect.gen(function* () {

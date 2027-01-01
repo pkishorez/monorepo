@@ -27,8 +27,9 @@ import {
   Thing,
 } from '../connect/index.ts';
 import type { AppServer, FileName } from '../connect/index.ts';
-import { fileUrl } from '../app-contract/index.ts';
+import { fileUrl, Refused } from '../app-contract/index.ts';
 import type { AppParts } from '../app-contract/index.ts';
+import { handlersOf } from '../server/handlers.ts';
 import { serveApp } from '../server/run.ts';
 import type { AppServerDefinition } from '../server/define.ts';
 import { appUiLayer } from '../ui/frame/index.ts';
@@ -47,6 +48,7 @@ const DATA_FOLDER = '/data';
 
 const State = Schema.Struct({
   away: Schema.Array(Schema.String),
+  full: Schema.Array(Schema.String),
   isHoldingFiles: Schema.Boolean,
   keptFiles: Schema.Array(KeptFile),
   holds: Schema.Array(Schema.Int),
@@ -84,6 +86,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
     state: State,
     initial: {
       away: [],
+      full: [],
       isHoldingFiles: false,
       keptFiles: [],
       holds: [],
@@ -114,6 +117,29 @@ const connectFake = <Parts extends AppParts, Name extends string>(
           SubscriptionRef.update(state, (now) => ({
             ...now,
             away: now.away.filter((one) => one !== computerId),
+          })),
+      ),
+      FillDisk: Fake.control(
+        State,
+        OneComputer.annotate({
+          description:
+            'Fills the disk of a Computer: the App there refuses every change.',
+        }),
+        ({ computerId }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            full: [...now.full.filter((one) => one !== computerId), computerId],
+          })),
+      ),
+      FreeDisk: Fake.control(
+        State,
+        OneComputer.annotate({
+          description: 'Makes room on that disk again.',
+        }),
+        ({ computerId }, state) =>
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            full: now.full.filter((one) => one !== computerId),
           })),
       ),
       HoldFiles: Fake.control(
@@ -199,7 +225,27 @@ const connectFake = <Parts extends AppParts, Name extends string>(
           let starts = 0;
           let screens = 0;
 
-          for (const { computerId, address } of fakeComputers) {
+          const handlersOn = (computerId: string, name: string) =>
+            Layer.effect(
+              handlersOf<Parts>(),
+              Effect.map(handlersOf<Parts>(), (ready) => ({
+                ...ready,
+                answer: (part) =>
+                  definition.contract.parts[part]?.kind === 'mutation'
+                    ? (input) =>
+                        Effect.gen(function* () {
+                          const { full } = yield* SubscriptionRef.get(state);
+                          if (full.includes(computerId))
+                            return yield* new Refused({
+                              why: `The disk of ${name} is full`,
+                            });
+                          return yield* ready.answer(part)(input);
+                        })
+                    : ready.answer(part),
+              })),
+            ).pipe(Layer.provide(definition.handlers));
+
+          for (const { computerId, name, address } of fakeComputers) {
             const table = {
               layer: Memory.layer(definition.table),
               setup: Effect.void,
@@ -207,7 +253,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
             const start = Effect.gen(function* () {
               const key = `${computerId}-${++starts}`;
               yield* serveApp(
-                definition,
+                { ...definition, handlers: handlersOn(computerId, name) },
                 {
                   listen: (port) =>
                     netHttpServerLayer(address, port).pipe(

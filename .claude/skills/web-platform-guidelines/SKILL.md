@@ -397,6 +397,9 @@ as a banner's "Turn on".
   change at once (a Mutation's `optimistic` patch) and roll back with why
   if refused. A key, a removal or anything that can't be undone waits for
   the answer and says so on its row ("Saving…").
+- A change that can wait offline shows on its own row, with the `saving`
+  block: dimmed on its way, "In queue" while it waits, a check once saved,
+  and an ⓘ that opens why it was refused. Never a banner or a second list.
 
 **Motion** follows How it moves: 150ms `ease-out` for presses and hovers,
 200ms for menus, the sheet curve for drawers, a spring of

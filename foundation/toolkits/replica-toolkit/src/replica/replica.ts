@@ -26,6 +26,7 @@ import {
 } from './tables/index.js';
 import {
   QUEUED,
+  keepLines,
   makeMutation,
   makeOutbox,
   makeTransactions,
@@ -121,6 +122,7 @@ export const makeReplica = (needs: ReplicaNeeds) => ({
   preference,
   mutation: makeMutation({ ...kabuki, writes }),
   outbox,
+  keepLines,
   transactions: makeTransactions(kabuki),
   value,
   requires,

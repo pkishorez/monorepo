@@ -18,6 +18,8 @@ src/
 - Everything the SDK offers, with examples, is in
   `node_modules/@kestack/connect-sdk/README.md`. Read it before you add anything.
 - Its parts for a screen are in `node_modules/@kestack/web-platform/README.md`.
+- To let changes wait while a Computer is away, follow “Change things while a
+  Computer is away” in the SDK's README: every App shows it the same way.
 - Use only what is in `node_modules` now. Nothing else can be installed.
 - Check it with `node node_modules/typescript/bin/tsc -p .`, then reload it in
   Connect. Reloading builds it, and says what is wrong.

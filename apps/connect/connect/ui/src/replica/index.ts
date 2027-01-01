@@ -1,4 +1,4 @@
-import { Effect, Layer, Schedule, Schema, Stream } from 'effect';
+import { Effect, Layer, Result, Schedule, Schema, Stream } from 'effect';
 import { Replica, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
@@ -32,6 +32,7 @@ import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui
 import { Cloud } from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
 import type {
+  AskRefused,
   ConnectServerUnreachable,
   Reach as ReachOfServer,
 } from '../services/connect-server/contract/index.ts';
@@ -379,6 +380,8 @@ const reachIn = (account: string, computer: string) =>
     ),
   );
 
+const Line = Schema.Struct({ account: Schema.String, computer: Schema.String });
+
 const TO_DIAL_AGAIN = '5 seconds';
 
 const fromComputer = <A>(
@@ -398,6 +401,32 @@ const fromComputer = <A>(
           ).pipe(Stream.retry(Schedule.spaced(TO_DIAL_AGAIN))),
     ),
   );
+
+const onceThere = (
+  { account, computer }: typeof Line.Type,
+  ask: (
+    server: ConnectServer['Service'],
+    at: ReachOfServer,
+  ) => Effect.Effect<void, AskRefused | ConnectServerUnreachable>,
+) =>
+  fromComputer(account, computer, (server, at) =>
+    Stream.fromEffect(
+      ask(server, at).pipe(
+        Effect.map(() => Result.succeed(undefined)),
+        Effect.catchTag('AskRefused', (refused) =>
+          Effect.succeed(Result.fail(notDone(refused))),
+        ),
+      ),
+    ),
+  ).pipe(
+    Stream.runHead,
+    Effect.flatMap(Effect.fromOption),
+    Effect.orDie,
+    Effect.flatMap(Effect.fromResult),
+  );
+
+const lineTo = ({ account, computer }: typeof Line.Type) =>
+  ComputerGroup.path({ account, computer });
 
 export const KnownAgents = Replica.single('agents', {
   group: ComputerGroup,
@@ -592,73 +621,87 @@ export const CardPage = Replica.single('card-page', {
     ),
 });
 
+export const chatAsked = ({
+  chatId,
+  agentId,
+  settings,
+  without,
+  promptId,
+  text,
+  at,
+}: {
+  readonly chatId: string;
+  readonly agentId: string;
+  readonly settings: ChatSettings;
+  readonly without: ReadonlyArray<string>;
+  readonly promptId: string;
+  readonly text: string;
+  readonly at: number;
+}): ChatSeen => ({
+  chatId,
+  title: text,
+  agentId,
+  saidAt: at,
+  status: 'Working',
+  problem: null,
+  prompts: [{ promptId, text, at, due: null }],
+  settings,
+  without,
+  asks: [],
+});
+
+const Said = {
+  ...TheComputer,
+  chatId: Schema.String,
+  ...NewPrompt,
+  at: Schema.Finite,
+};
+
 export const StartChat = Replica.mutation('StartChat', {
-  requires: { chats: Chats },
+  queue: lineTo,
+  requires: { chats: Chats, known: KnownComputers },
   args: Schema.Struct({
-    ...OneChat,
-    ...NewPrompt,
+    ...Said,
     agentId: Schema.String,
     settings: ChatSettings,
     without: Schema.Array(Schema.String),
-    at: Schema.Finite,
   }),
   error: NotDone,
-  optimistic: (
-    {
-      account,
-      computer,
-      chatId,
-      agentId,
-      settings,
-      without,
-      promptId,
-      text,
-      at,
-    },
-    { chats },
-  ) => {
-    chats.at({ account, computer }).insert({
-      chatId,
-      title: text,
-      agentId,
-      saidAt: at,
-      status: 'Working',
-      problem: null,
-      prompts: [{ promptId, text, at, due: null }],
-      settings,
-      without,
-      asks: [],
-    });
+  optimistic: ({ account, computer, ...asked }, { chats }) => {
+    chats.at({ account, computer }).insert(chatAsked(asked));
   },
-  run: ({ address, key, chatId, agentId, settings, without, promptId, text }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.start(
-        { address, key },
-        { chatId, agentId, settings, without, promptId, text },
-      ),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, agentId, settings, without, promptId, text, ...line }) =>
+    onceThere(line, ({ chats }, at) =>
+      chats.start(at, { chatId, agentId, settings, without, promptId, text }),
+    ),
 });
 
 export const SendToChat = Replica.mutation('SendToChat', {
-  requires: { chats: Chats },
-  args: Schema.Struct({ ...OneChat, ...NewPrompt, at: Schema.Finite }),
+  queue: lineTo,
+  requires: { chats: Chats, known: KnownComputers },
+  args: Schema.Struct(Said),
   error: NotDone,
   optimistic: (
     { account, computer, chatId, promptId, text, at },
     { chats },
   ) => {
     chats.at({ account, computer }).update(chatId, (chat) => {
+      if (chat.prompts.some((one) => one.promptId === promptId)) return;
       chat.prompts = [...chat.prompts, { promptId, text, at, due: null }];
       chat.status = 'Working';
       chat.problem = null;
       chat.saidAt = at;
     });
   },
-  run: ({ address, key, chatId, promptId, text }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.send({ address, key }, { chatId, promptId, text }),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, promptId, text, ...line }) =>
+    onceThere(line, ({ chats }, at) =>
+      chats.send(at, { chatId, promptId, text }),
+    ),
 });
+
+const MESSAGES = [StartChat, SendToChat] as const;
+
+export const SentMessages = Replica.transactions(MESSAGES);
 
 export const ChangeChat = Replica.mutation('ChangeChat', {
   requires: { chats: Chats },
@@ -931,14 +974,17 @@ export const MakePrimary = Replica.mutation('MakePrimary', {
     ).pipe(Effect.mapError(notDone)),
 });
 
-export const replicaLayer = Layer.mergeAll(
-  KnownAgents.layer,
-  KnownSchedules.layer,
-  KnownMemories.layer,
-  Chats.layer,
-  ChatMessages.layer,
-  CardPage.layer,
-).pipe(
+export const replicaLayer = Replica.outbox(MESSAGES).pipe(
+  Layer.provideMerge(
+    Layer.mergeAll(
+      KnownAgents.layer,
+      KnownSchedules.layer,
+      KnownMemories.layer,
+      Chats.layer,
+      ChatMessages.layer,
+      CardPage.layer,
+    ),
+  ),
   Layer.provideMerge(
     Layer.mergeAll(
       KnownComputers.layer,

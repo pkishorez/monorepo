@@ -21,6 +21,7 @@ import {
   RestoreSchedule,
   ScheduleChange,
   ScheduleSeen,
+  SentMessages,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
@@ -133,6 +134,7 @@ export const AssistantShape = Actor.define('Assistant', {
       description:
         'Makes this Computer the primary one: the Assistant opens on it from now on.',
     }),
+    NotStarted: { chatId: ChatId },
     Done: {},
     Refused: { why: Why },
     NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
@@ -145,6 +147,7 @@ export const AssistantShape = Actor.define('Assistant', {
     chats: KnownChats.data,
     schedules: KnownSchedules.data,
     memories: KnownMemories.data,
+    sent: SentMessages.data,
   },
 });
 

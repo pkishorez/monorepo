@@ -104,12 +104,14 @@ import {
   stopsUnread,
 } from './talking.ts';
 import {
+  bothAreSent,
   claudeSignsIn,
   claudeSignsOut,
   computerTurnsOff,
   computerTurnsOn,
   lineDrops,
   lineIsBack,
+  saysAndStartsAway,
 } from './trouble.ts';
 import {
   accepts,
@@ -606,6 +608,15 @@ export const flows = Flow.group('Assistant', {
       lineIsBack(week),
       readsOn(week),
     ]),
+    'says-while-away': Flow.make(
+      'Says more while the Computer is away, and it is sent later',
+      [
+        noChats,
+        asks(dinner),
+        saysAndStartsAway(thanks, dinner, instantWalk),
+        bothAreSent(thanks, dinner, instantWalk),
+      ],
+    ),
     'turned-off': Flow.make('The Computer is turned off while Claude writes', [
       noChats,
       startsReading(week),

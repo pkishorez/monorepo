@@ -10,7 +10,6 @@ import {
   agentNow,
   appsNow,
   blockedBy,
-  canSend,
   canTalk,
   faceNow,
   hasSend,
@@ -19,13 +18,11 @@ import {
   modelLine,
   modelNow,
   saidNow,
-  unsentHere,
 } from '../shared/index.ts';
 import { AppsDrawer } from './apps-drawer.tsx';
 import { Bar } from './bar.tsx';
 import { Choices } from './choices.tsx';
 import { FixIt } from './fix-it.tsx';
-import { Unsent } from './unsent.tsx';
 
 export function Body({
   modelPicker,
@@ -66,12 +63,6 @@ export function Body({
   };
   return (
     <div {...root} className="contents">
-      <Unsent
-        prompts={unsentHere(self)}
-        isOff={isNew ? !isHere : !canSend(self)}
-        onRetry={(promptId) => send({ _tag: 'RetryAsked', promptId })}
-        onDrop={(promptId) => send({ _tag: 'UnsentDropped', promptId })}
-      />
       {state._tag === 'Unwritten' && (
         <AboveComposer>
           <p role="alert" className="text-label text-pretty text-destructive">

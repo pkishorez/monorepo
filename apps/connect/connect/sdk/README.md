@@ -111,12 +111,13 @@ pnpm add @kestack/connect-sdk effect react react-dom
 | Export                                                                                 | What it does                                                                                                                                                                                                                         |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `defineAppUi`                                                                          | Defines an App's UI: its contract, and the component to draw given the SDK's Layer.                                                                                                                                                  |
-| `appReplica`                                                                           | The App's contract on every Computer, as replica-toolkit definitions: `collection`, `single` and `mutation` by name, and `ask` for a call of your own.                                                                               |
+| `appReplica`                                                                           | The App's contract on every Computer, as replica-toolkit definitions: `collection`, `single`, `mutation` and `offlineMutation` by name, and `ask` for a call of your own.                                                            |
 | `onComputer`                                                                           | The `group` and `gate` that keep a replica-toolkit definition of your own for each Computer.                                                                                                                                         |
 | `AppServers`                                                                           | The Service behind `appReplica`, for an Actor's `requires`.                                                                                                                                                                          |
 | `Computers`                                                                            | The Service with the App's Computers and the one the User chose; `data`, `read`, `eachData`, `readEach` and `choose` are ready for an Actor.                                                                                         |
 | `shownComputers`                                                                       | The Computers the App should show: the chosen one, or all of them.                                                                                                                                                                   |
 | `rowsTogether`                                                                         | The rows `readEach` read on every Computer shown, in one list, and whether an empty one means loading, away or nothing there.                                                                                                        |
+| `howSaved`                                                                             | How far the changes of a row are: `saved`, `sending`, `queued` while its Computer is away, or `failed`.                                                                                                                              |
 | `hasManyComputers`, `reachableComputers`, `computerForNew`, `awayLine`, `changeFailed` | What every App says and picks the same way: whether rows name their Computer, where something new may go and goes, that none can be reached, and why a change failed.                                                                |
 | `AppTitle`                                                                             | An App's large title, first in its header, over the Computers it shows; it opens a drawer to pick one, to read about the App, and to check for updates. For an App built from a folder it shows its builds instead, with **Reload**. |
 | `Files`                                                                                | The Service that keeps files on this device, forgets them, and opens one to an address to play; `data` and `read` list the kept ones for an Actor.                                                                                   |
@@ -348,8 +349,9 @@ StopAsked: () => ({ command: Updates.stop({}) }),
   from the last one seen when a Computer comes back. `app.single('Notes')` is
   one value, followed when the contract says `live`; `staleTime` and `persist`
   are replica-toolkit's.
-- A call, or a mutation, fails with `Refused` at once when the Computer cannot be reached, and
-  when it goes away before it answers.
+- A call, or a `mutation`, fails with `Refused` at once when the Computer cannot be reached, and
+  when it goes away before it answers. An `offlineMutation` waits for it:
+  [Change things while a Computer is away](#change-things-while-a-computer-is-away).
 - An App with a `card` has `thing: Things.data`, read with `Things.read()`: the
   `{ collection, id, computerId }` the address names, or `null`. Show it, say
   `thingLine(howIsThing(…), 'todo', thing, computers)` when there is one, and run
@@ -374,6 +376,76 @@ StopAsked: () => ({ command: Updates.stop({}) }),
   `Haptics` plays one when no part says it, such as at each step of a drag:
   `haptics.play('light')`, `firm`, `success`, `warning` or `error`, or a list
   of taps, each with `at` in milliseconds, `strength` and `crispness`.
+
+### Change things while a Computer is away
+
+Every App does this the same way, so a person learns it once:
+
+| The change           | What its row shows                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------- |
+| on its way           | It is changed at once, and dimmed.                                                                |
+| its Computer is away | It stays dimmed and says “In queue”. It is sent, in order, as soon as the Computer is back.       |
+| saved                | It lights up, and a check lands for a moment.                                                     |
+| refused              | An ⓘ on the right. It opens what was tried and why it failed, with **Discard** and **Try again**. |
+
+The list is the same with and without a network: no banner, and no second list
+of what waits. From [Todos](../../apps/todos/README.md):
+
+```tsx
+// each change, made with offlineMutation in place of mutation
+export const AddTodo = app.offlineMutation('AddTodo', {
+  changes: Todos,
+  optimistic: ({ todoId, title }, todos) =>
+    todos.insert({ todoId, title, list: INBOX, done: false }),
+});
+
+const CHANGES = [AddTodo, UpdateTodo, DeleteTodo] as const;
+
+// what is not saved yet: an Actor reads it with TodoChanges.read()
+export const TodoChanges = Replica.transactions(CHANGES);
+
+// once in the App, or nothing is sent
+export const replicaLayer = Replica.outbox(CHANGES).pipe(
+  Layer.provideMerge(Todos.layer),
+);
+
+// in the View, for each row, with the changes whose args name it
+const saving = howSaved(changes, computer);
+
+<ListText>
+  <ListTitle className={savingClass(saving)}>{row.title}</ListTitle>
+</ListText>
+<Saving status={saving} why={`Why “${row.title}” is not saved`} onWhy={…} />
+
+// once in the View; its buttons run TodoChanges.dismiss(id) and TodoChanges.retry(id)
+<NotSaved change={…} onClose={…} onDiscard={…} onRetry={…} />
+```
+
+`Saving`, `savingClass` and `NotSaved` are in
+`@kestack/web-platform/ui/blocks/saving`.
+
+- **Use it for a small change to one thing**: add, edit, tick, move, delete.
+- **Keep `mutation` or `ask` for what needs its answer now**: a search, a
+  download, an import, a payment, anything that is wrong to do hours later.
+  Say that it needs the Computer.
+- **Make the id in the UI**, with `crypto.randomUUID()`, and give the time as an
+  argument. Later changes then name the same thing before the server has seen it.
+- **The server may get a change twice**, as its answer can be lost on the way.
+  Adding what is there already answers what is there, and is not an error.
+- **`optimistic` may run again** over a row that has the change. Set values;
+  never count up or append without looking.
+- **Send only what changed.** A change that waited lands on what the thing is
+  by then, and the last one to arrive wins.
+- **`run` succeeds once the change is kept on the device**, not once it is
+  sent. It fails only when the device cannot keep it: then give the words back.
+- **Do not change what an input means, or make a new field of it required.** A
+  change that waits is never upgraded. One the new version cannot read is not
+  sent.
+- **A refused add has no row.** Draw one from the arguments of its change, so
+  that there is something to press.
+- **Test it in one flow**: take the Computer away, add, change and delete, bring
+  it back, and see all of it saved. Add one more flow for a change that is
+  refused.
 
 ### Test an App without Connect
 

@@ -7,11 +7,14 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
+import { savingClass } from '@kestack/web-platform/ui/blocks/saving';
+import type { SavingStatus } from '@kestack/web-platform/ui/blocks/saving';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { AgentSeen, ChatSeen } from '../../../../../../replica/index.ts';
 import { chatLine } from '../shared/index.ts';
+import type { Unsent } from '../shared/index.ts';
 import { useUnsaid } from '../../../view/shared/index.ts';
 import { ChatActions } from './shared/index.ts';
 
@@ -21,6 +24,7 @@ export function ChatRows({
   chats,
   open,
   isHere,
+  unsentIn,
   agentOf,
   onOpen,
   onRename,
@@ -29,6 +33,7 @@ export function ChatRows({
   readonly chats: ReadonlyArray<ChatSeen>;
   readonly open: string | null;
   readonly isHere: boolean;
+  readonly unsentIn: (chatId: string) => Unsent | null;
   readonly agentOf: (agentId: string) => AgentSeen | null;
   readonly onOpen: (chatId: string) => void;
   readonly onRename: (chat: ChatSeen) => void;
@@ -38,13 +43,14 @@ export function ChatRows({
     <List aria-label="Chats" navigable>
       {chats.map((chat) => {
         const { chatId, title } = chat;
+        const unsent = unsentIn(chatId);
         return (
           <ListItem key={chatId} divider="none">
             <ContextMenu
               label={title}
               items={
                 <ChatActions
-                  isOff={!isHere}
+                  isOff={!isHere || unsent !== null}
                   onRename={() => onRename(chat)}
                   onRemove={() => onRemove(chatId)}
                 />
@@ -53,7 +59,11 @@ export function ChatRows({
               <ChatRow
                 chat={chat}
                 isOpen={chatId === open}
-                line={chatLine(chat, agentOf(chat.agentId))}
+                saving={unsent?.saving ?? 'saved'}
+                line={chatLine(
+                  unsent === null ? chat : { ...chat, status: 'Resting' },
+                  agentOf(chat.agentId),
+                )}
                 onOpen={() => onOpen(chatId)}
               />
             </ContextMenu>
@@ -67,11 +77,13 @@ export function ChatRows({
 function ChatRow({
   chat: { chatId, title, status, saidAt },
   isOpen,
+  saving,
   line,
   onOpen,
 }: {
   readonly chat: ChatSeen;
   readonly isOpen: boolean;
+  readonly saving: SavingStatus;
   readonly line: string;
   readonly onOpen: () => void;
 }) {
@@ -82,7 +94,11 @@ function ChatRow({
       type="button"
       {...ROW_DATA}
       aria-current={isOpen ? 'page' : undefined}
-      className={cn(rowClass({ lines: 2 }), 'py-2.75 pointer-fine:py-2')}
+      className={cn(
+        rowClass({ lines: 2 }),
+        'py-2.75 pointer-fine:py-2',
+        savingClass(saving),
+      )}
       onClick={onOpen}
     >
       <ListText>
@@ -100,7 +116,13 @@ function ChatRow({
           )}
         </span>
       </ListText>
-      {tone === null ? (
+      {saving === 'queued' ? (
+        <span className="shrink-0 text-label text-muted-foreground">
+          In queue
+        </span>
+      ) : saving === 'failed' ? (
+        <span className="shrink-0 text-label text-destructive">Not sent</span>
+      ) : tone === null ? (
         <Freshness
           at={saidAt}
           className="shrink-0 text-caption text-muted-foreground"

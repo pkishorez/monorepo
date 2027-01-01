@@ -5,7 +5,6 @@ import {
   agentOf,
   agentsSeen,
   chatSeen,
-  chatsSeen,
   howLine,
   modelUsed,
   there,
@@ -108,31 +107,16 @@ export const blockedBy = (now: Now) => {
 };
 
 export const canSend = (now: Now) =>
-  there(now.props) !== null &&
   blockedBy(now) === null &&
   chatNow(now)?.status !== 'Waiting' &&
   (now.props.chatId === null ? agentNow(now) : chatNow(now)) !== null;
-
-export const unsentHere = ({ props, model }: Pick<Now, 'props' | 'model'>) =>
-  model.unsent.filter(
-    ({ computerId }) => computerId === props.computer.computerId,
-  );
-
-export const nowThere = (now: Now) => {
-  const there = chatsSeen(now)
-    .filter(({ $sync }) => $sync.status === 'synced')
-    .flatMap(({ prompts }) => prompts.map(({ promptId }) => promptId));
-  return now.model.unsent
-    .map(({ promptId }) => promptId)
-    .filter((promptId) => there.includes(promptId));
-};
 
 export const isListening = ({ state }: Pick<Self, 'state'>) =>
   state._tag === 'Talking';
 
 export const notSent = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   const said = state._tag === 'Still' ? '' : textOf(state.words);
-  return joined(model.text, said) || (model.unsent[0]?.text ?? '');
+  return joined(model.text, said);
 };
 
 export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {

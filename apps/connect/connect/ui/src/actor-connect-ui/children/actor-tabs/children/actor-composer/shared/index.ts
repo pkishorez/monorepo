@@ -14,11 +14,9 @@ export {
   modelLine,
   modelNow,
   notSent,
-  nowThere,
   saidNow,
   settingsNow,
   titleNow,
-  unsentHere,
   withoutNow,
 } from './selectors.ts';
 export { goneModel, withModel } from './setup.ts';

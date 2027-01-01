@@ -62,7 +62,7 @@ describe('the todos server', () => {
       }),
     ));
 
-  it('refuses a second todo with the same id, and says why', () =>
+  it('answers the same when a change is sent again, as its answer may be lost', () =>
     run(
       Effect.gen(function* () {
         const { calls: todos } = yield* openAppServer(todosServer);
@@ -72,10 +72,11 @@ describe('the todos server', () => {
           done: false,
           createdAt: '2026-12-21',
         };
-        yield* todos.AddTodo(todo);
-        const refused = yield* Effect.flip(todos.AddTodo(todo));
-        expect(refused._tag).toBe('Refused');
-        expect(refused._tag === 'Refused' ? refused.why : '').not.toBe('');
+        const added = yield* todos.AddTodo(todo);
+        expect(yield* todos.AddTodo(todo)).toEqual(added);
+        yield* todos.DeleteTodo({ todoId: 't1' });
+        const again = yield* todos.DeleteTodo({ todoId: 't1' });
+        expect(again.meta._d).toBe(true);
       }),
     ));
 

@@ -15,6 +15,7 @@ import {
   RestoreChat,
   RestoreMemory,
   RestoreSchedule,
+  SentMessages,
 } from '../../../../../replica/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { ask, forgetChats } from './effects.ts';
@@ -22,12 +23,14 @@ import { AssistantShape } from './shape.ts';
 import type { Removed } from './shape.ts';
 import { agentOf, chatSeen, chatsSeen, there } from '../../shared/index.ts';
 import {
+  chatShown,
   chatsRead,
   listedNow,
   memoriesSeen,
   needsAnswer,
   removedId,
   schedulesSeen,
+  unsentIn,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
@@ -88,6 +91,7 @@ export const Assistant = AssistantShape.build({
       account: props.account.id,
       computer: props.computer.computerId,
     })),
+    sent: SentMessages.read(),
   },
   workers: {
     forgetChats: { each: listedNow, run: forgetChats },
@@ -191,6 +195,7 @@ export const Assistant = AssistantShape.build({
         ANSWERED,
       ),
     }),
+    NotStarted: ({ chatId }) => ({ emit: { _tag: 'ChatGone', chatId } }),
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
@@ -212,7 +217,7 @@ export const Assistant = AssistantShape.build({
       },
       key: (chatId) => chatId,
       props: (self) => {
-        const chat = chatSeen(self, self.row);
+        const chat = chatShown(self, self.row);
         return {
           account: self.props.account,
           connections: self.props.connections,
@@ -226,6 +231,8 @@ export const Assistant = AssistantShape.build({
             self.props.sending?.chatId === self.row
               ? self.props.sending.promptId
               : null,
+          hasStarted: chatSeen(self, self.row) !== null,
+          unsent: unsentIn(self, self.row),
           refused: self.model.refused,
           removed: self.model.removed,
           schedules: schedulesSeen(self),
@@ -242,6 +249,7 @@ export const Assistant = AssistantShape.build({
           chatId,
           title,
         }),
+        Gone: (_, chatId) => ({ _tag: 'NotStarted', chatId }),
         Removed: (_, chatId) => ({ _tag: 'RemoveAsked', chatId }),
         ScheduleChanged: ({ scheduleId, change }) => ({
           _tag: 'ScheduleChangeAsked',

@@ -9,6 +9,7 @@ export {
   computerForNew,
   Computers,
   hasManyComputers,
+  howSaved,
   howIsThing,
   thingLine,
   onComputer,

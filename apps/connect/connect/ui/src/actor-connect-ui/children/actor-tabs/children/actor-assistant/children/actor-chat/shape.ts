@@ -20,6 +20,7 @@ import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
+import { Unsent } from '../../shared/index.ts';
 import {
   ForgetAsked,
   Removed,
@@ -32,6 +33,8 @@ import {
 const Request = Schema.String.annotate({ examples: ['which-color'] });
 
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
+
+const ChangeId = Schema.String.annotate({ examples: ['a-change'] });
 
 const Title = Schema.String.annotate({ examples: ['My todos'] });
 
@@ -57,6 +60,8 @@ export const ChatShape = Actor.define('Chat', {
     agent: Schema.NullOr(AgentSeen),
     sending: Schema.NullOr(PromptId),
     isComing: Schema.Boolean,
+    hasStarted: Schema.Boolean,
+    unsent: Schema.Array(Unsent),
     refused: Schema.NullOr(Why),
     schedules: Schema.NullOr(Schema.Array(ScheduleSeen)),
     memories: Schema.NullOr(Schema.Array(MemorySeen)),
@@ -67,6 +72,7 @@ export const ChatShape = Actor.define('Chat', {
     refused: Schema.NullOr(Why),
     answered: Schema.Array(Schema.String),
     enlarged: Schema.NullOr(Schema.String),
+    whyOpen: Schema.NullOr(Schema.String),
     cards: Schema.Record(
       Schema.String,
       Schema.Struct({
@@ -115,6 +121,23 @@ export const ChatShape = Actor.define('Chat', {
     ScheduleRemoveAsked,
     ForgetAsked,
     UndoAsked,
+    WhyOpened: Schema.Struct({ changeId: ChangeId }).annotate({
+      title: 'See why it is not sent',
+      description: 'Opens the drawer about a message that was not sent.',
+    }),
+    WhyClosed: Schema.Struct({}).annotate({
+      title: 'Close it',
+      description: 'Closes that drawer, and keeps the message.',
+    }),
+    TryAgainAsked: Schema.Struct({}).annotate({
+      title: 'Try again',
+      description: 'Sends the message that is open once more.',
+    }),
+    DiscardAsked: Schema.Struct({}).annotate({
+      title: 'Discard',
+      description:
+        'Forgets the message that is open, and the chat with it when it never started.',
+    }),
     CardEnlarged: Schema.Struct({ card: OneCard }).annotate({
       title: 'Show a card in full',
       description: 'Opens one card of this chat over it, as it is now.',
@@ -145,6 +168,7 @@ export const ChatShape = Actor.define('Chat', {
     Went,
     Renamed: { title: Title },
     Removed: {},
+    Gone: {},
     ScheduleChanged: ScheduleChangeAsked.fields,
     ScheduleRemoved: ScheduleRemoveAsked.fields,
     Forgotten: ForgetAsked.fields,

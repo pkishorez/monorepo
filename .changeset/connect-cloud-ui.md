@@ -14,3 +14,4 @@
 - Local development signs in without Google.
 - Connect opens, updates and reloads behind one loader, the same as its splash screen on iOS and Android, and shows only once all of it is ready.
 - Connect that has not started after 30 seconds says so, and is tried again with a press.
+- Signing out also deletes the messages that still wait for a Computer.

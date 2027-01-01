@@ -103,6 +103,13 @@ export const PUNCH = {
   from: 0.94,
 } as const;
 
+export const SAVED = {
+  shownMs: 1200,
+  landed: 35,
+  leaves: 70,
+  from: 0.4,
+} as const;
+
 /**
  * The spring for anything that follows a finger, for Motion's
  * `transition`: unlike a curve, it carries on from the speed a drag let

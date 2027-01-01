@@ -16,11 +16,16 @@ import {
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
 import { awayLine, linkTo, reachOf } from '../../../../../shared/index.ts';
-import { agentOf, chatsSeen } from '../../../shared/index.ts';
+import { agentOf } from '../../../shared/index.ts';
 import type { AssistantPlace } from '../../../shared/index.ts';
 import { ComposerSlot, Rename } from '../../../view/shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
-import { chatsRead, removedLine } from '../shared/index.ts';
+import {
+  chatsRead,
+  chatsShown,
+  removedLine,
+  unsentIn,
+} from '../shared/index.ts';
 import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
 import { LoadingRows } from './shared/index.ts';
@@ -36,7 +41,7 @@ export function Body({
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
-  const chats = chatsSeen(self);
+  const chats = chatsShown(self);
   const { removed } = model;
   const isPending = chatsRead(self)._tag === 'Pending';
   const isHere = reachOf(props) !== null;
@@ -74,8 +79,8 @@ export function Body({
             }
             dock={<ComposerSlot chatId={null} />}
           >
-            {isPending && isHere && <LoadingRows />}
-            {isPending && !isHere && away !== null && (
+            {isPending && isHere && chats.length === 0 && <LoadingRows />}
+            {isPending && !isHere && away !== null && chats.length === 0 && (
               <p className="pt-3 text-body text-pretty text-muted-foreground">
                 Its chats show here once {name} is back.
               </p>
@@ -94,6 +99,7 @@ export function Body({
                 chats={chats}
                 open={chatId}
                 isHere={isHere}
+                unsentIn={(which) => unsentIn(self, which).at(-1) ?? null}
                 agentOf={(agentId) => agentOf(self, agentId)}
                 onOpen={(opened) => go({ chatId: opened })}
                 onRename={(renamed) => {

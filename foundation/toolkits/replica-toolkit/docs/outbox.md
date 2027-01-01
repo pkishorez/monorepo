@@ -77,15 +77,15 @@ the page is seen again, and when any tab adds or retries a change.
 
 ### For the app to do
 
-| What                                                         | What to do                                                                                                                                |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| the backend gets a change twice                              | ignore an `id` it has seen, or make the call safe to repeat                                                                               |
-| `optimistic` runs over a row that already has the change     | make it safe: set a value, or take out the item with that id before adding it. `count += 1` shows one too many for a moment               |
-| `run` never answers                                          | give it a timeout that fails with `ReplicaOffline`; its line waits until it ends                                                          |
-| one account signs out and another signs in                   | clearing a Group does not drop its changes: `dismiss` them, put the account in `args`, and have `run` use that account's session, or fail |
-| args hold a secret                                           | do not put it there, as args are saved on disk: read it in `run`                                                                          |
-| a later change needs one that failed                         | it is sent anyway, and the backend must refuse it                                                                                         |
-| a change is removed by the browser with the rest of the site | ask for persistent storage if that matters                                                                                                |
+| What                                                         | What to do                                                                                                                                                                                               |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the backend gets a change twice                              | ignore an `id` it has seen, or make the call safe to repeat                                                                                                                                              |
+| `optimistic` runs over a row that already has the change     | make it safe: set a value, or take out the item with that id before adding it. `count += 1` shows one too many for a moment                                                                              |
+| `run` never answers                                          | give it a timeout that fails with `ReplicaOffline`; its line waits until it ends                                                                                                                         |
+| one account signs out and another signs in                   | clearing a Group does not drop its changes: name the account in `queue` and run `Replica.keepLines` with the ones to keep, put the account in `args`, and have `run` use that account's session, or fail |
+| args hold a secret                                           | do not put it there, as args are saved on disk: read it in `run`                                                                                                                                         |
+| a later change needs one that failed                         | it is sent anyway, and the backend must refuse it                                                                                                                                                        |
+| a change is removed by the browser with the rest of the site | ask for persistent storage if that matters                                                                                                                                                               |
 
 ### Known limits
 

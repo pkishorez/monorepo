@@ -6,6 +6,7 @@ import type {
   ChatSeen,
 } from '../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../shared/index.ts';
+import type { Unsent } from '../../../shared/index.ts';
 import { Chat } from '../index.ts';
 import { duesIn, linesOf, ranLine, shownFrom } from '../shared/index.ts';
 
@@ -93,6 +94,8 @@ const props = (
   agent: CLAUDE as AgentSeen | null,
   sending: null as string | null,
   isComing: false,
+  hasStarted: true,
+  unsent: [] as ReadonlyArray<Unsent>,
   refused: null,
   removed: null,
   schedules: [],
@@ -115,7 +118,29 @@ const commands = (s: ReturnType<typeof start>) =>
 
 const RED = { color: { choices: ['red'] } };
 
+const FAILED: Unsent = {
+  changeId: 'a-change',
+  promptId: 'first',
+  text: 'My list',
+  at: 1,
+  saving: 'failed',
+  why: 'No room',
+};
+
 describe('Chat', () => {
+  it('lets go of a message that was refused, and of the chat when it never started', () => {
+    for (const hasStarted of [true, false]) {
+      const s = Story.start(Chat, {
+        props: { ...props(), hasStarted, unsent: [FAILED] },
+      });
+      s.send({ _tag: 'WhyOpened', changeId: 'a-change' });
+      s.send({ _tag: 'DiscardAsked' });
+      expect(s.model.whyOpen).toBeNull();
+      if (hasStarted) expect(() => s.emitted({ _tag: 'Gone' })).toThrow();
+      else s.emitted({ _tag: 'Gone' });
+    }
+  });
+
   it('shows what was just sent at the top, and the first prompt without it', () => {
     const s = Story.start(Chat, {
       props: {
@@ -263,7 +288,15 @@ const lines = (
   seen: Partial<ChatSeen> = {},
   agents: Talk['agents'] = {},
   dues: ReadonlyMap<string, number> = new Map(),
-) => linesOf({ items, agents }, { ...chat(), ...seen }, props().apps, dues);
+  unsent: ReadonlyArray<Unsent> = [],
+) =>
+  linesOf(
+    { items, agents },
+    { ...chat(), ...seen },
+    props().apps,
+    dues,
+    unsent,
+  );
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
@@ -291,6 +324,27 @@ describe('what a chat shows', () => {
         { title: 'Read b.txt', isFailed: true },
       ],
     });
+  });
+
+  it('keeps what waits for its Computer or was refused, and starts no agent for it', () => {
+    const first = { promptId: 'first', text: 'My list', at: 1, due: null };
+    const waiting = (saving: Unsent['saving'], promptId: string) => ({
+      changeId: `${promptId}-change`,
+      promptId,
+      text: promptId,
+      at: 1,
+      saving,
+      why: '',
+    });
+    const shown = (...unsent: ReadonlyArray<Unsent>) =>
+      lines([], { status: 'Working', prompts: [first] }, {}, new Map(), unsent);
+    expect(
+      shown(waiting('queued', 'first'), waiting('failed', 'second')),
+    ).toMatchObject([
+      { kind: 'Said', saving: 'queued' },
+      { kind: 'Said', saving: 'failed', changeId: 'second-change' },
+    ]);
+    expect(shown(waiting('sending', 'first')).at(-1)?.kind).toBe('Doing');
   });
 
   it('says what the agent does now, and nothing more once it writes', () => {
@@ -397,7 +451,7 @@ describe('what a chat shows', () => {
     };
     const before = lines([], asked);
     const after = lines([prompt('p', 'Go')], asked);
-    expect(before).toEqual([
+    expect(before).toMatchObject([
       { key: 'prompt/0', kind: 'Said', text: 'Go', isUnread: false },
     ]);
     expect(after).toEqual(before);
