@@ -1,6 +1,7 @@
 import Capacitor
 import CoreHaptics
 import Foundation
+import UIKit
 
 /// Plays a run of taps through Core Haptics, each at its own time, strength and crispness.
 @objc(HapticsPlugin)
@@ -11,7 +12,19 @@ public class HapticsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "play", returnType: CAPPluginReturnPromise)
     ]
 
+    private let queue = DispatchQueue(label: "kestack.haptics", qos: .userInteractive)
     private var engine: CHHapticEngine?
+
+    override public func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(warm),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
+        warm()
+    }
+
+    @objc private func warm() {
+        queue.async { try? self.ready()?.start() }
+    }
 
     private func ready() throws -> CHHapticEngine? {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return nil }
@@ -19,7 +32,7 @@ public class HapticsPlugin: CAPPlugin, CAPBridgedPlugin {
         let made = try CHHapticEngine()
         made.playsHapticsOnly = true
         made.isAutoShutdownEnabled = true
-        made.resetHandler = { [weak made] in try? made?.start() }
+        made.resetHandler = { [weak self] in self?.warm() }
         engine = made
         return made
     }
@@ -39,7 +52,7 @@ public class HapticsPlugin: CAPPlugin, CAPBridgedPlugin {
                 ],
                 relativeTime: (tap["at"] as? Double ?? 0) / 1000)
         }
-        DispatchQueue.main.async {
+        queue.async {
             do {
                 guard let engine = try self.ready(), !events.isEmpty else {
                     return call.resolve()
