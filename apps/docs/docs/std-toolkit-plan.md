@@ -65,8 +65,8 @@ Also:
 - Where there are two answers, both look alike until both are told. Then the one
   not taken turns hollow, and no line leaves it.
 - A topic always has the same place, so people learn where things are.
-- The movement is as slow and soft as the voice. The camera takes about 1.2 to
-  1.6 seconds, ease in and out, and moves in the quiet between two sentences.
+- The movement is as slow and soft as the voice. The camera takes about 1.4 to
+  1.8 seconds, ease in and out, and moves in the quiet between two sentences.
 - A topic starts straight with its substance. Only its last line may lead on to
   the next one.
 - One recording for a desktop, where the map goes across, and a phone, where it
@@ -81,11 +81,23 @@ read instead, and the picture itself is not pressed.
 - **The map button**, at the top: a miniature of the map beside the name of the
   topic. The block being told fills as it goes, and a told one stays filled.
 
-The map button pauses the voice, and the miniature grows into the place of the
-picture. Topics there open and fold as in the sidebar, as large blocks with small
-pictures. Picking one fades the map out and the topic in, and the voice starts on
-it. Closing the map goes on from the same place. At the end, the map opens by
-itself.
+The map button never pauses the voice. It lays the list of topics over the
+picture, which goes soft behind it and plays on, with the sentence and the pause
+button still clear below. The rows are compact, open and fold as in the sidebar,
+and the one being told fills as it goes. Picking one closes the list and starts
+the voice there. The button, a press beside the rows, or Esc closes it.
+
+At the end the whole map stays in sight, and nothing opens over it.
+
+### Words while things move
+
+- A name never leaves its block, and never crosses its own picture: it is at the
+  top before the picture comes in.
+- A name that needs two lines in a small block walks into one line as the block
+  grows, and never jumps.
+- New blocks slide out from behind the one they belong to. They are solid, never
+  lie over each other, and get their names once they are clear.
+- What the picture leaves fades early, so no large, cut-off words pass the edge.
 
 Keys: space to pause, Esc to close the map.
 
