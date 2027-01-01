@@ -93,5 +93,5 @@ export const PANEL_CLASS = PANEL;
 
 export const SWIPE_PANEL_CLASS = cn(
   PANEL,
-  'w-full shrink-0 snap-start snap-always [touch-action:pan-y_pinch-zoom]',
+  'w-full shrink-0 overflow-x-clip snap-start snap-always [touch-action:pan-y_pinch-zoom]',
 );

@@ -1,26 +1,32 @@
-import { Clock, Effect, Schedule, Stream } from 'effect';
+import { Clock, Effect, Schedule, Schema, Stream } from 'effect';
+import { Accounts, CLAUDE } from '@kestack/ai-toolkit/accounts';
+import type { SigningIn } from '@kestack/ai-toolkit/accounts';
+import { Command } from '@kestack/kabuki';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
-import { CodingAgents } from '../../../services/coding-agents/contract/index.ts';
-import type { SigningIn } from '../../../services/coding-agents/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
 import type { Agent, AgentsShape } from './shape.ts';
 import {
   checkKey,
   liveAgents,
+  mainProvider,
+  samePlace,
   seenAgents,
+  seenStatus,
+  seenUsage,
   toCheck,
-  usualAgents,
-  whyNotUsable,
+  waitingFor,
 } from './shared/index.ts';
 
 type Self = SelfOf<typeof AgentsShape>;
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
 
-const NOT_AN_AGENT =
-  'No agent ever used this folder. Add a new one, and sign in to it here.';
-const ONE_ANTIGRAVITY = 'Antigravity keeps one account for each Computer.';
+const ONCE_A_DAY = Schedule.spaced('1 day');
+
+const PATIENCE = '40 seconds';
+
+const TOO_LONG = 'It took too long to answer.';
 
 const refused = (why: string) => ({ _tag: 'Refused', why }) as const;
 
@@ -32,10 +38,8 @@ export const recover = (self: Self) =>
       Effect.retry({ schedule: AGAIN_LATER }),
       Effect.orDie,
     );
-    const { homes } = yield* CodingAgents;
-    const usual = usualAgents(homes).filter(
-      ({ agentId }) => !stored.some((agent) => agent.agentId === agentId),
-    );
+    const hasClaude = stored.some(({ provider }) => provider === CLAUDE);
+    const usual = hasClaude ? [] : [yield* usualClaude];
     yield* Effect.forEach(usual, data.keepAgent).pipe(
       Effect.catch(({ message }) => Effect.logWarning(message)),
     );
@@ -47,7 +51,15 @@ export const check = (self: Self, key: string) =>
     const { model } = yield* self.get;
     const agent = model.agents.find((one) => checkKey(model, one) === key);
     if (agent === undefined) return;
-    const status = yield* (yield* CodingAgents).status(agent).pipe(
+    const status = yield* (yield* Accounts).status(agent).pipe(
+      Effect.map(seenStatus),
+      Effect.timeout(PATIENCE),
+      Effect.catchTags({
+        AccountsFailed: ({ why }) =>
+          Effect.succeed({ _tag: 'Failed', why } as const),
+        TimeoutError: () =>
+          Effect.succeed({ _tag: 'Failed', why: TOO_LONG } as const),
+      }),
       Effect.catchCause((cause) =>
         Effect.as(Effect.logWarning(`${agent.name} broke`, cause), {
           _tag: 'Failed',
@@ -68,11 +80,20 @@ export const readUsage = (self: Self, key: string) =>
     const { model } = yield* self.get;
     const agent = model.agents.find((one) => checkKey(model, one) === key);
     if (agent === undefined) return;
+    const limits = yield* (yield* Accounts).limits(agent).pipe(
+      Effect.timeout(PATIENCE),
+      Effect.catchCause((cause) =>
+        Effect.as(
+          Effect.logWarning(`${agent.name} did not say its usage`, cause),
+          null,
+        ),
+      ),
+    );
     yield* self.send({
       _tag: 'UsageRead',
       agentId: agent.agentId,
       asked: model.checks[agent.agentId]?.answered ?? 0,
-      usage: yield* (yield* CodingAgents).usage(agent),
+      usage: limits === null ? null : seenUsage(limits),
     });
   });
 
@@ -95,7 +116,7 @@ export const signIn = (self: Self, key: string) =>
         return yield* Effect.never;
       });
     yield* Effect.gen(function* () {
-      const signing = yield* (yield* CodingAgents).signIn(agent);
+      const signing = yield* (yield* Accounts).signIn(agent);
       const { link, code, wantsCode } = signing;
       yield* self.send({
         _tag: 'SignInShown',
@@ -120,6 +141,44 @@ export const signIn = (self: Self, key: string) =>
           why: 'Signing in broke. Try again.',
         }),
       ),
+    );
+  });
+
+export const workOnClaudeCode = (self: Self, work: string) =>
+  Effect.gen(function* () {
+    const { installClaude, updateClaude } = yield* Accounts;
+    yield* work === 'Installing' ? installClaude : updateClaude;
+    yield* self.send({ _tag: 'ClaudeCodeReady' });
+  }).pipe(
+    Effect.catchTag('AccountsFailed', ({ why }) =>
+      self.send({ _tag: 'ClaudeCodeFailed', why }),
+    ),
+    Effect.catchDefect((defect) =>
+      self.send({ _tag: 'ClaudeCodeFailed', why: String(defect) }),
+    ),
+  );
+
+export const signOut = Command.make('signOut', {
+  args: Schema.Struct({ provider: Schema.String, home: Schema.String }),
+  run: (account) =>
+    Effect.flatMap(Accounts, (accounts) => accounts.signOut(account)).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning('A removed account was not signed out', cause),
+      ),
+    ),
+});
+
+export const keepClaudeCodeUpdated = (self: Self) =>
+  Effect.gen(function* () {
+    const { keepClaudeUpdated } = yield* Accounts;
+    yield* keepClaudeUpdated.pipe(
+      Effect.flatMap((isNewer) =>
+        isNewer ? self.send({ _tag: 'ClaudeCodeUpdated' }) : Effect.void,
+      ),
+      Effect.catchCause((cause) =>
+        Effect.logWarning('Claude Code was not updated', cause),
+      ),
+      Effect.repeat(ONCE_A_DAY),
     );
   });
 
@@ -151,7 +210,7 @@ const liveAgent = (self: Self, agentId: string) =>
     const { model } = yield* ready(self);
     const agent = liveAgents(model).find((one) => one.agentId === agentId);
     return agent === undefined
-      ? yield* Effect.fail(refused('This agent is not here any more.'))
+      ? yield* Effect.fail(refused('This account is not here any more.'))
       : { agent, model };
   });
 
@@ -164,43 +223,40 @@ const onceKept = (self: Self, agentId: string) =>
     if (why !== undefined) return yield* Effect.fail(refused(why));
   });
 
-const named = (name: string | undefined) =>
-  name?.trim() === ''
-    ? Effect.fail(refused('An agent needs a name.'))
-    : Effect.void;
-
-const homeAt = (folder: string) =>
-  Effect.gen(function* () {
-    const found = yield* (yield* CodingAgents).locate(folder);
-    return found ?? (yield* Effect.fail(refused(NOT_AN_AGENT)));
-  });
-
-const freeHome = (
-  model: Parameters<typeof whyNotUsable>[0],
-  home: string,
-  except: string | null,
-) => {
-  const why = whyNotUsable(model, { home, except });
-  return why === null ? Effect.void : Effect.fail(refused(why));
-};
-
-const newAgent = (
+const placed = (
   agentId: string,
   name: string,
-  { kind, home }: Pick<Agent, 'kind' | 'home'>,
+  provider: string,
+  taken: ReadonlyArray<Agent>,
 ) =>
-  Effect.map(Clock.currentTimeMillis, (addedAt): Agent => ({
-    agentId,
-    list: 'all',
-    kind,
-    name,
-    home,
-    model: null,
-    effort: null,
-    addedAt,
-    firstSince: null,
-    removedAt: null,
-  }));
+  Effect.gen(function* () {
+    const place = yield* (yield* Accounts).place(provider, taken);
+    return {
+      ...place,
+      agentId,
+      list: 'all',
+      name,
+      addedAt: yield* Clock.currentTimeMillis,
+      removedAt: null,
+    } satisfies Agent;
+  });
+
+const usualClaude = Effect.suspend(() =>
+  placed(CLAUDE, mainProvider(CLAUDE)?.name ?? CLAUDE, CLAUDE, []),
+);
+
+const providerNamed = (provider: string) =>
+  Effect.gen(function* () {
+    const main = mainProvider(provider);
+    if (main !== undefined) return main.name;
+    const { providers } = yield* Accounts;
+    const found = (yield* providers.pipe(
+      Effect.mapError(({ why }) => refused(why)),
+    )).find(({ id }) => id === provider);
+    return found === undefined
+      ? yield* Effect.fail(refused('Connect does not know this provider.'))
+      : found.name;
+  });
 
 const keepNew = (self: Self, agent: Agent) =>
   Effect.andThen(
@@ -208,97 +264,61 @@ const keepNew = (self: Self, agent: Agent) =>
     onceKept(self, agent.agentId),
   );
 
+const checked = (self: Self, agentId: string) =>
+  Effect.gen(function* () {
+    yield* self.send({ _tag: 'CheckAsked', agentId });
+    yield* self.until(
+      ({ model }) => !toCheck(model).some((agent) => agent.agentId === agentId),
+    );
+  });
+
 export const operations = {
   agents: (self) =>
+    Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
+      Stream.filter(({ state }) => state._tag === 'Ready'),
+      Stream.map(({ model }) => seenAgents(model)),
+      Stream.changesWith(
+        (before, after) => JSON.stringify(before) === JSON.stringify(after),
+      ),
+      Stream.toQueue({ capacity: 'unbounded' }),
+    ),
+  add: (self, { agentId, provider }) =>
     Effect.gen(function* () {
-      const { userHome, homes } = yield* CodingAgents;
-      return yield* Stream.unwrap(
-        Effect.map(self.changes, Stream.fromQueue),
-      ).pipe(
-        Stream.filter(({ state }) => state._tag === 'Ready'),
-        Stream.map(({ model }) => ({
-          userHome,
-          homes,
-          agents: seenAgents(model),
-        })),
-        Stream.changesWith(
-          (before, after) => JSON.stringify(before) === JSON.stringify(after),
-        ),
-        Stream.toQueue({ capacity: 'unbounded' }),
+      const { model } = yield* ready(self);
+      const waiting = waitingFor(model, provider);
+      if (waiting !== undefined) return { agentId: waiting.agentId };
+      const name = yield* providerNamed(provider);
+      const taken = liveAgents(model);
+      const count = taken.filter((one) => one.provider === provider).length;
+      const agent = yield* placed(
+        agentId,
+        count === 0 ? name : `${name} ${count + 1}`,
+        provider,
+        taken,
       );
-    }),
-  add: (self, { agentId, name, home: folder }) =>
-    Effect.gen(function* () {
-      yield* named(name);
-      const { kind, home } = yield* homeAt(folder);
-      const { model } = yield* ready(self);
-      yield* freeHome(model, home, null);
-      const before = model.agents.find((agent) => agent.home === home);
-      if (before !== undefined) {
-        yield* self.send({ _tag: 'RestoreAsked', agentId: before.agentId });
-        return yield* onceKept(self, before.agentId);
-      }
-      yield* keepNew(self, yield* newAgent(agentId, name, { kind, home }));
-    }),
-  addNew: (self, { agentId, kind }) =>
-    Effect.gen(function* () {
-      const agents = yield* CodingAgents;
-      const { model } = yield* ready(self);
-      const home = agents.homes[kind];
-      const usual = model.agents.find((agent) => agent.home === home);
-      if (usual === undefined) {
-        yield* keepNew(self, yield* newAgent(agentId, kind, { kind, home }));
+      const before = model.agents.find(
+        (one) => one.removedAt !== null && samePlace(one, agent),
+      );
+      if (before === undefined) {
+        yield* keepNew(self, agent);
         return { agentId };
       }
-      if (usual.removedAt !== null) {
-        yield* self.send({ _tag: 'RestoreAsked', agentId: usual.agentId });
-        yield* onceKept(self, usual.agentId);
-        return { agentId: usual.agentId };
-      }
-      if (kind === 'Antigravity')
-        return yield* Effect.fail(refused(ONE_ANTIGRAVITY));
-      const made = yield* agents
-        .makeHome(kind)
-        .pipe(Effect.mapError(({ why }) => refused(why)));
-      const count = liveAgents(model).filter((agent) => agent.kind === kind);
-      yield* keepNew(
-        self,
-        yield* newAgent(agentId, `${kind} ${count.length + 1}`, made),
-      );
-      return { agentId };
+      yield* self.send({ _tag: 'RestoreAsked', agentId: before.agentId });
+      yield* onceKept(self, before.agentId);
+      return { agentId: before.agentId };
     }),
-  change: (self, { agentId, change }) =>
+  rename: (self, { agentId, name }) =>
     Effect.gen(function* () {
-      const { agent, model } = yield* liveAgent(self, agentId);
-      yield* named(change.name);
-      const moved =
-        change.home === undefined ? undefined : yield* homeAt(change.home);
-      if (moved !== undefined && moved.kind !== agent.kind)
-        return yield* Effect.fail(
-          refused(
-            `This folder is ${moved.kind}, and this agent ${agent.kind}.`,
-          ),
-        );
-      if (moved !== undefined) yield* freeHome(model, moved.home, agentId);
-      yield* self.send({
-        _tag: 'ChangeAsked',
-        agentId,
-        change: {
-          ...change,
-          ...(moved === undefined ? {} : { home: moved.home }),
-        },
-        at: yield* Clock.currentTimeMillis,
-      });
+      yield* liveAgent(self, agentId);
+      if (name.trim() === '')
+        return yield* Effect.fail(refused('An account needs a name.'));
+      yield* self.send({ _tag: 'RenameAsked', agentId, name: name.trim() });
       yield* onceKept(self, agentId);
     }),
   check: (self, { agentId }) =>
     Effect.gen(function* () {
       yield* liveAgent(self, agentId);
-      yield* self.send({ _tag: 'CheckAsked', agentId });
-      yield* self.until(
-        ({ model }) =>
-          !toCheck(model).some((agent) => agent.agentId === agentId),
-      );
+      yield* checked(self, agentId);
     }),
   signIn: (self, { agentId }) =>
     Effect.gen(function* () {
@@ -320,6 +340,16 @@ export const operations = {
     }),
   stopSignIn: (self, { agentId }) =>
     self.send({ _tag: 'SignInStopped', agentId }),
+  useKey: (self, { agentId, key }) =>
+    Effect.gen(function* () {
+      const { agent } = yield* liveAgent(self, agentId);
+      if (key.trim() === '')
+        return yield* Effect.fail(refused('Paste the key first.'));
+      yield* (yield* Accounts)
+        .useKey(agent, key.trim())
+        .pipe(Effect.mapError(({ why }) => refused(why)));
+      yield* checked(self, agentId);
+    }),
   remove: (self, { agentId }) =>
     Effect.gen(function* () {
       yield* liveAgent(self, agentId);
@@ -330,14 +360,8 @@ export const operations = {
       });
       yield* onceKept(self, agentId);
     }),
-  restore: (self, { agentId }) =>
-    Effect.gen(function* () {
-      const { model } = yield* ready(self);
-      const agent = model.agents.find((one) => one.agentId === agentId);
-      if (agent === undefined)
-        return yield* Effect.fail(refused('This agent is not here any more.'));
-      yield* freeHome(model, agent.home, agentId);
-      yield* self.send({ _tag: 'RestoreAsked', agentId });
-      yield* onceKept(self, agentId);
-    }),
+  installClaudeCode: (self) =>
+    self.send({ _tag: 'ClaudeCodeAsked', work: 'Installing' }),
+  updateClaudeCode: (self) =>
+    self.send({ _tag: 'ClaudeCodeAsked', work: 'Updating' }),
 } satisfies OperationsOf<typeof AgentsShape>;

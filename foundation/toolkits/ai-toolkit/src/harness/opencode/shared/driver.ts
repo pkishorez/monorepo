@@ -6,6 +6,7 @@ import type {
   Event,
   ForkOptions,
   Methods,
+  OpenCodeAccounts,
   OpenCodeService,
   Prompt,
   SessionID,
@@ -47,6 +48,7 @@ export interface DriverShape {
   ) => Effect.Effect<void, OpenCodeError>;
   readonly methods: Methods;
   readonly addMcp: OpenCodeService['addMcp'];
+  readonly accounts: OpenCodeAccounts;
   readonly client: Effect.Effect<Client, OpenCodeError>;
 }
 

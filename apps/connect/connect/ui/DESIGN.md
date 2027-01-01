@@ -6,17 +6,18 @@ What the User agreed to, and why. The words for UI are in the
 ```
 bottom tabs: ( Computers | Assistant | …one for each App on any Computer )
 Computers    no Computer: how to bring one · one: its page, right here · more: a list of them
-  Computer     its Apps · its agents · Stop, Start, Remove
+  Computer     its Apps · its accounts · its models · Stop, Start, Remove
     App          tap → Trail · its settings: Update, Remove · Open at the thumb
     Add an App   tap → Drawer · the Apps it lacks, and From a folder → Dialog · pick, name, Add and build
-    agent        tap → Trail · its settings: sign-in, usage, model, thinking, name, home folder, used first; Remove
-    Add an agent tap → Drawer · another account of Claude or Codex, Antigravity, or From a folder
+    account      tap → Trail · sign-in, what is left, its models, name; Sign out
+    Add an account  tap → Drawer · Claude, ChatGPT, Grok… and every other provider
+    Favourite models  tap → Trail · tabs: Favourites | All
+      a favourite     tap → Drawer · thinking, speed, Start new chats with it, Remove
   the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
 Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
-  the Composer one bar: its field, its model, its Apps, and Talk
-  its model    in the bar → Drawer · Favourites and each agent as tabs, thinking, speed, web search; the Computer beside Done
-  its Apps     in the bar → Drawer · a grid, All or None
+  the Composer one bar: its field, its model, and Talk
+  its model    in the bar → Drawer · Favourites and each account as tabs, thinking, speed
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
@@ -31,9 +32,9 @@ an App       the App itself, on the whole screen
    they stay, so nothing on it moves. Only the App on the screen
    can have it, and Back with it.
 3. **A setting lives on the thing it changes**, and opens in the Trail from
-   wherever it is needed. An App's is on that App's page, an agent's on that agent's.
-   A chat's are in its Composer: its model and its Apps side by side, each
-   in a Drawer of its own. Each names only what was changed.
+   wherever it is needed. An App's is on that App's page, an account's on that account's.
+   Models have one page for the whole Computer, as a favourite may be of any account.
+   A chat's are in its Composer: its model, with its thinking and speed.
    Settings holds only what is for all of Connect: the accounts, this device
    (theme, reduce motion, haptics) and Connect's own update.
 4. **An App is opened once, for all its Computers.** Its page stays when they
@@ -99,30 +100,32 @@ The landing does not go away: it turns into the opening.
 - **The Drawer answers in this order**: what happened, what to do, the tool's own words with
   **Copy error**, then how long it took and the last few builds.
 
-## A Computer's agents
+## A Computer's accounts and models
 
-- **Each account is an agent**, and an agent is a home folder. The usual folders
-  of Claude and Codex are there by themselves. Another account gets a new folder by
-  itself, and one already signed in is added by picking its folder.
+- **Accounts come first, then models.** An account is a plan the User signed in to, or a key.
+  Which program runs it is never shown, and neither is where its files lie.
 - **The row says who is signed in and what is left**, or the one thing to do: "Sign in
   needed", "Not installed".
-- **Signing in happens on the agent's page.** It opens the agent's own page, and
+- **Signing in happens on the account's page.** It opens the provider's own page, and
   brings a code back or shows one to type there. A failed one says why, with **Try again**.
 - **Usage is what is left**, now and this week, and when it is full again. What was
   known shows at once, and is asked again behind it each time the page opens.
-- **Connect never picks another agent by itself**, however little is left.
-- **Folders that can't be picked are shown**, with why: "Already added", "This is
-  Codex, not Claude".
-- **Every setting is there at once**, on one page: a choice opens a Drawer, a name a
-  Dialog. Model and Thinking are Automatic until the User chooses.
-- **Removing an agent happens at once**, with **Undo**. Its folder is never touched.
-- **While the Computer is away** the page shows what it said last, and nothing can
+- **Connect never picks another account by itself**, however little is left.
+- **Claude Code asks for something only when it must**: **Install** when it is missing, **Update** when it
+  is too old, and a line to do it on the Computer when Connect can't.
+- **One page holds every model of a Computer**, by account, each with a star. What is
+  starred is a favourite, in the order the User starred them, and **the first one starts every
+  new chat**. There is no model to choose on an account.
+- **A chat picks among the favourites** first, then any model of each account. A chat that
+  began keeps its account, so there it picks among that one's models.
+- **Signing out asks first**, as it can't be undone without signing in again. Its chats stay to read.
+- **While the Computer is away** the pages show what they said last, and nothing can
   be changed.
 
 ## Talking to the Assistant
 
 - **The bar has three looks**, the same whether the Assistant works or not. Empty: the field,
-  the model, the Apps and **Talk**. Recording: ✕, the sound, ✓ and **Send**. With words: the
+  the model and **Talk**. Recording: ✕, the sound, ✓ and **Send**. With words: the
   words above, **Talk** to say more, and **Send**.
 - **Spoken and typed words are one text**, in one field. Pressing the words edits them.
 - **Nothing listens before Talk is pressed**, and nothing is sent by itself, however long it
@@ -133,8 +136,8 @@ The landing does not go away: it turns into the opening.
   Computer is away, and while the Assistant waits for an answer to its question.
 - **What is said while the Assistant works reaches it at its next step.** It is never queued.
   **Stop**, above the bar, ends all of it, what was said meanwhile included.
-- **The model and the Apps can be changed at any time**, but not while recording. A new model
-  starts with the next reply. The button names the model, and a screen reader the agent too.
+- **The model can be changed at any time**, but not while recording. A new one
+  starts with the next reply. The button names the model, and a screen reader the account too.
 - **A phone call ends the recording**, and what was said is kept, never sent.
 - **The bar grows upward**, to two lines with words in it, and to four while a long text is
   typed or the words of a recording are pressed. It is the one thing here whose height moves:
@@ -171,8 +174,8 @@ The landing does not go away: it turns into the opening.
 - An update shows where it matters: a dot on the tab of each App that changed,
   "Update available" under its title, and **Update** in its About and its settings.
   The Computers tab has a dot for Connect's own, which waits as **Update** beside the
-  account at the top of the Computers and in **Settings**, and for the
-  agent used first when it is signed out.
+  account at the top of the Computers and in **Settings**, and for an
+  account that new chats start with when it is signed out.
 - **Every About and every App's settings say how it stands**, and so does Settings for
   Connect: "Up to date", when it was released, and **Check for updates**. When an
   update waits the same row says so, with **Update**, so nothing moves. It never says
@@ -255,6 +258,11 @@ The landing does not go away: it turns into the opening.
 - **One Update for Connect and every App, offered in each of them**: pressing it in
   one App restarted the others, and each place offered what belonged to another.
 
+- **A model and thinking on each account, and one account used first**: three places to
+  look for what a new chat starts with.
+- **Apps to switch on and off for each chat**: nobody did, and it was one more button in a bar
+  that has room for two.
+- **Home folders on the screen**, to add one already used or to tell two apart: a name does that.
 - **One drawer for all a chat uses**: the Apps were under the models, out of sight, and a
   long list of pills had nothing that led.
 - **A tick on the pill**: two small buttons beside each other, and what was accepted could

@@ -132,12 +132,8 @@ export const failureMessage = (known: Known) => {
 export const isSignedOut = ({ status }: Pick<AgentSeen, 'status'>) =>
   status?._tag === 'SignedOut';
 
-export const firstNeedsSignIn = (
-  agents: ReadonlyArray<Pick<AgentSeen, 'status' | 'isFirst'>>,
-) => agents.some((agent) => agent.isFirst && isSignedOut(agent));
-
-export const appsLine = (used: ReadonlyArray<Pick<YourApp, 'name'>>) => {
-  const [only] = used;
-  if (only === undefined) return 'no Apps';
-  return used.length === 1 ? only.name : `${used.length} Apps`;
-};
+export const noneSignedIn = (
+  agents: ReadonlyArray<Pick<AgentSeen, 'status'>>,
+) =>
+  agents.some(isSignedOut) &&
+  !agents.some(({ status }) => status === null || status._tag === 'Ready');

@@ -6,7 +6,7 @@ import {
   ChangeChat,
   KnownAgents,
   KnownChats,
-  UseApp,
+  KnownFavourites,
 } from '../../../../../replica/index.ts';
 import { agentsSeen, there } from '../../shared/index.ts';
 import {
@@ -24,7 +24,6 @@ import {
   joined,
   settingsNow,
   textOf,
-  withoutNow,
 } from './shared/index.ts';
 import { Body, Notices } from './view/index.ts';
 
@@ -89,11 +88,10 @@ const sendingText = (
     text,
     agentId: agent.agentId,
     settings,
-    without: withoutNow(self),
   });
   return {
     ...sent,
-    model: { ...sent.model, text: '', picked: null, without: [] },
+    model: { ...sent.model, text: '', picked: null },
   };
 };
 
@@ -123,23 +121,6 @@ const picking = ({ props }: Pick<Self, 'props'>, picked: Setup) => {
       };
 };
 
-const switching = (self: Self, apps: ReadonlyArray<string>, isOn: boolean) => {
-  const { props, model } = self;
-  if (props.chatId === null) {
-    const left = model.without.filter((app) => !apps.includes(app));
-    return { model: { without: isOn ? left : [...left, ...apps] } };
-  }
-  const at = there(props);
-  if (at === null) return {};
-  const { chatId } = props;
-  return {
-    model: { refused: null },
-    command: apps.map((app) =>
-      UseApp.run({ ...at, chatId, app, isOn }, CHANGED),
-    ),
-  };
-};
-
 const thrownAway = (
   words: ReadonlyArray<Word>,
   unwritten: Unwritten | null = null,
@@ -163,7 +144,6 @@ export const Composer = ComposerShape.build({
       isTyping: false,
       isUnfolded: false,
       picked: null,
-      without: [],
       notice: null,
       refused: null,
     },
@@ -177,6 +157,9 @@ export const Composer = ComposerShape.build({
     chats: KnownChats.read(({ props }) => ({
       account: props.account.id,
       computer: props.computer.computerId,
+    })),
+    favourites: KnownFavourites.read(({ props }) => ({
+      account: props.account.id,
     })),
   },
   workers: {
@@ -224,14 +207,6 @@ export const Composer = ComposerShape.build({
     }),
     SetupPicked: ({ computerId, agentId, settings }, self) =>
       picking(self, { computerId, agentId, settings }),
-    AppSwitched: ({ app, isOn }, self) => switching(self, [app], isOn),
-    AllAppsSwitched: ({ isOn }, self) => {
-      const without = withoutNow(self);
-      const changed = self.props.apps
-        .map(({ id }) => id)
-        .filter((id) => without.includes(id) === isOn);
-      return switching(self, changed, isOn);
-    },
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: ({ which }, self) => {

@@ -8,7 +8,6 @@ import type {
 } from '../../projection/index.ts';
 import type {
   AgentError,
-  Capabilities,
   Failed,
   ForkInput,
   Harness,
@@ -74,7 +73,6 @@ export const OwnStep = Data.taggedEnum<OwnStep>();
 
 export interface Adapter<H extends Harness = Harness> {
   readonly harness: H;
-  readonly capabilities: Capabilities;
   readonly status: Effect.Effect<Status, Failed>;
   readonly start: (input: StartInput<H>, background: boolean) => Steps;
   readonly send: (input: SendInput<H>) => Steps;

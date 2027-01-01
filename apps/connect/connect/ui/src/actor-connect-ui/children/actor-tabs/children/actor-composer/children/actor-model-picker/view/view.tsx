@@ -17,22 +17,27 @@ import {
 } from '@kestack/web-platform/ui/components/tabs';
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import type {
+  AgentSeen,
+  ChatSettings,
+} from '../../../../../../../../replica/index.ts';
 import { reachOf } from '../../../../../../../shared/index.ts';
-import { howLine, modelName } from '../../../../../shared/index.ts';
+import { howLine, modelUsed, withModel } from '../../../../../shared/index.ts';
+import { AccountMark, How } from '../../../../../view/shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 import {
   agentsShown,
   FAVOURITES,
   favouritesShown,
-  isFavourite,
-  noAgentSaid,
-  settingsFor,
+  modelChosen,
+  noAccountSaid,
   tabNow,
 } from '../shared/index.ts';
-import { AgentSetup } from './agent-setup.tsx';
+import { AccountModels } from './account-models.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
 import { Favourites } from './favourites.tsx';
-import { AgentMark } from '../../../view/shared/index.ts';
+
+const AS_IT_COMES = { model: null, effort: null, speed: null };
 
 type Self = ViewPropsOf<typeof ModelPickerShape>;
 
@@ -66,56 +71,55 @@ export function Body(self: Self) {
 
 function Choosing(self: Self) {
   const { props, send } = self;
-  const { computer, computers, connections, agent, isNew } = props;
+  const { computer, computers, connections, agent, settings, isNew } = props;
   const { computerId } = computer;
-  const isKept = isFavourite(self);
   const shown = agentsShown(props);
+  const favourites = favouritesShown(self);
+  const chosen = modelChosen(props);
+  const isOff = !isNew && reachOf(props) === null;
+  const pick = (one: AgentSeen, picked: ChatSettings) =>
+    send({
+      _tag: 'SetupPicked',
+      computerId,
+      agentId: one.agentId,
+      settings: picked,
+    });
   return (
     <>
       <div className="flex items-center gap-3.5">
         {agent !== null && (
-          <AgentMark kind={agent.kind} name={agent.name} size="large" />
+          <AccountMark
+            provider={agent.provider}
+            name={agent.name}
+            size="large"
+          />
         )}
         <Now {...self} />
-        {props.settings !== null && agent !== null && (
-          <Button
-            variant="ghost"
-            size="icon"
-            flush="end"
-            haptic="light"
-            aria-pressed={isKept}
-            aria-label={
-              isKept ? 'Remove from Favourites' : 'Keep in Favourites'
-            }
-            className={cn(
-              'text-muted-foreground [&_svg]:size-5',
-              isKept && 'text-star hover:text-star [&_svg]:fill-current',
-            )}
-            onClick={() => send({ _tag: 'FavouriteSwitched', isOn: !isKept })}
-          >
-            <StarIcon aria-hidden />
-          </Button>
-        )}
       </div>
       <Tabs
         fill
         value={tabNow(self)}
         onValueChange={(next) => send({ _tag: 'TabPicked', tab: String(next) })}
-        className="-mx-5 h-[min(27.5rem,58dvh)] flex-none gap-0"
+        className="-mx-5 h-[min(22rem,46dvh)] flex-none gap-0"
       >
         <TabsList look="line" aria-label="What to choose from" className="px-5">
-          <TabsTab value={FAVOURITES}>Favourites</TabsTab>
-          {shown.map(({ agentId, name }) => (
-            <TabsTab key={agentId} value={agentId}>
-              {shown.length > 1 ? name : 'Models'}
+          <TabsTab value={FAVOURITES} aria-label="Favourites">
+            <StarIcon aria-hidden className="size-5" />
+          </TabsTab>
+          {shown.map(({ agentId, provider, name }) => (
+            <TabsTab key={agentId} value={agentId} aria-label={name}>
+              <AccountMark provider={provider} name={name} size="tiny" />
             </TabsTab>
           ))}
         </TabsList>
         <TabsPanels>
           <TabsPanel value={FAVOURITES} className={PANEL_CLASS}>
             <Favourites
-              favourites={favouritesShown(self)}
-              onPick={(setup) => send({ _tag: 'SetupPicked', ...setup })}
+              favourites={favourites}
+              agent={agent}
+              model={chosen}
+              isOff={isOff}
+              onPick={pick}
             />
           </TabsPanel>
           {shown.map((one) => (
@@ -124,17 +128,35 @@ function Choosing(self: Self) {
               value={one.agentId}
               className={PANEL_CLASS}
             >
-              <AgentSetup
+              <AccountModels
                 agent={one}
-                settings={settingsFor(props, one)}
-                isChosen={one.agentId === agent?.agentId}
-                isOff={!isNew && reachOf(props) === null}
-                onSettings={(settings) =>
+                chosen={one.agentId === agent?.agentId ? chosen : null}
+                favourites={favourites}
+                isOff={isOff}
+                onPick={(model) =>
+                  pick(
+                    one,
+                    withModel(
+                      one,
+                      one.agentId === agent?.agentId && settings !== null
+                        ? settings
+                        : AS_IT_COMES,
+                      model,
+                    ),
+                  )
+                }
+                onStar={(model, isOn) =>
                   send({
-                    _tag: 'SetupPicked',
-                    computerId,
+                    _tag: 'FavouriteSwitched',
                     agentId: one.agentId,
-                    settings,
+                    model,
+                    isOn,
+                  })
+                }
+                onSetUp={() =>
+                  send({
+                    _tag: 'Went',
+                    to: { _tag: 'Agent', computerId, agent: one.agentId },
                   })
                 }
               />
@@ -142,6 +164,14 @@ function Choosing(self: Self) {
           ))}
         </TabsPanels>
       </Tabs>
+      {agent !== null && settings !== null && (
+        <How
+          agent={agent}
+          settings={settings}
+          isOff={isOff}
+          onSettings={(changed) => pick(agent, changed)}
+        />
+      )}
       <div className="flex shrink-0 items-center gap-2.5">
         {isNew && (
           <ComputerMenu
@@ -183,15 +213,13 @@ function Choosing(self: Self) {
 
 function Now({ props }: Self) {
   const { agent, settings } = props;
-  const none = noAgentSaid(props);
-  const title =
-    agent === null ? none.title : modelName(agent, settings?.model ?? null);
+  const none = noAccountSaid(props);
   const how =
     agent === null || settings === null ? '' : howLine(agent, settings);
   return (
     <div className="min-w-0 flex-1">
       <DrawerTitle className="truncate py-0 pr-0 text-title">
-        {title}
+        {agent === null ? none.title : modelUsed(agent, settings)}
       </DrawerTitle>
       <DrawerDescription className="truncate text-label font-normal">
         {agent === null

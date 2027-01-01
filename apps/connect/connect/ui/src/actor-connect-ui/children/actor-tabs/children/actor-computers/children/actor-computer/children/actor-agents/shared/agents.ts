@@ -1,27 +1,51 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { AgentSeen } from '../../../../../../../../../../replica/index.ts';
+import { MAIN_PROVIDERS } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { AgentSeen } from '../../../../../../../../../../replica/index.ts';
 import {
-  effortsOf,
-  firstNeedsSignIn,
+  agentsSeen,
+  favouritesOn,
+  firstSetup,
   isSignedOut,
+  leftLine,
+  modelName,
+  noneSignedIn,
+  usedUpLine,
 } from '../../../../../../../shared/index.ts';
 import type { AgentsShape } from '../shape.ts';
-import { leftLine, usedUpLine } from './usage.ts';
 
 export const NOT_SAID = 'It hasn’t said yet how it is.';
 
 type Seen = Pick<InstanceOf<typeof AgentsShape>, 'data'>;
 
-export const agentsSeen = ({ data }: Seen) => {
+export const agentsHere = (seen: Seen) => agentsSeen(seen) ?? [];
+
+export const claudeCodeWork = ({ data }: Seen) => {
   const read = data.agents.value;
-  return read._tag === 'Pending' ? null : read.value;
+  return read._tag === 'Pending' ? null : (read.value?.claudeCode ?? null);
 };
 
-export const agentAt = (seen: Seen, agentId: string) =>
-  agentsSeen(seen)?.agents.find((agent) => agent.agentId === agentId) ?? null;
+export const providersThere = ({
+  data,
+  model,
+}: Pick<InstanceOf<typeof AgentsShape>, 'data' | 'model'>) => {
+  const read = data.providers.value;
+  const known =
+    read._tag === 'Pending' ? null : (read.value?.providers ?? null);
+  if (known === null)
+    return {
+      found: null,
+      problem: read._tag === 'Failure' ? read.error.message : null,
+    };
+  const wanted = model.searched.trim().toLowerCase();
+  const found = known.filter(({ name }) => name.toLowerCase().includes(wanted));
+  return { found, problem: null };
+};
+
+export const providerName = ({ provider, name }: AgentSeen) =>
+  MAIN_PROVIDERS.find(({ id }) => id === provider)?.name ?? name;
 
 const saidOfReady = (
-  { kind, usage }: AgentSeen,
+  { usage }: AgentSeen,
   {
     account,
     plan,
@@ -34,7 +58,7 @@ const saidOfReady = (
   const said = [left === null ? account : null, plan, left].filter(
     (one) => one !== null,
   );
-  return said.length === 0 ? `${kind}, signed in` : said.join(' · ');
+  return said.length === 0 ? 'Signed in' : said.join(' · ');
 };
 
 export const agentLine = (agent: AgentSeen, isHere: boolean, now: number) => {
@@ -43,8 +67,10 @@ export const agentLine = (agent: AgentSeen, isHere: boolean, now: number) => {
     return 'Signing in…';
   if (status === null) return isHere ? 'Checking…' : NOT_SAID;
   switch (status._tag) {
-    case 'NotInstalled':
+    case 'Missing':
       return 'Not installed';
+    case 'Outdated':
+      return 'Needs an update';
     case 'SignedOut':
       return 'Sign in needed';
     case 'Failed':
@@ -55,40 +81,25 @@ export const agentLine = (agent: AgentSeen, isHere: boolean, now: number) => {
 };
 
 export const asksForYou = (agent: AgentSeen, now: number) =>
-  isSignedOut(agent) || usedUpLine(agent.usage, now) !== null;
+  isSignedOut(agent) ||
+  agent.status?._tag === 'Outdated' ||
+  usedUpLine(agent.usage, now) !== null;
 
-export const needsYou = (seen: Seen) =>
-  firstNeedsSignIn(agentsSeen(seen)?.agents ?? []);
+export const needsYou = (seen: Seen) => noneSignedIn(agentsHere(seen));
 
-const ONE_ONLY = 'Antigravity';
+export const mainToAdd = (seen: Seen) =>
+  MAIN_PROVIDERS.map(({ id, name }) => ({
+    provider: id,
+    name: agentsHere(seen).some(({ provider }) => provider === id)
+      ? `Another ${name} account`
+      : name,
+  }));
 
-export const kindsToAdd = (seen: Seen) =>
-  AgentSeen.fields.kind.literals
-    .map((kind) => ({
-      kind,
-      isAnother:
-        agentsSeen(seen)?.agents.some((agent) => agent.kind === kind) === true,
-    }))
-    .filter(({ kind, isAnother }) => kind !== ONE_ONLY || !isAnother);
-
-export const hasOwnFolder = ({ kind }: AgentSeen) => kind !== ONE_ONLY;
-
-export const nameFor = (folder: string, kind: AgentSeen['kind']) => {
-  const last = folder.split('/').at(-1) ?? '';
-  const words = last
-    .replace(/^\.+/, '')
-    .split(/[-_\s]+/)
-    .filter(Boolean);
-  const own = words.filter((word) => word.toLowerCase() !== kind.toLowerCase());
-  return [kind, ...own].join(' ');
+export const favouritesLine = (seen: Seen, computerId: string) => {
+  const favourites = favouritesOn(seen, computerId, agentsHere(seen));
+  const first = firstSetup(favourites, agentsHere(seen));
+  const model = first?.settings.model ?? null;
+  return first === null || model === null
+    ? 'Choose the ones you use most'
+    : `New chats use ${modelName(first.agent, model)}`;
 };
-
-export const shortPath = (path: string, userHome: string) =>
-  path === userHome || path.startsWith(`${userHome}/`)
-    ? `~${path.slice(userHome.length)}`
-    : path;
-
-export const toModel = (agent: AgentSeen, model: string | null) =>
-  agent.effort === null || effortsOf(agent, model).includes(agent.effort)
-    ? { model }
-    : { model, effort: null };

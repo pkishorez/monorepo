@@ -25,10 +25,16 @@ export const settings = Flow.place(
   ({ props }) => props.at._tag === 'Settings',
 );
 
-export const claudePage = Flow.place(
+export const accountPage = Flow.place(
   Computers,
-  'the page of Claude',
+  'the page of an account',
   ({ props }) => props.at._tag === 'Agent',
+);
+
+export const modelsPage = Flow.place(
+  Computers,
+  'the page of the models',
+  ({ props }) => props.at._tag === 'Models',
 );
 
 export const appPage = (name: string) =>
@@ -52,7 +58,14 @@ export const facts = {
   noLine: 'no line to the Computer',
   noCloud: 'no line to Cloud',
   signedOut: 'a Claude that is signed out',
-  workHome: 'an agent on the work account',
+  missing: 'no Claude Code',
+  old: 'a Claude Code that is too old',
+  oldElsewhere: 'a Claude Code that something else updates',
+  signingIn: 'a sign-in under way',
+  onClaude: 'the page of Claude',
+  chatGpt: 'a ChatGPT account',
+  withKey: 'an account with a key',
+  favourites: 'two Favourites',
   update: 'a newer Connect',
   made: 'an App made on the Computer',
   broken: 'a mistake in Habits',

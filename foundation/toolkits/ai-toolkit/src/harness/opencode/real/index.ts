@@ -29,4 +29,10 @@ export interface Options {
   readonly host?: HostOptions;
   readonly home?: string;
   readonly defaults?: Defaults;
+  /**
+   * Where OpenCode puts its own files, instead of in the user's folders.
+   *
+   * OpenCode reads it once, as it loads, so the first host of a process decides.
+   */
+  readonly files?: string;
 }

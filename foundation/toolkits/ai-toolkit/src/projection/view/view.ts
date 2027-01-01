@@ -1,3 +1,4 @@
+import { Struct } from 'effect';
 import type {
   Job,
   JobStatus,
@@ -34,10 +35,47 @@ const DONE: Readonly<Record<Outcome, JobStatus>> = {
   failed: 'failed',
 };
 
-const named = (tool: Tool, name: string): Tool =>
-  tool.kind === 'other' && tool.title === 'Tool'
-    ? { ...tool, name, title: name }
-    : { ...tool, name };
+type Named = Extract<Part, { readonly type: 'named' }>;
+
+type Input = Extract<Tool, { kind: 'mcp' }>['input'];
+
+const inputOf = (tool: Tool): Input =>
+  tool.kind === 'other' || tool.kind === 'mcp'
+    ? tool.input
+    : (Struct.omit(tool, [
+        'type',
+        'id',
+        'name',
+        'title',
+        'kind',
+      ]) as unknown as Input);
+
+const named = (given: Tool, { name, server, tool }: Named): Tool => {
+  if (server !== undefined && tool !== undefined)
+    return {
+      type: 'tool',
+      id: given.id,
+      name,
+      kind: 'mcp',
+      title: `${server}: ${tool}`,
+      server,
+      tool,
+      input: inputOf(given),
+    };
+  return given.kind === 'other' && given.title === 'Tool'
+    ? { ...given, name, title: name }
+    : { ...given, name };
+};
+
+const added = (before: Usage | undefined, usage: Usage): Usage =>
+  before === undefined
+    ? usage
+    : {
+        input: before.input + usage.input,
+        output: before.output + usage.output,
+        cacheRead: (before.cacheRead ?? 0) + (usage.cacheRead ?? 0),
+        cacheWrite: (before.cacheWrite ?? 0) + (usage.cacheWrite ?? 0),
+      };
 
 const makeChat = () => {
   const items: Array<ChatItem> = [];
@@ -45,7 +83,7 @@ const makeChat = () => {
   const agents = new Map<string, Thread>();
   const jobs = new Map<string, Job & { status: WorkStatus }>();
   const tools = new Map<string, ItemOf<'tool'>>();
-  const names = new Map<string, string>();
+  const names = new Map<string, Named>();
   const texts = new Map<string, ItemOf<'text'>>();
   const questions = new Map<string, ItemOf<'question'>>();
   const plans = new Map<string, ItemOf<'plan'>>();
@@ -214,7 +252,7 @@ const makeChat = () => {
         addTool(place, agent, part);
         return;
       case 'named':
-        names.set(part.call, part.name);
+        names.set(part.call, part);
         return;
       case 'result': {
         const item = tools.get(part.call);
@@ -278,7 +316,8 @@ const makeChat = () => {
         };
         return;
       case 'usage':
-        if (place.run !== null) usages.set(place.run, part.usage);
+        if (place.run !== null)
+          usages.set(place.run, added(usages.get(place.run), part.usage));
         return;
       case 'end': {
         if (agent !== null) {

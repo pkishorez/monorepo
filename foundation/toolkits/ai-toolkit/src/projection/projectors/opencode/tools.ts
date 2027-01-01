@@ -7,6 +7,7 @@ import {
   optional,
   str,
   type FileEdit,
+  type Part,
   type Result,
   type Tool,
 } from '../../shared/index.ts';
@@ -23,6 +24,18 @@ const fileOf = (path: string, input: Input): FileEdit => {
     ...optional('before', before),
     ...optional('after', after),
     ...optional('patch', patch),
+  };
+};
+
+const SERVED = /^mcp-[0-9a-f]{8}-([^_]+)_(.+)$/;
+
+export const namedOf = (call: string, name: string): Part => {
+  const [, server, tool] = SERVED.exec(name) ?? [];
+  return {
+    type: 'named',
+    call,
+    name,
+    ...(server === undefined || tool === undefined ? {} : { server, tool }),
   };
 };
 

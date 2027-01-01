@@ -5,8 +5,8 @@ import { Socket } from 'effect/socket';
 import { CliPlatform } from '@kestack/cli-platform/node';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { runServer } from './run-server.ts';
+import { nodeAccountsLayer } from './services/accounts/real/index.ts';
 import { databaseAssistantDataLayer } from './services/assistant-data/real/index.ts';
-import { nodeCodingAgentsLayer } from './services/coding-agents/real/index.ts';
 import { nodeFoldersLayer } from './services/folders/real/index.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { nodeLocalAppsLayer } from './services/local-apps/real/index.ts';
@@ -46,7 +46,7 @@ const program = Effect.gen(function* () {
         nodeLocalAppsLayer(`${setup.userFolder}/sources`).pipe(
           Layer.provideMerge(nodeFoldersLayer),
         ),
-        nodeCodingAgentsLayer,
+        nodeAccountsLayer(`${setup.userFolder}/accounts`),
         databaseAssistantDataLayer(`${setup.userFolder}/connect.sqlite`),
       ).pipe(Layer.provideMerge(platform(setup))),
   }).pipe(

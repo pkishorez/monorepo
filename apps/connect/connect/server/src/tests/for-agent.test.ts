@@ -50,7 +50,7 @@ const CHAT: ChatRecord = {
   list: 'all',
   title: 'Errands',
   agentId: 'claude',
-  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
+  settings: { model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -58,19 +58,15 @@ const CHAT: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
-  without: [],
 };
 
 const CLAUDE: AgentRecord = {
   agentId: 'claude',
   list: 'all',
-  kind: 'Claude',
+  provider: 'claude',
   name: 'Claude',
-  home: '/Users/ada/.claude',
-  model: null,
-  effort: null,
+  home: 'claude',
   addedAt: 1,
-  firstSince: null,
   removedAt: null,
 };
 
@@ -402,25 +398,6 @@ it('asks before it deletes, and deletes only after a yes', () =>
         'delete on macbook {}',
         'delete on macbook {}',
       ]);
-    }),
-  ));
-
-it('hides an App this chat does without, as if it was not there, until it is on again', () =>
-  asAgent({ computers: [here(['todos'])] }, ({ ask, names, done, ui }) =>
-    Effect.gen(function* () {
-      const use = (isOn: boolean) =>
-        ui['Chats.Use']({ chatId: CHAT.chatId, app: 'todos', isOn });
-      yield* use(false);
-      expect((yield* names).filter((name) => name.startsWith('todos'))).toEqual(
-        [],
-      );
-      expect(yield* ask('todos_list')).toBe(
-        'Failed: There is no tool todos_list.',
-      );
-      expect(done).toEqual([]);
-      yield* use(true);
-      expect(yield* names).toContain('todos_list');
-      expect(yield* ask('todos_list')).toBe('list on macbook {}');
     }),
   ));
 

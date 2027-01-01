@@ -4,7 +4,6 @@ import type { AgentError, Failed, NoSession } from './errors.ts';
 import type {
   Answer,
   AskInput,
-  Capabilities,
   ForkInput,
   Harness,
   SendInput,
@@ -15,7 +14,6 @@ import type {
 
 export interface AgentService<H extends Harness = Harness> {
   readonly harness: H;
-  readonly capabilities: Capabilities;
   readonly status: Effect.Effect<Status, Failed>;
   readonly events: Stream.Stream<Event>;
   start(input: StartInput<H>): Effect.Effect<Started, AgentError>;

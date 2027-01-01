@@ -1,4 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +15,7 @@ export interface HostInput {
   readonly host?: HostOptions | undefined;
   readonly home?: string | undefined;
   readonly defaults?: Defaults | undefined;
+  readonly files?: string | undefined;
 }
 
 const sdkVersion = (): string | undefined => {
@@ -36,6 +43,7 @@ export const hostOptions = (input: HostInput) =>
   Effect.gen(function* () {
     const host = input.host ?? {};
     const none = input.defaults === 'none';
+    if (input.home !== undefined) mkdirSync(input.home, { recursive: true });
     const directory =
       host.config?.directory ?? (none ? yield* empty : input.home) ?? undefined;
     const path =

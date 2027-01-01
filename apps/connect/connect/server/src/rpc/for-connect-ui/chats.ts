@@ -50,7 +50,6 @@ export const chatsHandlers = (server: RunningServer) => {
           ),
         ),
       'Chats.Change': (asked) => answered(operations.change(asked)),
-      'Chats.Use': (asked) => answered(operations.use(asked)),
       'Chats.Decide': (asked) => answered(operations.decide(asked)),
       'Chats.Rename': (chat) => answered(operations.rename(chat)),
       'Chats.Remove': (chat) => answered(operations.remove(chat)),

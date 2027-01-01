@@ -105,7 +105,6 @@ catalog:
   '@effect/platform-bun': 4.2.2
   '@effect/platform-node': 4.2.2
   '@effect/platform-node-shared': 4.2.2
-  '@agentclientprotocol/sdk': 2.16.1
   '@fontsource-variable/inter': 6.0.0
   '@fontsource-variable/jetbrains-mono': 6.0.0
   '@fontsource/google-sans': 6.0.0

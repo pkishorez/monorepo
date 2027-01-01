@@ -12,4 +12,4 @@
 - Of a Local App, Cloud keeps its id, name, icon, description and folder. Its code never comes to Cloud.
 - Cloud says when a Computer is starting, for as long as three minutes after it was last heard.
 - Updating Connect updates its official Apps with it, and an App can still be updated on its own.
-- Cloud keeps your favourite setups for the Assistant, so they are on every device: a Computer, its agent, the model and how it thinks.
+- Cloud keeps your favourite models for the Assistant, in order, so they are on every device: each of one Computer and account, with how it thinks.

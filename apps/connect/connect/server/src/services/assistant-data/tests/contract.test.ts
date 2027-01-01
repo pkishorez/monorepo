@@ -20,13 +20,10 @@ import { databaseAssistantDataLayer } from '../real/index.ts';
 const AGENT: AgentRecord = {
   agentId: 'claude',
   list: 'all',
-  kind: 'Claude',
+  provider: 'claude',
   name: 'Claude',
-  home: '/Users/ada/.claude',
-  model: null,
-  effort: null,
+  home: 'claude',
   addedAt: 1,
-  firstSince: null,
   removedAt: null,
 };
 
@@ -35,7 +32,7 @@ const CHAT: ChatRecord = {
   list: 'all',
   title: 'My todos',
   agentId: 'claude',
-  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
+  settings: { model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -43,7 +40,6 @@ const CHAT: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
-  without: [],
 };
 
 const SCHEDULE: ScheduleRecord = {
@@ -212,6 +208,44 @@ describe('real', () => {
         expect(yield* (yield* AssistantData).agents).toHaveLength(1);
       }),
     ));
+
+  it('forgets the agents Connect no longer runs, with their chats and schedules, once it starts again', async () => {
+    const file = 'dropped.sqlite';
+    const inFile = <A, E>(work: Effect.Effect<A, E, AssistantData>) =>
+      Effect.runPromise(Effect.scoped(Effect.provide(work, opened(file))));
+    const CODEX = { ...AGENT, agentId: 'codex', provider: 'codex' };
+    await inFile(
+      Effect.gen(function* () {
+        const data = yield* AssistantData;
+        yield* Effect.forEach([AGENT, CODEX], data.keepAgent);
+        for (const chatId of ['todos', 'old']) {
+          const agentId = chatId === 'old' ? 'codex' : 'claude';
+          yield* data.keepChat({ ...CHAT, chatId, agentId });
+          yield* data.say(chatId, said('Hello'), null);
+          yield* data.keepSchedule({ ...SCHEDULE, scheduleId: chatId, chatId });
+        }
+      }),
+    );
+    await inFile(
+      Effect.gen(function* () {
+        const data = yield* AssistantData;
+        expect(yield* data.agents).toEqual([AGENT]);
+        expect((yield* data.chats).map(({ chatId }) => chatId)).toEqual([
+          'todos',
+        ]);
+        expect((yield* data.schedules).map(({ chatId }) => chatId)).toEqual([
+          'todos',
+        ]);
+        const left = (chatId: string) =>
+          Effect.map(
+            Stream.runHead(data.messages(chatId, null)),
+            Option.getOrThrow,
+          );
+        expect(yield* left('old')).toEqual([]);
+        expect(yield* left('todos')).toHaveLength(1);
+      }),
+    );
+  });
 
   it('says why it could not keep something', () => {
     const file = join(folder, 'emptied.sqlite');

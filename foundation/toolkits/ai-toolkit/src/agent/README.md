@@ -1,10 +1,10 @@
 # @kestack/ai-toolkit/agent
 
-One interface over any harness: ask a question in a folder, with only the skills and MCP servers given, hold every request for the person, and store all that happens as records that replay the same.
+One interface over either harness: ask a question in a folder, with only the skills and MCP servers given, hold every request for the person, and store all that happens as records that replay the same.
 
 ## Big picture
 
-`makeAgent(client)` wraps one harness Service value (from `makeClaude`, `makeCodex`, `makeOpenCode` or `makeAntigravity`) in one interface: one input, one stream of events, one set of errors. It never hides the harness: the same value stays in the app's hands for everything only that harness can do, such as limits, compaction or past sessions. An agent drives one harness; an app that offers several keeps one agent per harness. The design and the reasons are in [docs/agent.md](../../docs/agent.md).
+`makeAgent(client)` wraps one harness Service value (from `makeClaude` or `makeOpenCode`) in one interface: one input, one stream of events, one set of errors. It never hides the harness: the same value stays in the app's hands for everything only that harness can do, such as limits, compaction or past sessions. An agent drives one harness; an app whose people add accounts gets one per account from [`Accounts`](../accounts/README.md). The design and the reasons are in [docs/agent.md](../../docs/agent.md).
 
 Commands (`start`, `send`, `fork`, `cancel`…) only say they were taken. All that happens, in every session, comes from `agent.events`, one stream with one reader: a `record` to append and never change, or a `session`, the whole present state of a session, to overwrite. The app stores each and sends it on, so a live view and a replay are the same. The [projection](../projection/README.md) turns records into a chat.
 
@@ -12,14 +12,7 @@ A session is `starting`, `working`, `waiting` for an answer, `idle` or `stopped`
 
 Nothing the agent asks for is answered for the person. A permission, a question, a plan to approve or an MCP elicitation is in the session's `questions` until `respond`. The reply is the projection's `Reply`, the same shape on every harness.
 
-`setup.defaults: 'none'` leaves out the user's own settings, skills and MCP servers, using only each harness's own switches; what a harness cannot leave out, it does not, and `capabilities.clean` says so:
-
-| Harness     | Settings                                  | Skills | MCP                                       | Elicitation                | Always (session)     | Fork       | Jobs |
-| ----------- | ----------------------------------------- | ------ | ----------------------------------------- | -------------------------- | -------------------- | ---------- | ---- |
-| Claude      | yes                                       | yes    | yes                                       | yes                        | yes                  | yes        | yes  |
-| Codex       | no (`~/.codex/AGENTS.md` stays)           | yes    | yes                                       | yes                        | yes                  | yes        | yes  |
-| OpenCode    | with `makeOpenCode({ defaults: 'none' })` | yes    | with `makeOpenCode({ defaults: 'none' })` | yes                        | yes (a session rule) | yes        | yes  |
-| Antigravity | no                                        | no     | no                                        | no (agy cancels MCP forms) | no                   | last reply | no   |
+`setup.defaults: 'none'` leaves out the user's own settings, skills and MCP servers, using only each harness's own switches. Claude does it per session; OpenCode for its whole host, so it must be made with `makeOpenCode({ defaults: 'none' })`. Both hold every MCP elicitation, keep an "always" for the session, fork from any reply and run jobs.
 
 ## Install
 
@@ -29,15 +22,16 @@ See the [top README](../../README.md). Install and sign in to the harness each a
 
 ### `@kestack/ai-toolkit/agent`
 
-| Export        | What it does                                                                                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `makeAgent`   | Wraps one harness Service value: `events`, `start`, `send`, `fork`, `respond`, `cancel`, `stopJob`, `close`, `ask`, `status`, `capabilities`, `harness`. |
-| `Agent`       | A tag for an app that wants the agent as a Service: `Layer.effect(Agent, Effect.flatMap(makeClaude(), makeAgent))`.                                      |
-| `interrupted` | Gives the events that put a stored session at rest after the app restarted.                                                                              |
-| `NoSession`   | The session is not live, or the harness does not know it.                                                                                                |
-| `NoRequest`   | No request with that id is open: it was answered or it expired.                                                                                          |
-| `Unsupported` | The harness cannot do it, such as fork from an earlier reply on Antigravity.                                                                             |
-| `Failed`      | The harness failed; its own error is the `cause`.                                                                                                        |
+| Export        | What it does                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `makeAgent`   | Wraps one harness Service value: `events`, `start`, `send`, `fork`, `respond`, `cancel`, `stopJob`, `close`, `ask`, `status`, `harness`. |
+| `Agent`       | A tag for an app that wants the agent as a Service: `Layer.effect(Agent, Effect.flatMap(makeClaude(), makeAgent))`.                      |
+| `effortsOf`   | Keeps the efforts the Agent has words for, out of a model's own list.                                                                    |
+| `interrupted` | Gives the events that put a stored session at rest after the app restarted.                                                              |
+| `NoSession`   | The session is not live, or the harness does not know it.                                                                                |
+| `NoRequest`   | No request with that id is open: it was answered or it expired.                                                                          |
+| `Unsupported` | The harness cannot do it.                                                                                                                |
+| `Failed`      | The harness failed; its own error is the `cause`.                                                                                        |
 
 ## Usage
 
@@ -70,10 +64,10 @@ const program = Effect.gen(function* () {
 - `ask` is one question and one answer: its session is closed after, and is not in `events`. Every request goes through `onRequest`; there is no default answer. Interrupting it, as a timeout does, cancels the Run.
 - A skill root is a folder holding `skills/<name>/SKILL.md`.
 - `answer.text` is the main agent's last text.
-- Claude Code gives up on a tool call after a minute, and may make it again. An MCP server with a `url` whose tools take longer, such as one that asks a person, gives a `callTimeout`. Claude and Codex use it; the others ignore it.
+- Claude Code gives up on a tool call after a minute, and may make it again. An MCP server with a `url` whose tools take longer, such as one that asks a person, gives a `callTimeout`.
 - `native` takes the harness's own options, typed for the harness the agent drives, and is applied last: it adds to the MCP servers, plugins, config and permission rules of `setup` and `policy`, and wins by name.
 - Every `start`, `send` and `fork` carries the full settings. What is left out is the default, not what the session had.
-- `model.speed` is the id of one of the model's `speeds`, or `'standard'`: Claude's Fast mode, or a service tier of Codex. A model with no `speeds` has one speed.
+- `model.speed` is the id of one of the model's `speeds`, or `'standard'`: Claude's Fast mode. A model with no `speeds` has one speed.
 
 ### Check the machine before asking
 

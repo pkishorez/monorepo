@@ -17,8 +17,8 @@ std-toolkit are the first principles the Web Platform builds on.
   apps, on TanStack DB, kept in OPFS, IndexedDB or memory. Every app keeps
   its copy through this one, defined behind its `replica/` door. Read its
   [AGENTS.md](replica-toolkit/AGENTS.md).
-- `ai-toolkit/`: coding agent harnesses (Claude Code, Codex, OpenCode and
-  more) as Effect Services, each with a fake.
+- `ai-toolkit/`: Claude Code and OpenCode as Effect Services, each with a fake,
+  and the accounts a person signs in to with them.
 
 ## Dependencies
 

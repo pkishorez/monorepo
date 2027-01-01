@@ -102,3 +102,4 @@
 - A menu, select or popover that is closed no longer keeps a full-screen layer. In Chrome, a list of about 100 rows with a `ContextMenu` each left parts of the page unpainted.
 - A `Stack` no longer slides its next screen past its place on iPhone when code focuses a button and then presses it.
 - A toast is felt and heard once, as it comes. One that waited behind others played again each time closing another made room for it.
+- On a phone, a line at the edge of one `TabsPanel` no longer shows beside the tab next to it.

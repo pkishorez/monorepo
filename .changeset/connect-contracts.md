@@ -11,4 +11,4 @@
 - `Haptics.Play` takes `light`, `firm`, `success`, `warning`, `error`, or a list of taps.
 - An App's id can never name a folder outside it: every part refuses any id but lowercase letters, digits and dashes.
 - A Computer that is offline may say `isStarting`: it will be back by itself in about a minute.
-- `Favourites.Get`, `Favourites.Add` and `Favourites.Remove` keep the setups a User starred for the Assistant.
+- `Favourites.Get`, `Favourites.Save`, `Favourites.Move` and `Favourites.Remove` keep the models a User starred for the Assistant, in order.

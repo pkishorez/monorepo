@@ -42,7 +42,6 @@ export const ChatSeen = Schema.Struct({
   problem: Schema.NullOr(Schema.String),
   prompts: Schema.Array(ChatPrompt),
   settings: ChatSettings,
-  without: Schema.Array(Schema.String),
   asks: Schema.Array(ChatAsk),
 });
 
@@ -74,7 +73,6 @@ export const ChatsCalls = RpcGroup.make(
       ...OneChat,
       agentId: Schema.String,
       settings: ChatSettings,
-      without: Schema.Array(Schema.String),
       ...Prompt,
     },
     error: Refused,
@@ -87,10 +85,6 @@ export const ChatsCalls = RpcGroup.make(
   }),
   Rpc.make('Change', {
     payload: { ...OneChat, settings: ChatSettings },
-    error: Refused,
-  }),
-  Rpc.make('Use', {
-    payload: { ...OneChat, app: Schema.String, isOn: Schema.Boolean },
     error: Refused,
   }),
   Rpc.make('Decide', {

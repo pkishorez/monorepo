@@ -37,3 +37,33 @@ it('an account kept before favourites has none', async () => {
     ),
   ).toMatchObject({ release: 'abc', apps: { todos: 'a' }, favourites: [] });
 });
+
+it('an account that kept setups keeps each Claude model of them once', async () => {
+  const setup = {
+    computerId: 'macbook',
+    agentId: 'claude',
+    kind: 'Claude',
+    model: 'opus',
+    effort: 'high',
+    speed: null,
+    webSearch: null,
+    seenAs: { agent: 'Claude', model: 'Opus' },
+  };
+  const kept = {
+    _v: 'v4',
+    userId: 'ada',
+    release: null,
+    apps: {},
+    favourites: [
+      setup,
+      { ...setup, effort: 'low' },
+      { ...setup, model: null },
+      { ...setup, agentId: 'codex', kind: 'Codex', model: 'gpt' },
+    ],
+  };
+  const { favourites } = await Effect.runPromise(
+    Schema.decodeUnknownEffect(UserRecord.schema)(kept),
+  );
+  const { kind: _kind, webSearch: _webSearch, ...first } = setup;
+  expect(favourites).toEqual([first]);
+});

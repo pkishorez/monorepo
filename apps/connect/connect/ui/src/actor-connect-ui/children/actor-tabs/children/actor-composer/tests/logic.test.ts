@@ -5,27 +5,25 @@ import type {
   AgentSeen,
   ChatSeen,
   ChatSettings,
+  Favourite,
 } from '../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../shared/index.ts';
-import { howLine, setupLine } from '../../../shared/index.ts';
-import { Composer } from '../index.ts';
 import {
-  blockedBy,
-  canSend,
-  modelLine,
-  settingsNow,
+  favouriteFor,
+  howLine,
+  setupLine,
   withModel,
-} from '../shared/index.ts';
+} from '../../../shared/index.ts';
+import { Composer } from '../index.ts';
+import { blockedBy, canSend, modelLine, settingsNow } from '../shared/index.ts';
 
 const AUTOMATICALLY = {
-  _tag: 'Claude',
   model: null,
   effort: null,
   speed: null,
 } as const;
 
 const ON_OPUS = {
-  _tag: 'Claude',
   model: 'opus',
   effort: 'max',
   speed: 'fast',
@@ -33,12 +31,9 @@ const ON_OPUS = {
 
 const CLAUDE: AgentSeen = {
   agentId: 'claude',
-  kind: 'Claude',
+  provider: 'claude',
   name: 'Claude',
-  home: '/Users/ada/.claude',
-  model: null,
-  effort: null,
-  isFirst: true,
+  takesKey: false,
   isChecking: false,
   usage: null,
   signIn: null,
@@ -79,14 +74,6 @@ const computer = (computerId: string, name: string) => ({
   apps: [],
 });
 
-const app = (id: string, name: string) => ({
-  id,
-  name,
-  icon: 'check',
-  description: '',
-  released: null,
-});
-
 const props = (
   chatId: string | null = null,
   {
@@ -108,7 +95,6 @@ const props = (
     },
     computer: mini,
     computers: [mini, computer('ada-studio', 'Ada-Studio')],
-    apps: [app('todos', 'Todos'), app('library', 'Library')],
     chatId,
     isShown,
     drawer: null,
@@ -353,7 +339,6 @@ describe('Composer', () => {
   it('changes nothing in a chat of a Computer that is away', () => {
     const s = start('a-chat', { link: 'Unreached' });
     const before = commands(s);
-    s.send({ _tag: 'AppSwitched', app: 'todos', isOn: false });
     s.send({
       _tag: 'SetupPicked',
       computerId: 'ada-mini',
@@ -361,17 +346,6 @@ describe('Composer', () => {
       settings: ON_OPUS,
     });
     expect(commands(s)).toEqual(before);
-  });
-
-  it('switches the Apps of the next chat, one by one or all at once', () => {
-    const s = start();
-    s.send({ _tag: 'AppSwitched', app: 'library', isOn: false });
-    s.send({ _tag: 'AppSwitched', app: 'library', isOn: false });
-    expect(s.model.without).toEqual(['library']);
-    s.send({ _tag: 'AllAppsSwitched', isOn: false });
-    expect(s.model.without).toEqual(['library', 'todos']);
-    s.send({ _tag: 'AllAppsSwitched', isOn: true });
-    expect(s.model.without).toEqual([]);
   });
 
   it('goes to the Computer of the setup that was picked, and keeps the words', () => {
@@ -440,7 +414,6 @@ const chat = (more: Partial<ChatSeen> = {}): ChatSeen => ({
   problem: null,
   prompts: [],
   settings: AUTOMATICALLY,
-  without: [],
   asks: [],
   ...more,
 });
@@ -452,6 +425,7 @@ const now = ({
   agents = [CLAUDE],
   chats = [chat()],
   picked = null,
+  favourites = [],
 }: {
   readonly given?: ReturnType<typeof props>;
   readonly agents?: ReadonlyArray<AgentSeen>;
@@ -461,11 +435,16 @@ const now = ({
     readonly agentId: string;
     readonly settings: ChatSettings;
   } | null;
+  readonly favourites?: ReadonlyArray<Favourite>;
 }) =>
   ({
     props: given,
-    model: { picked, without: [] },
-    data: { agents: known({ agents }), chats: known(chats) },
+    model: { picked },
+    data: {
+      agents: known({ agents }),
+      chats: known(chats),
+      favourites: known({ favourites }),
+    },
   }) as unknown as Parameters<typeof canSend>[0];
 
 const withStatus = (status: AgentSeen['status']): AgentSeen => ({
@@ -485,8 +464,8 @@ describe('what can be sent', () => {
       true,
     ],
     ['a chat that is gone', now({ chats: [] }), false],
-    ['an agent that is gone', now({ agents: [] }), false],
-    ['no agent yet', now({ given: props(), agents: [] }), false],
+    ['an account that is gone', now({ agents: [] }), false],
+    ['no account yet', now({ given: props(), agents: [] }), false],
   ] as const)('to %s: %#', (_, given, isSent) => {
     expect(canSend(given)).toBe(isSent);
   });
@@ -494,7 +473,7 @@ describe('what can be sent', () => {
   it('says why not, and how to go on', () => {
     expect(blockedBy(now({}))).toBeNull();
     expect(blockedBy(now({ agents: [] }))).toEqual({
-      why: 'The agent of this chat was removed from Ada-Mini. Start a new chat.',
+      why: 'The account of this chat was removed from Ada-Mini. Start a new chat.',
       fix: null,
     });
     expect(
@@ -534,7 +513,26 @@ describe('what can be sent', () => {
     ).toEqual(AUTOMATICALLY);
   });
 
-  it('goes to no other agent when the one that was picked is gone', () => {
+  it('starts with the first Favourite of its Computer, until another is picked', () => {
+    const keeps = (computerId: string, model: string) =>
+      favouriteFor(computerId, CLAUDE, model);
+    const starts = (favourites: ReadonlyArray<Favourite>) =>
+      settingsNow(now({ given: props(), favourites }))?.model;
+    const both = [keeps('ada-mini', 'opus'), keeps('ada-mini', 'sonnet')];
+    expect(starts([keeps('ada-studio', 'sonnet'), ...both])).toBe('opus');
+    expect(starts([keeps('ada-studio', 'opus')])).toBeNull();
+    const picked = {
+      computerId: 'ada-mini',
+      agentId: 'claude',
+      settings: AUTOMATICALLY,
+    };
+    expect(
+      settingsNow(now({ given: props(), favourites: both, picked })),
+    ).toEqual(AUTOMATICALLY);
+    expect(settingsNow(now({ favourites: both }))).toEqual(AUTOMATICALLY);
+  });
+
+  it('goes to no other account when the one that was picked is gone', () => {
     const picked = {
       computerId: 'ada-mini',
       agentId: 'claude-work',
@@ -543,11 +541,11 @@ describe('what can be sent', () => {
     const gone = now({ given: props(), picked });
     expect(canSend(gone)).toBe(false);
     expect(blockedBy(gone)).toEqual({
-      why: 'The agent you picked isn’t on Ada-Mini.',
+      why: 'The account you picked isn’t on Ada-Mini.',
       fix: 'PickAnother',
     });
     expect(blockedBy(now({ given: props(), picked, agents: [] }))).toEqual({
-      why: 'Ada-Mini has no agent yet.',
+      why: 'Ada-Mini has no account yet.',
       fix: 'SetUp',
     });
   });
@@ -561,22 +559,17 @@ describe('what a chat uses', () => {
       effort: null,
       speed: null,
     });
-    expect(
-      withModel(CLAUDE, { ...ON_OPUS, effort: 'low' }, null),
-    ).toMatchObject({ model: null, effort: 'low', speed: null });
-    expect(
-      withModel(
-        CLAUDE,
-        { _tag: 'Antigravity', model: null, effort: null },
-        'pro',
-      ),
-    ).toEqual({ _tag: 'Antigravity', model: 'pro', effort: null });
+    expect(withModel(CLAUDE, { ...ON_OPUS, effort: 'low' }, 'sonnet')).toEqual({
+      model: 'sonnet',
+      effort: 'low',
+      speed: null,
+    });
   });
 
   it('is said in one line, which names only what was picked', () => {
     expect(setupLine(CLAUDE, ON_OPUS)).toBe('Opus · Highest thinking · Fast');
     expect(setupLine(CLAUDE, AUTOMATICALLY)).toBe('Claude');
-    expect(setupLine(null, null)).toBe('No agent');
+    expect(setupLine(null, null)).toBe('No account');
     expect(howLine(null, ON_OPUS)).toBe('Highest thinking · Faster');
   });
 });

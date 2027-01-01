@@ -1,8 +1,8 @@
 # The story of ai-toolkit
 
-ai-toolkit has one job: let an app drive a coding agent, such as Claude Code
-or Codex, and show what it did. Each agent stays true to itself. The app can
-still talk to all of them in one way.
+ai-toolkit has one job: let an app drive a coding agent, Claude Code or
+OpenCode, and show what it did. Each agent stays true to itself. The app can
+still talk to both in one way.
 
 ## One question, followed through
 
@@ -20,12 +20,13 @@ chat.
    answers, and the projector turns the answer into Claude's own reply.
 4. **The chat draws the work.** The app reads the stored records, the
    projection turns each into one Message, and `view` makes the chat of them.
-   The same chat draws Claude, Codex, OpenCode or Antigravity.
+   The same chat draws Claude and OpenCode.
 
 ## The layers
 
 ```text
-agent          one interface over any harness
+accounts       who the person is signed in as, and an Agent on each
+agent          one interface over either harness
 projection     records in, Messages and a chat out
 harness        each coding agent as its own Service, in its own words
 ```
@@ -33,16 +34,18 @@ harness        each coding agent as its own Service, in its own words
 A layer uses only the layers below it:
 
 - **harness** uses nothing. Each harness folder shares no code with the
-  others, so a change to Codex never reaches Claude.
+  other, so a change to OpenCode never reaches Claude.
 - **projection** reads each harness's records, typed by that harness's
   `contract/`.
 - **agent** drives each harness through its Service, and asks the projection
   how to show a request and how to answer it.
+- **accounts** picks the harness and the folder for each account, and opens an
+  Agent on it.
 
 ## Inside each layer
 
 ```text
-harness/<name>         one Service: claude, codex, opencode, antigravity, acp
+harness/<name>         one Service: claude or opencode
   contract             the Service, its errors, and its types
   shared               the router and live instance that real and fake run
   real                 the Service over the real harness
@@ -54,6 +57,9 @@ projection
 agent
   contract             the Agent Service, its errors, and its types
   adapters             one per harness: its Service as Steps the Agent runs
+accounts
+  contract             the Accounts Service, its errors, and its types
+  real                 Claude accounts over `claude`, every other over OpenCode
 ```
 
 The agent's own files run the question: `agent.ts` runs the sessions and joins
@@ -86,6 +92,7 @@ There are no exceptions.
 | A new harness                                 | `harness/<name>`, then an adapter   |
 | A Message shows a new part                    | `projection/shared`, each projector |
 | The chat links parts another way              | `projection/view`                   |
-| Codex's tool calls draw better                | `projection/projectors/codex`       |
+| OpenCode's tool calls draw better             | `projection/projectors/opencode`    |
+| A new way to sign in, or to install Claude    | `accounts/real`                     |
 | The Agent joins text differently              | `agent/agent.ts`                    |
 | The Agent learns a harness's new way to steer | `agent/adapters`                    |

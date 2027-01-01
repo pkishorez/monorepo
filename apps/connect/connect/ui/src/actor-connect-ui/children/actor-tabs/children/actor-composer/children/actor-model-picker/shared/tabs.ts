@@ -1,6 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { ModelPickerShape } from '../shape.ts';
-import { isFavourite } from './favourites.ts';
+import { favouritesShown } from './favourites.ts';
 
 type Self = Pick<
   InstanceOf<typeof ModelPickerShape>,
@@ -16,16 +16,13 @@ export const agentsShown = ({
 }: Pick<Self['props'], 'isNew' | 'agent' | 'agents'>) =>
   isNew || agent === null ? agents : [agent];
 
-export const firstTab = (self: Omit<Self, 'model'>): string => {
-  const { agent } = self.props;
-  return agent === null || isFavourite(self) ? FAVOURITES : agent.agentId;
-};
-
 export const tabNow = (self: Self): string => {
-  const { agent } = self.props;
-  const tab = self.model.tab ?? firstTab(self);
+  const { model, props } = self;
   const isThere =
-    tab === FAVOURITES ||
-    agentsShown(self.props).some(({ agentId }) => agentId === tab);
-  return isThere ? tab : (agent?.agentId ?? FAVOURITES);
+    model.tab === FAVOURITES ||
+    agentsShown(props).some(({ agentId }) => agentId === model.tab);
+  if (isThere && model.tab !== null) return model.tab;
+  return props.agent === null || favouritesShown(self).length > 0
+    ? FAVOURITES
+    : props.agent.agentId;
 };

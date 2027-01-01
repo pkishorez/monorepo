@@ -1,22 +1,24 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { codingAgents } from '../../../../../../fakes/index.ts';
+import { accounts, macbook } from '../../../../../../fakes/index.ts';
 import {
-  claudePage,
+  accountPage,
   AWAY,
   button,
   computers,
   facts,
+  goesBack,
+  modelsPage,
   onMacbook,
   press,
 } from './places.ts';
 
 const { label, role, text } = Locator;
 
-const claude = claudePage;
+const WORK = 'Claude Work';
 
-const WORK = 'ada@work.kestack.dev';
+const DEEPSEEK = 'DeepSeek';
 
-const picksWork = Act.click(role('option', { name: '.claude-work, Claude' }));
+const NOT_READY = [facts.missing, facts.old, facts.oldElsewhere];
 
 const givesCode = (code: string) => [
   press('Enter the code'),
@@ -24,55 +26,219 @@ const givesCode = (code: string) => [
   press('Sign in'),
 ];
 
-export const opensClaude = computers.step('Opens Claude', {
-  do: [Act.click(text('Claude'))],
-  to: claude,
-  see: [button('Remove from Connect')],
-  unless: [...AWAY, facts.several],
-});
+const givesKey = (key: string) => [
+  press('Enter the key'),
+  Act.type(label('API key'), key),
+  press('Sign in'),
+];
 
-export const codeIsRefused = claude.step('Signs in with a wrong code', {
+const opensClaudeWhen = (
+  name: string,
+  see: ReadonlyArray<Locator>,
+  needs: ReadonlyArray<string>,
+  unless: ReadonlyArray<string>,
+) =>
+  computers.step(name, {
+    do: [Act.click(text('Claude'))],
+    to: accountPage,
+    see,
+    needs,
+    unless: [...AWAY, facts.several, facts.onClaude, ...unless],
+    gives: [facts.onClaude],
+  });
+
+export const opensClaude = opensClaudeWhen(
+  'Opens Claude',
+  [button('Name, Claude')],
+  [],
+  NOT_READY,
+);
+
+export const codeIsRefused = accountPage.step('Signs in with a wrong code', {
   do: [
-    onMacbook(codingAgents.do.RefuseCodes()),
+    onMacbook(accounts.do.RefuseCodes()),
     press('Sign in'),
     ...givesCode('wrong'),
   ],
   see: [text('That code was not accepted. Try again.')],
-  needs: [facts.signedOut],
+  needs: [facts.signedOut, facts.onClaude],
 });
 
-export const signsIn = claude.step('Tries again, with the right code', {
+export const signsIn = accountPage.step('Tries again, with the right code', {
   do: [
-    onMacbook(codingAgents.do.AcceptCodes()),
+    onMacbook(accounts.do.AcceptCodes()),
     press('Try again'),
     ...givesCode('right'),
   ],
-  see: [text('Usage')],
+  see: [text('Usage'), button('Sign out')],
+  needs: [facts.signedOut, facts.onClaude],
   ends: [facts.signedOut],
 });
 
-export const changesHome = claude.step('Gives it another home folder', {
-  about: 'Its folder holds the account it is signed in to',
-  do: [press('Home folder, ~/.claude'), picksWork],
-  see: [button('Home folder, ~/.claude-work'), text(WORK)],
-  unless: [facts.signedOut, facts.workHome],
-  gives: [facts.workHome],
-});
-
-export const addsWork = computers.step('Adds a second Claude, from a folder', {
-  do: [press('Add an agent'), Act.click(text('From a folder')), picksWork],
-  see: [text('Claude work')],
-  unless: [...AWAY, facts.several, facts.workHome],
-  gives: [facts.workHome],
-});
-
-export const removesAndUndoes = claude.step('Removes it, and takes it back', {
+export const renames = accountPage.step(`Calls it ${WORK}`, {
   do: [
-    press('Remove from Connect'),
-    Act.waitFor(text('Claude is removed.')),
-    Act.waitFor(text('Claude').absent()),
-    press('Undo'),
+    press('Name, Claude'),
+    Act.type(label('Name'), WORK),
+    press('Save name'),
+    Act.waitFor(button(`Name, ${WORK}`)),
+    goesBack,
   ],
   to: computers,
-  see: [text('Claude')],
+  see: [text(WORK)],
+  needs: [facts.onClaude],
+  unless: [facts.signedOut, ...NOT_READY],
+});
+
+export const signsOut = accountPage.step('Signs out of it', {
+  do: [
+    press('Sign out'),
+    Act.waitFor(text('Sign out of Claude?')),
+    press('Sign out'),
+  ],
+  to: computers,
+  see: [text('Claude').absent(), button('Add an account')],
+  needs: [facts.onClaude],
+  unless: [facts.signedOut, ...NOT_READY],
+});
+
+export const startsChatGpt = computers.step('Adds ChatGPT, and signs in', {
+  about: 'Its page wants the code that Connect shows',
+  do: [press('Add an account'), press('ChatGPT'), press('Sign in')],
+  to: accountPage,
+  see: [
+    text('ABCD-12345'),
+    role('link', { name: 'Copy code and open ChatGPT' }),
+    text('Waiting for you to approve…'),
+  ],
+  unless: [...AWAY, facts.several, facts.chatGpt, facts.signingIn],
+  gives: [facts.signingIn],
+});
+
+export const cancels = accountPage.step('Cancels, and starts again', {
+  do: [
+    press('Cancel'),
+    Act.waitFor(text('ABCD-12345').absent()),
+    press('Sign in'),
+  ],
+  see: [text('ABCD-12345')],
+  needs: [facts.signingIn],
+});
+
+export const approves = accountPage.step('Says yes on ChatGPT’s page', {
+  do: [
+    onMacbook(
+      accounts.do.SignIn({
+        account: 'openai',
+        email: 'ada@kestack.dev',
+        plan: 'Plus',
+      }),
+    ),
+    Act.waitFor(text('Usage')),
+    goesBack,
+  ],
+  to: computers,
+  see: [text('ChatGPT'), text('Plus · 85% left this week')],
+  needs: [facts.signingIn],
+  ends: [facts.signingIn],
+  gives: [facts.chatGpt],
+});
+
+export const addsWithKey = computers.step(
+  `Finds ${DEEPSEEK}, and gives a wrong key`,
+  {
+    do: [
+      onMacbook(accounts.do.RefuseCodes()),
+      press('Add an account'),
+      Act.click(text('Another provider')),
+      Act.type(label('Search providers'), 'deep'),
+      press(DEEPSEEK),
+      ...givesKey('wrong'),
+    ],
+    to: accountPage,
+    see: [
+      text(
+        'That didn’t work: That key was not accepted. Check it and try again.',
+      ),
+      button('Enter the key'),
+    ],
+    unless: [...AWAY, facts.several, facts.withKey],
+    gives: [facts.withKey],
+  },
+);
+
+export const givesRightKey = accountPage.step('Gives the right key', {
+  do: [onMacbook(accounts.do.AcceptCodes()), ...givesKey('right')],
+  see: [text('Signed in'), button('See its models, 1')],
+  needs: [facts.withKey],
+});
+
+export const installs = accountPage.step('Installs Claude', {
+  do: [press('Install'), Act.waitFor(text('Installing Claude…'))],
+  see: [button('Sign out')],
+  needs: [facts.missing, facts.onClaude],
+  ends: [facts.missing],
+});
+
+export const opensMissing = opensClaudeWhen(
+  'Opens Claude, which is not installed',
+  [button('Install')],
+  [facts.missing],
+  [],
+);
+
+export const opensOld = opensClaudeWhen(
+  'Opens Claude, which needs an update',
+  [text('claude update'), button('Update')],
+  [facts.old],
+  [],
+);
+
+export const updateFails = accountPage.step('Updates it, which fails', {
+  do: [onMacbook(accounts.do.StopDownloads()), press('Update')],
+  see: [text('Claude Code could not be downloaded.'), button('Try again')],
+  needs: [facts.old, facts.onClaude],
+});
+
+export const updates = accountPage.step('Tries again, and it is updated', {
+  do: [onMacbook(accounts.do.LetDownloads()), press('Try again')],
+  see: [button('Sign out')],
+  needs: [facts.old, facts.onClaude],
+  ends: [facts.old],
+});
+
+export const isToldToUpdate = opensClaudeWhen(
+  'Opens Claude, and is asked to update it there',
+  [
+    text(
+      `${macbook.name} has Claude Code 2.0.14, which is too old for Connect. Please update it on ${macbook.name}.`,
+    ),
+    button('Check again'),
+  ],
+  [facts.oldElsewhere],
+  [],
+);
+
+export const starsTwo = computers.step('Stars Sonnet and Opus', {
+  do: [
+    Act.click(text('Favourite models')),
+    press('Sonnet in Favourites'),
+    press('Opus in Favourites'),
+    Act.click(role('tab', { name: 'Favourites' })),
+  ],
+  to: modelsPage,
+  see: [text('New chats start with'), text('Then')],
+  unless: [...AWAY, facts.several, facts.signedOut, ...NOT_READY],
+  gives: [facts.favourites],
+});
+
+export const makesOpusFirst = modelsPage.step('Lets Opus start new chats', {
+  do: [
+    Act.click(text('Opus')),
+    press('Start new chats with it'),
+    Act.waitFor(button('Start new chats with it').absent()),
+    goesBack,
+  ],
+  to: computers,
+  see: [text('New chats use Opus')],
+  needs: [facts.favourites],
 });

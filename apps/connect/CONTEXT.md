@@ -93,24 +93,20 @@ _Avoid_: action, command, function
 An App's data folder on a Computer the App was removed from. A stopped App's data is not left behind. It is kept until the User chooses "Delete data".
 _Avoid_: orphaned, stale
 
-**Agent**:
-Claude, Codex or Antigravity on one Computer, with one home folder and so one account. It has a name, a model and how much it thinks.
-_Avoid_: harness, provider, bot, profile
+**Account** on a Computer:
+What the Assistant works with there: a Claude, ChatGPT or other plan the User signed in to, or a key. It has a name, its models, and what is left of its usage. The code calls it an agent.
+_Avoid_: harness, bot, profile; agent, on a screen
 
-**Home folder** of an agent:
-Where an agent keeps its sign-in and its settings, such as `~/.claude`. Each account has its own.
-_Avoid_: config directory, profile folder
-
-**Used first**:
-Of an agent: the one a new chat and an App get when nobody chose another. Each Computer has one.
-_Avoid_: default, primary, main
+**Provider**:
+Who an account is with, such as Claude, ChatGPT or Grok. A User may have two accounts of one.
+_Avoid_: vendor, integration
 
 **Assistant**:
-The part of Connect a User asks for anything. An agent on one of their Computers does it.
+The part of Connect a User asks for anything. An account on one of their Computers does it.
 _Avoid_: bot, copilot, AI App
 
 **Chat**:
-One conversation with the Assistant. It lives on one Computer, stays with one agent, and keeps its own settings.
+One conversation with the Assistant. It lives on one Computer, stays with one account, and keeps its own settings.
 _Avoid_: thread, session, conversation
 
 **Composer**:
@@ -122,7 +118,7 @@ The one thing in Connect that listens. One Composer has it at a time; when anoth
 _Avoid_: recorder, voice service, audio
 
 **Favourite**:
-A setup the User keeps: an agent, its model and how it thinks. Cloud holds them, so they are on every device.
+A model the User starred: on one Computer, of one account, with how it thinks. Cloud holds them in order, so they are on every device, and a new chat starts with the first of its Computer.
 _Avoid_: preset, bookmark, pinned model
 
 **Ask**:

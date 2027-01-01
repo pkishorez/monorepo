@@ -1,49 +1,70 @@
-# The agents on a Computer
+# The accounts on a Computer
 
-An agent is Claude, Codex or Antigravity on one Computer, with one home folder: the folder the
-program keeps its sign-in, its settings and its past in. Claude reads it from
-`CLAUDE_CONFIG_DIR` and Codex from `CODEX_HOME`. Two accounts are two folders,
-and so two agents. Antigravity keeps its sign-in in one place for the whole
-Computer, so there is one of it.
+An account is what the Assistant works with on a Computer: a Claude, ChatGPT, Grok or other plan
+the User signed in to, or a key. Screens say **account**, and the code says agent.
+
+| Account         | Runs on                                      |
+| --------------- | -------------------------------------------- |
+| Claude          | the Computer's own Claude Code               |
+| everything else | OpenCode, which is inside the Connect server |
+
+Both come from AI toolkit's [`accounts`](../../../foundation/toolkits/ai-toolkit/src/accounts/README.md),
+which decides where each keeps its files. Connect never looks inside.
 
 ## Where they come from
 
-- **`~/.claude` and `~/.codex` are always there**, even when the program is not
-  installed, so the page can say how to install it. They can be removed, and added
-  again by their folder.
-- **Another account gets a new folder**, which Connect makes, and the User signs in to it
-  from Connect.
-- **One already used is added by its folder.** Connect knows one by the files the program
-  leaves in it, and refuses a folder none of them ever used.
-- **A folder is one agent**, never two, also when it is reached by a link.
+- **Claude is always there** until it is removed, also when Claude Code is not installed, so its page
+  can install it. It is the account that `claude` in a terminal uses.
+- **Add an account** offers the ones most people have, and behind them every provider OpenCode
+  knows. Most of those take a key.
+- **A second account of the same provider** is one more row, such as “ChatGPT 2”. The User may
+  rename any.
 
 ## What Connect keeps
 
-One table in `connect.sqlite`, in the Connect server's folder: each agent's kind,
-name, folder, model, thinking, and when it was last put first. The one put first
-last is used first. An agent that was removed keeps its row, so **Undo** and adding the
-folder again bring back what the User chose.
+One table in `connect.sqlite`, in the Connect server's folder: each account's provider, its name and
+its folder. One that was removed keeps its row, as its chats can still be read. Adding an account of
+that provider again brings it back, and its chats go on.
 
-Which account is signed in is never kept. Connect asks the program when it starts,
-when an agent is added or its folder changes, each time its page opens, and on
-**Check again**. What is left of its usage comes with the same answer.
+Who is signed in is never kept. Connect asks when it starts, when an account is added, each
+time its page opens, and on **Check again**. What is left of its usage comes with the same answer.
 
-## How Connect runs one
+**Removing an account signs it out on that Computer**, but for the Claude that the terminal uses:
+that one only leaves Connect.
 
-- **With the User's own `PATH`**, from their login shell, as Connect itself is started
+## Only what Connect gives it
+
+A chat hears our instructions and has our tools, and its agent can use the files and the terminal
+of the Computer. It sees nothing of the User's own setup for Claude Code or OpenCode: no settings,
+rules, skills, plugins or MCP servers. So a chat does the same on every Computer and account.
+
+## Claude Code
+
+| On the Computer                          | The page shows                                       |
+| ---------------------------------------- | ---------------------------------------------------- |
+| not there                                | **Install**, which runs Claude's own installer       |
+| too old, and it can update itself        | **Update**, which runs `claude update`               |
+| too old, and something else installed it | that it must be updated on the Computer, and no more |
+| new enough                               | nothing                                              |
+
+- **Connect never adds a second copy**, and never replaces one it can't update.
+- **One that can update itself is kept up to date**, once a day, without a word, unless the User
+  turned that off with `DISABLE_UPDATES` or `DISABLE_AUTOUPDATER`.
+- It is run with the User's own `PATH`, from their login shell, as Connect itself is started
   in the background without it.
-- **`CLAUDE_CONFIG_DIR` is left out for `~/.claude`.** Set to that same folder,
-  Claude looks for its sign-in in another place, and is signed out. `CODEX_HOME` is
-  left out for `~/.codex`: set to a folder that is not there, Codex does not start.
-- Connect never reads or writes a sign-in.
 
 ## Signing in from Connect
 
-The program itself signs in: Connect starts its own sign-in on the Computer, passes on the
-link it gives, and passes back the code the User brings.
+It works from any device: the sign-in runs on the Computer, and the screen shows its link.
 
-- **Claude and Antigravity give a code to bring back.** Codex shows one to type on its page,
-  and goes on by itself.
-- **A link or a code is never logged or stored.** It goes between the program and the
-  screen, over the Computer's own connection, and is gone when the sign-in ends.
+- **Some pages give a code to bring back**, as Claude's does. Others take one that the screen shows,
+  and go on by themselves, as ChatGPT's does.
+- **A link, a code or a key is never logged, nor kept by Connect.** It goes to the one that signs in
+  over the Computer's own connection, and is gone from Connect when the sign-in ends.
 - One that is left alone ends by itself, and so does one that is cancelled.
+
+## Codex and Antigravity
+
+Connect once ran those two itself. Their accounts, chats and schedules are deleted when this
+Connect first starts. `~/.codex` and `~/.gemini` are never touched. A ChatGPT plan is now signed in
+to as an account of its own.

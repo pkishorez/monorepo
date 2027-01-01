@@ -150,6 +150,14 @@ describe('Tabs', () => {
         '/computers/ada-mini/agents/my%20claude%2F2',
       ],
       [
+        { _tag: 'Models', computerId: 'ada-mini', agent: null },
+        '/computers/ada-mini/models',
+      ],
+      [
+        { _tag: 'Models', computerId: 'ada-mini', agent: 'claude' },
+        '/computers/ada-mini/agents/claude/models',
+      ],
+      [
         { _tag: 'AppSettings', computerId: 'ada-mini', app: 'todos' },
         '/computers/ada-mini/apps/todos',
       ],

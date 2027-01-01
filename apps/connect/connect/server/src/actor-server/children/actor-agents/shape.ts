@@ -1,18 +1,17 @@
 import { Schema } from 'effect';
+import { Accounts } from '@kestack/ai-toolkit/accounts';
 import {
-  AgentChange,
-  AgentKind,
   AgentSignIn,
   AgentsSeen,
   AgentStatus,
   AgentUsage,
-  Effort,
+  ClaudeCodeWork,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
-import { CodingAgents } from '../../../services/coding-agents/contract/index.ts';
 
 const Id = Schema.String.annotate({ examples: ['claude', 'work'] });
+const Provider = Schema.String.annotate({ examples: ['claude', 'openai'] });
 const Home = Schema.String.annotate({
   examples: ['/Users/ada/.claude', '/Users/ada/.claude-work'],
 });
@@ -22,13 +21,10 @@ const At = Schema.Finite.annotate({ examples: [1, 5] });
 const Agent = Schema.Struct({
   agentId: Id,
   list: Schema.Literal('all'),
-  kind: AgentKind,
+  provider: Provider,
   name: Schema.String,
   home: Home,
-  model: Schema.NullOr(Schema.String),
-  effort: Schema.NullOr(Effort),
   addedAt: At,
-  firstSince: Schema.NullOr(At),
   removedAt: Schema.NullOr(At),
 });
 
@@ -60,13 +56,14 @@ const OneAgent = { agentId: Schema.String };
 
 export const AgentsShape = Actor.define('Agents', {
   description:
-    'The coding agents on this Computer: each a home folder of Claude, Codex or Antigravity, how it is, what is left of its plan, how it works, and which one is used first',
-  requires: [AssistantData, CodingAgents],
+    'The agents on this Computer: each an account of Claude, ChatGPT or another provider, how it is, what is left of its plan, signing in to it, and the Claude Code they need',
+  requires: [Accounts, AssistantData],
   model: {
     agents: Schema.Array(Agent),
     checks: Schema.Record(Schema.String, Check),
     usages: Schema.Record(Schema.String, Usage),
     signIns: Schema.Record(Schema.String, SignIn),
+    claudeCode: Schema.NullOr(ClaudeCodeWork),
     keeping: Schema.Record(Schema.String, Keeping),
     refused: Schema.Record(Schema.String, Schema.String),
     turn: Schema.Finite,
@@ -75,7 +72,7 @@ export const AgentsShape = Actor.define('Agents', {
   message: {
     Recovered: { agents: Schema.Array(Agent) },
     AddAsked: { agent: Agent },
-    ChangeAsked: { agentId: Id, change: AgentChange, at: At },
+    RenameAsked: { agentId: Id, name: Schema.String },
     CheckAsked: { agentId: Id },
     RemoveAsked: { agentId: Id, at: At },
     RestoreAsked: { agentId: Id },
@@ -93,23 +90,22 @@ export const AgentsShape = Actor.define('Agents', {
     SignInStopped: { agentId: Id },
     SignedIn: { agentId: Id, turn: Turn },
     NotSignedIn: { agentId: Id, turn: Turn, why: Schema.String },
+    ClaudeCodeAsked: { work: Schema.Literals(['Installing', 'Updating']) },
+    ClaudeCodeReady: {},
+    ClaudeCodeUpdated: {},
+    ClaudeCodeFailed: { why: Schema.String },
     Kept: { agentId: Id, turn: Turn },
     NotKept: { agentId: Id, turn: Turn, why: Schema.String },
   },
   operations: {
     agents: { args: {}, stream: AgentsSeen },
     add: {
-      args: { ...OneAgent, name: Schema.String, home: Schema.String },
-      result: Schema.Void,
-      error: Refused,
-    },
-    addNew: {
-      args: { ...OneAgent, kind: AgentKind },
+      args: { ...OneAgent, provider: Schema.String },
       result: Schema.Struct(OneAgent),
       error: Refused,
     },
-    change: {
-      args: { ...OneAgent, change: AgentChange },
+    rename: {
+      args: { ...OneAgent, name: Schema.String },
       result: Schema.Void,
       error: Refused,
     },
@@ -121,8 +117,14 @@ export const AgentsShape = Actor.define('Agents', {
       error: Refused,
     },
     stopSignIn: { args: OneAgent, result: Schema.Void, error: Refused },
+    useKey: {
+      args: { ...OneAgent, key: Schema.String },
+      result: Schema.Void,
+      error: Refused,
+    },
     remove: { args: OneAgent, result: Schema.Void, error: Refused },
-    restore: { args: OneAgent, result: Schema.Void, error: Refused },
+    installClaudeCode: { result: Schema.Void },
+    updateClaudeCode: { result: Schema.Void },
   },
 });
 

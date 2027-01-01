@@ -35,7 +35,7 @@ const setup = (onAsked?: OnAsked, clean = false) =>
       forked: [] as Array<ForkInput>,
       answered: [] as Array<Answer>,
       changed: [] as Array<unknown>,
-      served: [] as Array<unknown>,
+      served: new Set<{ readonly name: string; readonly server: unknown }>(),
     };
     let now = yield* opencode.session({ sessionID: 'any' as SessionID });
     const change = (next: Partial<typeof now>) =>
@@ -62,10 +62,16 @@ const setup = (onAsked?: OnAsked, clean = false) =>
       update: ({ permissions = [] }) => change({ permissions }),
       switchModel: ({ model }) => change({ model }),
       switchAgent: ({ agent }) => change({ agent }),
-      addMcp: ({ server }) =>
-        Effect.acquireRelease(
-          Effect.sync(() => void calls.served.push(server)),
-          () => Effect.sync(() => void calls.served.push('removed')),
+      addMcp: ({ name, server }) =>
+        Effect.asVoid(
+          Effect.acquireRelease(
+            Effect.sync(() => {
+              const held = { name, server };
+              calls.served.add(held);
+              return held;
+            }),
+            (held) => Effect.sync(() => calls.served.delete(held)),
+          ),
         ),
     };
     const service = yield* makeAgent(watched);
@@ -98,13 +104,16 @@ const choose = (choice: string, text?: string): Reply => ({
 const messageOf = (error: AgentError): string =>
   error._tag === 'Failed' ? error.message : error._tag;
 
+const NO_SERVERS = { action: 'mcp-*', resource: '*', effect: 'deny' };
+
 const ASK = [
   { action: 'shell', resource: '*', effect: 'ask' },
   { action: 'edit', resource: '*', effect: 'ask' },
   { action: 'external_directory', resource: '*', effect: 'ask' },
+  NO_SERVERS,
 ];
 
-const FULL = [{ action: '*', resource: '*', effect: 'allow' }];
+const FULL = [{ action: '*', resource: '*', effect: 'allow' }, NO_SERVERS];
 
 describe('the Agent over the fake OpenCode', () => {
   it.effect('a run is started, prompted, its text, then ended', () =>
@@ -237,6 +246,7 @@ describe('the Agent over the fake OpenCode', () => {
           permissions: [
             { action: 'external_directory', resource: '*', effect: 'ask' },
             { action: 'shell', resource: '*', effect: 'ask' },
+            NO_SERVERS,
           ],
           agent: 'plan',
           model: {
@@ -253,11 +263,6 @@ describe('the Agent over the fake OpenCode', () => {
   it.effect("a clean host hides the user's skills for the run", () =>
     Effect.gen(function* () {
       const { calls, service } = yield* setup(undefined, true);
-      expect(service.capabilities.clean).toEqual({
-        settings: true,
-        skills: true,
-        mcp: true,
-      });
       yield* service.start(input('create', { setup: { defaults: 'none' } }));
       expect(calls.created[0]?.options?.permissions).toEqual([
         ...ASK,
@@ -269,11 +274,6 @@ describe('the Agent over the fake OpenCode', () => {
   it.effect('setup refuses what the host cannot give', () =>
     Effect.gen(function* () {
       const { service, log } = yield* setup();
-      expect(service.capabilities.clean).toEqual({
-        settings: false,
-        skills: true,
-        mcp: false,
-      });
       const none = yield* Effect.flip(
         service.start(input('create', { setup: { defaults: 'none' } })),
       );
@@ -300,26 +300,52 @@ describe('the Agent over the fake OpenCode', () => {
     }).pipe(Effect.scoped),
   );
 
-  it.effect('gives its MCP servers to a run, and takes them back', () =>
+  it.effect('a session has its MCP servers until it closes', () =>
     Effect.gen(function* () {
       const { calls, service, log } = yield* setup();
       const door = (port: number) => ({
         url: `http://127.0.0.1:${port}/mcp`,
         headers: { authorization: `Bearer ${port}` },
       });
-      const given = (port: number) => ({ type: 'remote', ...door(port) });
-      const { session } = yield* log.play(
-        service.start(input('create', { setup: { mcp: { door: door(1) } } })),
-      );
-      yield* rest(log);
-      yield* log.play(
-        service.send({
-          ...input('send', { setup: { mcp: { door: door(2) } } }),
-          session,
-        }),
-      );
-      yield* rest(log);
-      expect(calls.served).toEqual([given(1), 'removed', given(2), 'removed']);
+      const played = (
+        prompt: string,
+        port: number,
+        session?: string,
+        mode?: 'steer',
+      ) => {
+        const asked = input(prompt, { setup: { mcp: { door: door(port) } } });
+        return log
+          .play(
+            session === undefined
+              ? service.start(asked)
+              : service.send({
+                  ...asked,
+                  session,
+                  ...(mode === undefined ? {} : { mode }),
+                }),
+          )
+          .pipe(Effect.tap(() => rest(log)));
+      };
+      const { session } = yield* played('create', 1);
+      const [first] = calls.served;
+      expect([...calls.served]).toEqual([
+        {
+          name: expect.stringMatching(/^mcp-[0-9a-f]{8}-door$/),
+          server: { type: 'remote', ...door(1) },
+        },
+      ]);
+      expect(calls.created[0]?.options?.permissions?.slice(-2)).toEqual([
+        NO_SERVERS,
+        { action: `${first?.name}_*`, resource: '*', effect: 'allow' },
+      ]);
+      yield* played('send', 1, session);
+      expect(calls.served.size).toBe(1);
+      yield* played('send', 2, session);
+      expect(new Set([...calls.served].map(({ name }) => name)).size).toBe(2);
+      yield* service.close(session);
+      expect(calls.served.size).toBe(0);
+      yield* played('send', 1, session, 'steer');
+      expect(calls.served.size).toBe(1);
     }).pipe(Effect.scoped),
   );
 
@@ -340,7 +366,7 @@ describe('the Agent over the fake OpenCode', () => {
           model: { id: 'openai/gpt' },
         }),
       ).toEqual([
-        { permissions: [] },
+        { permissions: [NO_SERVERS] },
         { model: { providerID: 'openai', id: 'gpt' } },
         { agent: 'plan' },
       ]);

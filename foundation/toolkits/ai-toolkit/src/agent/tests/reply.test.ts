@@ -1,8 +1,7 @@
 import { Effect, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
-import { makeAntigravity } from '../../harness/antigravity/fake/index.ts';
 import { makeClaude } from '../../harness/claude/fake/index.ts';
-import { makeCodex } from '../../harness/codex/fake/index.ts';
+import { makeOpenCode } from '../../harness/opencode/fake/index.ts';
 import type { Reply as Replying } from '../../harness/shared/index.ts';
 import type { Event, Part } from '../../projection/index.ts';
 import { project } from '../../projection/index.ts';
@@ -10,9 +9,8 @@ import { makeAgent } from '../index.ts';
 
 const HARNESSES = {
   claude: (reply: Replying) => Effect.flatMap(makeClaude({ reply }), makeAgent),
-  codex: (reply: Replying) => Effect.flatMap(makeCodex({ reply }), makeAgent),
-  antigravity: (reply: Replying) =>
-    Effect.flatMap(makeAntigravity({ reply }), makeAgent),
+  opencode: (reply: Replying) =>
+    Effect.flatMap(makeOpenCode({ reply }), makeAgent),
 };
 
 const SETUP = {
@@ -68,7 +66,7 @@ const played = (
     );
   }).pipe(Effect.scoped, Effect.runPromise);
 
-describe.each(['claude', 'codex', 'antigravity'] as const)(
+describe.each(['claude', 'opencode'] as const)(
   'a %s that answers with a reply',
   (harness) => {
     it('is told what it was given, writes, uses tools and hears the answer', async () => {

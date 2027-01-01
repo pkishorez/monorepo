@@ -10,14 +10,12 @@ import type { ChatRecord } from '../services/assistant-data/contract/index.ts';
 import { connectOnFakeNet } from './connect.ts';
 import type { Started } from './connect.ts';
 
-const HOME = '/Users/ada/.claude';
-
 const STORED: ChatRecord = {
   chatId: 'todos',
   list: 'all',
   title: 'My todos',
   agentId: 'claude',
-  settings: null,
+  settings: { model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -25,11 +23,9 @@ const STORED: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
-  without: [],
 };
 
 const SONNET: ChatSettings = {
-  _tag: 'Claude',
   model: 'sonnet',
   effort: 'low',
   speed: null,
@@ -74,7 +70,6 @@ const using = ({ ui }: Started) => {
       chatId,
       agentId: 'claude',
       settings: SONNET,
-      without: [],
       promptId: text,
       text,
     });
@@ -410,23 +405,23 @@ describe('a chat', () => {
   it('says why its agent did not start, or broke halfway', () =>
     connect(({ pressAgents, start, send, drawn }) =>
       Effect.gen(function* () {
-        yield* pressAgents('SignOut', { home: HOME });
+        yield* pressAgents('SignOut', { account: 'claude' });
         yield* start('Hello');
         expect(lines(yield* drawn(ends(1)))).toEqual([
           '> Hello',
-          'failed: Claude is not signed in. Sign in with it in a terminal.',
+          'failed: This account is not signed in.',
         ]);
         yield* pressAgents('SignIn', {
-          home: HOME,
-          account: 'ada@kestack.dev',
+          account: 'claude',
+          email: 'ada@kestack.dev',
           plan: 'Max',
         });
         yield* pressAgents('HoldReplies');
         yield* send('Again');
         yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
-        yield* pressAgents('Break', { home: HOME });
+        yield* pressAgents('Break', { account: 'claude' });
         expect(lines(yield* drawn(ends(2))).at(-1)).toBe(
-          'failed: Claude Code did not start',
+          'failed: It did not start',
         );
       }),
     ));
@@ -463,7 +458,7 @@ describe('a chat', () => {
         yield* drawn(ends(1));
         yield* ui['Agents.Remove']({ agentId: 'claude' });
         expect(yield* why(send('Hello'))).toMatchObject({
-          why: 'The agent of this chat was removed.',
+          why: 'The account of this chat was removed.',
         });
       }),
     ));
@@ -475,15 +470,13 @@ describe('the settings of a chat', () => {
       Effect.gen(function* () {
         yield* start('One');
         yield* drawn(ends(1));
-        yield* ui['Agents.Change']({
-          agentId: 'claude',
-          change: { model: 'haiku', effort: null },
-        });
-        expect((yield* seen(() => true))[0]?.settings).toEqual(SONNET);
         const opus = { ...SONNET, model: 'opus', speed: 'fast' };
         yield* ui['Chats.Change']({ chatId: 'todos', settings: opus });
         expect((yield* seen(() => true))[0]?.settings).toEqual(opus);
-        yield* pressAgents('TakeModelAway', { home: HOME, model: 'opus' });
+        yield* pressAgents('TakeModelAway', {
+          account: 'claude',
+          model: 'opus',
+        });
         yield* send('Two');
         expect(lines(yield* drawn(ends(2))).at(-1)).toBe(
           'failed: There is no model opus.',
@@ -577,39 +570,9 @@ describe('the settings of a chat', () => {
         ]);
       }),
     ));
-
-  it('fit its kind of agent', () =>
-    connect(({ ui, start }) =>
-      Effect.gen(function* () {
-        yield* start('One');
-        const refused = yield* Effect.flip(
-          ui['Chats.Change']({
-            chatId: 'todos',
-            settings: { _tag: 'Antigravity', model: null, effort: null },
-          }),
-        );
-        expect(refused).toMatchObject({
-          why: 'These settings are for another kind of agent.',
-        });
-      }),
-    ));
 });
 
 describe('a chat once Connect starts again', () => {
-  it('that had no settings of its own is given those of its agent, for good', () =>
-    connect(
-      ({ seen }) =>
-        Effect.gen(function* () {
-          expect((yield* seen(() => true))[0]?.settings).toEqual({
-            _tag: 'Claude',
-            model: null,
-            effort: null,
-            speed: null,
-          });
-        }),
-      { chats: [STORED] },
-    ));
-
   it('that was cut off halfway rests, and goes on with what was asked and not begun', () =>
     connect(
       ({ drawn, seen }) =>
@@ -696,42 +659,54 @@ describe('a chat on a Computer with a full disk', () => {
     ));
 });
 
-describe('a chat whose agent moved to another home folder', () => {
-  it('goes on with the agent there', () =>
-    connect(({ ui, pressAgents, start, send, drawn }) =>
+describe('a chat with an account that is not Claude', () => {
+  it('goes the same way, and uses the Apps', () =>
+    connect(({ ui, pressAgents, send, drawn }) =>
       Effect.gen(function* () {
-        yield* start('One');
+        const { agentId } = yield* ui['Agents.Add']({
+          agentId: 'gpt',
+          provider: 'openai',
+        });
+        yield* pressAgents('SignIn', {
+          account: 'openai',
+          email: 'ada@kestack.dev',
+          plan: 'Plus',
+        });
+        yield* ui['Chats.Start']({
+          chatId: 'todos',
+          agentId,
+          settings: { model: 'openai/gpt', effort: 'low', speed: null },
+          promptId: 'one',
+          text: 'One',
+        });
         yield* drawn(ends(1));
-        yield* ui['Agents.Change']({
-          agentId: 'claude',
-          change: { home: '/Users/ada/.claude-work' },
+        yield* send('Use local_apps');
+        const { items } = yield* drawn(ends(2));
+        expect(items.find(({ type }) => type === 'tool')).toMatchObject({
+          tool: { kind: 'mcp', server: 'connect', tool: 'local_apps' },
         });
-        yield* pressAgents('SignOut', { home: HOME });
-        yield* send('Two');
-        expect(lines(yield* drawn(ends(2))).at(-1)).toBe('completed');
-      }),
-    ));
-
-  it('can still be stopped while a question is open', () =>
-    connect(({ ui, pressAgents, start, send, seen, is }) =>
-      Effect.gen(function* () {
-        yield* pressAgents('AskFirst');
-        yield* start('Paint it');
-        yield* is('Waiting');
-        yield* ui['Agents.Change']({
-          agentId: 'claude',
-          change: { home: '/Users/ada/.claude-work' },
-        });
-        yield* send('Two');
-        yield* seen((chats) =>
-          chats.some(({ prompts }) =>
-            prompts.some(({ text }) => text === 'Two'),
-          ),
-        );
-        yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
-          Effect.timeout('2 seconds'),
-        );
-        yield* is('Resting');
+        expect(items.at(-1)).toMatchObject({ status: 'completed' });
       }),
     ));
 });
+
+it('a chat can be stopped while a question is open and another prompt waits', () =>
+  connect(({ ui, pressAgents, start, send, seen, is }) =>
+    Effect.gen(function* () {
+      yield* pressAgents('AskFirst');
+      yield* start('Paint it');
+      yield* is('Waiting');
+      yield* ui['Chats.Change']({
+        chatId: 'todos',
+        settings: { ...SONNET, model: 'opus' },
+      });
+      yield* send('Two');
+      yield* seen((chats) =>
+        chats.some(({ prompts }) => prompts.some(({ text }) => text === 'Two')),
+      );
+      yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
+        Effect.timeout('2 seconds'),
+      );
+      yield* is('Resting');
+    }),
+  ));

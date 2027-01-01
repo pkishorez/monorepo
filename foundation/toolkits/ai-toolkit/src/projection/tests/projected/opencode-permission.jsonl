@@ -1,12 +1,12 @@
-{"projection":1}
-{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
-{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"permission","images":[],"steered":false}]}
-{"projection":1,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"named","call":"call_12486859764443691958","name":"shell"}]}
-{"projection":1,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"tool","id":"call_12486859764443691958","name":"shell","kind":"command","title":"echo hi","command":"echo hi"}]}
-{"projection":1,"id":"000013","session":"session-1","run":"run-1","at":13,"agent":null,"parts":[{"type":"question","kind":"approval","title":"Run echo hi?","items":[{"id":"decision","text":"Allow this?","choices":[{"id":"allow","label":"Allow"},{"id":"always","label":"Allow for this session"},{"id":"deny","label":"Deny"}],"multiple":false,"other":false,"secret":false}],"request":"per_fake00000003","call":"call_12486859764443691958","detail":"For this session: shell echo *"}]}
-{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"answered","request":"per_fake00000003","reply":{"decision":{"choices":["allow"]}}}]}
-{"projection":1,"id":"000018","session":"session-1","run":"run-1","at":18,"agent":null,"parts":[{"type":"result","call":"call_12486859764443691958","output":"hi\n","truncated":false,"error":false}]}
-{"projection":1,"id":"000019","session":"session-1","run":"run-1","at":19,"agent":null,"parts":[{"type":"context","used":15954}]}
-{"projection":1,"id":"000024","session":"session-1","run":"run-1","at":24,"agent":null,"parts":[{"type":"text","block":"msg_2606abe22001Kss9ZqrT7iBkwa:0","channel":"text","offset":0,"text":"done steered"}]}
-{"projection":1,"id":"000027","session":"session-1","run":"run-1","at":27,"agent":null,"parts":[{"type":"context","used":15995}]}
-{"projection":1,"id":"000030","session":"session-1","run":"run-1","at":30,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2606abe22001Kss9ZqrT7iBkwa"}]}
+{"projection":2}
+{"projection":2,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":2,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"permission","images":[],"steered":false}]}
+{"projection":2,"id":"000010","session":"session-1","run":"run-1","at":10,"agent":null,"parts":[{"type":"named","call":"call_12486859764443691958","name":"shell"}]}
+{"projection":2,"id":"000012","session":"session-1","run":"run-1","at":12,"agent":null,"parts":[{"type":"tool","id":"call_12486859764443691958","name":"shell","kind":"command","title":"echo hi","command":"echo hi"}]}
+{"projection":2,"id":"000013","session":"session-1","run":"run-1","at":13,"agent":null,"parts":[{"type":"question","kind":"approval","title":"Run echo hi?","items":[{"id":"decision","text":"Allow this?","choices":[{"id":"allow","label":"Allow"},{"id":"always","label":"Allow for this session"},{"id":"deny","label":"Deny"}],"multiple":false,"other":false,"secret":false}],"request":"per_fake00000003","call":"call_12486859764443691958","detail":"For this session: shell echo *"}]}
+{"projection":2,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"answered","request":"per_fake00000003","reply":{"decision":{"choices":["allow"]}}}]}
+{"projection":2,"id":"000018","session":"session-1","run":"run-1","at":18,"agent":null,"parts":[{"type":"result","call":"call_12486859764443691958","output":"hi\n","truncated":false,"error":false}]}
+{"projection":2,"id":"000019","session":"session-1","run":"run-1","at":19,"agent":null,"parts":[{"type":"usage","usage":{"input":15954,"output":15,"cacheRead":0,"cacheWrite":0}},{"type":"context","used":15954}]}
+{"projection":2,"id":"000024","session":"session-1","run":"run-1","at":24,"agent":null,"parts":[{"type":"text","block":"msg_2606abe22001Kss9ZqrT7iBkwa:0","channel":"text","offset":0,"text":"done steered"}]}
+{"projection":2,"id":"000027","session":"session-1","run":"run-1","at":27,"agent":null,"parts":[{"type":"usage","usage":{"input":3793,"output":2,"cacheRead":12202,"cacheWrite":0}},{"type":"context","used":15995}]}
+{"projection":2,"id":"000030","session":"session-1","run":"run-1","at":30,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2606abe22001Kss9ZqrT7iBkwa"}]}

@@ -49,7 +49,7 @@ export function Body(self: Shown) {
   const apps = appsOn({ data }, computer);
   const isShown = isComputerShown({ props });
   const hasUpdate = apps.some(({ id }) => updateOf(updates, id) !== null);
-  const agentNews = hasAgentWaiting ? 'An agent needs you to sign in' : null;
+  const agentNews = hasAgentWaiting ? 'An account needs you to sign in' : null;
   return (
     <div {...root} className="contents">
       <ComputerRow

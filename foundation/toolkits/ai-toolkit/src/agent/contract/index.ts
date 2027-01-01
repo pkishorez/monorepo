@@ -6,7 +6,6 @@ export type { AgentError } from './errors.ts';
 export type {
   Answer,
   AskInput,
-  Capabilities,
   Client,
   Clients,
   Effort,

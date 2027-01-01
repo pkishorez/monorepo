@@ -3,12 +3,11 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { ComposerFrame } from '@kestack/web-platform/ui/blocks/chat';
 import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine } from '../../../../../shared/index.ts';
-import { appsLine, there } from '../../../shared/index.ts';
+import { there } from '../../../shared/index.ts';
 import { AboveComposer } from '../../../view/shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
 import {
   agentNow,
-  appsNow,
   blockedBy,
   canTalk,
   faceNow,
@@ -19,7 +18,6 @@ import {
   modelNow,
   saidNow,
 } from '../shared/index.ts';
-import { AppsDrawer } from './apps-drawer.tsx';
 import { Bar } from './bar.tsx';
 import { Choices } from './choices.tsx';
 import { FixIt } from './fix-it.tsx';
@@ -34,7 +32,6 @@ export function Body({
   const isNew = chatId === null;
   const away = awayLine(connections, computer);
   const isHere = there(props) !== null;
-  const apps = appsNow(self);
   const agent = agentNow(self);
   const blocked = away === null ? blockedBy(self) : null;
   const face = faceNow(self);
@@ -94,10 +91,7 @@ export function Body({
                 agent={agent}
                 model={modelNow(self)}
                 modelLabel={`${isNew ? 'A new chat uses' : 'This chat uses'}: ${modelLine(self)}`}
-                apps={apps}
-                appsLabel={`${isNew ? 'A new chat may use' : 'This chat may use'}: ${appsLine(apps.filter(({ isOn }) => isOn))}`}
                 onModel={() => show('Model')}
-                onApps={() => show('Apps')}
               />
             }
             on={{
@@ -128,14 +122,6 @@ export function Body({
         )}
       </ComposerFrame>
       {modelPicker}
-      <AppsDrawer
-        isOpen={drawer === 'Apps'}
-        apps={apps}
-        isOff={!isNew && !isHere}
-        onSwitch={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
-        onSwitchAll={(isOn) => send({ _tag: 'AllAppsSwitched', isOn })}
-        onClose={() => show(null)}
-      />
     </div>
   );
 }

@@ -88,7 +88,13 @@
    "at": 30,
    "type": "end",
    "status": "completed",
-   "fork": "msg_2600e2f90001g1cYo6RJEcrz2A"
+   "fork": "msg_2600e2f90001g1cYo6RJEcrz2A",
+   "usage": {
+    "input": 20,
+    "output": 10,
+    "cacheRead": 0,
+    "cacheWrite": 0
+   }
   }
  ],
  "queued": [],

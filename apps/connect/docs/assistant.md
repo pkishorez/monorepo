@@ -1,7 +1,7 @@
 # The Assistant
 
-A User asks in the **Assistant** tab, and an [agent](agents.md) on one of their
-Computers does it, with the files and programs there. It works on when Connect is
+A User asks in the **Assistant** tab, and an agent on one of their Computers does it,
+with one of the [accounts](agents.md) there. It has the files and programs of that Computer, and works on when Connect is
 closed on every device.
 
 ## Which Computer
@@ -23,20 +23,18 @@ closed on every device.
 
 - **It begins with the first message**, and is called after its first line until
   the User renames it.
-- **It stays with its agent.** Another account is another chat. When the agent
-  is removed, the chat can be read and not gone on with.
-- **It keeps its own settings.** A new chat starts with the model and thinking its agent is
-  set to. From then on only the User changes them, in the chat, and what the agent is set
-  to later is for new chats. A change counts from the next message, which then waits for the
-  reply under way to end, as an agent can't change halfway.
-- **A new chat may start from a Favourite**: an agent, a model and how it thinks, kept by
-  the User in Cloud. One for an agent this Computer has not got is not shown there. Picked
-  for another Computer that turns out not to have it, nothing can be sent until the User
-  picks another: Connect never uses another agent in its place.
+- **It stays with its account.** Another account is another chat. When the account
+  is removed, the chat can be read, and goes on once that account is added again.
+- **A new chat starts with the first Favourite of its Computer**: a model of one of its
+  accounts, and how it thinks. With none, it is the model its first account that is ready
+  recommends. Favourites are kept in Cloud, in order, and each is of one Computer.
+- **It keeps its own settings.** From then on only the User changes them, in the chat, and
+  what becomes the first Favourite later is for new chats. A change counts from the next
+  message, which then waits for the reply under way to end, as an agent can't change halfway.
 - **What is said is written down on the device**, never on the Computer and never in Cloud:
   by the phone itself where it can, else by a small model in the page. Only the words are sent.
-- **Which settings there are depends on the agent.** All have a model and
-  thinking, Claude and Codex a speed too, and Codex web search.
+- **Which settings there are depends on the model**: how much it thinks, and a speed,
+  each only where the model has a choice.
 - **A model its account no longer offers is said, and never replaced quietly.** Nothing can be
   sent until the User picks another.
 - **The agent runs in the User's home folder and asks for no permission.** It may still
@@ -52,12 +50,8 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
                                                               └─▶ Connect server /mcp of another Computer
 ```
 
-- **A chat may use every App on every Computer of the User**, but for those switched
-  off for it. An App added later is on. `without` holds what is off, never what is on.
-- **An App switched off is hidden.** The agent is given none of its tools and hears nothing of
-  it, from the next message on, and a tool it still calls before that is refused.
-  Antigravity is told which Apps there are only as a chat starts, so there it may still name
-  one. That is not a lock: an agent can read every file in the User's home folder.
+- **Every chat may use every App on every Computer of the User.** There is nothing to switch
+  on, and an App added later is there with the next message.
 - **Each chat has an address and a key of its own**, on this Computer only. The key
   is made from the secret of this run, so it ends when Connect stops, and an agent
   never sees a Computer's key.
@@ -103,8 +97,8 @@ agent's call stays open until the User answers on any device, and the chat is **
 An ask goes with the call that waits for it: when the chat is stopped, the agent stops
 waiting or Connect restarts, nothing was done.
 
-This covers the Apps of Connect. An agent also has the User's files, terminal and own MCP
-servers, and Connect asks nothing about those.
+This covers the Apps of Connect. An agent also has the User's files and terminal,
+and Connect asks nothing about those.
 
 ### A tool of Connect's own
 
@@ -178,9 +172,9 @@ a tool of its own, beside those of the Apps, and the User pauses, changes or rem
 their card in the chat, or by saying so. No page lists them.
 
 - **Each is of a chat, and of the Computer of that chat.** Its answers land there, and it
-  uses the agent and Apps of that chat.
+  uses the account and settings of that chat.
 - **It outlives its chat.** Once that chat is removed, the next run starts a new one with the
-  same agent, settings and Apps, and later runs land there. It ends only when it is removed itself.
+  same account and settings, and later runs land there. It ends only when it is removed itself.
 - **Each time starts afresh.** The agent gets only the words that were scheduled and what it
   remembers, never the chat before. What the User writes next goes on from there.
 - **The time is a time of day on that Computer**, so it stays 09:00 when the clocks change.

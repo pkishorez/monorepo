@@ -18,9 +18,6 @@ const PLAIN = { _tag: 'Plain' } as const;
 
 const FOLDERS: Record<string, Record<string, FolderKind>> = {
   [HOME]: {
-    '.claude': PLAIN,
-    '.claude-work': PLAIN,
-    '.codex': PLAIN,
     '.config': PLAIN,
     Documents: PLAIN,
     'local-apps': PLAIN,
@@ -43,6 +40,7 @@ export const folders = Fake.make({
   controls: {},
   layer: () =>
     Layer.succeed(Folders)({
+      home: HOME,
       list: (asked, { hidden }) => {
         const path = asked ?? HOME;
         const found = FOLDERS[path];

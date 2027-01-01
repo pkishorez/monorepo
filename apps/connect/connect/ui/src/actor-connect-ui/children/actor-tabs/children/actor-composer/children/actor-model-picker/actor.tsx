@@ -1,11 +1,12 @@
 import { View } from '@kestack/kabuki/react';
 import {
-  AddFavourite,
   KnownFavourites,
   RemoveFavourite,
+  SaveFavourite,
 } from '../../../../../../../replica/index.ts';
+import { favouriteFor } from '../../../../shared/index.ts';
 import { ModelPickerShape } from './shape.ts';
-import { favouriteNow, firstTab } from './shared/index.ts';
+import { tabNow } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const KEPT = {
@@ -32,17 +33,27 @@ export const ModelPicker = ModelPickerShape.build({
     SetupPicked: ({ computerId, agentId, settings }) => ({
       emit: { _tag: 'Picked', computerId, agentId, settings },
     }),
-    Opened: (_, self) => ({ model: { tab: firstTab(self) } }),
+    Opened: () => ({ model: { tab: null } }),
     TabPicked: ({ tab }) => ({ model: { tab } }),
-    FavouriteSwitched: ({ isOn }, { props }) => {
-      const favourite = favouriteNow(props);
-      if (favourite === null) return {};
-      const args = { account: props.account.id, favourite };
+    FavouriteSwitched: ({ agentId, model, isOn }, self) => {
+      const { account, computer, agents } = self.props;
+      const { computerId } = computer;
+      const agent = agents.find((one) => one.agentId === agentId);
+      if (agent === undefined) return {};
       return {
-        model: { refused: null },
+        model: { tab: tabNow(self), refused: null },
         command: isOn
-          ? AddFavourite.run(args, KEPT)
-          : RemoveFavourite.run(args, KEPT),
+          ? SaveFavourite.run(
+              {
+                account: account.id,
+                favourite: favouriteFor(computerId, agent, model),
+              },
+              KEPT,
+            )
+          : RemoveFavourite.run(
+              { account: account.id, computerId, agentId, model },
+              KEPT,
+            ),
       };
     },
     Closed: () => ({ emit: { _tag: 'Closed' } }),

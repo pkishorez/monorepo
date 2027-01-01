@@ -40,6 +40,40 @@ export const UserRecord = EntityESchema.make('User', 'userId', {
     },
     (user) => ({ ...user, favourites: [] }),
   )
+  .evolve(
+    'v5',
+    {
+      favourites: Schema.Array(
+        Schema.Struct({
+          computerId: Schema.String,
+          agentId: Schema.String,
+          model: Schema.String,
+          effort: Schema.NullOr(Schema.String),
+          speed: Schema.NullOr(Schema.String),
+          seenAs: Schema.Struct({
+            agent: Schema.String,
+            model: Schema.String,
+          }),
+        }),
+      ),
+    },
+    ({ favourites, ...user }) => ({
+      ...user,
+      favourites: favourites
+        .flatMap(({ kind, model, webSearch: _webSearch, ...kept }) =>
+          kind === 'Claude' && model !== null ? [{ ...kept, model }] : [],
+        )
+        .filter(
+          (one, at, all) =>
+            all.findIndex(
+              ({ computerId, agentId, model }) =>
+                computerId === one.computerId &&
+                agentId === one.agentId &&
+                model === one.model,
+            ) === at,
+        ),
+    }),
+  )
   .build();
 
 export type UserRecord = typeof UserRecord.Type;

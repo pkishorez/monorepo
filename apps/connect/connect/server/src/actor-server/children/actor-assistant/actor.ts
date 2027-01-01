@@ -179,14 +179,6 @@ export const Assistant = AssistantShape.build({
         ChangeAsked: ({ chatId, settings }, { model }) => ({
           model: asked(model, chatId, () => ({ settings })),
         }),
-        UseAsked: ({ chatId, app, isOn }, { model }) => ({
-          model: asked(model, chatId, ({ without }) => ({
-            without: [
-              ...without.filter((one) => one !== app),
-              ...(isOn ? [] : [app]),
-            ],
-          })),
-        }),
         LeaveAsked: ({ asked: { chatId, ask }, call }, { model }) => {
           if (isResting(find(model, chatId))) return {};
           const which = { chatId, askId: ask.askId };
@@ -308,7 +300,6 @@ export const Assistant = AssistantShape.build({
             computers: props.computers,
             agentId: row.agentId,
             settings: row.settings,
-            without: row.without,
             prompts: keptPrompts(model, row),
             session: row.session,
           }),

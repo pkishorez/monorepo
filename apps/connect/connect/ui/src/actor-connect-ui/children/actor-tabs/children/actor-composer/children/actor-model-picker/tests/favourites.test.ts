@@ -1,163 +1,120 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
+import { favouriteFor } from '../../../../../shared/index.ts';
 import {
+  agentsShown,
   FAVOURITES,
   favouritesShown,
-  firstTab,
-  isFavourite,
+  modelChosen,
   tabNow,
 } from '../shared/index.ts';
 
-const AUTOMATICALLY = {
-  _tag: 'Claude',
-  model: null,
-  effort: null,
-  speed: null,
-} as const;
+const model = (id: string, isRecommended: boolean) => ({
+  id,
+  name: id,
+  efforts: [],
+  speeds: [],
+  isRecommended,
+});
 
 const agent = (agentId: string, name: string): AgentSeen => ({
   agentId,
-  kind: 'Claude',
+  provider: 'claude',
   name,
-  home: `/Users/ada/.${agentId}`,
-  model: null,
-  effort: null,
-  isFirst: agentId === 'claude',
+  takesKey: false,
   isChecking: false,
   usage: null,
   signIn: null,
-  status: { _tag: 'Ready', account: null, plan: null, models: [] },
+  status: {
+    _tag: 'Ready',
+    account: null,
+    plan: null,
+    models: [model('opus', false), model('sonnet', true)],
+  },
 });
 
 const CLAUDE = agent('claude', 'Claude');
 
 const WORK = agent('claude-work', 'Claude Work');
 
-const computer = (computerId: string, name: string) => ({
-  computerId,
-  name,
-  status: { _tag: 'Online', address: `https://${computerId}.test`, key: 'one' },
-  serverSha256: 'connect-1',
-});
-
-const MINI = computer('ada-mini', 'Ada-Mini');
-
-const STUDIO = computer('ada-studio', 'Ada-Studio');
-
-const favourite = (computerId: string, agentId: string) => ({
-  computerId,
-  agentId,
-  kind: 'Claude',
-  model: null,
-  effort: null,
-  speed: null,
-  webSearch: null,
-  seenAs: { agent: 'Claude as it was', model: 'Automatic' },
-});
+const KEPT = [
+  favouriteFor('ada-mini', CLAUDE, 'opus'),
+  favouriteFor('ada-mini', WORK, 'opus'),
+  favouriteFor('ada-mini', agent('removed', 'Removed'), 'opus'),
+  favouriteFor('ada-mini', CLAUDE, 'an-old-one'),
+  favouriteFor('ada-studio', CLAUDE, 'sonnet'),
+];
 
 const picker = ({
   isNew = true,
-  computers = [MINI, STUDIO],
-  link = 'Online',
+  tab = null,
+  favourites = KEPT,
+  now = CLAUDE,
 }: {
   readonly isNew?: boolean;
-  readonly computers?: ReadonlyArray<typeof MINI>;
-  readonly link?: string;
-}) =>
+  readonly tab?: string | null;
+  readonly favourites?: typeof KEPT;
+  readonly now?: AgentSeen | null;
+} = {}) =>
   ({
     props: {
       isNew,
-      agent: CLAUDE,
+      agent: now,
       agents: [CLAUDE, WORK],
-      settings: AUTOMATICALLY,
-      computer: MINI,
-      computers,
-      connections: {
-        connectServer: 'connect-1',
-        computers: {
-          'ada-mini': { link: 'Online', seen: null },
-          'ada-studio': { link, seen: null },
-        },
-      },
+      settings: { model: null, effort: null, speed: null },
+      computer: { computerId: 'ada-mini', name: 'Ada-Mini' },
     },
-    data: {
-      favourites: {
-        value: {
-          _tag: 'Success',
-          value: {
-            favourites: [
-              favourite('ada-mini', 'claude'),
-              favourite('ada-mini', 'claude-work'),
-              favourite('ada-mini', 'removed'),
-              favourite('ada-studio', 'claude'),
-            ],
-          },
-        },
-      },
-    },
-  }) as unknown as Parameters<typeof favouritesShown>[0];
+    model: { tab, refused: null },
+    data: { favourites: { value: { _tag: 'Success', value: { favourites } } } },
+  }) as unknown as Parameters<typeof tabNow>[0];
 
 const shown = (given: Parameters<typeof picker>[0]) =>
   favouritesShown(picker(given)).map(
-    ({ agent: name, computer: on, isAway, isChosen }) => ({
-      name,
-      on,
-      isAway,
-      isChosen,
-    }),
+    ({ agent: { name }, model: id, isGone }) => [name, id, isGone],
   );
 
 describe('the Favourites', () => {
-  it('of a new chat name their account and Computer, without an agent that was removed', () => {
+  it('of a new chat are those of its Computer, without an account that was removed', () => {
     expect(shown({})).toEqual([
-      { name: 'Claude', on: 'Ada-Mini', isAway: false, isChosen: true },
-      { name: 'Claude Work', on: 'Ada-Mini', isAway: false, isChosen: false },
-      {
-        name: 'Claude as it was',
-        on: 'Ada-Studio',
-        isAway: false,
-        isChosen: false,
-      },
+      ['Claude', 'opus', false],
+      ['Claude Work', 'opus', false],
+      ['Claude', 'an-old-one', true],
     ]);
   });
 
-  it('say which are away, and name no Computer when there is one', () => {
-    expect(shown({ link: 'Unreached' }).at(-1)?.isAway).toBe(true);
-    expect(shown({ computers: [MINI] }).map(({ on }) => on)).toEqual([
-      null,
-      null,
+  it('and the accounts of an open chat are only its own', () => {
+    expect(shown({ isNew: false }).map(([name]) => name)).toEqual([
+      'Claude',
+      'Claude',
     ]);
+    expect(agentsShown(picker({ isNew: false }).props)).toEqual([CLAUDE]);
   });
+});
 
-  it('of an open chat are only those of its own agent', () => {
-    expect(shown({ isNew: false }).map(({ name }) => name)).toEqual(['Claude']);
-  });
-
-  it('hold what is picked now', () => {
-    expect(isFavourite(picker({}))).toBe(true);
+describe('the model', () => {
+  it('is the one the account recommends until one is picked', () => {
+    const { props } = picker();
+    expect(modelChosen(props)).toBe('sonnet');
+    expect(
+      modelChosen({
+        ...props,
+        settings: { model: 'opus', effort: null, speed: null },
+      }),
+    ).toBe('opus');
   });
 });
 
 describe('the tab', () => {
-  const at = (self: ReturnType<typeof picker>, tab: string) =>
-    tabNow({ ...self, model: { tab, refused: null } });
-
-  const withWork = (isNew: boolean) => {
-    const self = picker({ isNew });
-    return { ...self, props: { ...self.props, agent: WORK } };
-  };
-
-  it('opens at the favourites when one is picked now, and at its agent otherwise', () => {
-    expect(firstTab(picker({}))).toBe(FAVOURITES);
-    const self = picker({});
-    const computer = { ...self.props.computer, computerId: 'ada-studio' };
-    const other = { ...self.props, agent: WORK, computer };
-    expect(firstTab({ ...self, props: other })).toBe('claude-work');
+  it('opens at the Favourites once there are any, and at the account until then', () => {
+    expect(tabNow(picker())).toBe(FAVOURITES);
+    expect(tabNow(picker({ favourites: [] }))).toBe('claude');
+    expect(tabNow(picker({ favourites: [], now: null }))).toBe(FAVOURITES);
   });
 
-  it('stays at the one picked, and goes to the agent when that one is not offered', () => {
-    expect(at(withWork(true), 'claude')).toBe('claude');
-    expect(at(withWork(false), 'claude')).toBe('claude-work');
-    expect(at(withWork(false), FAVOURITES)).toBe(FAVOURITES);
+  it('stays at the one picked, unless that one is not offered', () => {
+    expect(tabNow(picker({ tab: 'claude-work' }))).toBe('claude-work');
+    expect(tabNow(picker({ tab: 'claude-work', isNew: false }))).toBe(
+      FAVOURITES,
+    );
   });
 });

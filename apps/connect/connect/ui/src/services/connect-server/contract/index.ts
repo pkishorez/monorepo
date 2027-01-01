@@ -2,8 +2,6 @@ import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
 import type { McpSchema } from 'effect/ai';
 import type {
-  AgentChange,
-  AgentKind,
   AgentsSeen,
   AppAbout,
   AppsSeen,
@@ -12,8 +10,8 @@ import type {
   ChatSettings,
   FolderList,
   FoundFolder,
-  LookingFor,
   MemorySeen,
+  Provider,
   ScheduleChange,
   ScheduleSeen,
   When,
@@ -67,32 +65,28 @@ export class ConnectServer extends Context.Service<
       readonly watch: (
         at: Reach,
       ) => Stream.Stream<AgentsSeen, ConnectServerUnreachable>;
+      readonly providers: (
+        at: Reach,
+      ) => Effect.Effect<
+        ReadonlyArray<Provider>,
+        AskRefused | ConnectServerUnreachable
+      >;
       readonly add: (
         at: Reach,
-        agent: {
-          readonly agentId: string;
-          readonly name: string;
-          readonly home: string;
-        },
-      ) => Asked;
-      readonly addNew: (
-        at: Reach,
-        agent: { readonly agentId: string; readonly kind: AgentKind },
+        agent: { readonly agentId: string; readonly provider: string },
       ) => Effect.Effect<
         { readonly agentId: string },
         AskRefused | ConnectServerUnreachable
       >;
-      readonly change: (
-        at: Reach,
-        agentId: string,
-        change: AgentChange,
-      ) => Asked;
+      readonly rename: (at: Reach, agentId: string, name: string) => Asked;
       readonly check: AskAgent;
       readonly signIn: AskAgent;
       readonly giveCode: (at: Reach, agentId: string, code: string) => Asked;
       readonly stopSignIn: AskAgent;
+      readonly useKey: (at: Reach, agentId: string, key: string) => Asked;
       readonly remove: AskAgent;
-      readonly restore: AskAgent;
+      readonly installClaudeCode: (at: Reach) => Asked;
+      readonly updateClaudeCode: (at: Reach) => Asked;
     };
     readonly chats: {
       readonly watch: (
@@ -108,7 +102,6 @@ export class ConnectServer extends Context.Service<
         chat: NewPrompt & {
           readonly agentId: string;
           readonly settings: ChatSettings;
-          readonly without: ReadonlyArray<string>;
         },
       ) => Asked;
       readonly send: (at: Reach, prompt: NewPrompt) => Asked;
@@ -123,12 +116,6 @@ export class ConnectServer extends Context.Service<
         at: Reach,
         chatId: string,
         settings: ChatSettings,
-      ) => Asked;
-      readonly use: (
-        at: Reach,
-        chatId: string,
-        app: string,
-        isOn: boolean,
       ) => Asked;
       readonly decide: (
         at: Reach,
@@ -187,7 +174,6 @@ export class ConnectServer extends Context.Service<
       readonly get: (
         at: Reach,
         path: string | null,
-        lookingFor: LookingFor,
       ) => Effect.Effect<
         FolderList,
         FolderUnreadable | ConnectServerUnreachable
@@ -235,5 +221,4 @@ export type {
   AppStatus,
   FolderList,
   FoundFolder,
-  LookingFor,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';

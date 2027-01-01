@@ -6,6 +6,7 @@ import type {
   Computer,
   Favourite,
   Release,
+  WhichFavourite,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 
 export class CloudUnreachable extends Data.TaggedError('CloudUnreachable')<{
@@ -44,8 +45,9 @@ export class Cloud extends Context.Service<
     };
     readonly favourites: {
       readonly get: Answer<ReadonlyArray<Favourite>>;
-      readonly add: (favourite: Favourite) => Answer<void>;
-      readonly remove: (favourite: Favourite) => Answer<void>;
+      readonly save: (favourite: Favourite) => Answer<void>;
+      readonly move: (which: WhichFavourite, to: number) => Answer<void>;
+      readonly remove: (which: WhichFavourite) => Answer<void>;
     };
     readonly release: {
       readonly get: Answer<Release>;

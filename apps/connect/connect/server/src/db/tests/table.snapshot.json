@@ -430,6 +430,75 @@
               }
             ]
           }
+        },
+        {
+          "version": "v3",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "addedAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "agentId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "home",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "list",
+                "type": {
+                  "type": "literal",
+                  "value": "all"
+                }
+              },
+              {
+                "name": "name",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "provider",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
         }
       ]
     },
@@ -1647,6 +1716,551 @@
                   "element": {
                     "type": "string"
                   }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "version": "v3",
+          "shape": {
+            "type": "struct",
+            "fields": [
+              {
+                "name": "agentId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "begun",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "at",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "due",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "number",
+                                "checks": [
+                                  {
+                                    "check": "finite"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "promptId",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "text",
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "chatId",
+                "type": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "list",
+                "type": {
+                  "type": "literal",
+                  "value": "all"
+                }
+              },
+              {
+                "name": "problem",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "prompts",
+                "type": {
+                  "type": "array",
+                  "element": {
+                    "type": "struct",
+                    "fields": [
+                      {
+                        "name": "at",
+                        "type": {
+                          "type": "number",
+                          "checks": [
+                            {
+                              "check": "finite"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "due",
+                        "type": {
+                          "type": "union",
+                          "members": [
+                            {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "check": "finite"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "name": "promptId",
+                        "type": {
+                          "type": "string"
+                        }
+                      },
+                      {
+                        "name": "text",
+                        "type": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "name": "removedAt",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "check": "finite"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "saidAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "session",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "struct",
+                      "fields": [
+                        {
+                          "name": "error",
+                          "optional": true,
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "harness",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "literal",
+                                "value": "claude"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "opencode"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "jobs",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "call",
+                                  "optional": true,
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "id",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "type": "union",
+                                    "members": [
+                                      {
+                                        "type": "literal",
+                                        "value": "command"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "agent"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "other"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "title",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "name": "questions",
+                          "type": {
+                            "type": "array",
+                            "element": {
+                              "type": "struct",
+                              "fields": [
+                                {
+                                  "name": "call",
+                                  "optional": true,
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "detail",
+                                  "optional": true,
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "items",
+                                  "type": {
+                                    "type": "array",
+                                    "element": {
+                                      "type": "struct",
+                                      "fields": [
+                                        {
+                                          "name": "choices",
+                                          "type": {
+                                            "type": "array",
+                                            "element": {
+                                              "type": "struct",
+                                              "fields": [
+                                                {
+                                                  "name": "description",
+                                                  "optional": true,
+                                                  "type": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                {
+                                                  "name": "id",
+                                                  "type": {
+                                                    "type": "string"
+                                                  }
+                                                },
+                                                {
+                                                  "name": "label",
+                                                  "type": {
+                                                    "type": "string"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "name": "header",
+                                          "optional": true,
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        {
+                                          "name": "id",
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        {
+                                          "name": "multiple",
+                                          "type": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        {
+                                          "name": "other",
+                                          "type": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        {
+                                          "name": "secret",
+                                          "type": {
+                                            "type": "boolean"
+                                          }
+                                        },
+                                        {
+                                          "name": "text",
+                                          "type": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                {
+                                  "name": "kind",
+                                  "type": {
+                                    "type": "union",
+                                    "members": [
+                                      {
+                                        "type": "literal",
+                                        "value": "approval"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "question"
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "name": "request",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "title",
+                                  "type": {
+                                    "type": "string"
+                                  }
+                                },
+                                {
+                                  "name": "type",
+                                  "type": {
+                                    "type": "literal",
+                                    "value": "question"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "name": "queued",
+                          "type": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "check": "finite"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "session",
+                          "type": {
+                            "type": "string"
+                          }
+                        },
+                        {
+                          "name": "status",
+                          "type": {
+                            "type": "union",
+                            "members": [
+                              {
+                                "type": "literal",
+                                "value": "starting"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "working"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "waiting"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "idle"
+                              },
+                              {
+                                "type": "literal",
+                                "value": "stopped"
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "name": "type",
+                          "type": {
+                            "type": "literal",
+                            "value": "session"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "settings",
+                "type": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "effort",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "literal",
+                            "value": "low"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "medium"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "high"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "xhigh"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "max"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "model",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "speed",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "startedAt",
+                "type": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "check": "finite"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "title",
+                "type": {
+                  "type": "string"
                 }
               }
             ]

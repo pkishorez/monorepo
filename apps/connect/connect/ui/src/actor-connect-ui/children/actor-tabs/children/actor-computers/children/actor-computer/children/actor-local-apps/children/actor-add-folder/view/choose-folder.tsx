@@ -26,7 +26,6 @@ const pick = (
 ): ReadonlyArray<Pick> => {
   switch (kind._tag) {
     case 'Plain':
-    case 'Agent':
       return [];
     case 'App':
       return [

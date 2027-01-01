@@ -1,4 +1,4 @@
-import { Effect, Equal, Stream } from 'effect';
+import { Duration, Effect, Equal, Exit, Hash, Scope, Stream } from 'effect';
 import { FetchHttpClient } from 'effect/http';
 import {
   OpenCodeError,
@@ -20,15 +20,14 @@ import { opencode } from '../../projection/index.ts';
 import {
   Failed,
   NoSession,
-  type Capabilities,
   type McpServer,
   type Policy,
   type AgentError,
   type StartInput,
   type Status,
 } from '../contract/index.ts';
-import { Step, type Adapter, type Piece, type Steps } from './adapter.ts';
 import { effortsOf } from './status.ts';
+import { Step, type Adapter, type Piece, type Steps } from './adapter.ts';
 import { makeTranslation } from './translate.ts';
 
 interface Rule {
@@ -83,17 +82,6 @@ const DELTAS: ReadonlySet<string> = new Set([
 
 const PAGE = 100;
 
-const capabilitiesOf = (clean: boolean): Capabilities => ({
-  steer: true,
-  fork: 'any',
-  jobs: true,
-  always: true,
-  elicitation: true,
-  plan: true,
-  levels: ['ask', 'edits', 'auto', 'full'],
-  clean: { settings: clean, skills: true, mcp: clean },
-});
-
 const refuse = (message: string) => new Failed({ message });
 
 const failed = (error: OpenCodeError) =>
@@ -147,6 +135,9 @@ const serverOf = (server: McpServer): McpInput['server'] =>
         type: 'remote',
         url: server.url,
         ...(server.headers === undefined ? {} : { headers: server.headers }),
+        ...(server.callTimeout === undefined
+          ? {}
+          : { timeout: { execution: Duration.toMillis(server.callTimeout) } }),
       }
     : {
         type: 'local',
@@ -154,24 +145,97 @@ const serverOf = (server: McpServer): McpInput['server'] =>
         ...(server.env === undefined ? {} : { environment: server.env }),
       };
 
-const withServers = <A, E>(
-  service: OpenCodeService,
-  input: StartInput<'opencode'>,
-  folder: Effect.Effect<string, Failed>,
-  run: Stream.Stream<A, E>,
-): Stream.Stream<A, E | Failed> => {
-  const servers = Object.entries(input.setup?.mcp ?? {});
-  if (servers.length === 0) return run;
-  return Stream.unwrap(
+type Servers = NonNullable<NonNullable<StartInput['setup']>['mcp']>;
+
+interface Held {
+  readonly scope: Scope.Closeable;
+  readonly names: Set<string>;
+}
+
+const SERVED = 'mcp-';
+
+const servedAs = (name: string, server: McpServer): string => {
+  const hash = (Hash.string(JSON.stringify([name, server])) >>> 0)
+    .toString(16)
+    .padStart(8, '0');
+  return `${SERVED}${hash}-${name.replaceAll('_', '-')}`;
+};
+
+const serversOnly = (servers: Servers | undefined): ReadonlyArray<Rule> => [
+  { action: `${SERVED}*`, resource: '*', effect: 'deny' },
+  ...Object.entries(servers ?? {}).map(([name, server]) => ({
+    action: `${servedAs(name, server)}_*`,
+    resource: '*',
+    effect: 'allow' as const,
+  })),
+];
+
+const makeServers = (service: OpenCodeService) => {
+  const held = new Map<string, Held>();
+
+  const add = (servers: Servers, directory: string) =>
+    Effect.forEach(
+      Object.entries(servers),
+      ([name, server]) =>
+        service
+          .addMcp({
+            directory,
+            name: servedAs(name, server),
+            server: serverOf(server),
+          })
+          .pipe(Effect.mapError(failed)),
+      { discard: true },
+    );
+
+  const keep = (session: string, servers: Servers, directory: string) =>
     Effect.gen(function* () {
-      const directory = yield* folder;
-      for (const [name, server] of servers)
-        yield* service
-          .addMcp({ directory, name, server: serverOf(server) })
-          .pipe(Effect.mapError(failed));
-      return run;
-    }),
-  );
+      const now = held.get(session) ?? {
+        scope: yield* Scope.make(),
+        names: new Set(),
+      };
+      held.set(session, now);
+      const fresh = Object.fromEntries(
+        Object.entries(servers).filter(
+          ([name, server]) => !now.names.has(servedAs(name, server)),
+        ),
+      );
+      yield* Scope.provide(add(fresh, directory), now.scope);
+      for (const [name, server] of Object.entries(fresh))
+        now.names.add(servedAs(name, server));
+    });
+
+  const release = (session: string) =>
+    Effect.suspend(() => {
+      const now = held.get(session);
+      held.delete(session);
+      return now === undefined
+        ? Effect.void
+        : Scope.close(now.scope, Exit.void);
+    });
+
+  const given = (
+    { setup }: StartInput<'opencode'>,
+    folder: Effect.Effect<string, Failed>,
+    run: Stream.Stream<Out, OpenCodeError | AgentError>,
+  ): Stream.Stream<Out, OpenCodeError | AgentError> => {
+    const servers = setup?.mcp ?? {};
+    if (Object.keys(servers).length === 0) return run;
+    return Stream.unwrap(
+      Effect.gen(function* () {
+        const directory = yield* folder;
+        yield* add(servers, directory);
+        return run.pipe(
+          Stream.tap((out) =>
+            out._tag === 'Started'
+              ? keep(out.session, servers, directory)
+              : Effect.void,
+          ),
+        );
+      }),
+    );
+  };
+
+  return { given, release };
 };
 
 const folderOf = (service: OpenCodeService, session: string) =>
@@ -243,6 +307,7 @@ const prepare = (
     }
     const rules: ReadonlyArray<Rule> = [
       ...rulesOf(input.policy ?? { level: 'ask' }),
+      ...serversOnly(setup.mcp),
       ...(none
         ? [
             { action: 'skill', resource: '*', effect: 'deny' as const },
@@ -603,6 +668,7 @@ export const opencodeAdapter = (
   service: OpenCodeService,
 ): Adapter<'opencode'> => {
   const { steps, listen } = makeTranslation(translator, asAgentError);
+  const servers = makeServers(service);
   let version: string | undefined;
 
   const versioned = (
@@ -627,12 +693,10 @@ export const opencodeAdapter = (
 
   return {
     harness: 'opencode',
-    capabilities: capabilitiesOf(service.clean),
     status: statusOf(service),
     start: (input) =>
       versioned(
-        withServers(
-          service,
+        servers.given(
           input,
           Effect.succeed(input.cwd),
           Stream.unwrap(
@@ -654,16 +718,13 @@ export const opencodeAdapter = (
         ),
       );
       return versioned(
-        input.mode === 'steer'
-          ? sent
-          : withServers(service, input, folderOf(service, input.session), sent),
+        servers.given(input, folderOf(service, input.session), sent),
       );
     },
     fork: (input) => {
       const session = input.session as SessionID;
       return versioned(
-        withServers(
-          service,
+        servers.given(
           input,
           folderOf(service, input.session),
           Stream.unwrap(
@@ -713,9 +774,17 @@ export const opencodeAdapter = (
         .stopJob(session as SessionID, job)
         .pipe(Effect.mapError(notLive(session))),
     close: (session) =>
-      service
-        .close(session as SessionID)
-        .pipe(Effect.mapError(() => new NoSession({ session }))),
-    listen: listen(service.listen),
+      service.close(session as SessionID).pipe(
+        Effect.mapError(() => new NoSession({ session })),
+        Effect.ensuring(servers.release(session)),
+      ),
+    listen: listen(
+      Effect.map(
+        service.listen,
+        Stream.tap((own) =>
+          own._tag === 'Gone' ? servers.release(own.session) : Effect.void,
+        ),
+      ),
+    ),
   };
 };

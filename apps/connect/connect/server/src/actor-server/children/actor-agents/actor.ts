@@ -1,26 +1,32 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { isClaude } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
 import {
   check,
   keep,
+  keepClaudeCodeUpdated,
   operations,
   readUsage,
   recover,
   signIn,
+  signOut,
+  workOnClaudeCode,
 } from './effects.ts';
 import { AgentsShape } from './shape.ts';
 import type { Agent } from './shape.ts';
 import {
   checkKey,
+  isWorking,
+  liveAgents,
   put,
   toCheck,
   toRead,
   toSignIn,
-  whyNotUsable,
+  samePlace,
   without,
 } from './shared/index.ts';
 
-const JUST_REMOVED = 'This folder was just removed. Try again.';
+const JUST_CHANGED = 'This account just changed. Try again.';
 
 type Model = InstanceOf<typeof AgentsShape>['model'];
 
@@ -37,6 +43,14 @@ const askedAgain = (
   },
 });
 
+const claudesAskedAgain = (model: Model) =>
+  liveAgents(model)
+    .filter(isClaude)
+    .reduce(
+      (checks, { agentId }) => askedAgain({ checks }, agentId),
+      model.checks,
+    );
+
 const kept = (model: Model, agent: Agent) => ({
   ...keepRow(
     model,
@@ -46,10 +60,6 @@ const kept = (model: Model, agent: Agent) => ({
   agents: put(model.agents, agent),
 });
 
-const dropped = (model: Model, agentId: string, why: string) => ({
-  model: { refused: refusedFor(model, agentId, why) },
-});
-
 export const Agents = AgentsShape.build({
   init: () => ({
     model: {
@@ -57,6 +67,7 @@ export const Agents = AgentsShape.build({
       checks: {},
       usages: {},
       signIns: {},
+      claudeCode: null,
       keeping: {},
       refused: {},
       turn: 0,
@@ -83,45 +94,22 @@ export const Agents = AgentsShape.build({
     Ready: {
       on: {
         AddAsked: ({ agent }, { model }) => {
-          const { agentId, home } = agent;
+          const { agentId } = agent;
           if (model.agents.some((one) => one.agentId === agentId)) return {};
-          const why =
-            whyNotUsable(model, { home, except: null }) ??
-            (model.agents.some((one) => one.home === home)
-              ? JUST_REMOVED
-              : null);
-          return why === null
-            ? {
+          return model.agents.some((one) => samePlace(one, agent))
+            ? { model: { refused: refusedFor(model, agentId, JUST_CHANGED) } }
+            : {
                 model: {
                   ...kept(model, agent),
                   checks: askedAgain(model, agentId),
                 },
-              }
-            : dropped(model, agentId, why);
+              };
         },
-        ChangeAsked: ({ agentId, change, at }, { model }) => {
+        RenameAsked: ({ agentId, name }, { model }) => {
           const agent = model.agents.find((one) => one.agentId === agentId);
-          if (agent === undefined) return {};
-          const { isFirst, ...changes } = change;
-          const { home = agent.home } = changes;
-          const why = whyNotUsable(model, { home, except: agentId });
-          if (why !== null) return dropped(model, agentId, why);
-          return {
-            model: {
-              ...kept(model, {
-                ...agent,
-                ...changes,
-                firstSince: isFirst === true ? at : agent.firstSince,
-              }),
-              ...(home === agent.home
-                ? {}
-                : {
-                    checks: askedAgain(model, agentId, null),
-                    usages: without(model.usages, agentId),
-                    signIns: without(model.signIns, agentId),
-                  }),
-            },
-          };
+          return agent === undefined
+            ? {}
+            : { model: kept(model, { ...agent, name }) };
         },
         CheckAsked: ({ agentId }, { model }) =>
           model.checks[agentId] === undefined
@@ -141,18 +129,15 @@ export const Agents = AgentsShape.build({
         RestoreAsked: ({ agentId }, { model }) => {
           const agent = model.agents.find((one) => one.agentId === agentId);
           if (agent === undefined) return {};
-          const why = whyNotUsable(model, {
-            home: agent.home,
-            except: agentId,
-          });
-          return why === null
-            ? {
+          return liveAgents(model).some((one) => samePlace(one, agent))
+            ? { model: { refused: refusedFor(model, agentId, JUST_CHANGED) } }
+            : {
                 model: {
                   ...kept(model, { ...agent, removedAt: null }),
-                  checks: askedAgain(model, agentId),
+                  checks: askedAgain(model, agentId, null),
+                  usages: without(model.usages, agentId),
                 },
-              }
-            : dropped(model, agentId, why);
+              };
         },
         Checked: ({ agentId, asked, status }, { model }) => {
           const check = model.checks[agentId];
@@ -254,10 +239,28 @@ export const Agents = AgentsShape.build({
                 },
               }
             : {},
-        Kept: ({ agentId, turn }, { model }) =>
-          model.keeping[agentId]?.turn === turn
-            ? { model: { keeping: settled(model, agentId) } }
-            : {},
+        ClaudeCodeAsked: ({ work }, { model }) =>
+          isWorking(model.claudeCode)
+            ? {}
+            : { model: { claudeCode: { _tag: work } } },
+        ClaudeCodeReady: (_, { model }) => ({
+          model: { claudeCode: null, checks: claudesAskedAgain(model) },
+        }),
+        ClaudeCodeUpdated: (_, { model }) => ({
+          model: { checks: claudesAskedAgain(model) },
+        }),
+        ClaudeCodeFailed: ({ why }) => ({
+          model: { claudeCode: { _tag: 'Failed', why } },
+        }),
+        Kept: ({ agentId, turn }, { model }) => {
+          if (model.keeping[agentId]?.turn !== turn) return {};
+          const keeping = settled(model, agentId);
+          const agent = model.agents.find((one) => one.agentId === agentId);
+          if (agent === undefined || agent.removedAt === null)
+            return { model: { keeping } };
+          const { provider, home } = agent;
+          return { model: { keeping }, command: signOut({ provider, home }) };
+        },
         NotKept: ({ agentId, turn, why }, { model }) => {
           const keeping = model.keeping[agentId];
           if (keeping?.turn !== turn) return {};
@@ -285,6 +288,12 @@ export const Agents = AgentsShape.build({
           run: readUsage,
         },
         signIn: { each: ({ model }) => toSignIn(model), run: signIn },
+        claudeCode: {
+          each: ({ model: { claudeCode } }) =>
+            isWorking(claudeCode) ? [claudeCode._tag] : [],
+          run: workOnClaudeCode,
+        },
+        keepClaudeCodeUpdated: { run: keepClaudeCodeUpdated },
         keep: {
           each: ({ model }) => toKeep(model),
           run: keep,

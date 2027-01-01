@@ -1,11 +1,23 @@
 import { Flow } from '@kestack/kabuki/fake';
 import {
-  addsWork,
-  changesHome,
+  addsWithKey,
+  approves,
+  cancels,
   codeIsRefused,
+  givesRightKey,
+  installs,
+  isToldToUpdate,
+  makesOpusFirst,
   opensClaude,
-  removesAndUndoes as removesClaudeAndUndoes,
+  opensMissing,
+  opensOld,
+  renames,
   signsIn,
+  signsOut,
+  starsTwo,
+  startsChatGpt,
+  updateFails,
+  updates as updatesClaude,
 } from './agents.ts';
 import {
   addsHabits,
@@ -41,7 +53,13 @@ import {
   removesIt,
   removesTheOnlyOne,
 } from './computers.ts';
-import { claudeSignedOut, oneComputer } from './openings.ts';
+import {
+  claudeSignedOut,
+  noClaudeCode,
+  oldClaudeCode,
+  oldClaudeCodeElsewhere,
+  oneComputer,
+} from './openings.ts';
 import {
   cloudGoes,
   cloudIsBack,
@@ -114,26 +132,55 @@ export const flows = Flow.group('Computers', {
         arrivesAtLast,
       ]),
     }),
-    agents: Flow.group('Its agents', {
+    accounts: Flow.group('Its accounts', {
       'signs-in': Flow.make('Signs in to Claude, on the second try', [
         claudeSignedOut,
         opensClaude,
         codeIsRefused,
         signsIn,
       ]),
-      'another-home': Flow.make('Gives Claude another home folder', [
+      'chat-gpt': Flow.make('Adds ChatGPT, with a code for its page', [
+        oneComputer,
+        startsChatGpt,
+        cancels,
+        approves,
+      ]),
+      key: Flow.make('Adds another provider, with a key', [
+        oneComputer,
+        addsWithKey,
+        givesRightKey,
+      ]),
+      renames: Flow.make('Gives Claude another name', [
         oneComputer,
         opensClaude,
-        changesHome,
+        renames,
       ]),
-      'second-account': Flow.make('Adds a second Claude account', [
-        oneComputer,
-        addsWork,
-      ]),
-      removes: Flow.make('Removes Claude, and takes it back', [
+      'signs-out': Flow.make('Signs out of Claude', [
         oneComputer,
         opensClaude,
-        removesClaudeAndUndoes,
+        signsOut,
+      ]),
+      models: Flow.make('Stars two models, and picks which one goes first', [
+        oneComputer,
+        starsTwo,
+        makesOpusFirst,
+      ]),
+    }),
+    'claude-code': Flow.group('Claude Code', {
+      installs: Flow.make('Installs Claude', [
+        noClaudeCode,
+        opensMissing,
+        installs,
+      ]),
+      updates: Flow.make('Updates Claude, on the second try', [
+        oldClaudeCode,
+        opensOld,
+        updateFails,
+        updatesClaude,
+      ]),
+      'updated-elsewhere': Flow.make('Is asked to update Claude elsewhere', [
+        oldClaudeCodeElsewhere,
+        isToldToUpdate,
       ]),
     }),
     replaced: Flow.make('Removes it, and brings another', [

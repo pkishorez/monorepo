@@ -11,6 +11,7 @@ interface Shown {
 export const isComputerShown = ({ props: { at, computer } }: Shown) =>
   (at._tag === 'Computer' ||
     at._tag === 'Agent' ||
+    at._tag === 'Models' ||
     at._tag === 'AppSettings') &&
   at.computerId === computer.computerId;
 
@@ -20,6 +21,10 @@ export const appShown = ({ props }: Shown) =>
     : [];
 
 export const agentShown = ({ props }: Shown) =>
-  props.at._tag === 'Agent' && isComputerShown({ props })
+  (props.at._tag === 'Agent' || props.at._tag === 'Models') &&
+  isComputerShown({ props })
     ? props.at.agent
     : null;
+
+export const areModelsShown = ({ props }: Shown) =>
+  props.at._tag === 'Models' && isComputerShown({ props });

@@ -9,6 +9,7 @@ export class FolderUnreadable extends Data.TaggedError('FolderUnreadable')<{
 export class Folders extends Context.Service<
   Folders,
   {
+    readonly home: string;
     readonly list: (
       path: string | null,
       options: { readonly hidden: boolean },

@@ -29,11 +29,11 @@ const agent = yield * makeAgent(claude); // the common interface over it
 
 - An agent wraps one harness Service value. The app makes the harness with
   its own options (`home`, the harness's config folder, so two sign-ins of
-  one harness are two values) and keeps it: anything the Agent does not
+  one harness are two values), or has [`./accounts`](../src/accounts/README.md) do it, and keeps it: anything the Agent does not
   offer, such as limits, compaction or past sessions, is a call on that
   same value. The Agent never wraps or reshapes those.
 - The Agent holds only what means the same on every harness: running,
-  requests, text, `status` and `capabilities`. A shared shape for limits
+  requests, text and `status`. A shared shape for limits
   would fit no harness, so there is none.
 - `native` on an input is the harness's own options, typed by the harness
   the agent wraps, applied last. It adds to what `setup` and `policy` made
@@ -67,8 +67,7 @@ agent.close(session); // ends the process and its jobs; a send opens it again
 
 agent.ask({ ...input, onRequest }); // Effect<Answer>; every request through onRequest
 agent.status; // Effect<Status>: installed, version, signed in, models
-agent.capabilities; // what this harness can do
-agent.harness; // 'claude' | 'codex' | 'opencode' | 'antigravity'
+agent.harness; // 'claude' | 'opencode'
 ```
 
 A command says only that it was taken. What comes of it is in `events`, which
@@ -82,17 +81,16 @@ known to the harness), `NoRequest` (answered or expired), `Unsupported` (the
 harness cannot do it) or `Failed` (the harness's own error as `cause`).
 
 `status` never fails for a missing harness: it says `installed: false`.
-Signed in is read the harness's own way: Claude's account, Codex's
-`account`, OpenCode's connected integrations, Antigravity's `session/new`
-refusing without a sign-in. Antigravity gives no account, only a tier.
+Signed in is read the harness's own way: Claude's account, OpenCode's connected
+integrations.
 
 The input: `cwd`, `prompt`, `images?`, `setup?` (`defaults:
 'user' | 'none'`, `skills` roots, `mcp`, `instructions`), `policy?` (`level:
 'ask' | 'edits' | 'auto' | 'full'`, `plan`), `model?` (`id`, `effort`),
 `native?` (the harness's own options, applied last). The app's own tools are
 MCP servers. A skill root is a folder holding
-`skills/<name>/SKILL.md`; Claude loads it as a local plugin, Codex as a
-capability root of the thread.
+`skills/<name>/SKILL.md`; Claude loads it as a local plugin; OpenCode
+needs it in its host's config.
 
 A reply is the projection's `Reply`: per item of the request, the choices and
 typed words, or `null` for declined. A UI fills it from the request's
@@ -111,16 +109,10 @@ counts as `answered`. Per harness:
   it Claude Code declines every MCP elicitation by itself. `ExitPlanMode` is
   an approval of the plan, `AskUserQuestion` a question. "Always" keeps the
   request's rules for the session only.
-- **Codex.** Approvals, `item/tool/requestUserInput` and MCP elicitations are
-  server requests. An MCP tool call brings Codex's own approval, then the
-  server's form. "Always" is `acceptForSession`, or `persist: 'session'` for
-  an MCP tool.
 - **OpenCode.** An MCP form is filed under `global` with its folder; the
   harness gives it to the Run in progress in that folder (two sessions in
   one folder cannot be told apart). "Always" replies `once` and adds an
   allow rule to the session, since OpenCode's own `always` is per project.
-- **Antigravity.** Permissions offer only allow and deny. agy cancels MCP
-  forms itself, so they never reach the person.
 
 ## Events: records to append, a session to overwrite
 
@@ -219,7 +211,7 @@ The tests hold these promises:
 5. Every recording of every fake is played through the Agent, and
    `checkRecords` checks what came: it survives JSON, every part of it draws,
    and cut off anywhere then `interrupted`, nothing is left running.
-6. `pnpm test:e2e` runs one list of tests (`agent/tests/real.ts`) on all four
+6. `pnpm test:e2e` runs one list of tests (`agent/tests/real.ts`) on both
    real agents, and the same `checkRecords` on what they send. OpenCode runs
    for real over a scripted model.
 
@@ -232,15 +224,12 @@ the records of a new recording.
 No temporary home folders, no copied sign-in, nothing written to the user's
 files. One exception, kept small: OpenCode's host has no switch for its global
 config, so `defaults: 'none'` points it at an empty folder made for the host
-and removed with it; sign-in stays the user's. What a harness cannot leave out with a switch of its own, it does not,
-and `capabilities.clean` says so.
+and removed with it; sign-in stays the user's. What a harness cannot leave out with a switch of its own, it does not.
 
-| Harness     | Leaves out                                                                                                 | Cannot leave out                                |
-| ----------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Claude      | settings and CLAUDE.md (`settingSources: []`), MCP (`strictMcpConfig`), skills (allow-list)                | built-in skills, plugins and agents             |
-| Codex       | every user MCP server and skill, by name, plus apps, hooks and plugins, in the thread config               | `~/.codex/AGENTS.md`                            |
-| OpenCode    | the user's skills (a session rule); config, instructions and MCP with `makeOpenCode({ defaults: 'none' })` | nothing                                         |
-| Antigravity | nothing                                                                                                    | settings, hooks, skills, MCP servers, GEMINI.md |
+| Harness  | Leaves out                                                                                                 | Cannot leave out                    |
+| -------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Claude   | settings and CLAUDE.md (`settingSources: []`), MCP (`strictMcpConfig`), skills (allow-list)                | built-in skills, plugins and agents |
+| OpenCode | the user's skills (a session rule); config, instructions and MCP with `makeOpenCode({ defaults: 'none' })` | nothing                             |
 
 ## Known limits
 
@@ -248,16 +237,5 @@ and `capabilities.clean` says so.
   the session is asked again. While a job runs, such a `send` fails; the model,
   effort and policy still change. A session it does not keep
   (`persistSession: false`) cannot restart.
-- Codex and Antigravity refuse a new `setup` (and Antigravity a move to or from
-  `full`) while a Run is in progress.
-- Codex at `ask` runs in a read-only sandbox, and a small model sometimes says
-  so instead of asking.
-- Codex tells a subagent's name, not its prompt.
-- Antigravity at `ask` asks before commands, but writes files in the folder
-  without asking.
-- Antigravity takes `instructions` only on `start`, forks from the last reply
-  only, reports no jobs, and mixes a subagent's work into the main thread.
 - OpenCode's tool call event has no tool name; its projector guesses the
   kind from the input until the name comes.
-- On a machine where agy's own hooks deny tool calls, Antigravity asks for
-  nothing.

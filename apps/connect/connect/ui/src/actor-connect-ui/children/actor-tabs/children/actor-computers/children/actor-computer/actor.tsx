@@ -12,7 +12,12 @@ import {
 } from './children/actor-app-settings/index.ts';
 import { LocalApps, LocalAppsView } from './children/actor-local-apps/index.ts';
 import { ComputerShape } from './shape.ts';
-import { agentShown, appShown, isComputerShown } from './shared/index.ts';
+import {
+  agentShown,
+  appShown,
+  areModelsShown,
+  isComputerShown,
+} from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const Computer = ComputerShape.build({
@@ -63,6 +68,7 @@ export const Computer = ComputerShape.build({
         connections: props.connections,
         computer: props.computer,
         agent: agentShown({ props }),
+        isModelsShown: areModelsShown({ props }),
       }),
       emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
     }),

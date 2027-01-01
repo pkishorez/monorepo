@@ -1,5 +1,5 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { codingAgents, macbook, net } from '../../../../fakes/index.ts';
+import { accounts, macbook, net } from '../../../../fakes/index.ts';
 import type { Ask } from './asks.ts';
 import {
   button,
@@ -58,7 +58,7 @@ export const bothAreSent = (more: Ask, chat: Chat, next: Ask) =>
   inChat(next).step('The line is back, and both are sent', {
     do: [
       ...[more, next].map(({ answer }) =>
-        onMacbook(codingAgents.do.Answer({ parts: answer })),
+        onMacbook(accounts.do.Answer({ parts: answer })),
       ),
       ...lines.map((line) => net.do.Restore(line)),
       Act.waitFor(text(next.ends)),
@@ -88,7 +88,7 @@ export const computerTurnsOn = (chat: Chat) =>
 
 export const claudeSignsOut = (chat: Chat) =>
   inChat(chat).step('Claude is signed out', {
-    do: [onMacbook(codingAgents.do.SignOut(CLAUDE))],
+    do: [onMacbook(accounts.do.SignOut(CLAUDE))],
     gives: [facts.signedOut],
   });
 
@@ -96,9 +96,9 @@ export const claudeSignsIn = (chat: Chat) =>
   inChat(chat).step('Claude is signed in to again', {
     do: [
       onMacbook(
-        codingAgents.do.SignIn({
+        accounts.do.SignIn({
           ...CLAUDE,
-          account: 'ada@kestack.dev',
+          email: 'ada@kestack.dev',
           plan: 'Max',
         }),
       ),

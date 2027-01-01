@@ -1,6 +1,11 @@
 import { Cause, Clock, Effect, Equal, Stream } from 'effect';
+import { Accounts } from '@kestack/ai-toolkit/accounts';
 import { interrupted } from '@kestack/ai-toolkit/agent';
-import type { AgentError, StartInput } from '@kestack/ai-toolkit/agent';
+import type {
+  AgentError,
+  AgentService,
+  StartInput,
+} from '@kestack/ai-toolkit/agent';
 import type { Data } from '@kestack/ai-toolkit/projection';
 import type { ChatPrompt } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
@@ -9,9 +14,7 @@ import {
   AssistantData,
   NotKept,
 } from '../../../../../services/assistant-data/contract/index.ts';
-import type { AgentRecord } from '../../../../../services/assistant-data/contract/index.ts';
-import { CodingAgents } from '../../../../../services/coding-agents/contract/index.ts';
-import type { LiveAgent } from '../../../../../services/coding-agents/contract/index.ts';
+import { Folders } from '../../../../../services/folders/contract/index.ts';
 import type { ChatShape } from './shape.ts';
 import {
   allUnsent,
@@ -61,7 +64,7 @@ const agentOf = (self: Self) =>
         ({ agentId, removedAt }) =>
           agentId === props.agentId && removedAt === null,
       ) ??
-      (yield* new NotKept({ message: 'The agent of this chat was removed.' }))
+      (yield* new NotKept({ message: 'The account of this chat was removed.' }))
     );
   });
 
@@ -69,22 +72,21 @@ const inputFor = (
   self: Self,
   { text, due }: ChatPrompt,
   runs: ReturnType<typeof runsWith>,
-): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | CodingAgents> =>
+): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | Folders> =>
   Effect.gen(function* () {
     const {
       model: { chatId, connect },
-      props: { computers, without },
+      props: { computers },
     } = yield* self.get;
     const key = yield* (yield* AppKeys).forChat(chatId);
     const memories = yield* (yield* AssistantData).memories;
     return {
-      cwd: (yield* CodingAgents).userHome,
+      cwd: (yield* Folders).home,
       prompt: text,
       setup: {
-        defaults: 'user',
+        defaults: 'none',
         instructions: instructionsFor({
           computers,
-          without,
           memories: memories
             .filter(({ removedAt }) => removedAt === null)
             .toSorted((one, other) => one.addedAt - other.addedAt),
@@ -105,7 +107,7 @@ const inputFor = (
 
 const sayNotBegun = (
   self: Self,
-  harness: LiveAgent['harness'],
+  harness: AgentService['harness'],
   { text, due }: ChatPrompt,
   ended: Extract<Data, { readonly type: 'ended' }>,
 ) =>
@@ -132,7 +134,7 @@ const sayNotBegun = (
     );
   });
 
-const follow = (self: Self, live: LiveAgent) =>
+const follow = (self: Self, live: AgentService) =>
   Stream.runForEach(live.events, (event) =>
     Effect.gen(function* () {
       if (event.type === 'session')
@@ -161,7 +163,7 @@ const begin = (self: Self, promptId: string) =>
 
 const hand = (
   self: Self,
-  live: LiveAgent,
+  live: AgentService,
   input: StartInput,
   prompt: ChatPrompt,
   session: string | null,
@@ -202,7 +204,7 @@ const hand = (
     return begun.success.session;
   });
 
-const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
+const takeTurns = (self: Self, live: AgentService) =>
   Effect.gen(function* () {
     let session = (yield* self.get).props.session?.session ?? null;
     let using: ReturnType<typeof runsWith> | null = null;
@@ -235,21 +237,17 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
         yield* self.send({ _tag: 'Answered', request: answer.request });
         yield* self.until(({ model }) => !model.replies.includes(answer));
       } else if (prompt !== undefined) {
-        const agent = yield* agentOf(self);
-        const isMoved = agent.home !== opened.home;
         const isFresh = prompt.due !== null;
         const isOther =
           using !== null && !Equal.equals(using, runsWith(now.props.settings));
-        if (isMoved || isFresh || isOther) {
+        if (isFresh || isOther) {
           const isElse = (here: Parameters<typeof unsent>[0]) =>
             isInterrupted(here) || unsent(here)?.promptId !== prompt.promptId;
           const next = yield* self.until(
             (here) =>
-              isElse(here) ||
-              (isMoved || isFresh ? isResting(here) : !isReplying(here)),
+              isElse(here) || (isFresh ? isResting(here) : !isReplying(here)),
           );
           if (isElse(next)) continue;
-          if (isMoved) return;
         }
         if (isFresh && session !== null)
           yield* live
@@ -273,10 +271,10 @@ const talkOnce = (self: Self) =>
   Effect.gen(function* () {
     yield* self.until(isAsked);
     const agent = yield* agentOf(self);
-    const live = yield* (yield* CodingAgents).open(agent);
+    const live = yield* (yield* Accounts).open(agent);
     yield* Effect.raceFirst(
       Effect.andThen(follow(self, live), Effect.never),
-      takeTurns(self, live, agent),
+      takeTurns(self, live),
     );
   }).pipe(Effect.scoped);
 

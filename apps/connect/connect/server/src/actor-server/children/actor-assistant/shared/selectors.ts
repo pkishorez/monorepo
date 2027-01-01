@@ -32,9 +32,8 @@ export const newChat = ({
   chatId,
   agentId,
   settings,
-  without,
   prompt,
-}: Pick<Chat, 'chatId' | 'agentId' | 'settings' | 'without'> & {
+}: Pick<Chat, 'chatId' | 'agentId' | 'settings'> & {
   readonly prompt: Chat['prompts'][number];
 }): Chat => ({
   chatId,
@@ -49,7 +48,6 @@ export const newChat = ({
   begun: null,
   session: null,
   problem: null,
-  without,
 });
 
 export const put = (
@@ -141,6 +139,5 @@ export const seenChats = (model: Model): ReadonlyArray<ChatSeen> =>
       problem: chat.problem,
       prompts: seenPrompts(chat),
       settings: chat.settings,
-      without: chat.without,
       asks: openAsks(model, chat),
     }));

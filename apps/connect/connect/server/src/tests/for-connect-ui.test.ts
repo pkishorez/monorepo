@@ -1,6 +1,8 @@
 import { Effect, Exit, Fiber, Option, Ref, Stream } from 'effect';
 import { FetchHttpClient, HttpClient } from 'effect/http';
 import { describe, expect, it } from 'vitest';
+import type { AgentsSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { AgentRecord } from '../services/assistant-data/contract/index.ts';
 import {
   COMPUTER,
   connectOnFakeNet,
@@ -8,6 +10,7 @@ import {
   local,
   wanted,
 } from './connect.ts';
+import type { Started } from './connect.ts';
 
 const fetchFrom = (path: string) =>
   HttpClient.get(`http://${COMPUTER}${path}`).pipe(
@@ -149,12 +152,10 @@ describe('a Local App', () => {
         Effect.gen(function* () {
           const home = yield* ui['Folders.Get']({
             path: null,
-            lookingFor: 'Apps',
           });
           expect(home.path).toBe(home.home);
           const { folders } = yield* ui['Folders.Get']({
             path: '/Users/ada/local-apps',
-            lookingFor: 'Apps',
           });
           expect(folders.map(({ kind }) => kind._tag)).toEqual([
             'Plain',
@@ -162,9 +163,7 @@ describe('a Local App', () => {
             'Unready',
           ]);
           expect(
-            yield* Effect.exit(
-              ui['Folders.Get']({ path: '/gone', lookingFor: 'Apps' }),
-            ),
+            yield* Effect.exit(ui['Folders.Get']({ path: '/gone' })),
           ).toMatchObject({ _tag: 'Failure' });
         }),
       ),
@@ -277,181 +276,206 @@ describe('AppData.Delete', () => {
 });
 
 describe('the agents', () => {
-  const WORK = '/Users/ada/.claude-work';
+  const seenIn = ({ ui }: Started) => ({
+    all: (test: (seen: AgentsSeen) => boolean) =>
+      ui['Agents.Watch']().pipe(
+        Stream.filter(test),
+        Stream.runHead,
+        Effect.map(Option.getOrThrow),
+        Effect.timeout('5 seconds'),
+      ),
+    one: (agentId: string, tag: string) =>
+      ui['Agents.Watch']().pipe(
+        Stream.map(({ agents }) =>
+          agents.find((agent) => agent.agentId === agentId),
+        ),
+        Stream.filter((agent) => agent?.status?._tag === tag),
+        Stream.runHead,
+        Effect.map(Option.getOrThrow),
+        Effect.timeout('5 seconds'),
+      ),
+  });
+  const connect = (
+    test: (
+      started: Started & ReturnType<typeof seenIn>,
+    ) => Effect.Effect<void, unknown, never>,
+    agents: ReadonlyArray<AgentRecord> = [],
+  ) =>
+    Effect.runPromise(
+      connectOnFakeNet({ apps: [], agents }, (started) =>
+        test({ ...started, ...seenIn(started) }),
+      ),
+    );
 
-  const USUAL = {
+  const CLAUDE: AgentRecord = {
+    agentId: 'claude',
     list: 'all',
-    name: 'Codex',
-    home: '/Users/ada/.codex',
-    model: null,
-    effort: null,
+    provider: 'claude',
+    name: 'Mine',
+    home: 'claude',
     addedAt: 0,
-    firstSince: null,
     removedAt: null,
-  } as const;
+  };
 
-  it('are the usual ones, each with how it is, and one more once its folder is chosen', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [] }, ({ ui }) =>
-        Effect.gen(function* () {
-          const seen = (agents: number) =>
-            ui['Agents.Watch']().pipe(
-              Stream.filter(
-                (now) =>
-                  now.agents.length === agents &&
-                  now.agents.every(({ isChecking }) => !isChecking),
-              ),
-              Stream.runHead,
-              Effect.map(Option.getOrThrow),
-              Effect.timeout('5 seconds'),
-            );
-          expect((yield* seen(2)).agents).toMatchObject([
-            { name: 'Claude', isFirst: true, status: { _tag: 'Ready' } },
-            { name: 'Codex', status: { _tag: 'NotInstalled' } },
-          ]);
-          const home = yield* ui['Folders.Get']({
-            path: null,
-            lookingFor: 'Agents',
-          });
-          expect(
-            home.folders.filter(({ kind }) => kind._tag === 'Agent'),
-          ).toHaveLength(3);
-          yield* ui['Agents.Add']({
-            agentId: 'work',
-            name: 'Claude work',
-            home: WORK,
-          });
-          expect((yield* seen(3)).agents[2]).toMatchObject({
-            name: 'Claude work',
-            home: WORK,
-            status: { account: 'ada@work.kestack.dev' },
-          });
-          yield* ui['Agents.Change']({
-            agentId: 'work',
-            change: { isFirst: true, model: 'opus', effort: 'high' },
-          });
-          yield* ui['Agents.Remove']({ agentId: 'work' });
-          expect((yield* seen(2)).agents[0]).toMatchObject({ isFirst: true });
-          yield* ui['Agents.Restore']({ agentId: 'work' });
-          expect((yield* seen(3)).agents[2]).toMatchObject({
-            isFirst: true,
-            model: 'opus',
-            effort: 'high',
-          });
-        }),
-      ),
+  it('are the Claude of this Computer at first, with how it is and what is left', () =>
+    connect(({ all }) =>
+      Effect.gen(function* () {
+        const { agents } = yield* all(({ agents: [one] }) =>
+          Boolean(one?.usage),
+        );
+        expect(agents).toMatchObject([
+          {
+            name: 'Claude',
+            status: { _tag: 'Ready', account: 'ada@kestack.dev', plan: 'Max' },
+            usage: { windows: [{ span: 'now', left: 85 }, { span: 'week' }] },
+          },
+        ]);
+      }),
     ));
 
-  it('are what the User made of them once Connect starts again, the usual ones too', () =>
-    Effect.runPromise(
-      connectOnFakeNet(
-        {
-          apps: [],
-          agents: [
-            { ...USUAL, agentId: 'claude', kind: 'Claude', name: 'Mine' },
-            { ...USUAL, agentId: 'codex', kind: 'Codex', removedAt: 5 },
-          ],
-        },
-        ({ ui }) =>
-          Effect.gen(function* () {
-            const { agents } = yield* ui['Agents.Watch']().pipe(
-              Stream.runHead,
-              Effect.map(Option.getOrThrow),
-            );
-            expect(agents.map(({ name }) => name)).toEqual(['Mine']);
-          }),
-      ),
+  it('are what the User made of them once Connect starts again', async () => {
+    const names = (agents: ReadonlyArray<AgentRecord>, expected: string[]) =>
+      connect(
+        ({ all }) =>
+          Effect.map(
+            all(() => true),
+            ({ agents }) =>
+              expect(agents.map(({ name }) => name)).toEqual(expected),
+          ),
+        agents,
+      );
+    await names([CLAUDE], ['Mine']);
+    await names([{ ...CLAUDE, removedAt: 5 }], []);
+  });
+
+  it('are added for a provider, and signed in to from Connect', () =>
+    connect(({ ui, pressAgents, one }) =>
+      Effect.gen(function* () {
+        const add = (agentId: string, provider: string) =>
+          ui['Agents.Add']({ agentId, provider });
+        expect(yield* add('new', 'claude')).toEqual({ agentId: 'new' });
+        expect(yield* one('new', 'SignedOut')).toMatchObject({
+          name: 'Claude 2',
+        });
+        expect(yield* add('again', 'claude')).toEqual({ agentId: 'new' });
+        yield* pressAgents('RefuseCodes');
+        yield* ui['Agents.SignIn']({ agentId: 'new' });
+        yield* ui['Agents.GiveCode']({ agentId: 'new', code: 'no' });
+        expect((yield* one('new', 'SignedOut'))?.signIn).toMatchObject({
+          _tag: 'Failed',
+        });
+        yield* pressAgents('AcceptCodes');
+        yield* ui['Agents.SignIn']({ agentId: 'new' });
+        yield* ui['Agents.GiveCode']({ agentId: 'new', code: 'yes' });
+        expect((yield* one('new', 'Ready'))?.signIn).toBeNull();
+      }),
     ));
 
-  it('are added with a folder of their own, and signed in to from Connect', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [] }, ({ ui, pressAgents }) =>
-        Effect.gen(function* () {
-          const seen = (agentId: string, tag: string) =>
-            ui['Agents.Watch']().pipe(
-              Stream.map(({ agents }) =>
-                agents.find((agent) => agent.agentId === agentId),
-              ),
-              Stream.filter((agent) => agent?.status?._tag === tag),
-              Stream.runHead,
-              Effect.map(Option.getOrThrow),
-              Effect.timeout('5 seconds'),
-            );
-          const { agentId } = yield* ui['Agents.AddNew']({
-            agentId: 'new',
-            kind: 'Claude',
-          });
-          expect(yield* seen(agentId, 'SignedOut')).toMatchObject({
-            name: 'Claude 2',
-          });
-          yield* pressAgents('RefuseCodes');
-          yield* ui['Agents.SignIn']({ agentId });
-          yield* ui['Agents.GiveCode']({ agentId, code: 'no' });
-          expect((yield* seen(agentId, 'SignedOut'))?.signIn).toMatchObject({
-            _tag: 'Failed',
-          });
-          yield* pressAgents('AcceptCodes');
-          yield* ui['Agents.SignIn']({ agentId });
-          yield* ui['Agents.GiveCode']({ agentId, code: 'yes' });
-          expect((yield* seen(agentId, 'Ready'))?.signIn).toBeNull();
-          yield* ui['Agents.AddNew']({ agentId: 'agy', kind: 'Antigravity' });
-          expect(
-            yield* Effect.flip(
-              ui['Agents.AddNew']({ agentId: 'two', kind: 'Antigravity' }),
-            ),
-          ).toMatchObject({ why: expect.stringContaining('one account') });
-          yield* ui['Agents.Remove']({ agentId: 'codex' });
-          expect(
-            yield* ui['Agents.AddNew']({ agentId: 'other', kind: 'Codex' }),
-          ).toEqual({ agentId: 'codex' });
-        }),
-      ),
+  it('are signed in to on the page of their provider, and come back as they were', () =>
+    connect(({ ui, pressAgents, one }) =>
+      Effect.gen(function* () {
+        yield* ui['Agents.Add']({ agentId: 'gpt', provider: 'openai' });
+        yield* ui['Agents.SignIn']({ agentId: 'gpt' });
+        expect((yield* one('gpt', 'SignedOut'))?.signIn).toMatchObject({
+          _tag: 'Waiting',
+          code: 'ABCD-12345',
+          wantsCode: false,
+        });
+        yield* pressAgents('SignIn', {
+          account: 'openai',
+          email: 'ada@kestack.dev',
+          plan: 'Plus',
+        });
+        expect(yield* one('gpt', 'Ready')).toMatchObject({
+          name: 'ChatGPT',
+          signIn: null,
+        });
+        yield* ui['Agents.Remove']({ agentId: 'gpt' });
+        expect(
+          yield* ui['Agents.Add']({ agentId: 'other', provider: 'openai' }),
+        ).toEqual({ agentId: 'gpt' });
+        expect(yield* one('gpt', 'SignedOut')).toMatchObject({
+          name: 'ChatGPT',
+        });
+      }),
+    ));
+
+  it('of any other provider take a key, which may be wrong', () =>
+    connect(({ ui, pressAgents, one }) =>
+      Effect.gen(function* () {
+        const { providers } = yield* ui['Agents.Providers']();
+        expect(providers.map(({ id }) => id)).toEqual([
+          'deepseek',
+          'groq',
+          'mistral',
+          'openrouter',
+        ]);
+        yield* ui['Agents.Add']({ agentId: 'groq', provider: 'groq' });
+        const useKey = (key: string) =>
+          ui['Agents.UseKey']({ agentId: 'groq', key });
+        yield* pressAgents('RefuseCodes');
+        expect(yield* Effect.flip(useKey('wrong'))).toMatchObject({
+          why: expect.stringContaining('not accepted'),
+        });
+        yield* pressAgents('AcceptCodes');
+        yield* useKey('right');
+        expect(yield* one('groq', 'Ready')).toMatchObject({
+          name: 'Groq',
+          takesKey: true,
+        });
+      }),
+    ));
+
+  it('need a Claude Code, which Connect installs or has update itself', () =>
+    connect(({ ui, pressAgents, one, all }) =>
+      Effect.gen(function* () {
+        yield* one('claude', 'Ready');
+        yield* pressAgents('TakeClaudeCodeAway');
+        yield* pressAgents('StopDownloads');
+        yield* ui['Agents.Check']({ agentId: 'claude' });
+        yield* one('claude', 'Missing');
+        yield* ui['Agents.InstallClaudeCode']();
+        yield* all(({ claudeCode }) => claudeCode?._tag === 'Installing');
+        yield* all(({ claudeCode }) => claudeCode?._tag === 'Failed');
+        yield* pressAgents('LetDownloads');
+        yield* pressAgents('MakeClaudeCodeOld');
+        yield* ui['Agents.Check']({ agentId: 'claude' });
+        expect((yield* one('claude', 'Outdated'))?.status).toMatchObject({
+          canUpdate: true,
+        });
+        yield* ui['Agents.UpdateClaudeCode']();
+        yield* one('claude', 'Ready');
+        expect((yield* all(() => true)).claudeCode).toBeNull();
+      }),
     ));
 
   it('end a check once its agent is removed', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [] }, ({ ui, pressAgents }) =>
-        Effect.gen(function* () {
-          yield* pressAgents('HoldChecks');
-          const checking = yield* Effect.forkChild(
-            ui['Agents.Check']({ agentId: 'claude' }),
-          );
-          yield* Effect.sleep('50 millis');
-          yield* ui['Agents.Remove']({ agentId: 'claude' });
-          yield* Fiber.join(checking).pipe(Effect.timeout('2 seconds'));
-        }),
-      ),
+    connect(({ ui, pressAgents }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldChecks');
+        const checking = yield* Effect.forkChild(
+          ui['Agents.Check']({ agentId: 'claude' }),
+        );
+        yield* Effect.sleep('50 millis');
+        yield* ui['Agents.Remove']({ agentId: 'claude' });
+        yield* Fiber.join(checking).pipe(Effect.timeout('2 seconds'));
+      }),
     ));
 
-  it('say why a folder cannot be one, and why a change was not kept', () =>
-    Effect.runPromise(
-      connectOnFakeNet({ apps: [] }, ({ ui, pressData }) =>
-        Effect.gen(function* () {
-          const why = (home: string) =>
-            Effect.flip(
-              ui['Agents.Add']({ agentId: 'new', name: 'New', home }),
-            );
-          expect(yield* why('/Users/ada/Music')).toMatchObject({
-            why: expect.stringContaining('ever used this folder'),
-          });
-          expect(yield* why('/Users/ada/.claude')).toMatchObject({
-            why: 'Claude already uses this folder.',
-          });
-          expect(
-            yield* Effect.flip(
-              ui['Agents.Change']({
-                agentId: 'codex',
-                change: { home: WORK },
-              }),
-            ),
-          ).toMatchObject({
-            why: 'This folder is Claude, and this agent Codex.',
-          });
-          yield* pressData('StopKeeping');
-          expect(yield* why(WORK)).toMatchObject({
-            why: 'The disk of this Computer is full',
-          });
-        }),
-      ),
+  it('say why one cannot be added, and why a change was not kept', () =>
+    connect(({ ui, pressData }) =>
+      Effect.gen(function* () {
+        expect(
+          yield* Effect.flip(
+            ui['Agents.Add']({ agentId: 'new', provider: 'nobody' }),
+          ),
+        ).toMatchObject({ why: 'Connect does not know this provider.' });
+        yield* pressData('StopKeeping');
+        expect(
+          yield* Effect.flip(
+            ui['Agents.Rename']({ agentId: 'claude', name: 'Mine' }),
+          ),
+        ).toMatchObject({ why: 'The disk of this Computer is full' });
+      }),
     ));
 });

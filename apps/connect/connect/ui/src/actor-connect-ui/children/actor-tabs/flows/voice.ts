@@ -1,5 +1,5 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { codingAgents, voice } from '../../../../fakes/index.ts';
+import { accounts, voice } from '../../../../fakes/index.ts';
 import type { Ask, Lasting } from './asks.ts';
 import {
   AWAY,
@@ -36,7 +36,7 @@ const WHILE_TALKING = [button('Accept'), button('Throw away')];
 const says = (words: string) => voice.do.SayNext({ text: words });
 
 const answers = ({ answer }: Ask) =>
-  onMacbook(codingAgents.do.Answer({ parts: answer }));
+  onMacbook(accounts.do.Answer({ parts: answer }));
 
 export const talks = (words: string) =>
   chats.step(`Talks: “${words}”`, {

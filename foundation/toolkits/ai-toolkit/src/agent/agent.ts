@@ -536,9 +536,14 @@ export const makeCore = <H extends Harness>(
       );
 
     yield* Effect.addFinalizer(() =>
-      Effect.sync(() => {
+      Effect.suspend(() => {
         for (const state of states.values()) flushAll(state);
         Queue.endUnsafe(events);
+        return Effect.forEach(
+          states.keys(),
+          (session) => Effect.ignore(adapter.close(session)),
+          { concurrency: 'unbounded', discard: true },
+        );
       }),
     );
     const owns = yield* adapter.listen;
@@ -546,7 +551,6 @@ export const makeCore = <H extends Harness>(
 
     const service: AgentService<H> = {
       harness,
-      capabilities: adapter.capabilities,
       status: adapter.status,
       events: Stream.fromQueue(events),
       start: (input) =>

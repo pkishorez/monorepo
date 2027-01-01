@@ -1,6 +1,9 @@
 import { Context, Data } from 'effect';
 import type { Effect } from 'effect';
-import type { Favourite } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import type {
+  Favourite,
+  WhichFavourite,
+} from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 
 export class TooManyFavourites extends Data.TaggedError(
   'TooManyFavourites',
@@ -13,13 +16,18 @@ export class Favourites extends Context.Service<
   Favourites,
   {
     readonly list: (userId: string) => Effect.Effect<ReadonlyArray<Favourite>>;
-    readonly add: (
+    readonly save: (
       userId: string,
       favourite: Favourite,
     ) => Effect.Effect<void, TooManyFavourites>;
+    readonly move: (
+      userId: string,
+      which: WhichFavourite,
+      to: number,
+    ) => Effect.Effect<void>;
     readonly remove: (
       userId: string,
-      favourite: Favourite,
+      which: WhichFavourite,
     ) => Effect.Effect<void>;
   }
 >()('Cloud/service/Favourites') {}

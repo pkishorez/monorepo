@@ -273,7 +273,6 @@ export const Tabs = TabsShape.build({
           connections: self.props.connections,
           computer,
           computers: computersSeen(self),
-          apps: yourApps(self),
           chatId,
           isShown,
           drawer: isShown ? shownDrawer(self) : null,

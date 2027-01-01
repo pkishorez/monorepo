@@ -2,20 +2,24 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddAgent,
   BuildLocalApp,
-  ChangeAgent,
   Computer,
   DeleteData,
   FoldersThere,
   KnownAgents,
   KnownApps,
   KnownComputers,
+  KnownFavourites,
   LocalAppsMade,
+  MoveFavourite,
   NewLocalApp,
+  ProvidersThere,
   RemoveAgent,
-  RestoreAgent,
+  RemoveFavourite,
+  RenameAgent,
+  SaveFavourite,
 } from '../../../../../../../replica/index.ts';
+import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Place, WaitingUpdate, Went } from '../../../../shared/index.ts';
@@ -24,8 +28,9 @@ const AppId = Schema.String.annotate({ examples: ['todos', 'notes'] });
 
 export const ComputerShape = Actor.define('Computer', {
   description:
-    'One Computer: how it is, its Apps and its agents, each with its settings, and stopping, starting and removing it',
+    'One Computer: how it is, its Apps, its accounts and their models, and stopping, starting and removing it',
   requires: [
+    Cloud,
     ConnectServer,
     ...Replica.requires(
       KnownComputers,
@@ -35,10 +40,13 @@ export const ComputerShape = Actor.define('Computer', {
       FoldersThere,
       LocalAppsMade,
       KnownAgents,
-      AddAgent,
-      ChangeAgent,
+      KnownFavourites,
+      ProvidersThere,
+      RenameAgent,
       RemoveAgent,
-      RestoreAgent,
+      SaveFavourite,
+      MoveFavourite,
+      RemoveFavourite,
     ),
   ],
   props: {

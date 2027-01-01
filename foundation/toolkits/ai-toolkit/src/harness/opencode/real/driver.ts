@@ -1,4 +1,3 @@
-import { Config, OpenCode as Sdk } from '@opencode/sdk/effect';
 import {
   type Cause,
   Deferred,
@@ -6,6 +5,7 @@ import {
   Exit,
   Layer,
   Queue,
+  RcMap,
   Schema,
   Scope,
   Stream,
@@ -24,7 +24,9 @@ import {
   type UserMessage,
 } from '../contract/index.js';
 import { Driver, GLOBAL, sessionOf } from '../shared/index.js';
+import { makeAccounts } from './accounts/index.ts';
 import { type HostInput, hostOptions } from './host.js';
+import { loadSdk } from './sdk.ts';
 
 const messageOf = (cause: unknown): string =>
   cause instanceof Error && cause.message !== ''
@@ -103,10 +105,13 @@ const events = (client: Client, id: SessionID, globals: Map<string, string>) =>
     return Stream.fromQueue(queue);
   });
 
-const configOf = ({ name, server }: McpInput) =>
-  Schema.decodeUnknownEffect(Config.Info)({
-    mcp: { servers: { [name]: { ...server, codemode: false } } },
-  }).pipe(
+const configOf = ({ name, server }: McpInput, files: string | undefined) =>
+  loadSdk(files).pipe(
+    Effect.flatMap(({ Config }) =>
+      Schema.decodeUnknownEffect(Config.Info)({
+        mcp: { servers: { [name]: { ...server, codemode: false } } },
+      }),
+    ),
     Effect.map((config) => config.mcp!.servers![name]!),
     Effect.mapError(toError),
   );
@@ -137,14 +142,14 @@ const connected = (client: Client, { directory, name }: McpInput) =>
     }),
   );
 
-const addMcp = (client: Client, input: McpInput) =>
+const addMcp = (client: Client, input: McpInput, files: string | undefined) =>
   Effect.gen(function* () {
     const { mcp } = client.experimental;
     const at = {
       server: input.name,
       location: { directory: input.directory },
     };
-    const config = yield* configOf(input);
+    const config = yield* configOf(input, files);
     yield* Effect.acquireRelease(
       mcp.add({ ...at, config }).pipe(Effect.mapError(toError)),
       () => Effect.ignore(mcp.remove(at)),
@@ -164,7 +169,13 @@ export const layerReal = (options: HostInput) =>
         const hold = yield* Scope.fork(scope);
         const host: Effect.Effect<Client, unknown, Scope.Scope> = hostOptions(
           options,
-        ).pipe(Effect.flatMap((made) => Sdk.create(made)));
+        ).pipe(
+          Effect.flatMap((made) =>
+            Effect.flatMap(loadSdk(options.files), ({ OpenCode }) =>
+              OpenCode.create(made),
+            ),
+          ),
+        );
         return yield* host.pipe(
           Effect.catchDefect((defect) => Effect.fail(defect)),
           Effect.mapError(toError),
@@ -187,6 +198,13 @@ export const layerReal = (options: HostInput) =>
               pick(made)(...args).pipe(Effect.mapError(toError)),
             ),
           );
+      const servers: RcMap.RcMap<McpInput, void, OpenCodeError> =
+        yield* RcMap.make({
+          lookup: (input: McpInput) =>
+            Effect.flatMap(client, (made) =>
+              addMcp(made, input, options.files),
+            ),
+        });
       const globals = new Map<string, string>();
       const replyForm = (
         id: SessionID,
@@ -274,8 +292,8 @@ export const layerReal = (options: HostInput) =>
           integrations: via((made) => made.integration.list),
           info: via((made) => made.server.info),
         },
-        addMcp: (input) =>
-          Effect.flatMap(client, (made) => addMcp(made, input)),
+        addMcp: (input) => RcMap.get(servers, input),
+        accounts: makeAccounts(client, options.home ?? process.cwd()),
         client,
       });
     }),

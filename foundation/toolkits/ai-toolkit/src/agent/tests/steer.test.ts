@@ -12,11 +12,12 @@ const scripted = Effect.gen(function* () {
   const run = yield* Queue.unbounded<Step, AgentError>();
   const steer = yield* Queue.unbounded<Step, AgentError>();
   const adapter = {
-    harness: 'codex',
+    harness: 'claude',
     start: () => Stream.fromQueue(run),
     send: () => Stream.fromQueue(steer),
+    close: () => Effect.void,
     listen: Effect.succeed(Stream.never),
-  } as unknown as Adapter<'codex'>;
+  } as unknown as Adapter<'claude'>;
   const service = yield* makeCore(adapter);
   const log = yield* listen(service);
   yield* Queue.offer(run, Step.Started({ session }));

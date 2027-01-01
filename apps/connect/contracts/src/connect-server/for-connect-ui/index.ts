@@ -1,18 +1,20 @@
 export {
-  AgentChange,
-  AgentKind,
   AgentsCalls,
   AgentSeen,
   AgentSignIn,
   AgentsSeen,
   AgentStatus,
   AgentUsage,
+  ClaudeCodeWork,
   Effort,
+  isClaude,
+  MAIN_PROVIDERS,
+  Provider,
 } from './agents.ts';
 export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
 export { CardsCalls } from './cards.ts';
-export { ChatSettings, firstSettings } from './chat-settings.ts';
+export { ChatSettings } from './chat-settings.ts';
 export {
   ChatMessage,
   ChatPrompt,
@@ -28,12 +30,7 @@ export {
   UI_PREFIX,
   uiPath,
 } from './contract.ts';
-export {
-  FolderList,
-  FoldersCalls,
-  FoundFolder,
-  LookingFor,
-} from './folders.ts';
+export { FolderList, FoldersCalls, FoundFolder } from './folders.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { LONGEST_MEMORY, MemoriesCalls, MemorySeen } from './memories.ts';
 export { OWN_TOOLS } from './own-tools.ts';

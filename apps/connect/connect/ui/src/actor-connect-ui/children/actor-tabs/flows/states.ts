@@ -72,12 +72,15 @@ export const bar = Flow.states('The bar', Composer, {
     { name: 'Couldn’t write it', state: { _tag: 'Unwritten', ...lost } },
     { name: 'Writing it again', state: { _tag: 'Rewriting', ...lost } },
     { name: 'No microphone', props: { hasMicrophone: false } },
-    { name: 'Choosing a model', props: { drawer: 'Model' } },
     {
-      name: 'Another agent',
+      name: 'Choosing a model',
       props: { drawer: 'Model' },
-      children: { model: { model: { tab: 'codex' } } },
+      children: { model: { model: { tab: 'claude' } } },
     },
-    { name: 'Choosing Apps', props: { drawer: 'Apps' } },
+    {
+      name: 'Choosing a Favourite',
+      props: { drawer: 'Model' },
+      children: { model: { model: { tab: 'favourites' } } },
+    },
   ],
 });

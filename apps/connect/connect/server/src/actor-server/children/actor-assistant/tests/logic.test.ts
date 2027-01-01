@@ -22,7 +22,7 @@ const CHAT: Chat = {
   list: 'all',
   title: 'My todos',
   agentId: 'claude',
-  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
+  settings: { model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -30,7 +30,6 @@ const CHAT: Chat = {
   begun: null,
   session: null,
   problem: null,
-  without: [],
 };
 
 const FIRST = { promptId: 'first', text: 'Hello', at: 1, due: null };
@@ -266,20 +265,17 @@ describe('Ready', () => {
       expect(seenChats(s.model)).toHaveLength(1);
     }));
 
-  it('does a run of a removed chat in a new one, with its agent and Apps, once', () =>
+  it('does a run of a removed chat in a new one, with its agent, once', () =>
     story((s) => {
       const run = { ...SECOND, promptId: 'cleanup@5', due: 5 };
       const due = { _tag: 'RunDue', chatId: 'todos', prompt: run } as const;
-      recovered(s, [
-        { ...CHAT, agentId: 'codex', without: ['videos'], removedAt: 4 },
-      ]).send(due);
+      recovered(s, [{ ...CHAT, agentId: 'openai', removedAt: 4 }]).send(due);
       kept(s, 1, 'cleanup@5');
       expect(seenChats(s.model)).toMatchObject([
         {
           chatId: 'cleanup@5',
           title: 'Again',
-          agentId: 'codex',
-          without: ['videos'],
+          agentId: 'openai',
           prompts: [run],
         },
       ]);
@@ -302,24 +298,16 @@ describe('Ready', () => {
       expect(seenChats(s.model)[0]?.title).toBe('Errands');
     }));
 
-  it('turns an App off and on, and takes back a change that could not be kept', () =>
+  it('takes back a change that could not be kept', () =>
     story((s) => {
-      const use = (isOn: boolean) =>
-        s.send({ _tag: 'UseAsked', chatId: 'todos', app: 'todos', isOn });
       recovered(s);
-      use(false);
-      use(false);
-      expect(only(s).without).toEqual(['todos']);
-      use(true);
-      expect(only(s).without).toEqual([]);
-      kept(s, 3);
       s.send({
         _tag: 'ChangeAsked',
         chatId: 'todos',
         settings: { ...CHAT.settings, model: 'opus' },
       });
       expect(only(s).settings.model).toBe('opus');
-      notKept(s, 4);
+      notKept(s, 1);
       expect(only(s).settings.model).toBeNull();
     }));
 });

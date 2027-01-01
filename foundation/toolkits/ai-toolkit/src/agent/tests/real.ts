@@ -240,24 +240,19 @@ export const describeReal = <E>(
           const first = yield* log.play(service.start(input(remember(4711))));
           const { session } = first;
           const { at } = ending(first);
-          if (service.capabilities.fork === 'any')
-            yield* log.play(service.send(next(session, remember(5822))));
+          yield* log.play(service.send(next(session, remember(5822))));
           const fork = yield* log.play(
             service.fork({
               ...input(RECALL),
               session,
-              ...(service.capabilities.fork === 'any' && at !== undefined
-                ? { at }
-                : {}),
+              ...(at === undefined ? {} : { at }),
             }),
           );
           expect(fork.session).not.toBe(session);
           expect(lastText(fork)).toContain('4711');
           yield* log.play(service.send(next(fork.session, remember(6933))));
           const back = yield* log.play(service.send(next(session, RECALL)));
-          expect(lastText(back)).toContain(
-            service.capabilities.fork === 'any' ? '5822' : '4711',
-          );
+          expect(lastText(back)).toContain('5822');
           checked(log, session);
           checked(log, fork.session);
         }).pipe(Effect.scoped),
@@ -338,7 +333,6 @@ export const describeReal = <E>(
 
       check('keeps a background job past its reply, to its end', (service) =>
         Effect.gen(function* () {
-          if (!service.capabilities.jobs) return;
           const log = yield* listen(service, allow);
           const played = yield* log.play(
             service.start(input(background('sleep 15'))),
@@ -380,7 +374,6 @@ export const describeReal = <E>(
 
       check('stops a background job when asked', (service) =>
         Effect.gen(function* () {
-          if (!service.capabilities.jobs) return;
           const log = yield* listen(service, allow);
           const { session } = yield* log.play(
             service.start(input(background('sleep 600'))),
