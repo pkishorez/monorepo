@@ -114,13 +114,14 @@ included. So every app runs, and is tested, alone.
 
 ### Fakes and Flows
 
-Three words, and each does one job:
+Four words, and each does one job:
 
-| Word         | What it is                                                | Used for                                      |
-| ------------ | --------------------------------------------------------- | --------------------------------------------- |
-| **Fake**     | One thing outside the app, and what it can do             | everything below                              |
-| **Flow**     | What a person does, from opening the app to a story's end | tests, at once; and watching it, at any speed |
-| **Scenario** | The real apps, together                                   | the main journeys, by hand                    |
+| Word                 | What it is                                                | Used for                                      |
+| -------------------- | --------------------------------------------------------- | --------------------------------------------- |
+| **Fake**             | One thing outside the app, and what it can do             | everything below                              |
+| **Flow**             | What a person does, from opening the app to a story's end | tests, at once; and watching it, at any speed |
+| **Component states** | One component, in each state it can be in                 | does it look and move right; tests too        |
+| **Scenario**         | The real apps, together                                   | the main journeys, by hand                    |
 
 How Flows are written and played is in
 [docs/flows.md](../../../foundation/kabuki/docs/flows.md).

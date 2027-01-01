@@ -209,6 +209,16 @@ export const flows = {
       ]),
     }),
   }),
+  'the-desk': Flow.states('The desk', {
+    of: [role('heading')],
+    states: {
+      empty: Flow.state('Empty', start),
+      writing: Flow.state('Writing', asks('tea', 10)),
+      answered: Flow.state('Answered', readsAnswer('tea')),
+      waking: Flow.state('Just awake', startsSlowly),
+      listed: Flow.state('With a question', asks('rice', 20), leaves),
+    },
+  }),
 };
 
 export const world = FakeWorld.make([writer], { flows });

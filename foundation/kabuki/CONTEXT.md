@@ -362,6 +362,10 @@ _Avoid_: unit test, spec, Flow (that plays the app on its Fakes)
 What a person does with the app, from opening it to where the story ends, as `Flow.make` makes it: a name, how the app opens, and the Steps after it, in order. Played Instant it is a test, where nothing waits in real time; played at a speed it is for a person to watch. It always opens the app anew. Flows are held in Groups, and Groups in Groups. How is in [docs/flows.md](docs/flows.md).
 _Avoid_: scenario (that is the real apps together), journey, Scene and Move (its old names)
 
+**Component states**:
+One component of an app in each state it can be in, in order, as `Flow.states` makes them of `Flow.state`s: a name, where it is on the screen, and the Steps to each state. They stand among the Flows, and played Instant they are a test. Flow asks whether a person can do something; these ask whether one piece looks and moves right.
+_Avoid_: State alone (an Actor's), variants, Case, Scene
+
 **Place**:
 Where the app is, read from one Actor, as `Flow.place` makes it: "the chats". Each Step starts in one and ends in one, and the app must then really be there.
 _Avoid_: state (an Actor's is one of several things it may read), screen, page

@@ -1,6 +1,15 @@
 import { labelOf } from '../act.ts';
-import { canHappen, factsAfter, openingId, refusal, stepId } from './flow.ts';
-import type { Facts, Flow, Flows, Opening, Path, Step } from './flow.ts';
+import type { Spot } from '../locator.ts';
+import { canHappen, factsAfter, partId, refusal } from './flow.ts';
+import type {
+  Facts,
+  Flow,
+  Flows,
+  Opening,
+  Path,
+  States,
+  Step,
+} from './flow.ts';
 
 interface Holding {
   readonly flows: Flows;
@@ -29,15 +38,28 @@ export interface ListedStep extends Required<Facts> {
   readonly do: ReadonlyArray<string>;
 }
 
-/** One Flow, or a group of them, as plain data: `parent` is the id of the group it is in. */
+/** One state of a component, as plain data. */
+export interface ListedState {
+  readonly id: string;
+  readonly name: string;
+  readonly about: string | null;
+  /** The part of its story after which the component is in it. */
+  readonly step: number;
+}
+
+/** One Flow, a component's states, or a group of them, as plain data: `parent` is the id of the group it is in. */
 export interface ListedFlow {
   readonly id: string;
-  readonly kind: 'group' | 'flow';
+  readonly kind: 'group' | 'flow' | 'states';
   readonly name: string;
   readonly depth: number;
   readonly parent: string | null;
   /** The ids of its opening and its Steps: none for a group. */
   readonly story: ReadonlyArray<string>;
+  /** Of a component's states only: each of them, in order. */
+  readonly states?: ReadonlyArray<ListedState>;
+  /** Of a component's states only: where the component is on the screen. */
+  readonly of?: ReadonlyArray<Spot>;
 }
 
 /** Everything a world's flows hold: the named ones, and what others can be made of. */
@@ -47,36 +69,62 @@ export interface Listed {
   readonly steps: ReadonlyArray<ListedStep>;
 }
 
-const storyIds = ([opening, ...steps]: Path): ReadonlyArray<string> => [
-  openingId(opening),
-  ...steps.map(stepId),
-];
-
 interface Found {
   readonly listed: ListedFlow;
-  readonly flow: Flow | null;
+  readonly flow: Flow | States | null;
 }
+
+const listedStates = ({
+  of,
+  states,
+}: States): Required<Pick<ListedFlow, 'of' | 'states'>> => {
+  let step = -1;
+  return {
+    of: of.map(({ by, value, name }) => ({
+      by,
+      value,
+      ...(name !== undefined && { name }),
+    })),
+    states: Object.entries(states).map(([id, { name, by }]) => {
+      step += by.length;
+      const last = by.at(-1)!;
+      return {
+        id: checkedId(id),
+        name,
+        about: last._tag === 'Step' ? last.about : null,
+        step,
+      };
+    }),
+  };
+};
+
+const KINDS = { Flow: 'flow', States: 'states', Group: 'group' } as const;
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+const checkedId = (id: string) => {
+  if (!ID.test(id))
+    throw new Error(
+      `[@kestack/kabuki] Flow: the id ${JSON.stringify(id)} may hold only a-z, 0-9 and single dashes`,
+    );
+  return id;
+};
+
 const walk = (flows: Flows, parent: ListedFlow | null): ReadonlyArray<Found> =>
   Object.entries(flows).flatMap(([key, one]): ReadonlyArray<Found> => {
-    if (!ID.test(key))
-      throw new Error(
-        `[@kestack/kabuki] Flow: the id ${JSON.stringify(key)} may hold only a-z, 0-9 and single dashes`,
-      );
-    const isFlow = one._tag === 'Flow';
+    checkedId(key);
     const listed: ListedFlow = {
       id: parent === null ? key : `${parent.id}/${key}`,
-      kind: isFlow ? 'flow' : 'group',
+      kind: KINDS[one._tag],
       name: one.name,
       depth: parent === null ? 0 : parent.depth + 1,
       parent: parent?.id ?? null,
-      story: isFlow ? storyIds(one.path) : [],
+      story: one._tag === 'Group' ? [] : one.path.map(partId),
+      ...(one._tag === 'States' && listedStates(one)),
     };
-    return isFlow
-      ? [{ listed, flow: one }]
-      : [{ listed, flow: null }, ...walk(one.flows, listed)];
+    return one._tag === 'Group'
+      ? [{ listed, flow: null }, ...walk(one.flows, listed)]
+      : [{ listed, flow: one }];
   });
 
 const keep = <A>(
@@ -113,14 +161,15 @@ const partsOf = (found: ReadonlyArray<Found>) => {
   const steps = new Map<string, Step>();
   for (const { flow } of found) {
     if (flow === null) continue;
-    const [opening, ...path] = flow.path;
-    keep(openings, openingId(opening), opening, openingSignature);
-    for (const step of path) keep(steps, stepId(step), step, stepSignature);
+    for (const part of flow.path)
+      if (part._tag === 'Opening')
+        keep(openings, partId(part), part, openingSignature);
+      else keep(steps, partId(part), part, stepSignature);
   }
   return { openings, steps };
 };
 
-/** Every Flow and group of a world, and every opening and Step they are made of, each once. */
+/** Every Flow, component's states and group of a world, and every opening and Step they are made of, each once. */
 export const list = ({ flows }: Holding): Listed => {
   const found = walk(flows, null);
   const { openings, steps } = partsOf(found);
@@ -156,7 +205,7 @@ export const list = ({ flows }: Holding): Listed => {
   };
 };
 
-/** The ids of the Flows an id stands for: a Flow's own, all of a group's, or, with no id, every one. */
+/** The ids of the Flows and component states an id stands for: its own, all of a group's, or, with no id, every one. */
 export const under = (
   { flows }: Pick<Listed, 'flows'>,
   id: string | null,
@@ -164,7 +213,7 @@ export const under = (
   flows
     .filter(
       (one) =>
-        one.kind === 'flow' &&
+        one.kind !== 'group' &&
         (id === null || one.id === id || one.id.startsWith(`${id}/`)),
     )
     .map((one) => one.id);
@@ -203,7 +252,7 @@ export const pathThrough = (
   return canHappen([
     opening,
     ...rest.map((id) => {
-      const step = steps.get(id);
+      const step = steps.get(id) ?? openings.get(id);
       if (step === undefined)
         throw new Error(`[@kestack/kabuki] Flow: no Step has the id ${id}`);
       return step;

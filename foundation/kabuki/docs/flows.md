@@ -131,7 +131,8 @@ see: [
 - The role is the one written, `role="alert"`, or the one a common element
   has: `button` (and `<input type="button">`), `link` (`<a href>`),
   `textbox` (`<input>` of text, email, search, tel or url, and `<textarea>`),
-  `checkbox`, `heading` (`<h1>`–`<h6>`), `dialog` and `status` (`<output>`).
+  `checkbox`, `heading` (`<h1>`–`<h6>`), `dialog`, `status` (`<output>`) and
+  `form` (a `<form>` with a label).
 - The name is `aria-label`, else `aria-labelledby`, else its `<label>`, else
   its text, without what is `aria-hidden`. Spaces are made single. It is no full
   accessibility engine: find things the simple way.
@@ -161,6 +162,39 @@ it:
 A fact is about one thing: `a question in “Book me a train”`, never `a question`.
 Otherwise a Step is offered where it can't happen.
 
+## Component states
+
+Some parts of an app deserve a look in every state they can be in, such as the bar one
+writes and talks in. **Component states** list them, and how the app gets from one to
+the next:
+
+```ts
+export const bar = Flow.states('The bar', {
+  of: [role('form', { name: 'New chat' })],
+  states: {
+    empty: Flow.state('Empty', noChats),
+    words: Flow.state('Typing', typesAFewWords),
+    talking: Flow.state('Talking', noChats, talks(said)),
+    finishing: Flow.state('Writing it down', accepts),
+  },
+});
+```
+
+- **Three words, three questions.** Component states: does this one piece look and move
+  right? A Flow: can a person do this? A Scenario: do the real apps work together?
+- **A state goes on from the one before it**, or opens the app anew when it starts with
+  an opening. Its Steps are the ones Flows use, so a state is one the app really
+  gets into, never one drawn from made-up props.
+- **`of`** says where the component is on the screen, by one Locator or several. DevTools
+  lights that and dims the rest.
+- **Put first what one sees first**, and side by side what changes into each other: the
+  change is what is watched.
+- **Make a missing state fail to compile**, when one function says which states there
+  are: `satisfies Record<Lowercase<Face>, ComponentState>`.
+- **Only for a component with many states that matter.** A button needs none.
+- They sit in the groups among the Flows, are played by `flowTests`, and a tool sees them as one
+  Flow through all the states, each with the Step it is reached at.
+
 ## Time
 
 A world has one clock. The app, its servers, its Fakes and the one playing all
@@ -187,6 +221,8 @@ Flows by their keys, `{ assistant }`.
 - **A person**, in DevTools: ▶ on one plays it over the app, and on a group all of it, one after
   another. Tap one to see its steps, and play from any. **New flow** puts one
   together from the steps there are.
+- **Component states** are under **States**, beside Flows. Pick one and the app stands
+  still in it; Next plays the change to the one after it, and Autoplay all of them.
 - **A test**, with one file for the app, on a phone and on a desktop in Chrome:
 
   ```ts
@@ -206,11 +242,12 @@ Flows by their keys, `{ assistant }`.
 - **An agent**, with DevTools' MCP tools. `flows_list` lists them, or what may
   come next in a story of its own. `flows_test` plays one, a group, a story,
   or all, and `flows_build` shows the changed ones to the user.
-- **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
+- **In code**, `Flow.play(stage, path, { speed, from, stops, onProgress, onTouch })`, on the Stage
   `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
   seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits
   for what it gives back, so whoever shows the hands also sets their pace. It is told
-  nothing at Instant. It gives a Report: each Step, when it began and ended, and the
+  nothing at Instant. After each Step in `stops` the app's time stands still, until the clock
+  has a speed again. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
 ## Where they live
