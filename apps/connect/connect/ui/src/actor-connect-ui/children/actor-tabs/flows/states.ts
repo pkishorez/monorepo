@@ -24,6 +24,7 @@ import {
   saysMeanwhile,
   startsReading,
   stops,
+  stopsUnread,
   waitsFor,
 } from './talking.ts';
 import { talks, wordsFail } from './voice.ts';
@@ -144,7 +145,7 @@ export const reply = Flow.states('The reply', {
       startsReading(summer),
       saysMeanwhile(sunday, summer),
     ),
-    unread: Flow.state('Stopped before it was read', stops(summer)),
+    unread: Flow.state('Stopped before it was read', stopsUnread(summer)),
     done: Flow.state('Done', noChats, asks(dinner)),
     asking: Flow.state('Waiting for your answer', noChats, asks(train)),
     failed: Flow.state('Failed', noChats, asks(overloadedInbox)),

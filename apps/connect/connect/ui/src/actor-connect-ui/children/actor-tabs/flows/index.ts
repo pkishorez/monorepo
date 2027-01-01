@@ -96,6 +96,7 @@ import {
   skips,
   startsReading,
   stops,
+  stopsUnread,
 } from './talking.ts';
 import {
   claudeSignsIn,
@@ -283,10 +284,10 @@ export const flows = Flow.group('Assistant', {
       ]),
       steers: Flow.make('Says more while Claude writes, and stops it all', [
         noChats,
-        startsReading(week),
-        saysMeanwhile(sunday, week),
-        stops(week),
-        says(dinner, { to: week }),
+        startsReading(summer),
+        saysMeanwhile(sunday, summer),
+        stopsUnread(summer),
+        says(dinner, { to: summer }),
       ]),
       pauses: Flow.make('Claude falls silent, and goes on', [
         noChats,
