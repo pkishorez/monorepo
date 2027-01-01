@@ -1,5 +1,10 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { accounts, macbook } from '../../../../../../fakes/index.ts';
+import {
+  accounts,
+  assistantData,
+  macbook,
+  net,
+} from '../../../../../../fakes/index.ts';
 import {
   accountPage,
   AWAY,
@@ -87,6 +92,72 @@ export const renames = accountPage.step(`Calls it ${WORK}`, {
   see: [text(WORK)],
   needs: [facts.onClaude],
   unless: [facts.signedOut, ...NOT_READY],
+});
+
+const lines = [macbook.address, macbook.launcher].map((host) => ({ host }));
+
+const NAMED = 'a new name for Claude';
+
+const REFUSED = 'a name that was refused';
+
+const callsIt = [
+  press('Name, Claude'),
+  Act.type(label('Name'), WORK),
+  press('Save name'),
+];
+
+export const renamesWhileAway = accountPage.step(
+  `The line drops, and you call it ${WORK}`,
+  {
+    about: 'The new name shows at once, and waits for the Computer',
+    do: [
+      ...lines.map((line) => net.do.Cut(line)),
+      Act.waitFor(text(`${macbook.name} is away`)),
+      ...callsIt,
+      Act.waitFor(button(`Name, ${WORK}`)),
+      goesBack,
+    ],
+    to: computers,
+    see: [text(WORK), text('In queue')],
+    needs: [facts.onClaude],
+    unless: [facts.signedOut, ...NOT_READY],
+    gives: [facts.noLine, NAMED],
+  },
+);
+
+export const nameIsThere = computers.step('Its new name is saved', {
+  do: [Act.waitFor(text('In queue').absent())],
+  see: [text(WORK), button('Add an account')],
+  needs: [NAMED],
+  unless: [facts.noLine],
+  ends: [NAMED],
+});
+
+export const renameIsRefused = accountPage.step(
+  `Calls it ${WORK}, with no room on the disk`,
+  {
+    about: 'The old name comes back, and its ⓘ says why',
+    do: [
+      onMacbook(assistantData.do.StopKeeping()),
+      ...callsIt,
+      press('Why “Name” is not saved'),
+    ],
+    see: [
+      text('“Name” is not saved'),
+      text('The disk of this Computer is full'),
+      text(`Call it “${WORK}”`),
+    ],
+    needs: [facts.onClaude],
+    unless: [facts.signedOut, ...NOT_READY],
+    gives: [REFUSED],
+  },
+);
+
+export const renamesAgain = accountPage.step('Makes room, and tries again', {
+  do: [onMacbook(assistantData.do.KeepAgain()), press('Try again')],
+  see: [button(`Name, ${WORK}`), button('Why “Name” is not saved').absent()],
+  needs: [REFUSED],
+  ends: [REFUSED],
 });
 
 export const signsOut = accountPage.step('Signs out of it', {

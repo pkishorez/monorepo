@@ -5,7 +5,7 @@ import {
   MessagesOfChat,
   SentMessages,
 } from '../../../../../../../replica/index.ts';
-import { there } from '../../../../shared/index.ts';
+import { onComputer, there } from '../../../../shared/index.ts';
 import { answerChat, showCard, stopChat } from './effects.ts';
 import { ChatShape } from './shape.ts';
 import { isRunning, liveCards, liveKey, promptSent } from './shared/index.ts';
@@ -67,24 +67,27 @@ export const Chat = ChatShape.build({
       },
     }),
     DecideAsked: ({ askId, isYes, when }, { props }) => {
-      const at = there(props);
       const ask = props.chat?.asks.find((one) => one.askId === askId);
-      if (at === null || ask === undefined) return {};
-      const which = { ...at, chatId: props.chatId, askId };
+      if (ask === undefined) return {};
+      const which = { chatId: props.chatId, askId };
+      const model = { refused: null };
+      if (!isYes || ask._tag !== 'AddApp')
+        return {
+          model,
+          command: DecideAsk.run(
+            { ...onComputer(props), ...which, isYes, when },
+            CHANGED,
+          ),
+        };
+      const at = there(props);
+      if (at === null) return {};
+      const { app, folder, isNew } = ask;
       return {
-        model: { refused: null },
-        command:
-          isYes && ask._tag === 'AddApp'
-            ? AddAskedApp.run(
-                {
-                  ...which,
-                  app: ask.app,
-                  folder: ask.folder,
-                  isNew: ask.isNew,
-                },
-                CHANGED,
-              )
-            : DecideAsk.run({ ...which, isYes, when }, CHANGED),
+        model,
+        command: AddAskedApp.run(
+          { ...at, ...which, app, folder, isNew },
+          CHANGED,
+        ),
       };
     },
     WhyOpened: ({ changeId }) => ({ model: { whyOpen: changeId } }),

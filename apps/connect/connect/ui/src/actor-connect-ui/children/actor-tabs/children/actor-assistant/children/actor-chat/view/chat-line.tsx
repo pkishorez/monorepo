@@ -159,7 +159,6 @@ export function ChatLine({
           <Ask
             ask={line.ask}
             self={self}
-            isOff={!isHere}
             onDecide={(isYes, when) =>
               send({
                 _tag: 'DecideAsked',
@@ -196,7 +195,7 @@ export function ChatLine({
     default:
       return (
         <Message from="reply">
-          <OwnToolCard card={line} self={self} isOff={!isHere} />
+          <OwnToolCard card={line} self={self} />
         </Message>
       );
   }

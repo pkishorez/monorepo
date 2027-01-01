@@ -435,6 +435,7 @@ describe('a chat', () => {
         yield* ui['Chats.Rename']({ chatId: 'todos', title: ' Greeting ' });
         yield* ui['Chats.Remove']({ chatId: 'todos' });
         yield* seen((chats) => chats.length === 0);
+        yield* ui['Chats.Remove']({ chatId: 'todos' });
         yield* ui['Chats.Restore']({ chatId: 'todos' });
         yield* is('Resting');
         const [chat] = yield* seen(() => true);

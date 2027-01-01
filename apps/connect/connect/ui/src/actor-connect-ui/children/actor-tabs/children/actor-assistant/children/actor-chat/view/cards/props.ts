@@ -7,7 +7,6 @@ type Asked = Extract<Line, { readonly kind: 'Ask' }>['ask'];
 
 export interface InChat {
   readonly self: Pick<ViewPropsOf<typeof ChatShape>, 'props' | 'send'>;
-  readonly isOff: boolean;
 }
 
 export interface CardProps<Kind extends OwnCard['kind']> extends InChat {

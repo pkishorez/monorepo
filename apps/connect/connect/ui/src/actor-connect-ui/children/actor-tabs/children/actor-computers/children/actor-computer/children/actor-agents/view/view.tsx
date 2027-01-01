@@ -24,9 +24,18 @@ import {
   linkTo,
   reachOf,
 } from '../../../../../../../../../shared/index.ts';
-import { agentOf, agentsSeen } from '../../../../../../../shared/index.ts';
+import {
+  about,
+  agentOf,
+  agentsSeen,
+} from '../../../../../../../shared/index.ts';
 import type { Place } from '../../../../../../../shared/index.ts';
-import { AccountMark, Rename } from '../../../../../../../view/shared/index.ts';
+import {
+  AccountMark,
+  Rename,
+  RowSaving,
+  SavingRow,
+} from '../../../../../../../view/shared/index.ts';
 import type { AgentsShape } from '../shape.ts';
 import {
   agentLine,
@@ -90,6 +99,7 @@ export function Body({
           : seen !== null && (
               <AccountPage
                 agent={shown}
+                about={about.account(computerId, agent)}
                 computer={name}
                 claudeCode={claudeCodeWork(self)}
                 isGivingKey={model.givingKey === agent}
@@ -165,6 +175,7 @@ function Accounts(self: Self) {
           <AccountRow
             key={one.agentId}
             agent={one}
+            about={about.account(computerId, one.agentId)}
             line={agentLine(one, isHere, now)}
             isAsking={isHere && asksForYou(one, now)}
             onOpen={() =>
@@ -244,11 +255,13 @@ function Questions({
 
 function AccountRow({
   agent,
+  about,
   line,
   isAsking,
   onOpen,
 }: {
   readonly agent: AgentSeen;
+  readonly about: string;
   readonly line: string;
   readonly isAsking: boolean;
   readonly onOpen: () => void;
@@ -256,20 +269,23 @@ function AccountRow({
   const { provider, name } = agent;
   return (
     <ListItem divider="glyph">
-      <button
-        type="button"
-        {...ROW_DATA}
-        className={rowClass({ lines: 2 })}
-        onClick={onOpen}
-      >
-        <AccountMark provider={provider} name={name} size="small" />
-        <ListText>
-          <ListTitle>{name}</ListTitle>
-          <ListCaption>{line}</ListCaption>
-        </ListText>
-        {isAsking && <StatusDot tone="waiting" />}
-        <ListChevron />
-      </button>
+      <SavingRow about={about} name={name}>
+        <button
+          type="button"
+          {...ROW_DATA}
+          className={rowClass({ lines: 2 })}
+          onClick={onOpen}
+        >
+          <AccountMark provider={provider} name={name} size="small" />
+          <ListText>
+            <ListTitle>{name}</ListTitle>
+            <ListCaption>{line}</ListCaption>
+          </ListText>
+          {isAsking && <StatusDot tone="waiting" />}
+          <RowSaving about={about} />
+          <ListChevron />
+        </button>
+      </SavingRow>
     </ListItem>
   );
 }

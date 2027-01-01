@@ -16,13 +16,11 @@ export function Favourites({
   favourites,
   agent,
   model,
-  isOff,
   onPick,
 }: {
   readonly favourites: ReadonlyArray<FavouriteShown>;
   readonly agent: AgentSeen | null;
   readonly model: string | null;
-  readonly isOff: boolean;
   readonly onPick: (agent: AgentSeen, settings: ChatSettings) => void;
 }) {
   const chosen = favourites.find(
@@ -45,7 +43,7 @@ export function Favourites({
               key={one.key}
               value={one.key}
               label={`${one.name}, ${aboutLine(one)}`}
-              isOff={isOff || one.isGone}
+              isOff={one.isGone}
               className="min-h-16 not-first:before:left-16 pointer-fine:min-h-14"
             >
               <AccountMark

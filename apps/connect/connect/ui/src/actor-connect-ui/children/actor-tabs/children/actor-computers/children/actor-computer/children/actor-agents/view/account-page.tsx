@@ -29,6 +29,7 @@ import type { Asks } from './standing.tsx';
 import { Usage } from './usage.tsx';
 
 interface Shown extends Asks {
+  readonly about: string;
   readonly computer: string;
   readonly claudeCode: AgentsSeen['claudeCode'];
   readonly isGivingKey: boolean;
@@ -78,6 +79,7 @@ export function AccountPage({
 
 function Account({
   agent,
+  about,
   away,
   onRename,
   onSignOut,
@@ -106,12 +108,7 @@ function Account({
                       .join(' · ')}
                   </ListCaption>
                 </ListText>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={isAway}
-                  onClick={onSignOut}
-                >
+                <Button variant="secondary" size="sm" onClick={onSignOut}>
                   Sign out
                 </Button>
               </div>
@@ -120,7 +117,8 @@ function Account({
           <ValueRow
             name="Name"
             value={name}
-            isOff={isAway}
+            isOff={false}
+            saving={{ about, name: 'Name' }}
             onPress={onRename}
           />
         </List>
@@ -140,7 +138,7 @@ function Account({
       )}
       {ready === null && (
         <div className="pt-7">
-          <Button variant="secondary" disabled={isAway} onClick={onSignOut}>
+          <Button variant="secondary" onClick={onSignOut}>
             Remove this account
           </Button>
         </div>

@@ -189,7 +189,8 @@ export const operations = {
     }),
   remove: (self, { chatId }) =>
     Effect.gen(function* () {
-      yield* chatAt(self, chatId);
+      const { model } = yield* ready(self);
+      if (!liveChats(model).some((chat) => chat.chatId === chatId)) return;
       yield* self.send({
         _tag: 'RemoveAsked',
         chatId,

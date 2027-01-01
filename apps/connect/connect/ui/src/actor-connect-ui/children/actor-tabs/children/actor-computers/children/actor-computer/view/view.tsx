@@ -12,6 +12,7 @@ import {
 } from '@kestack/web-platform/ui/blocks/trail';
 import { linkTo, reachOf } from '../../../../../../../shared/index.ts';
 import {
+  about,
   addableApps,
   allApps,
   appsOn,
@@ -20,6 +21,7 @@ import {
   updateOf,
 } from '../../../../../shared/index.ts';
 import type { Place } from '../../../../../shared/index.ts';
+import { useAdds } from '../../../../../view/shared/index.ts';
 import { StatusLine } from '../../../view/shared/index.ts';
 import type { ComputerShape } from '../shape.ts';
 import { appState, isComputerShown, leftData } from '../shared/index.ts';
@@ -54,6 +56,7 @@ export function Body(self: Shown) {
     <div {...root} className="contents">
       <ComputerRow
         name={name}
+        about={about.computer(computerId)}
         tone={tone}
         line={line}
         icons={apps.map(({ icon }) => icon)}
@@ -106,6 +109,7 @@ function Sections({
   const isHere = reachOf({ connections, computer }) !== null;
   const known = { data };
   const apps = appsOn(known, computer);
+  const refused = useAdds(computerId).filter(({ folder }) => folder === null);
   const go = (to: Place) => send({ _tag: 'Went', to });
   return (
     <>
@@ -119,7 +123,7 @@ function Sections({
             {problem}
           </p>
         )}
-        {apps.length === 0 ? (
+        {apps.length === 0 && refused.length === 0 ? (
           <NoApps
             key="no-apps"
             computer={name}
@@ -131,6 +135,8 @@ function Sections({
           <Apps
             key="apps"
             computer={name}
+            computerId={computerId}
+            refused={refused}
             isAway={isStopped || link === 'Unreached'}
             apps={apps
               .filter(({ released }) => released !== null)
@@ -151,6 +157,7 @@ function Sections({
         <ThisComputer
           key="this-computer"
           computer={name}
+          computerId={computerId}
           isStopped={isStopped}
           left={leftData({ data, connections, computer })}
           onStart={() => send({ _tag: 'StartAsked' })}

@@ -11,6 +11,7 @@ import {
   SaveFavourite,
 } from '../../../../../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../../../../../../../services/cloud-ui/contract/index.ts';
 import {
   Account,
   Connections,
@@ -33,6 +34,7 @@ export const ModelsShape = Actor.define('Models', {
     'The models of every account on one Computer: all of them, to star the ones the User keeps as Favourites, and the Favourites in their order, where the first one starts every new chat',
   requires: [
     Cloud,
+    CloudUi,
     ...Replica.requires(
       KnownFavourites,
       SaveFavourite,

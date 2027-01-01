@@ -2,6 +2,7 @@ import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { View, useChildren } from '@kestack/kabuki/react';
 import {
+  Changes,
   KnownApps,
   KnownComputers,
   KnownNews,
@@ -86,7 +87,7 @@ const NOWHERE_YET = {
 const wentTo = (
   { assistant, opened, chats }: Pick<Model, 'assistant' | 'opened' | 'chats'>,
   to: Place,
-): Omit<Model, 'notUpdated' | 'sending'> => ({
+): Omit<Model, 'notUpdated' | 'sending' | 'whyOpen'> => ({
   at: to,
   assistant: to._tag === 'Assistant' ? to : assistant,
   justClosed: closedBy(assistant, to),
@@ -103,6 +104,7 @@ export const Tabs = TabsShape.build({
       ...wentTo(NOWHERE_YET, placeAt(address)),
       notUpdated: null,
       sending: null,
+      whyOpen: null,
     },
     state: { _tag: 'Still' },
   }),
@@ -114,6 +116,7 @@ export const Tabs = TabsShape.build({
       account: props.account.id,
     })),
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
+    changes: Changes.read(),
   },
   workers: {
     sayReady: { while: (self) => !isLoading(self), run: sayReady },
@@ -165,6 +168,28 @@ export const Tabs = TabsShape.build({
         },
       };
     },
+    WhyOpened: ({ changeId, name }) => ({
+      model: { whyOpen: { changeId, name } },
+    }),
+    WhyClosed: () => ({ model: { whyOpen: null } }),
+    TryAgainAsked: (_, { model: { whyOpen } }) =>
+      whyOpen === null
+        ? {}
+        : {
+            model: { whyOpen: null },
+            command: Changes.retry(whyOpen.changeId),
+          },
+    DiscardAsked: (_, { model: { whyOpen } }) =>
+      whyOpen === null
+        ? {}
+        : {
+            model: { whyOpen: null },
+            command: Changes.dismiss(whyOpen.changeId),
+          },
+    RefusalGone: ({ changeId }, { model: { whyOpen } }) =>
+      whyOpen?.changeId === changeId
+        ? {}
+        : { command: Changes.dismiss(changeId) },
     AppGone: ({ app }, { model }) => ({
       model: {
         opened: model.opened.filter((id) => id !== app),

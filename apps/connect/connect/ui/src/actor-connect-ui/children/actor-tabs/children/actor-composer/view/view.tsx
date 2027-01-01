@@ -3,7 +3,6 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { ComposerFrame } from '@kestack/web-platform/ui/blocks/chat';
 import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine } from '../../../../../shared/index.ts';
-import { there } from '../../../shared/index.ts';
 import { AboveComposer } from '../../../view/shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
 import {
@@ -31,7 +30,6 @@ export function Body({
   const { computerId } = computer;
   const isNew = chatId === null;
   const away = awayLine(connections, computer);
-  const isHere = there(props) !== null;
   const agent = agentNow(self);
   const blocked = away === null ? blockedBy(self) : null;
   const face = faceNow(self);

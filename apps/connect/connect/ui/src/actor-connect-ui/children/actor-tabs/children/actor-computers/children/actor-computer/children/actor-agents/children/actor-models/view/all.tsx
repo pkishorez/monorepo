@@ -10,13 +10,17 @@ import {
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
 import { Input } from '@kestack/web-platform/ui/components/input';
-import { isFavourite } from '../../../../../../../../../shared/index.ts';
-import { Star } from '../../../../../../../../../view/shared/index.ts';
+import { about, isFavourite } from '../../../../../../../../../shared/index.ts';
+import {
+  SavingMark,
+  Star,
+} from '../../../../../../../../../view/shared/index.ts';
 import type { ModelsShape } from '../shape.ts';
 import { favouritesNow, modelsShown } from '../shared/index.ts';
 
 export function All(self: ViewPropsOf<typeof ModelsShape>) {
-  const { model, send } = self;
+  const { model, props, send } = self;
+  const { computerId } = props.computer;
   const favourites = favouritesNow(self);
   const shown = modelsShown(self);
   const isSearching = model.wanted.trim() !== '';
@@ -58,6 +62,14 @@ export function All(self: ViewPropsOf<typeof ModelsShape>) {
                   <ListText>
                     <ListTitle>{name}</ListTitle>
                   </ListText>
+                  <SavingMark
+                    about={about.favourite({
+                      computerId,
+                      agentId: agent.agentId,
+                      model: id,
+                    })}
+                    name={name}
+                  />
                   <Star
                     model={name}
                     isOn={isFavourite(favourites, agent, id)}

@@ -19,11 +19,13 @@ import {
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { AUTOMATIC } from '../../../../../../../../../shared/index.ts';
+import { about, AUTOMATIC } from '../../../../../../../../../shared/index.ts';
 import type { FavouriteShown } from '../../../../../../../../../shared/index.ts';
 import {
   AccountMark,
   How,
+  RowSaving,
+  SavingRow,
 } from '../../../../../../../../../view/shared/index.ts';
 import type { ModelsShape } from '../shape.ts';
 import { favouritesNow, isLoading, openedNow } from '../shared/index.ts';
@@ -34,7 +36,8 @@ const aboutLine = ({ agent, how, isGone }: FavouriteShown) =>
   `${agent.name} · ${isGone ? 'Not offered any more' : how || AUTOMATIC}`;
 
 export function Favourites(self: Self) {
-  const { send } = self;
+  const { props, send } = self;
+  const { computerId } = props.computer;
   const favourites = favouritesNow(self);
   const [first, ...others] = favourites;
   if (isLoading(self)) return <Skeleton className="mt-6 h-16 w-full" />;
@@ -58,14 +61,19 @@ export function Favourites(self: Self) {
     <>
       <ListSection title="New chats start with" className="mt-4">
         <List card navigable aria-label="New chats start with">
-          <Row favourite={first} onOpen={open} />
+          <Row computerId={computerId} favourite={first} onOpen={open} />
         </List>
       </ListSection>
       {others.length > 0 && (
         <ListSection title="Then">
           <List card settles navigable aria-label="Other Favourites">
             {others.map((one) => (
-              <Row key={one.key} favourite={one} onOpen={open} />
+              <Row
+                key={one.key}
+                computerId={computerId}
+                favourite={one}
+                onOpen={open}
+              />
             ))}
           </List>
         </ListSection>
@@ -79,29 +87,39 @@ export function Favourites(self: Self) {
 }
 
 function Row({
+  computerId,
   favourite,
   onOpen,
 }: {
+  readonly computerId: string;
   readonly favourite: FavouriteShown;
   readonly onOpen: (favourite: FavouriteShown) => void;
 }) {
-  const { agent, name } = favourite;
+  const { agent, model, name } = favourite;
+  const saving = about.favourite({ computerId, agentId: agent.agentId, model });
   return (
     <ListItem divider="glyph">
-      <button
-        type="button"
-        aria-label={`${name}, ${aboutLine(favourite)}`}
-        {...ROW_DATA}
-        className={rowClass({ lines: 2 })}
-        onClick={() => onOpen(favourite)}
-      >
-        <AccountMark provider={agent.provider} name={agent.name} size="small" />
-        <ListText>
-          <ListTitle>{name}</ListTitle>
-          <ListCaption>{aboutLine(favourite)}</ListCaption>
-        </ListText>
-        <ListChevron />
-      </button>
+      <SavingRow about={saving} name={name}>
+        <button
+          type="button"
+          aria-label={`${name}, ${aboutLine(favourite)}`}
+          {...ROW_DATA}
+          className={rowClass({ lines: 2 })}
+          onClick={() => onOpen(favourite)}
+        >
+          <AccountMark
+            provider={agent.provider}
+            name={agent.name}
+            size="small"
+          />
+          <ListText>
+            <ListTitle>{name}</ListTitle>
+            <ListCaption>{aboutLine(favourite)}</ListCaption>
+          </ListText>
+          <RowSaving about={saving} />
+          <ListChevron />
+        </button>
+      </SavingRow>
     </ListItem>
   );
 }

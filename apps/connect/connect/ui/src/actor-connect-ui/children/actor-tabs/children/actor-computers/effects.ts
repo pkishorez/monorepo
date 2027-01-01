@@ -1,29 +1,12 @@
-import { Effect, Schedule, Schema } from 'effect';
-import { Command } from '@kestack/kabuki';
+import { Effect, Schedule } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import {
   KnownApps,
   KnownComputers,
   KnownNews,
 } from '../../../../../replica/index.ts';
-import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import type { ComputersShape } from './shape.ts';
-
-export const tellToCheck = Command.make('tellToCheck', {
-  args: Schema.Struct({
-    computers: Schema.Array(
-      Schema.Struct({ address: Schema.String, key: Schema.String }),
-    ),
-  }),
-  run: ({ computers }) =>
-    Effect.flatMap(ConnectServer, ({ cloud }) =>
-      Effect.forEach(computers, (at) => Effect.ignore(cloud.check(at)), {
-        concurrency: 'unbounded',
-        discard: true,
-      }),
-    ),
-});
 
 export const reload = (self: SelfOf<typeof ComputersShape>) =>
   Effect.gen(function* () {

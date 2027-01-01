@@ -256,6 +256,7 @@ describe('AppData.Delete', () => {
           yield* appsSeen(({ leftBehind }) => leftBehind.includes('old'));
           yield* ui['AppData.Delete']({ appId: 'old' });
           yield* appsSeen(({ leftBehind }) => leftBehind.length === 0);
+          yield* ui['AppData.Delete']({ appId: 'old' });
         }),
       ),
     ));
@@ -390,6 +391,7 @@ describe('the agents', () => {
           name: 'ChatGPT',
           signIn: null,
         });
+        yield* ui['Agents.Remove']({ agentId: 'gpt' });
         yield* ui['Agents.Remove']({ agentId: 'gpt' });
         expect(
           yield* ui['Agents.Add']({ agentId: 'other', provider: 'openai' }),

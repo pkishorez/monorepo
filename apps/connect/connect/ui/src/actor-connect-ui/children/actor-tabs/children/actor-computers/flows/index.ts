@@ -11,7 +11,11 @@ import {
   opensClaude,
   opensMissing,
   opensOld,
+  nameIsThere,
+  renameIsRefused,
   renames,
+  renamesAgain,
+  renamesWhileAway,
   signsIn,
   signsOut,
   starsTwo,
@@ -43,6 +47,8 @@ import {
   todos,
   todosIsUpToDate,
   updatesTodos,
+  changesAreSaved,
+  changesWithNoCloud,
 } from './apps.ts';
 import {
   bringsStudio,
@@ -193,6 +199,20 @@ export const flows = Flow.group('Computers', {
         oneComputer,
         goesAway,
         comesBack,
+      ]),
+      'renamed-while-away': Flow.make(
+        'Gives Claude another name while the Computer is away',
+        [oneComputer, opensClaude, renamesWhileAway, comesBack, nameIsThere],
+      ),
+      'saved-later': Flow.make(
+        'Adds an App and a Favourite while Cloud can’t be reached',
+        [oneComputer, changesWithNoCloud, changesAreSaved],
+      ),
+      refused: Flow.make('A new name is refused, and is tried again', [
+        oneComputer,
+        opensClaude,
+        renameIsRefused,
+        renamesAgain,
       ]),
       'away-with-an-app': Flow.make(
         'The Computer goes away before its App is added',

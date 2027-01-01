@@ -8,7 +8,7 @@ import {
   KnownChats,
   KnownFavourites,
 } from '../../../../../replica/index.ts';
-import { agentsSeen, there } from '../../shared/index.ts';
+import { agentsSeen, onComputer } from '../../shared/index.ts';
 import {
   ModelPicker,
   ModelPickerView,
@@ -109,16 +109,17 @@ const picking = ({ props }: Pick<Self, 'props'>, picked: Setup) => {
       ? { model }
       : ({ model, emit: { _tag: 'Went', to } } as const);
   }
-  const at = there(props);
-  return at === null
-    ? {}
-    : {
-        model: { refused: null },
-        command: ChangeChat.run(
-          { ...at, chatId: props.chatId, settings: picked.settings },
-          CHANGED,
-        ),
-      };
+  return {
+    model: { refused: null },
+    command: ChangeChat.run(
+      {
+        ...onComputer(props),
+        chatId: props.chatId,
+        settings: picked.settings,
+      },
+      CHANGED,
+    ),
+  };
 };
 
 const thrownAway = (

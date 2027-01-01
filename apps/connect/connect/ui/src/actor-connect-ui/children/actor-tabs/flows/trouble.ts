@@ -1,7 +1,13 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { accounts, macbook, net } from '../../../../fakes/index.ts';
+import {
+  accounts,
+  assistantData,
+  macbook,
+  net,
+} from '../../../../fakes/index.ts';
 import type { Ask } from './asks.ts';
 import {
+  AWAY,
   button,
   CLAUDE,
   facts,
@@ -25,6 +31,45 @@ export const lineDrops = (chat: Chat) =>
     to: inChat(chat),
     see: [text(away), button('Send reply').absent()],
     gives: [facts.noLine],
+  });
+
+const sends = ({ prompt, answer }: Ask) => [
+  onMacbook(accounts.do.Answer({ parts: answer })),
+  Act.type(label('Reply'), prompt),
+  press('Send reply'),
+];
+
+const NOT_SENT = 'something that was refused';
+
+export const saysOnFullDisk = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
+  inChat(chat).step(`Says “${ask.prompt}”, with no room on the disk`, {
+    about: 'Its ⓘ says why',
+    do: [
+      onMacbook(assistantData.do.StopKeeping()),
+      ...sends(ask),
+      press(`Why “${ask.prompt}” is not sent`),
+    ],
+    see: [
+      text('This message is not sent'),
+      text('The disk of this Computer is full'),
+      button('Try again'),
+    ],
+    unless: [...AWAY, NOT_SENT, facts.busy(chat), facts.noModel(chat)],
+    gives: [NOT_SENT],
+  });
+
+export const sendsItAgain = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
+  inChat(chat).step('Makes room, and tries again', {
+    do: [
+      onMacbook(assistantData.do.KeepAgain()),
+      press('Try again'),
+      Act.waitFor(text(ask.ends)),
+    ],
+    see: [button(`Why “${ask.prompt}” is not sent`).absent()],
+    needs: [NOT_SENT],
+    unless: AWAY,
+    ends: [NOT_SENT],
+    gives: [facts.said(ask, chat)],
   });
 
 export const lineIsBack = (chat: Chat) =>

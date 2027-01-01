@@ -99,17 +99,31 @@ describe('the list of Local Apps', () => {
   it('shows an App once: as added while it is, and else as not added', () => {
     const running = seen([APP], added('Running'));
     expect(appsHere(running).map(({ name }) => name)).toEqual(['Habits']);
-    expect(appsWaiting(running)).toEqual([]);
+    expect(appsWaiting(running, [])).toEqual([]);
     expect(appsHere(seen([APP]))).toEqual([]);
-    expect(appsWaiting(seen([APP]))).toMatchObject([
+    expect(appsWaiting(seen([APP]), [])).toMatchObject([
       { name: 'Habits', line: 'Not added', verb: 'Add', adds },
     ]);
+  });
+
+  it('shows an App whose adding waits, once, and without another Add', () => {
+    const adding = {
+      about: 'its folder',
+      computerId: props.computer.computerId,
+      folder,
+      name: 'Habits',
+      icon: 'sprout',
+    };
+    expect(appsWaiting(seen([APP]), [adding])).toMatchObject([
+      { name: 'Habits', line: 'Not added yet', adds: null },
+    ]);
+    expect(appsWaiting(seen([], added('Running')), [adding])).toEqual([]);
   });
 
   it('starts a stopped App again from the same folder', () => {
     const stopped = seen([APP], added('Stopped'));
     expect(appsHere(stopped)).toEqual([]);
-    expect(appsWaiting(stopped)).toMatchObject([
+    expect(appsWaiting(stopped, [])).toMatchObject([
       { name: 'Habits', line: 'Stopped', verb: 'Start', adds },
     ]);
   });
@@ -121,6 +135,7 @@ describe('the list of Local Apps', () => {
         { name: 'pulse', path: '/p', kind: { _tag: 'Unready', missing } },
         { name: 'empty', path: '/e', kind: { _tag: 'Plain' } },
       ]),
+      [],
     );
     expect(rows).toMatchObject([
       { name: 'pulse', line: missing, adds: null },

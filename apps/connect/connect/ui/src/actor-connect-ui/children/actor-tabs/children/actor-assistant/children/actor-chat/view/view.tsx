@@ -22,10 +22,12 @@ import {
 } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
+import { about } from '../../../../../shared/index.ts';
 import {
   AboveComposer,
   ComposerSlot,
   Rename,
+  SavingMark,
 } from '../../../../../view/shared/index.ts';
 import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
@@ -59,6 +61,10 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                 <HeaderTitle subtitle={away}>{title}</HeaderTitle>
                 {chat !== null && (
                   <HeaderActions>
+                    <SavingMark
+                      about={about.chat(computer.computerId, props.chatId)}
+                      name={title}
+                    />
                     <Menu>
                       <MenuTrigger
                         render={
@@ -73,7 +79,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                       </MenuTrigger>
                       <MenuContent align="end">
                         <ChatActions
-                          isOff={!isHere || props.unsent.length > 0}
+                          isOff={props.unsent.length > 0}
                           onRename={() => setNaming(true)}
                           onRemove={() => send({ _tag: 'RemoveAsked' })}
                         />

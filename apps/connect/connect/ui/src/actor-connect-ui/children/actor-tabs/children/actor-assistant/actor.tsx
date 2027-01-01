@@ -21,7 +21,12 @@ import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { ask, forgetChats } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Removed } from './shape.ts';
-import { agentOf, chatSeen, chatsSeen, there } from '../../shared/index.ts';
+import {
+  agentOf,
+  chatSeen,
+  chatsSeen,
+  onComputer,
+} from '../../shared/index.ts';
 import {
   chatShown,
   chatsRead,
@@ -46,10 +51,7 @@ const orNotRemoved = (id: string) => ({
     ({ _tag: 'NotRemoved', id, why: message }) as const,
 });
 
-const restore = (
-  at: NonNullable<ReturnType<typeof there>>,
-  removed: Removed,
-) => {
+const restore = (at: ReturnType<typeof onComputer>, removed: Removed) => {
   const answers = {
     ...ANSWERED,
     failed: ({ message }: { readonly message: string }) =>
@@ -108,19 +110,17 @@ export const Assistant = AssistantShape.build({
           : NOTHING_SAID,
       emit: { _tag: 'Went', to },
     }),
-    RenameAsked: ({ chatId, title }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: NOTHING_SAID,
-            command: RenameChat.run({ ...at, chatId, title }, ANSWERED),
-          };
-    },
+    RenameAsked: ({ chatId, title }, { props }) => ({
+      model: NOTHING_SAID,
+      command: RenameChat.run(
+        { ...onComputer(props), chatId, title },
+        ANSWERED,
+      ),
+    }),
     RemoveAsked: ({ chatId }, self) => {
-      const at = there(self.props);
+      const at = onComputer(self.props);
       const removed = chatsSeen(self).find((chat) => chat.chatId === chatId);
-      return at === null || removed === undefined
+      return removed === undefined
         ? {}
         : {
             model: {
@@ -137,33 +137,26 @@ export const Assistant = AssistantShape.build({
             emit: { _tag: 'ChatGone', chatId },
           };
     },
-    UndoAsked: (_, { props, model: { removed } }) => {
-      const at = there(props);
-      return at === null || removed === null
+    UndoAsked: (_, { props, model: { removed } }) =>
+      removed === null
         ? {}
         : {
             model: NOTHING_SAID,
-            command: restore(at, removed),
-          };
-    },
-    ScheduleChangeAsked: ({ scheduleId, change }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: NOTHING_SAID,
-            command: ChangeSchedule.run(
-              { ...at, scheduleId, change },
-              ANSWERED,
-            ),
-          };
-    },
+            command: restore(onComputer(props), removed),
+          },
+    ScheduleChangeAsked: ({ scheduleId, change }, { props }) => ({
+      model: NOTHING_SAID,
+      command: ChangeSchedule.run(
+        { ...onComputer(props), scheduleId, change },
+        ANSWERED,
+      ),
+    }),
     ScheduleRemoveAsked: ({ scheduleId }, self) => {
-      const at = there(self.props);
+      const at = onComputer(self.props);
       const schedule = schedulesSeen(self)?.find(
         (one) => one.scheduleId === scheduleId,
       );
-      return at === null || schedule === undefined
+      return schedule === undefined
         ? {}
         : {
             model: { refused: null, removed: { _tag: 'Schedule', schedule } },
@@ -174,11 +167,11 @@ export const Assistant = AssistantShape.build({
           };
     },
     ForgetAsked: ({ memoryId }, self) => {
-      const at = there(self.props);
+      const at = onComputer(self.props);
       const memory = memoriesSeen(self)?.find(
         (one) => one.memoryId === memoryId,
       );
-      return at === null || memory === undefined
+      return memory === undefined
         ? {}
         : {
             model: { refused: null, removed: { _tag: 'Memory', memory } },

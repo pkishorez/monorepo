@@ -6,7 +6,8 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type { ScheduleChange } from '../../../../../../../../../replica/index.ts';
-import { setupLine } from '../../../../../../shared/index.ts';
+import { about, setupLine } from '../../../../../../shared/index.ts';
+import { SavingMark } from '../../../../../../view/shared/index.ts';
 import { scheduleLine } from '../../../../shared/index.ts';
 import { WhenDrawer } from '../../../../view/shared/index.ts';
 import { Card } from '../cards/card.tsx';
@@ -15,7 +16,6 @@ import type { AskProps, CardProps } from '../cards/props.ts';
 export function Planned({
   card: { planned },
   self: { props, send },
-  isOff,
 }: CardProps<'Planned'>) {
   const { schedules, removed } = props;
   const { scheduleId } = planned;
@@ -47,11 +47,14 @@ export function Planned({
             {line}
           </p>
         </div>
+        <SavingMark
+          about={about.schedule(props.computer.computerId, scheduleId)}
+          name={what}
+        />
         {isLive && (
           <Switch
             aria-label={what}
             checked={schedule.state === 'On'}
-            disabled={isOff}
             onCheckedChange={(isOn) => onChange({ isOn })}
           />
         )}
@@ -61,7 +64,6 @@ export function Planned({
           <Button
             variant="secondary"
             size="sm"
-            disabled={isOff}
             onClick={() => setChanging(true)}
           >
             Change
@@ -82,7 +84,6 @@ export function Planned({
           <Button
             variant="secondary"
             size="sm"
-            disabled={isOff}
             onClick={() => send({ _tag: 'UndoAsked' })}
           >
             Undo
@@ -98,7 +99,6 @@ export function AskToSchedule({
   self: {
     props: { agent, chat },
   },
-  isOff,
   onDecide,
 }: AskProps<'Schedule'>) {
   const [isChanging, setChanging] = useState(false);
@@ -127,21 +127,11 @@ export function AskToSchedule({
         ))}
       </dl>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={isOff} onClick={() => onDecide(true)}>
-          Schedule it
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={isOff}
-          onClick={() => setChanging(true)}
-        >
+        <Button onClick={() => onDecide(true)}>Schedule it</Button>
+        <Button variant="secondary" onClick={() => setChanging(true)}>
           Another time
         </Button>
-        <Button
-          variant="quiet"
-          disabled={isOff}
-          onClick={() => onDecide(false)}
-        >
+        <Button variant="quiet" onClick={() => onDecide(false)}>
           No
         </Button>
       </div>

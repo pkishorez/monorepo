@@ -2,27 +2,32 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import { RadioGroup } from '@kestack/web-platform/ui/components/radio-group';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
 import {
+  about,
   isFavourite,
   leftLine,
   models as modelsIn,
 } from '../../../../../shared/index.ts';
 import type { FavouriteShown } from '../../../../../shared/index.ts';
-import { CARD_CLASS, Star } from '../../../../../view/shared/index.ts';
+import {
+  CARD_CLASS,
+  SavingMark,
+  Star,
+} from '../../../../../view/shared/index.ts';
 import { OptionRow } from './rows.tsx';
 
 export function AccountModels({
+  computerId,
   agent,
   chosen,
   favourites,
-  isOff,
   onPick,
   onStar,
   onSetUp,
 }: {
+  readonly computerId: string;
   readonly agent: AgentSeen;
   readonly chosen: string | null;
   readonly favourites: ReadonlyArray<FavouriteShown>;
-  readonly isOff: boolean;
   readonly onPick: (model: string) => void;
   readonly onStar: (model: string, isOn: boolean) => void;
   readonly onSetUp: () => void;
@@ -61,13 +66,23 @@ export function AccountModels({
             key={id}
             value={id}
             label={`${agent.name}, ${name}`}
-            isOff={isOff}
             end={
-              <Star
-                model={name}
-                isOn={isFavourite(favourites, agent, id)}
-                onSwitch={(isOn) => onStar(id, isOn)}
-              />
+              <>
+                <SavingMark
+                  about={about.favourite({
+                    computerId,
+                    agentId: agent.agentId,
+                    model: id,
+                  })}
+                  name={name}
+                  className="relative"
+                />
+                <Star
+                  model={name}
+                  isOn={isFavourite(favourites, agent, id)}
+                  onSwitch={(isOn) => onStar(id, isOn)}
+                />
+              </>
             }
           >
             <span className="truncate">{name}</span>

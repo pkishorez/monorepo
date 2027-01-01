@@ -133,7 +133,7 @@ describe('Agents', () => {
     expect(s.model.asking).toBeNull();
   });
 
-  it('asks the Computer for each thing, and nothing while it is away', () => {
+  it('asks the Computer for each thing, and while it is away only for what can wait', () => {
     const sends = (link?: Connection['link']) => {
       const s = start(link);
       const before = s.running.length;
@@ -146,12 +146,13 @@ describe('Agents', () => {
       if (link === undefined) return asksSent(s);
       s.send({ _tag: 'AddAsked', provider: 'openai' });
       s.send({ _tag: 'KeyGiven', agentId: 'google', key: 'a-key' });
+      expect(s.running.length).toBe(before);
       s.send({ _tag: 'Renamed', agentId: 'claude', name: 'Ada' });
       s.send({ _tag: 'RemoveAsked', agentId: 'claude' });
       return s.running.length - before;
     };
     expect(sends()).toBe(6);
-    expect(sends('Unreached')).toBe(0);
+    expect(sends('Unreached')).toBe(2);
   });
 });
 

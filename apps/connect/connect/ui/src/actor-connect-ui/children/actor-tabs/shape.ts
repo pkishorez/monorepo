@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  Changes,
   KnownApps,
   KnownComputers,
   KnownNews,
@@ -25,6 +26,13 @@ import {
 
 const AppId = Schema.String.annotate({ examples: ['todos', 'notes'] });
 
+const ChangeId = Schema.String.annotate({ examples: ['a-change'] });
+
+const WhichChange = Schema.Struct({
+  changeId: ChangeId,
+  name: Schema.String.annotate({ examples: ['Buy milk'] }),
+});
+
 const Why = Schema.String.annotate({ examples: ['Cloud can’t be reached'] });
 
 export const TabsShape = Actor.define('Tabs', {
@@ -36,7 +44,7 @@ export const TabsShape = Actor.define('Tabs', {
     Cloud,
     CloudUi,
     ConnectServer,
-    ...Replica.requires(KnownComputers, KnownApps, KnownNews),
+    ...Replica.requires(KnownComputers, KnownApps, KnownNews, Changes),
   ],
   input: {
     address: Schema.String.annotate({
@@ -63,6 +71,7 @@ export const TabsShape = Actor.define('Tabs', {
     opened: Schema.Array(Schema.String),
     chats: Schema.Array(OpenedChat),
     sending: Schema.NullOr(Sending),
+    whyOpen: Schema.NullOr(WhichChange),
     notUpdated: Schema.NullOr(Schema.Struct({ which: Which, why: Why })),
   },
   message: {
@@ -84,10 +93,25 @@ export const TabsShape = Actor.define('Tabs', {
     Sending,
     Settled: { promptId: Schema.String.annotate({ examples: ['first'] }) },
     AppGone: { app: AppId },
+    WhyOpened: WhichChange.annotate({
+      title: 'See why',
+      description: 'Says why a change was refused, and what was tried.',
+    }),
+    WhyClosed: {},
+    TryAgainAsked: Schema.Struct({}).annotate({
+      title: 'Try again',
+      description: 'Sends the refused change that is shown, once more.',
+    }),
+    DiscardAsked: Schema.Struct({}).annotate({
+      title: 'Discard',
+      description: 'Lets go of the refused change that is shown.',
+    }),
+    RefusalGone: { changeId: ChangeId },
   },
   data: {
     computers: KnownComputers.data,
     apps: KnownApps.data,
     news: KnownNews.data,
+    changes: Changes.data,
   },
 });

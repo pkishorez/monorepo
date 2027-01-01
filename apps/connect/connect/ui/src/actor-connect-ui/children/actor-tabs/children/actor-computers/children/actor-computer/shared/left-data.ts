@@ -28,8 +28,8 @@ export const leftData = ({
     name: catalog.find(({ id }) => id === app)?.name ?? app,
     isDeleting: data.deletions.value.some(
       ({ status, args }) =>
-        status === 'pending' &&
-        args.computerId === computerId &&
+        (status === 'queued' || status === 'pending') &&
+        args.computer === computerId &&
         args.app === app,
     ),
   }));

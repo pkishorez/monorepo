@@ -61,6 +61,7 @@ const assistantWhen = (computers: object) => {
     computers,
     apps: answered({ now: [], afterUpdate: [] }),
     news: answered({ cloudUi: null }),
+    changes: { value: [] },
   };
   const self = { root: {}, props, model, state, data, send: () => undefined };
   return renderToStaticMarkup(

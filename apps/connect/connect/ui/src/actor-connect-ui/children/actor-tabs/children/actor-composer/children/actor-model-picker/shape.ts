@@ -10,6 +10,7 @@ import {
   SaveFavourite,
 } from '../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went } from '../../../../shared/index.ts';
 import { Setup } from '../../shape.ts';
@@ -23,6 +24,7 @@ export const ModelPickerShape = Actor.define('ModelPicker', {
     'The drawer to choose which account, model and Computer a message goes to, with the models the User keeps as Favourites first',
   requires: [
     Cloud,
+    CloudUi,
     ...Replica.requires(KnownFavourites, SaveFavourite, RemoveFavourite),
   ],
   props: {

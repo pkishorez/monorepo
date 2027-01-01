@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { MessageCircleIcon, MonitorSmartphoneIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { NotSaved } from '@kestack/web-platform/ui/blocks/saving';
 import { StackOver } from '@kestack/web-platform/ui/blocks/stack';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import {
@@ -9,16 +10,21 @@ import {
   TabBarGroup,
   TabBarItem,
 } from '@kestack/web-platform/ui/blocks/tab-bar';
+import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import { Pill } from '../../../view/shared/index.ts';
 import type { TabsShape } from '../shape.ts';
 import {
+  addsSeen,
   CONNECT,
   failureMessage,
   isLoading,
   isReading,
   isUnknown,
   NEW_CHAT,
+  notRestored,
+  openNotSaved,
+  savingsSeen,
   shownApp,
   shownChat,
   shownComputer,
@@ -28,7 +34,7 @@ import {
 } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
 import { NoAssistant } from './no-assistant.tsx';
-import { AppIcon, Composers } from './shared/index.ts';
+import { AppIcon, Composers, Savings } from './shared/index.ts';
 import { RailTab, TabRail } from './tab-rail.tsx';
 import { useCameFrom } from './use-came-from.ts';
 import { useDocked } from './use-docked.ts';
@@ -88,6 +94,7 @@ export function Body({
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
   const updates = waitingUpdates(self);
+  const lost = notRestored(self);
   const go = (to: Place) => () => send({ _tag: 'Went', to });
   const signIn = hasSignInWaiting ? 'An agent needs you to sign in' : null;
   const computersNews = updateOf(updates, CONNECT) === null ? signIn : UPDATE;
@@ -140,91 +147,118 @@ export function Body({
     />
   );
   return (
-    <div
-      {...root}
-      data-composing={isAssistant || undefined}
-      className="relative flex h-full flex-col-reverse overflow-clip md:flex-row"
+    <Savings
+      savings={savingsSeen(self)}
+      adds={addsSeen(self)}
+      onWhy={(changeId, name) => send({ _tag: 'WhyOpened', changeId, name })}
     >
-      {isWide ? (
-        <TabRail>
-          {tabs.map(({ id, ...tab }) => (
-            <RailTab key={id} {...tab} />
-          ))}
-        </TabRail>
-      ) : (
-        <TabBar
-          ref={bar}
-          aria-label="Connect"
-          inert={isCovered}
-          className={cn(
-            BAR_CLASS,
-            !isDocked && FLOATING_CLASS,
-            isAway && AWAY_CLASS,
-          )}
-        >
-          <TabBarGroup className="h-14">
-            {tabs.map(({ id, name, icon, isCurrent, news, onPress }) => (
-              <TabBarItem
-                key={id}
-                className="w-16"
-                aria-label={name}
-                aria-description={news ?? undefined}
-                current={isCurrent}
-                badge={news !== null && <StatusDot tone="waiting" />}
-                onClick={onPress}
-              >
-                {icon}
-              </TabBarItem>
-            ))}
-          </TabBarGroup>
-        </TabBar>
-      )}
-      <main
-        className={cn(
-          'relative min-h-0 min-w-0 flex-1',
-          !isWide && isDocked && ABOVE_BAR_CLASS,
-        )}
+      <div
+        {...root}
+        data-composing={isAssistant || undefined}
+        className="relative flex h-full flex-col-reverse overflow-clip md:flex-row"
       >
-        <Panel
-          isShown={shown === undefined && !isAssistant && !isComing}
-          cameFrom={cameFrom}
-        >
-          {computers}
-        </Panel>
-        <Panel isShown={isAssistant} cameFrom={cameFrom}>
-          {assistant.length > 0 ? (
-            <Composers
-              shown={chatId}
-              pill={pill}
-              newChat={composers.find(({ key }) => key === NEW_CHAT) ?? null}
-              chats={new Map(composers.map((one) => [one.key, one]))}
-            >
-              <StackOver element={over}>{assistant}</StackOver>
-            </Composers>
-          ) : (
-            <NoAssistant
-              isLoading={isLoading({ data })}
-              failure={isUnknown({ data }) ? failureMessage({ data }) : null}
-              isReading={isReading({ data })}
-              onReload={() => send({ _tag: 'ReloadAsked' })}
-              onConnect={go({ _tag: 'Computers' })}
-            />
-          )}
-        </Panel>
-        {openApps.map(({ app, page }) => (
-          <Panel key={app} isShown={app === shown?.id} cameFrom={cameFrom}>
-            {page}
-          </Panel>
-        ))}
-        {!isAssistant && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,var(--safe-bottom))] z-sticky">
-            {pill}
-          </div>
+        {isWide ? (
+          <TabRail>
+            {tabs.map(({ id, ...tab }) => (
+              <RailTab key={id} {...tab} />
+            ))}
+          </TabRail>
+        ) : (
+          <TabBar
+            ref={bar}
+            aria-label="Connect"
+            inert={isCovered}
+            className={cn(
+              BAR_CLASS,
+              !isDocked && FLOATING_CLASS,
+              isAway && AWAY_CLASS,
+            )}
+          >
+            <TabBarGroup className="h-14">
+              {tabs.map(({ id, name, icon, isCurrent, news, onPress }) => (
+                <TabBarItem
+                  key={id}
+                  className="w-16"
+                  aria-label={name}
+                  aria-description={news ?? undefined}
+                  current={isCurrent}
+                  badge={news !== null && <StatusDot tone="waiting" />}
+                  onClick={onPress}
+                >
+                  {icon}
+                </TabBarItem>
+              ))}
+            </TabBarGroup>
+          </TabBar>
         )}
-      </main>
-      {!isWide && <div ref={setOver} hidden={!isAssistant} />}
-      {composers.map(({ notices }) => notices)}
-    </div>
+        <main
+          className={cn(
+            'relative min-h-0 min-w-0 flex-1',
+            !isWide && isDocked && ABOVE_BAR_CLASS,
+          )}
+        >
+          <Panel
+            isShown={shown === undefined && !isAssistant && !isComing}
+            cameFrom={cameFrom}
+          >
+            {computers}
+          </Panel>
+          <Panel isShown={isAssistant} cameFrom={cameFrom}>
+            {assistant.length > 0 ? (
+              <Composers
+                shown={chatId}
+                pill={pill}
+                newChat={composers.find(({ key }) => key === NEW_CHAT) ?? null}
+                chats={new Map(composers.map((one) => [one.key, one]))}
+              >
+                <StackOver element={over}>{assistant}</StackOver>
+              </Composers>
+            ) : (
+              <NoAssistant
+                isLoading={isLoading({ data })}
+                failure={isUnknown({ data }) ? failureMessage({ data }) : null}
+                isReading={isReading({ data })}
+                onReload={() => send({ _tag: 'ReloadAsked' })}
+                onConnect={go({ _tag: 'Computers' })}
+              />
+            )}
+          </Panel>
+          {openApps.map(({ app, page }) => (
+            <Panel key={app} isShown={app === shown?.id} cameFrom={cameFrom}>
+              {page}
+            </Panel>
+          ))}
+          {!isAssistant && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,var(--safe-bottom))] z-sticky">
+              {pill}
+            </div>
+          )}
+        </main>
+        {!isWide && <div ref={setOver} hidden={!isAssistant} />}
+        {composers.map(({ notices }) => notices)}
+        <NotSaved
+          change={openNotSaved(self)}
+          onClose={() => send({ _tag: 'WhyClosed' })}
+          onDiscard={() => send({ _tag: 'DiscardAsked' })}
+          onRetry={() => send({ _tag: 'TryAgainAsked' })}
+        />
+        <ToastNotice
+          type="error"
+          about={lost?.changeId ?? null}
+          title={lost === null ? null : `“${lost.name}” didn’t come back.`}
+          action={{
+            label: 'See why',
+            onAction: () => {
+              if (lost !== null) send({ _tag: 'WhyOpened', ...lost });
+            },
+          }}
+          onGone={() => {
+            if (lost !== null)
+              send({ _tag: 'RefusalGone', changeId: lost.changeId });
+          }}
+        />
+      </div>
+    </Savings>
   );
 }
 

@@ -24,6 +24,7 @@ import {
   SentMessages,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
 import { Sending, Went, YourApp } from '../../shared/index.ts';
@@ -79,6 +80,7 @@ export const AssistantShape = Actor.define('Assistant', {
     'The Assistant on one Computer: its chats, the one that is open, what is scheduled and what it remembers',
   requires: [
     Cloud,
+    CloudUi,
     ConnectServer,
     ...Replica.requires(
       KnownAgents,

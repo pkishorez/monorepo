@@ -348,6 +348,7 @@ describe('a schedule', () => {
             ),
           ).toMatchObject({ why: 'That time has passed. Choose another.' });
           yield* ui['Schedules.Remove'](one);
+          yield* ui['Schedules.Remove'](one);
           yield* schedules((all) => all.length === 0);
           yield* ui['Schedules.Restore'](one);
           yield* schedules((all) => all.length === 1);

@@ -19,6 +19,8 @@ import {
   DrawerTitle,
 } from '@kestack/web-platform/ui/components/drawer';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import { about } from '../../../../../shared/index.ts';
+import { RowSaving, SavingRow } from '../../../../../view/shared/index.ts';
 import type { DataLeft } from '../shared/index.ts';
 
 interface Question {
@@ -30,6 +32,7 @@ interface Question {
 
 export function ThisComputer({
   computer,
+  computerId,
   isStopped,
   left,
   onStart,
@@ -38,6 +41,7 @@ export function ThisComputer({
   onDelete,
 }: {
   readonly computer: string;
+  readonly computerId: string;
   readonly isStopped: boolean;
   readonly left: ReadonlyArray<DataLeft>;
   readonly onStart: () => void;
@@ -58,6 +62,10 @@ export function ThisComputer({
           {left.map(({ app, name, isDeleting }) => (
             <Action
               key={app}
+              saving={{
+                about: about.data(computerId, app),
+                name: `${name}’s data`,
+              }}
               name={
                 isDeleting
                   ? `Deleting ${name}’s data…`
@@ -76,6 +84,7 @@ export function ThisComputer({
           ))}
           <Action
             key="power"
+            saving={{ about: about.computer(computerId), name: computer }}
             name={isStopped ? 'Start this Computer' : 'Stop this Computer'}
             line={
               isStopped
@@ -120,39 +129,45 @@ export function ThisComputer({
 }
 
 function Action({
+  saving = null,
   name,
   line,
   isDestructive = false,
   isDisabled = false,
   onPress,
 }: {
+  readonly saving?: { readonly about: string; readonly name: string } | null;
   readonly name: string;
   readonly line?: string;
   readonly isDestructive?: boolean;
   readonly isDisabled?: boolean;
   readonly onPress: () => void;
 }) {
+  const row = (
+    <button
+      type="button"
+      {...ROW_DATA}
+      disabled={isDisabled}
+      className={cn(
+        rowClass({ lines: line === undefined ? 1 : 2 }),
+        'disabled:opacity-50',
+      )}
+      onClick={onPress}
+    >
+      <ListText>
+        <ListTitle>
+          <span className={cn(isDestructive && 'text-destructive')}>
+            {name}
+          </span>
+        </ListTitle>
+        {line !== undefined && <ListCaption>{line}</ListCaption>}
+      </ListText>
+      {saving !== null && <RowSaving about={saving.about} />}
+    </button>
+  );
   return (
     <ListItem>
-      <button
-        type="button"
-        {...ROW_DATA}
-        disabled={isDisabled}
-        className={cn(
-          rowClass({ lines: line === undefined ? 1 : 2 }),
-          'disabled:opacity-50',
-        )}
-        onClick={onPress}
-      >
-        <ListText>
-          <ListTitle>
-            <span className={cn(isDestructive && 'text-destructive')}>
-              {name}
-            </span>
-          </ListTitle>
-          {line !== undefined && <ListCaption>{line}</ListCaption>}
-        </ListText>
-      </button>
+      {saving === null ? row : <SavingRow {...saving}>{row}</SavingRow>}
     </ListItem>
   );
 }
