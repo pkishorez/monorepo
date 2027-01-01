@@ -242,6 +242,21 @@ describe('playing a Flow', () => {
     expect(stage.clock.now()).toBeGreaterThan(at);
   });
 
+  it('keeps the speed chosen while a Step is being told', async () => {
+    const stage = Flow.stage(app, world);
+    const report = Effect.runPromise(
+      Flow.play(stage, backToTheFirst, {
+        speed: 0,
+        from: 5,
+        onProgress: ({ step, act }) =>
+          Effect.sync(() => {
+            if (step === 5 && act === 0) stage.clock.setSpeed(20);
+          }),
+      }),
+    );
+    expect(await report).toMatchObject({ ok: true });
+  });
+
   it('stands still at an opening that takes time', async () => {
     const told: Array<number> = [];
     const stage = Flow.stage(app, world);

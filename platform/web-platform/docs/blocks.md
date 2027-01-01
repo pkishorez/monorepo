@@ -49,9 +49,11 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   slide to where they now belong. Give every child a `key`. `List` does the same for
   its rows with `settles`, and its card grows and shrinks with them.
 - Every change moves the same way, whether someone pressed or it came from outside.
-  Only what it is first drawn with is simply there. So what stands in while something
-  loads, such as a `Skeleton`, and what replaces it have a `Settle` or `List` each:
-  give it another `key` once it has loaded.
+  Only what it is first drawn with is simply there. A whole `Settle` that only stood in
+  while a page loaded gets another `key` once it has, so the page is simply there too. A
+  `List` inside another `Settle` keeps its `key`, so it grows with what lies under it.
+- What stands in while rows load, such as a `Skeleton`, is as tall and as many as what
+  most often comes, so that little moves as it lands.
 - A row whose words change, such as Stop that becomes Start, keeps its `key`, so it
   stays where it is.
 - A screen of a `Trail` that lies behind another is held still.

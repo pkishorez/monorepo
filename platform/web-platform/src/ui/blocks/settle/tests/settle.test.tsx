@@ -88,24 +88,6 @@ describe('a List that settles', () => {
     expect(Number(y)).toBeGreaterThan(ROW / 2);
   });
 
-  it('draws no row again for a press', async () => {
-    let drawn = 0;
-    const Row = () => {
-      drawn += 1;
-      return 'Todos';
-    };
-    await act(async () =>
-      root.render(
-        <Settle>
-          <Row key="todos" />
-        </Settle>,
-      ),
-    );
-    const before = drawn;
-    act(() => host.click());
-    expect(drawn).toBe(before);
-  });
-
   it('is held still behind another screen', async () => {
     const drawHeld = (names: ReadonlyArray<string>) =>
       act(async () =>

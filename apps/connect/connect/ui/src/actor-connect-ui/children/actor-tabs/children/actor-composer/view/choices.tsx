@@ -14,6 +14,7 @@ const ICON_CLASS =
   'grid size-5.5 place-items-center rounded-inset bg-foreground/10 text-[0.6875rem] font-semibold text-foreground [&>svg]:size-3.5';
 
 export function Choices({
+  isShown,
   agent,
   model,
   modelLabel,
@@ -22,6 +23,7 @@ export function Choices({
   onModel,
   onApps,
 }: {
+  readonly isShown: boolean;
   readonly agent: AgentSeen | null;
   readonly model: string;
   readonly modelLabel: string;
@@ -39,7 +41,7 @@ export function Choices({
         variant="quiet"
         className={`${CHOICE_CLASS} max-w-36 shrink`}
         aria-label={modelLabel}
-        data-opens="model"
+        data-opens={isShown ? 'model' : undefined}
         onClick={onModel}
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -62,7 +64,7 @@ export function Choices({
           variant="quiet"
           className={CHOICE_CLASS}
           aria-label={appsLabel}
-          data-opens="apps"
+          data-opens={isShown ? 'apps' : undefined}
           onClick={onApps}
         >
           {used.length === 0 ? (
