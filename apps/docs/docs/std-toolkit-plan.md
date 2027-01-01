@@ -33,25 +33,33 @@ being read still shows that one entry: you are here.
 A map of a few blocks that fits on one page, across on a desktop and down on a
 phone. Looking at it alone tells how std-toolkit is put together.
 
-Its words, the same on the map, in the sidebar and in what is said:
+Everything on it is a **topic**: one idea, which may hold smaller topics. Nothing
+on the page names any other kind. Style alone tells these apart:
 
-- **Topic**: one idea. A solid block. It may hold smaller topics, and the block
-  says how many.
-- **Comparison**: a question with more than one answer. A frame around its ways.
-- **Way**: one answer. One is marked **our way**, and the map goes on from it.
-  The others are there to compare, and are dimmed.
+- A solid block is a topic. It says how many topics are inside.
+- A frame is a topic that is a choice, with its answers in sight.
+- A hollow block is the answer not taken. No line leaves it: the map ends there.
+  The answer taken is solid, and the map goes on from it.
 
 How it moves, in the manner of Prezi:
 
 - It opens on the map. The small topics are not on it: they are inside their
   block, and show only when the camera goes in.
-- The camera goes into a block, then into each small topic in it, then back out
-  to the map, where the next block is marked. There it waits.
+- The camera goes into a block, then into its first small topic. It backs out
+  until both small topics are in sight, and a line says what leads to the next.
+  Only then does it go into that one.
+- The camera never moves sideways. Between any two topics, a press in the sidebar
+  included, it first backs out to what holds them both.
+- Inside a small topic the rest is barely there: its block goes pale around it,
+  and the edges melt into the page.
+- After the last small topic it backs out to the map, where the next block is
+  marked. There it waits.
 - The blocks never change place, so people learn where things are.
-- In a comparison neither way is marked until both are explained.
+- In a choice both answers look alike until both are explained.
 - Press any block, on the map or in the sidebar, to go in.
-- The sidebar has the same map as a list. A topic's small topics show only while
-  you are in it.
+- The sidebar has the same map as a list, and every topic with topics in it opens
+  and folds. The one you are in opens by itself. If you fold it, the topic that
+  is still in sight is marked instead.
 - It is not a video. Each moment is a state of the page. There is no bar to drag,
   only 5 seconds back or forward.
 - One recording for a desktop and a phone.
@@ -59,12 +67,12 @@ How it moves, in the manner of Prezi:
 The map:
 
 - Database: data, database system
-  - How many tables? (comparison)
-    - Many tables: as in most of SQL. To compare, and only briefly.
-    - One table: our way. By Rick Houlihan, from the principles of DynamoDB.
-      - Entities: just one, many
-      - Access patterns: keys, index
-      - Versions: evolution, snapshot
+- How many tables?
+  - Many tables: as in most of SQL. Not taken, and told only briefly.
+  - One table: taken. By Rick Houlihan, from the principles of DynamoDB.
+    - Entities: just one, many
+    - Access patterns: keys, index
+    - Versions: evolution, snapshot
 
 Still to work out: the words, and the picture inside each topic.
 
