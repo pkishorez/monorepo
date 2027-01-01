@@ -1,6 +1,6 @@
 # Component states are shown over the app
 
-**Status:** accepted
+**Status:** accepted, in part replaced by [ADR 0017](./0017-one-title-before-every-step.md)
 
 Adds to [ADR 0015](./0015-the-overlay-is-the-flows.md), which stands for Flows.
 

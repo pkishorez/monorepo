@@ -1,7 +1,6 @@
 import { ChevronLeftIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   SegmentedControl,
@@ -12,8 +11,6 @@ import {
   currentStep,
   flowName,
   flowSaid,
-  isPreparing,
-  isStill,
   partRows,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
@@ -74,11 +71,8 @@ export function Strip(self: Self) {
         <h2 className="min-w-0 truncate text-bar">{flowName(self)}</h2>
         <span
           role="status"
-          className="ms-1 flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground tabular-nums"
+          className="ms-1 shrink-0 text-caption text-muted-foreground tabular-nums"
         >
-          {!isStill(self) && (
-            <StatusDot tone={isPreparing(self) ? 'busy' : 'ready'} />
-          )}
           {flowSaid(self)}
         </span>
         <Speed {...self} className="ms-auto w-24" />

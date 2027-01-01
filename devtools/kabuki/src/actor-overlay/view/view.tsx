@@ -1,6 +1,6 @@
 import { bindPersistentLayer } from '@ui-sdk/core';
 import { XIcon } from 'lucide-react';
-import { AnimatePresence, motion, useMotionValue } from 'motion/react';
+import { motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,7 +13,6 @@ import { cardAt, isPressed, shortcutKeys } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { keepOnTop } from './keep-on-top.ts';
 import { useLit } from './lit.tsx';
-import { Preparing } from './preparing.tsx';
 import { PutAway } from './put-away.tsx';
 import { Strip } from './strip.tsx';
 
@@ -77,11 +76,7 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
   }, [shown]);
 
   const close = () => send({ _tag: 'Closed' });
-  const beside = isStrip ? (
-    <Strip onClose={close}>{strip}</Strip>
-  ) : (
-    <AnimatePresence>{isPreparing && <Preparing />}</AnimatePresence>
-  );
+  const beside = isStrip ? <Strip onClose={close}>{strip}</Strip> : null;
 
   return (
     <div

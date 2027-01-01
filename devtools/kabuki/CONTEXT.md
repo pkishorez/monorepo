@@ -91,17 +91,9 @@ _Avoid_: popup, mini mode, widget
 The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next, Autoplay and the Speed. It lies just above the Button, or below it near the top of the screen, and moves with it. The component alone is lit. The Button hides and shows it.
 _Avoid_: toolbar, player, panel
 
-**Preparing**:
-The app being opened for a Flow, before its first Step. A pill just above the Button says so, and counts the seconds; for a component's states, the Strip says it.
-_Avoid_: loading, setup, opening
-
 **Title**:
-The name of what comes next, at the top of the screen while the app is prepared, with everything else dimmed. No title between two states means the one went on into the other.
-_Avoid_: splash, loading screen, curtain (that is its code)
-
-**Caption**:
-The name of the step that plays, in a pill at the top of the app: before it begins, and with a ✓ once it is done. For a component's states it names the state.
-_Avoid_: subtitle, toast, label
+The name of the step or the state that comes next, under that of its flow or component, at the top of the screen with everything else dimmed. One comes before every step, and the app opens afresh under it when it must.
+_Avoid_: splash, loading screen, caption, preparing, curtain (that is its code)
 
 **Flagged**, **Changed**:
 Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.

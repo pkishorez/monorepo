@@ -124,7 +124,7 @@ export const FlowsShape = Actor.define('Flows', {
     }).annotate({
       title: 'Go to a step',
       description:
-        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there. Of a component, it gets to this state at once, and stands still in it',
+        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there. Of a component, it plays the change to this state, and stands still in it',
     }),
     Paused: Schema.Struct({}).annotate({
       title: 'Pause',

@@ -126,12 +126,11 @@ export const isStep = (data: Data, at: number): boolean =>
 export const playedFrom = (
   data: Data,
   at: number,
-  isSeen: boolean,
 ): { readonly from: number; readonly stops: ReadonlyArray<number> } => {
   if (!isComponent(data)) return { from: at, stops: [] };
   const steps = statesNow(data).map(({ step }) => step);
   return {
-    from: (isSeen ? (steps[at - 1] ?? -1) : steps[at]!) + 1,
+    from: (steps[at - 1] ?? -1) + 1,
     stops: steps.slice(at),
   };
 };
@@ -255,11 +254,8 @@ export const flowSaid = (data: Data): string | null => {
   const { report } = data.model;
   const total = rowCount(data);
   const one = isComponent(data) ? 'state' : 'step';
-  if (isPreparing(data)) return 'Preparing';
-  if (isPlaying(data) && !isComponent(data))
-    return `Step ${currentStep(data) + 1} of ${total}`;
   if (isPlaying(data))
-    return isStill(data) ? `${currentStep(data) + 1} of ${total}` : 'Playing';
+    return `${isComponent(data) ? '' : 'Step '}${currentStep(data) + 1} of ${total}`;
   if (report === null) return total === 0 ? null : `${total} ${one}s`;
   if (!report.ok) return `Failed at ${one} ${currentStep(data) + 1}`;
   const seconds = report.steps.findLast(({ to }) => to !== null)?.to ?? 0;
