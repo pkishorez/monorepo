@@ -153,6 +153,25 @@ it('makes the table, then refuses a breaking change with nothing changed', async
   expect(await rows('refused', '__snapshot')).toEqual(before);
 });
 
+it('goes on when the local D1 restarts while it prepares the table', async () => {
+  let drops = 1;
+  d1.raw = {
+    prepare: (sql: string) => binding.prepare(sql),
+    batch: (statements: Parameters<D1Database['batch']>[0]) =>
+      drops-- > 0
+        ? Promise.reject(
+            Object.assign(new Error('Network connection lost.'), {
+              _tag: 'LocalD1QueryError',
+            }),
+          )
+        : binding.batch(statements),
+  };
+  const exit = await deploy(Migrations.make(tasks()), { tableName: 'dropped' });
+  d1.raw = binding;
+  expect(Exit.isSuccess(exit)).toBe(true);
+  expect(await rows('dropped', '__snapshot')).toHaveLength(1);
+});
+
 it('moves the rows of an older version in D1, and names each one it can start from', async () => {
   const options = { tableName: 'moved' };
   const first = tasks();

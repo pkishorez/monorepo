@@ -1,6 +1,6 @@
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import { Action, RuntimeContext } from 'alchemy';
-import { Effect, Semaphore } from 'effect';
+import { Effect, Schedule, Semaphore } from 'effect';
 import type { Migrations, TableMode } from '../../db/index.js';
 import { D1SQLite } from '../../db/sqlite/drivers/d1/index.js';
 import { SQLite, type SQLiteDriver } from '../../db/sqlite/index.js';
@@ -31,6 +31,18 @@ const oneAtATime = (driver: SQLiteDriver): SQLiteDriver => {
   };
 };
 
+const isLocalGateway = (failure: unknown): boolean =>
+  typeof failure === 'object' &&
+  failure !== null &&
+  (('_tag' in failure && failure._tag === 'LocalD1QueryError') ||
+    ('cause' in failure && isLocalGateway(failure.cause)));
+
+const throughLocalRestarts = Effect.retry({
+  while: isLocalGateway,
+  schedule: Schedule.spaced('500 millis'),
+  times: 10,
+});
+
 const openD1 = (databaseId: string) =>
   Effect.gen(function* () {
     const database = {
@@ -59,7 +71,7 @@ const setup = (id: string, migrations: Migrations, config: D1SetupConfig) =>
         const database = yield* openD1(input.databaseId);
         yield* SQLite.setup(migrations, { ...input, database });
         return { tableName: input.tableName };
-      }),
+      }).pipe(throughLocalRestarts),
     );
     return yield* run(`${id}Setup`, {
       databaseId: config.database.databaseId,
