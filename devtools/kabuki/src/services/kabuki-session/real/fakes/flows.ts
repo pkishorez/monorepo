@@ -4,25 +4,12 @@ import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
 import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts';
-import type { KabukiSessionCalls } from '../../contract/index.ts';
+import type { FlowCalls } from './without.ts';
 import { runtimeOf } from '../app/time/running.ts';
 import { acting, NO_HANDS } from '../acting/acting.ts';
 import { curtain, NO_CURTAIN } from '../acting/curtain.ts';
 import type { Title } from '../acting/curtain.ts';
 import { hasSound, keepSound, play } from '../acting/sounds.ts';
-
-type FlowCalls = Pick<
-  KabukiSessionCalls,
-  'flows' | 'playFlow' | 'setFlowSpeed' | 'flowSound' | 'setFlowSound'
->;
-
-export const withoutFlows = (reason: string): FlowCalls => ({
-  flows: () => Effect.succeed({ flows: [], openings: [], steps: [] }),
-  playFlow: () => Stream.fail(new FlowRefused({ reason })),
-  setFlowSpeed: () => Effect.void,
-  flowSound: () => Effect.succeed(false),
-  setFlowSound: () => Effect.void,
-});
 
 const makeStage = (app: AppRuntime, world: FakeWorld) => ({
   stage: Flow.stage(app, world),
@@ -56,11 +43,7 @@ const titleIn =
     };
   };
 
-export const flowCalls = (
-  app: AppRuntime,
-  world: FakeWorld | undefined,
-): FlowCalls => {
-  if (world === undefined) return withoutFlows('This app runs no FakeWorld');
+export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
   const { stage, turns } = stageFor(app, world);
   return {
     flows: () => Effect.sync(() => Flow.list(world)),

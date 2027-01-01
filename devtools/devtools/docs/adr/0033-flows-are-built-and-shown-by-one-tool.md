@@ -18,7 +18,8 @@ which ones to look at. Each agent did it in another way, and what it had started
   with a certificate made here. A microphone needs https.
 - **One tunnel is for the whole of DevTools**, not for one build. `devtools_tunnel` turns it
   on or off, only when asked. Its link carries a key, MCP is never reached through it, and
-  it closes after two hours unused.
+  it closes two hours after a page was last opened through it. A page left open does not
+  keep it open.
 
 ## Considered
 

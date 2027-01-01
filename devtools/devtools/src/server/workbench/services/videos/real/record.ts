@@ -20,6 +20,8 @@ const HELD_AT_THE_END = 1.25 * FRAMES_A_SECOND;
 
 const WENT_AWAY = failed('The app went away while it was recorded.');
 
+const NOTHING_SHOWN = 'The flow ended before anything was shown.';
+
 const problemIn = ({ failure, steps }: FlowReport) =>
   failure === null
     ? null
@@ -79,6 +81,8 @@ export const recordVideo =
       }
       const report = yield* Fiber.join(playing);
       if (report === null) return yield* WENT_AWAY;
+      if (frames === 0)
+        return yield* failed(problemIn(report) ?? NOTHING_SHOWN);
       yield* video.end;
 
       const seconds = frames / FRAMES_A_SECOND;

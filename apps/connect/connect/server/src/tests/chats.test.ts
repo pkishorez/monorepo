@@ -1,4 +1,4 @@
-import { Effect, Fiber, Option, Stream } from 'effect';
+import { Deferred, Effect, Fiber, Option, Stream } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Chat, Message, Session } from '@kestack/ai-toolkit/projection';
@@ -154,11 +154,17 @@ describe('a chat', () => {
           after: null,
         }).pipe(Stream.runHead, Effect.map(Option.getOrThrow));
         const after = all.at(-1)?.id ?? '';
+        const isWatched = yield* Deferred.make<void>();
         const rest = yield* ui['Chats.Messages']({
           chatId: 'todos',
           after,
-        }).pipe(Stream.take(3), Stream.runCollect, Effect.forkChild);
-        yield* Effect.sleep('30 millis');
+        }).pipe(
+          Stream.tap(() => Deferred.succeed(isWatched, undefined)),
+          Stream.take(3),
+          Stream.runCollect,
+          Effect.forkChild,
+        );
+        yield* Deferred.await(isWatched);
         yield* send('Two');
         const [first, ...next] = yield* Fiber.join(rest);
         expect(first).toEqual([]);
@@ -189,7 +195,6 @@ describe('a chat', () => {
         yield* pressAgents('HoldStarts');
         yield* start('Hello');
         yield* is('Working');
-        yield* Effect.sleep('30 millis');
         yield* ui['Chats.Stop']({ chatId: 'todos' });
         expect(lines(yield* drawn(ends(1)))).toEqual(['> Hello', 'cancelled']);
         yield* pressAgents('LetStartsGo');
@@ -645,7 +650,7 @@ describe('a chat whose agent moved to another home folder', () => {
     ));
 
   it('can still be stopped while a question is open', () =>
-    connect(({ ui, pressAgents, start, send, is }) =>
+    connect(({ ui, pressAgents, start, send, seen, is }) =>
       Effect.gen(function* () {
         yield* pressAgents('AskFirst');
         yield* start('Paint it');
@@ -655,7 +660,11 @@ describe('a chat whose agent moved to another home folder', () => {
           change: { home: '/Users/ada/.claude-work' },
         });
         yield* send('Two');
-        yield* Effect.sleep('50 millis');
+        yield* seen((chats) =>
+          chats.some(({ prompts }) =>
+            prompts.some(({ text }) => text === 'Two'),
+          ),
+        );
         yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
           Effect.timeout('2 seconds'),
         );

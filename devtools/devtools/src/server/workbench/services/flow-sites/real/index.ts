@@ -6,6 +6,7 @@ import { InstanceRefused } from '../../../rpc/workbench/contract/index.js';
 import { Builds } from '../../builds/contract/index.js';
 import { Processes } from '../../processes/contract/index.js';
 import { Projects } from '../../projects/contract/index.js';
+import type { HeldWorktree } from '../../projects/contract/index.js';
 import { Reader } from '../../reader/contract/index.js';
 import { FlowSites } from '../contract/index.js';
 import { keepNoted, makeFolder, notedIn, putInPlace, sitesIn } from './kept.js';
@@ -41,9 +42,15 @@ export const flowSitesLayer = ({ path: base }: { readonly path: string }) =>
       const processes = yield* Processes;
       const projects = yield* Projects;
       const reader = yield* Reader;
+      const placeOf = (at: Pick<HeldWorktree, 'project' | 'worktree'>) =>
+        `${base}/${slug(at.project)}/${at.worktree}/`;
       const list = Effect.map(projects.list, (all) =>
-        all.flatMap(({ worktrees }) =>
-          worktrees.flatMap(({ path }) => sitesIn(path)),
+        all.flatMap(({ id: project, worktrees }) =>
+          worktrees.flatMap(({ id: worktree, path }) =>
+            sitesIn(path).filter((site) =>
+              site.path.startsWith(placeOf({ project, worktree })),
+            ),
+          ),
         ),
       );
       return FlowSites.of({
@@ -70,7 +77,7 @@ export const flowSitesLayer = ({ path: base }: { readonly path: string }) =>
                 message: `${app} has no fake build to play flows in. These have: ${all.map(({ id }) => id).join(', ') || 'none'}.`,
               });
             const name = slug(app);
-            const path = `${base}/${slug(at.project)}/${at.worktree}/${name}/`;
+            const path = `${placeOf(at)}${name}/`;
             const { folder, next, log, hasSite } = makeFolder(at.path, name);
             const command = `${found.build} --base=${path} --outDir='${next}' --emptyOutDir`;
             const code = yield* builds

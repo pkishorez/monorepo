@@ -169,8 +169,18 @@ export const isStill = ({ state }: Data): boolean =>
 const isLastState = (data: Data): boolean =>
   currentStep(data) === statesNow(data).length - 1;
 
+export const statesStood = (data: Data): ReadonlyArray<number> => {
+  const { stood } = data.model;
+  const at = currentStep(data);
+  return isComponent(data) && isStill(data) && !stood.includes(at)
+    ? [...stood, at].toSorted((a, b) => a - b)
+    : stood;
+};
+
 export const isSeenThrough = (data: Data): boolean =>
-  isComponent(data) && isStill(data) && isLastState(data);
+  isComponent(data) &&
+  isStill(data) &&
+  statesStood(data).length === statesNow(data).length;
 
 export const hasNextState = (data: Data): boolean =>
   isComponent(data) && isPlaying(data) && !isLastState(data);

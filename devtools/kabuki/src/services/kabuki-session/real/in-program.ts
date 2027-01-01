@@ -6,7 +6,7 @@ import { ControlRefused } from '../../../server/rpc/session/contract/index.ts';
 import { KabukiSession } from '../contract/index.ts';
 import type { LinkCalls } from '../contract/index.ts';
 import { appCalls } from './app/calls.ts';
-import { withoutFlows } from './fakes/flows.ts';
+import { withoutFlows } from './fakes/without.ts';
 
 const reason = 'A program runs no FakeWorld';
 

@@ -50,6 +50,10 @@
       "for": ["src/server/workbench", "src/ui/workbench", "src/cli"],
       "why": "What the Workbench's server, its screens and the command agree on: the shapes and errors."
     },
+    "src/server/shared": {
+      "for": ["src/server"],
+      "why": "How a program is started so that it ends with DevTools, for what runs one."
+    },
     "src/server/tunnel/contract": {
       "for": ["src/server"],
       "why": "Whether the tunnel is open and how a link reads through it, for what hands out links."

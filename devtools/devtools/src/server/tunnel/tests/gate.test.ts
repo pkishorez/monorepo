@@ -1,8 +1,10 @@
+import { once } from 'node:events';
 import { createServer, request } from 'node:http';
 import type { IncomingMessage } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { Effect } from 'effect';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { openGate } from '../real/actor-tunnel/effects/gate.js';
 
 const KEY = 'the-key';
@@ -16,6 +18,7 @@ const withGate = (
       headers?: Record<string, string>,
     ) => Promise<IncomingMessage>,
     seen: Array<IncomingMessage>,
+    gate: { readonly local: string; readonly unusedFor: () => number },
   ) => Promise<void>,
 ) =>
   Effect.runPromise(
@@ -28,7 +31,8 @@ const withGate = (
         });
         devtools.on('upgrade', (asked, socket) => {
           seen.push(asked);
-          socket.end(
+          socket.pipe(socket);
+          socket.write(
             'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n',
           );
         });
@@ -42,7 +46,7 @@ const withGate = (
           () => Effect.sync(() => devtools.close()),
         );
         const { port } = devtools.address() as AddressInfo;
-        const { local } = yield* openGate({
+        const { local, unusedFor } = yield* openGate({
           devtools: `http://127.0.0.1:${port}`,
           key: KEY,
         });
@@ -66,7 +70,12 @@ const withGate = (
             sent.on('error', reject);
             sent.end();
           });
-        yield* Effect.promise(() => play(ask, seen));
+        yield* Effect.promise(() =>
+          play(ask, seen, {
+            local,
+            unusedFor: () => Effect.runSync(unusedFor),
+          }),
+        );
       }),
     ),
   );
@@ -132,4 +141,43 @@ it('looks to DevTools like a page of its own, for a socket too, and never hands 
     expect(
       (await ask('/', { ...own, origin: 'https://evil.test' })).statusCode,
     ).toBe(403);
+  }));
+
+it('refuses an address it cannot read, and goes on', () =>
+  withGate(async (ask) => {
+    expect((await ask('//')).statusCode).toBe(400);
+    expect((await ask('/', { cookie: COOKIE })).statusCode).toBe(200);
+  }));
+
+it('is unused while a page that was left open only keeps its line', () =>
+  withGate(async (ask, _, { local, unusedFor }) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const { hostname, port } = new URL(local);
+      const line = await new Promise<Duplex>((resolve, reject) => {
+        const sent = request({
+          hostname,
+          port,
+          path: '/kabuki/sessions',
+          headers: {
+            host: HOST,
+            cookie: COOKIE,
+            connection: 'Upgrade',
+            upgrade: 'websocket',
+          },
+        });
+        sent.on('upgrade', (_answer, socket) => resolve(socket));
+        sent.on('error', reject);
+        sent.end();
+      });
+      vi.setSystemTime(Date.now() + 60_000);
+      line.write('ping');
+      await once(line, 'data');
+      expect(unusedFor()).toBe(60_000);
+      await ask('/', { cookie: COOKIE });
+      expect(unusedFor()).toBe(0);
+      line.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
   }));

@@ -90,14 +90,16 @@ export const handlers = ({ devtools }: { readonly devtools: string }) =>
               site,
               flagged.map(({ id }) => id),
             );
-            const onWifi = yield* wifi.address;
+            const onWifi = yield* Effect.match(wifi.address, {
+              onFailure: ({ message }) => `Wi-Fi: ${message}`,
+              onSuccess: (here) =>
+                `Same Wi-Fi: ${here}${site.path}  (the phone warns about the certificate the first time: go on to the website)`,
+            });
             const open = yield* tunnel.now;
             return [
               `${site.app}: ${counted(flagged.length)} flagged as changed, of ${listed.flows.filter(({ kind }) => kind !== 'group').length}`,
               `This Mac: ${address}`,
-              onWifi === null
-                ? 'Wi-Fi: not reachable, as this Mac is on no network'
-                : `Same Wi-Fi: ${onWifi}${site.path}  (the phone warns about the certificate the first time: go on to the website)`,
+              onWifi,
               ...(open === null
                 ? []
                 : [`Anywhere: ${linkThrough(open, site.path)}`]),

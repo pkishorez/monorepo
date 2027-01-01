@@ -30,6 +30,7 @@ export {
   isPreparing,
   isResting,
   isSeenThrough,
+  statesStood,
   isStep,
   isStill,
   leftIn,
