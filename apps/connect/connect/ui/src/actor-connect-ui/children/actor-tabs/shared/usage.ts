@@ -23,8 +23,8 @@ export const whenLine = (at: number, now: number) => {
   const day = new Date(at).toLocaleDateString(
     'en-GB',
     at - now < 6 * DAY
-      ? { weekday: 'long' }
-      : { day: 'numeric', month: 'long' },
+      ? { weekday: 'short' }
+      : { day: 'numeric', month: 'short' },
   );
   return `${day}, ${time}`;
 };
@@ -43,15 +43,28 @@ export const usedUpLine = (usage: Usage, now: number) => {
   return until === 0 ? 'Used up' : `Used up until ${whenLine(until, now)}`;
 };
 
+const percentLeft = ({ left }: Window) => `${Math.round(left)}% left`;
+
+const leastLeft = (usage: Usage) =>
+  (usage?.windows ?? [])
+    .filter(isForAll)
+    .reduce<Window | null>(
+      (least, window) =>
+        least === null || window.left < least.left ? window : least,
+      null,
+    );
+
 export const leftLine = (usage: Usage) => {
-  const windows = (usage?.windows ?? []).filter(isForAll);
-  const shown =
-    windows.find(({ span }) => span === 'week') ??
-    windows.find(({ span }) => span === 'month') ??
-    windows.find(({ span }) => span === 'now');
-  if (shown === undefined) return null;
-  const left = `${Math.round(shown.left)}% left`;
-  return shown.span === 'now' ? left : `${left} ${SPANS[shown.span]}`;
+  const least = leastLeft(usage);
+  if (least === null) return null;
+  const left = percentLeft(least);
+  return least.span === 'now' ? left : `${left} ${SPANS[least.span]}`;
+};
+
+export const shortLeft = (usage: Usage, now: number) => {
+  if (usedUpLine(usage, now) !== null) return 'Used up';
+  const least = leastLeft(usage);
+  return least === null ? null : percentLeft(least);
 };
 
 const windowName = ({ span, about }: Window) => {
@@ -65,9 +78,7 @@ export const usageRows = (usage: Usage, now: number) =>
   (usage?.windows ?? []).map((window) => ({
     name: windowName(window),
     left: Math.round(window.left),
-    line: isUsedUp(window, now)
-      ? 'Used up'
-      : `${Math.round(window.left)}% left`,
+    line: isUsedUp(window, now) ? 'Used up' : percentLeft(window),
     full:
       window.fullAt === null || window.fullAt <= now
         ? null

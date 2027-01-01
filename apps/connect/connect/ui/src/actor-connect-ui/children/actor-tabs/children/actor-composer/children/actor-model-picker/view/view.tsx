@@ -84,9 +84,9 @@ function Choosing(self: Self) {
         tab={tabNow(self)}
         agents={shown}
         onTab={(tab) => send({ _tag: 'TabPicked', tab })}
-        className="-mx-6 flex-none gap-0 border-b-(length:--hairline) border-border"
-        listClassName="mx-6 mb-2 max-w-[calc(100%-3rem)] self-start"
-        panelClassName="px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mx-5 flex-none gap-0 border-b-(length:--hairline) border-border"
+        listClassName="mx-5 mb-2 max-w-[calc(100%-2.5rem)] self-start"
+        panelClassName="px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           height: `min(var(--spacing-row) * ${mostRows(self)} + 4rem, 44dvh)`,
         }}

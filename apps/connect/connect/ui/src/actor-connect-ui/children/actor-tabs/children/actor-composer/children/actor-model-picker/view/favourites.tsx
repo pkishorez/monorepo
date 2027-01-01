@@ -4,8 +4,9 @@ import type {
   AgentSeen,
   ChatSettings,
 } from '../../../../../../../../replica/index.ts';
+import { shortLeft } from '../../../../../shared/index.ts';
 import type { FavouriteShown } from '../../../../../shared/index.ts';
-import { AccountMark } from '../../../../../view/shared/index.ts';
+import { AccountMark, useNow } from '../../../../../view/shared/index.ts';
 import { OptionRow } from './rows.tsx';
 
 const aboutLine = ({ agent, how, isGone }: FavouriteShown) =>
@@ -22,6 +23,7 @@ export function Favourites({
   readonly chosen: string;
   readonly onPick: (agent: AgentSeen, settings: ChatSettings) => void;
 }) {
+  const now = useNow();
   if (favourites.length === 0)
     return (
       <p className="py-3 text-label font-normal text-pretty text-muted-foreground">
@@ -45,6 +47,7 @@ export function Favourites({
             value={one.key}
             label={`${one.name}, ${aboutLine(one)}`}
             name={one.name}
+            caption={aboutLine(one)}
             isOff={one.isGone}
             lead={
               <AccountMark
@@ -54,11 +57,8 @@ export function Favourites({
               />
             }
             end={
-              <span
-                aria-hidden
-                className="max-w-1/2 truncate text-label font-normal text-muted-foreground"
-              >
-                {aboutLine(one)}
+              <span className="shrink-0 text-label font-normal text-muted-foreground tabular-nums">
+                {shortLeft(one.agent.usage, now)}
               </span>
             }
           />

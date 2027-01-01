@@ -10,7 +10,7 @@ import {
 import { Progress } from '@kestack/web-platform/ui/components/progress';
 import type { AgentSeen } from '../../../../../../../../../../replica/index.ts';
 import { extraLine, usageRows } from '../../../../../../../shared/index.ts';
-import { useNow } from './use-now.ts';
+import { useNow } from '../../../../../../../view/shared/index.ts';
 
 export function Usage({ usage }: Pick<AgentSeen, 'usage'>) {
   const now = useNow();

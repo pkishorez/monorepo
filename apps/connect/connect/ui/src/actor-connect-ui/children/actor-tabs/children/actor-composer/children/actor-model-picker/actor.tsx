@@ -4,9 +4,11 @@ import {
   RemoveFavourite,
   SaveFavourite,
 } from '../../../../../../../replica/index.ts';
+import { reachOf } from '../../../../../../shared/index.ts';
 import { favouriteFor } from '../../../../shared/index.ts';
+import { askWhatIsLeft } from './effects.ts';
 import { ModelPickerShape } from './shape.ts';
-import { tabNow } from './shared/index.ts';
+import { agentsShown, tabNow } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const KEPT = {
@@ -21,6 +23,13 @@ export const ModelPicker = ModelPickerShape.build({
     opened: {
       while: ({ props }) => props.isOpen,
       run: ({ send }) => send({ _tag: 'Opened' }),
+    },
+    askWhatIsLeft: {
+      each: ({ props }) =>
+        props.isOpen && reachOf(props) !== null
+          ? agentsShown(props).map(({ agentId }) => agentId)
+          : [],
+      run: askWhatIsLeft,
     },
   },
   data: {

@@ -3,7 +3,12 @@ import { Story } from '@kestack/kabuki/fake';
 import type { AgentSeen } from '../../../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../../../shared/index.ts';
 import { Agents } from '../index.ts';
-import { extraLine, usageRows } from '../../../../../../../shared/index.ts';
+import {
+  extraLine,
+  leftLine,
+  shortLeft,
+  usageRows,
+} from '../../../../../../../shared/index.ts';
 import {
   NOT_SAID,
   agentLine,
@@ -223,6 +228,22 @@ describe('how much of its plan is left', () => {
     expect(asksForYou({ ...claude, usage: left(1) }, NOW)).toBe(false);
   });
 
+  it('is said in one line by the window that ends first', () => {
+    const usage = (now: number, week: number) => ({
+      windows: [
+        { span: 'now' as const, about: null, left: now, fullAt: FULL },
+        { span: 'week' as const, about: 'Opus', left: 1, fullAt: FULL },
+        { span: 'week' as const, about: null, left: week, fullAt: FULL + DAY },
+      ],
+      extra: null,
+    });
+    expect(leftLine(usage(85, 62))).toBe('62% left this week');
+    expect(leftLine(usage(9, 62))).toBe('9% left');
+    expect(shortLeft(usage(85, 62), NOW)).toBe('62% left');
+    expect(shortLeft(usage(0, 62), NOW)).toBe('Used up');
+    expect(shortLeft(null, NOW)).toBeNull();
+  });
+
   it('is said for each window, with when it is full again', () => {
     const usage = {
       windows: [
@@ -243,7 +264,7 @@ describe('how much of its plan is left', () => {
         name: 'Fable this week',
         left: 0,
         line: 'Used up',
-        full: 'Full again on Saturday, 23:00',
+        full: 'Full again on Sat, 23:00',
       },
       { name: 'This week', left: 40, line: '40% left', full: null },
     ]);

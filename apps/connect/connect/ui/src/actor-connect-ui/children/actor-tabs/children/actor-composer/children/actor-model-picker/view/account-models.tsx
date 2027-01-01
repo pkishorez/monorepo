@@ -5,11 +5,11 @@ import type { AgentSeen } from '../../../../../../../../replica/index.ts';
 import {
   about,
   isFavourite,
-  leftLine,
   models as modelsIn,
 } from '../../../../../shared/index.ts';
 import type { FavouriteShown } from '../../../../../shared/index.ts';
 import { SavingMark, Star } from '../../../../../view/shared/index.ts';
+import { Left } from './left.tsx';
 import { OptionRow } from './rows.tsx';
 
 export function AccountModels({
@@ -31,7 +31,6 @@ export function AccountModels({
 }) {
   const { agentId } = agent;
   const models = modelsIn(agent);
-  const left = leftLine(agent.usage);
   if (models.length === 0)
     return (
       <div className="flex flex-col items-start gap-3 py-3">
@@ -47,6 +46,7 @@ export function AccountModels({
     );
   return (
     <>
+      <Left agent={agent} />
       <RadioGroup
         aria-label={`Models of ${agent.name}`}
         className="block"
@@ -78,11 +78,6 @@ export function AccountModels({
           ))}
         </List>
       </RadioGroup>
-      {left !== null && (
-        <p className="flex h-row items-center text-label font-normal text-muted-foreground tabular-nums">
-          {left}
-        </p>
-      )}
     </>
   );
 }
