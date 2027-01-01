@@ -18,5 +18,8 @@ project(':kestack-plugin-downloads').projectDir = new File('../node_modules/@kes
 include ':kestack-plugin-haptics'
 project(':kestack-plugin-haptics').projectDir = new File('../node_modules/@kestack/plugin-haptics/android')
 
+include ':kestack-plugin-voice'
+project(':kestack-plugin-voice').projectDir = new File('../node_modules/@kestack/plugin-voice/android')
+
 include ':kestack-plugin-web-update'
 project(':kestack-plugin-web-update').projectDir = new File('../node_modules/@kestack/plugin-web-update/android')
