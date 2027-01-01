@@ -48,6 +48,9 @@ import radioGroup, {
 import switch_, {
   headings as switchHeadings,
 } from './components/switch/switch.mdx';
+import slider, {
+  headings as sliderHeadings,
+} from './components/slider/slider.mdx';
 import popover, {
   headings as popoverHeadings,
 } from './components/popover/popover.mdx';
@@ -177,6 +180,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   checkbox: page(checkbox, checkboxHeadings),
   'radio-group': page(radioGroup, radioGroupHeadings),
   switch: page(switch_, switchHeadings),
+  slider: page(slider, sliderHeadings),
   'segmented-control': page(segmentedControl, segmentedControlHeadings),
   popover: page(popover, popoverHeadings),
   dialog: page(dialog, dialogHeadings),

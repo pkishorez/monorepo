@@ -65,7 +65,9 @@ page; a Connect App gets both from the kit, never draws its own.
 **One frame for all of them.** Every Dialog and Drawer has its title at the top
 left and an × at the top right, drawn by the component and always in the same
 place; with a `DialogBar`, the main button sits beside the ×. Never draw another
-×, and never ship one with no way out.
+×, and never ship one with no way out. The one exception is a tall Drawer of
+choices that apply as they are tapped: `hasClose={false}`, with a **Done** at
+its foot, where the thumb is.
 
 Never: a field in a Drawer. A Dialog that opens because something finished.
 A Drawer over a Drawer. A Dialog where a Toast would do.
@@ -180,7 +182,7 @@ neither, leave it out.
 | A press                                           | Down in 70ms, back on `ease-land`: the `press` class. A third as far under a mouse             |
 | A menu, a toast, a tooltip                        | 200ms, `ease-out`, from what opened it, `scale-96` to full and never from nothing              |
 | A dialog, a drawer                                | 250ms on the sheet curve `cubic-bezier(0.32, 0.72, 0, 1)`, leaving in 200ms                    |
-| A page or a whole screen coming in from a tap     | a spring, `visualDuration` 0.22 to 0.3, no bounce                                              |
+| A page or a whole screen coming in from a tap     | a spring, `visualDuration` 0.2 to 0.3, no bounce                                               |
 | A finger moving something                         | 1:1 with the finger: no easing, no duration, tension past its ends                             |
 | Let go: leaving, springing back, settling         | `SPRING` from the foundations, `visualDuration` 0.2, no bounce, seeded with the finger's speed |
 | Paging a whole screen after a flick               | a spring, `visualDuration` 0.25, no bounce, seeded with the finger's speed                     |
@@ -398,7 +400,7 @@ as a banner's "Turn on".
 
 **Motion** follows How it moves: 150ms `ease-out` for presses and hovers,
 200ms for menus, the sheet curve for drawers, a spring of
-`visualDuration` 0.22 for a Stack page. Content that arrives from a read
+`visualDuration` 0.2 for a Stack page. Content that arrives from a read
 is simply there: no fade or slide on load.
 
 **Touch targets.** 44px tall for every row, switch row and button under a

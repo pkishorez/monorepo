@@ -35,6 +35,43 @@ const useCoarse = () =>
     () => false,
   );
 
+export type ComposerFrameProps = Omit<
+  ComponentProps<'form'>,
+  'onSubmit' | 'className'
+> & {
+  /** Sent, by the Enter key or a button that submits. */
+  readonly onSend: (form: HTMLFormElement) => void;
+  /** Places it. */
+  readonly className?: string;
+};
+
+/**
+ * Where a composer sits: at the foot of its screen, as wide as what is read above it.
+ *
+ * It rides on a phone's keyboard. For a composer of its own kind; `Composer`
+ * is the usual one.
+ */
+export function ComposerFrame({
+  onSend,
+  className,
+  children,
+  ...props
+}: ComposerFrameProps) {
+  return (
+    <form
+      {...props}
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend(event.currentTarget);
+      }}
+      data-keyboard-rides=""
+      className={cn(COMPOSER_CLASS, className)}
+    >
+      <div className={COMPOSER_COLUMN_CLASS}>{children}</div>
+    </form>
+  );
+}
+
 export type ComposerProps = Omit<
   ComponentProps<'form'>,
   'onSubmit' | 'children' | 'className'
@@ -109,12 +146,10 @@ export function Composer({
     </Button>
   );
   return (
-    <form
+    <ComposerFrame
       {...props}
-      onSubmit={(event) => {
-        event.preventDefault();
+      onSend={(form) => {
         if (running || sendDisabled || closed) return;
-        const form = event.currentTarget;
         onSend(form);
         const focused = document.activeElement;
         if (
@@ -124,37 +159,35 @@ export function Composer({
         )
           focused.blur();
       }}
-      data-keyboard-rides=""
-      className={cn(COMPOSER_CLASS, className)}
+      {...(className === undefined ? {} : { className })}
     >
-      <div className={COMPOSER_COLUMN_CLASS}>
-        <div
-          data-composer-box=""
-          className={cn(BOX_CLASS, stacked ? BOX_STACK_CLASS : BOX_ROW_CLASS)}
-        >
-          {attachments && (
-            <div className={ATTACHMENTS_CLASS}>{attachments}</div>
-          )}
-          <div className={EDITOR_CLASS}>{children}</div>
-          {stacked ? (
-            <div className={FOOT_CLASS}>
-              <div className={CHIPS_CLASS}>{chips}</div>
-              {button}
-            </div>
-          ) : (
-            button
-          )}
-        </div>
-        {closed && <p className={REASON_CLASS}>{reason}</p>}
+      <div
+        data-composer-box=""
+        className={cn(BOX_CLASS, stacked ? BOX_STACK_CLASS : BOX_ROW_CLASS)}
+      >
+        {attachments && <div className={ATTACHMENTS_CLASS}>{attachments}</div>}
+        <div className={EDITOR_CLASS}>{children}</div>
+        {stacked ? (
+          <div className={FOOT_CLASS}>
+            <div className={CHIPS_CLASS}>{chips}</div>
+            {button}
+          </div>
+        ) : (
+          button
+        )}
       </div>
-    </form>
+      {closed && <p className={REASON_CLASS}>{reason}</p>}
+    </ComposerFrame>
   );
 }
 
 export type ComposerTextareaProps = Omit<
   ComponentProps<typeof TextareaPrimitive>,
   'className'
->;
+> & {
+  /** Added last, so it wins over the editor's own classes. */
+  readonly className?: string;
+};
 
 /**
  * A plain editor for the composer: a textarea that grows with what is typed.
@@ -165,6 +198,7 @@ export type ComposerTextareaProps = Omit<
  */
 export function ComposerTextarea({
   onKeyDown,
+  className,
   ...props
 }: ComposerTextareaProps) {
   const coarse = useCoarse();
@@ -174,7 +208,7 @@ export function ComposerTextarea({
       autoComplete="off"
       enterKeyHint={coarse ? 'enter' : 'send'}
       {...props}
-      className={TEXTAREA_CLASS}
+      className={cn(TEXTAREA_CLASS, className)}
       onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
         onKeyDown?.(event as never);
         if (event.defaultPrevented) return;

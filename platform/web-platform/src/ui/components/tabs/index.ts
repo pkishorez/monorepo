@@ -3,6 +3,7 @@ export { createTabsController } from '@ui-sdk/react/tabs';
 
 export type {
   TabsListProps,
+  TabsLook,
   TabsPanelProps,
   TabsPanelsProps,
   TabsProps,

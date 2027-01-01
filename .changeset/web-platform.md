@@ -13,7 +13,7 @@
 - **Breaking:** `nativePlugin(name)` gives the shell's own half of a plugin, or none, in place of `plugin()` and `hasNativeVersion`.
 - **Breaking:** `Pwa` tells of a new version only when the app asks. `prompts.update` gains `off`, its new default: pass `prompt` to keep the message, or `reload`.
 - **Breaking:** a `Stack` has no `over` or `onBack`. The list goes in a `StackScreen`, and what is opened from it in a `StackNext`, whose `onOpenChange` says when it closes.
-- **Breaking:** `TabsList` has no `variant`, and `TabsVariant` is gone. Tabs have one look, the pill in a muted track: take `variant` out.
+- **Breaking:** `TabsList` has no `variant`, and `TabsVariant` is gone. Tabs are a pill in a muted track: take `variant` out, or give `look="line"` for a line under the tab.
 - **Breaking:** `ui/components/tray` is gone, with `Tray`, `TrayScroll` and `TrayDrawer`.
 - **Breaking:** a `ThemeDefinition` of your own needs two more colors, `success` and `warning`. Every theme that ships has them.
 - **Breaking:** `primary` is blue, and only for the Button of a screen's one main action. What is on or selected, such as a Switch, a Checkbox or a Progress bar, is `foreground`. A drawing of your own in `primary` most likely wants `foreground`.
@@ -29,6 +29,10 @@
 - `ui/blocks/build-report` gives `BuildReport`: how something's builds went, with the button to build again or stop, and the error to copy.
 - `ui/blocks/folder-picker` gives `FolderPicker`: a computer's folders, with the way down to one and a search.
 - `ui/blocks/voice-field` gives `VoiceField`: dots that move with a voice while the app listens.
+- `ui/components/slider` gives `Slider`: one value along a line, dragged or pressed, each step felt as it is reached. `hasStops` draws a dot at each.
+- `TabsList` takes `look="line"`: the tab on is underlined, for tabs inside a drawer.
+- `DialogContent` takes `hasClose`: false leaves out the ×, for a tall drawer with a Done at the thumb.
+- `ComposerFrame` is a composer's form alone, for one an app draws itself, and `ComposerTextarea` takes `className`.
 - `ui/components/progress` gives `Progress`: a thin bar that fills smoothly as work goes on, read out as a progress bar.
 - A `Stack` given `open` keeps a closed screen with its scroll and all it holds, and on a phone a swipe left draws it back in. `useStackOpen` and `useTrailOpen` say whether the screen they are called in is open.
 - `StackOver` lets the next screen of a Stack or Trail cover more than its own Stack on a phone, such as the app's tab bar too, so the bar never has to move away and back.
@@ -57,6 +61,7 @@
 
 **Patch**
 
+- A page opened in a `Stack` is there sooner.
 - In an app's shell a `Composer` glides with the keyboard, where it jumped.
 - A `Transcript` keeps its end in view when the keyboard makes it shorter, for a reader who is at the end.
 - Under a mouse a press goes a third as far and lands at once. A `Switch`, a `SwitchRow` and other rows keep their size.
