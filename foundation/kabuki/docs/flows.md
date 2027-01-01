@@ -9,7 +9,7 @@ One Flow has two uses:
 - **Instant**, it is a test. Nothing waits in real time, and everything but the
   Fakes is real.
 - **At a speed**, from 0.5 to 3, a person watches it: how the app opens is over at once,
-  then there is a short rest before each Step, so each can be followed.
+  then each Step takes as long as a person needs to follow it.
 
 | Word        | What it is                                                                                    |
 | ----------- | --------------------------------------------------------------------------------------------- |
@@ -202,13 +202,15 @@ sleep on it.
 - **A Flow holds no delay.** It says what happens, and waits for what it sees. To
   look longer, play it slower.
 - **The pace is set once, for each small thing**, so that it can be seen: the one
-  playing sets the rest before a Step, whoever shows it how a person's hands go,
-  press and type, and a Fake how
-  its words stream and how long its work takes, with `Effect.sleep`. No single wait
+  who shows it sets how long a person reads, and how their hands go, press and type,
+  and a Fake how its words stream and how long its work takes, with `Effect.sleep`. No single wait
   is longer than 2 seconds.
-- **Watching is almost instant.** In every moment something happens. Only what
-  really takes time is waited for, such as an animation, an answer that streams, or
-  a line that connects again.
+- **Watching is read, then act, then see.** What is new on the screen stays long enough to
+  be read before the next act, never over 1.5 seconds, and a Step is over, told as `isDone`,
+  once all it must show is there. Everything else waits only for what really takes
+  time, such as an animation, an answer that streams, or a line that connects again.
+- **A Step's name is shown by DevTools** as it begins and as it is done. What it says must
+  then be seen: a Step that opens something also says that it is no longer loading.
 - **What is not watched is not shown as if it were.** To get to a component's state the app
   may open anew and do several Steps. Only the last one, the change itself, is played;
   the others are over at once, told as `isSettingUp`.
@@ -255,7 +257,7 @@ Flows by their keys, `{ assistant }`.
   `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
   seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits
   for what it gives back, so whoever shows the hands also sets their pace. It is told
-  nothing at Instant. After each Step in `stops` the app's time stands still, until the clock
+  nothing at Instant. `onProgress` is waited for too, and the app's time goes on meanwhile. After each Step in `stops` the app's time stands still, until the clock
   has a speed again. It gives a Report: each Step, when it began and ended, and the
   first failure, with the act and why.
 
