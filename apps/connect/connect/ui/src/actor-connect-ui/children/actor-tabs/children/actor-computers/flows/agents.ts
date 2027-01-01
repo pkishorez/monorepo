@@ -233,7 +233,7 @@ export const starsTwo = computers.step('Stars Sonnet and Opus', {
 
 export const makesOpusFirst = modelsPage.step('Lets Opus start new chats', {
   do: [
-    Act.click(text('Opus')),
+    press('Opus, Claude · Automatic'),
     press('Start new chats with it'),
     Act.waitFor(button('Start new chats with it').absent()),
     goesBack,

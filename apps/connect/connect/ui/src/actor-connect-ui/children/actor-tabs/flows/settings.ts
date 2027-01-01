@@ -109,7 +109,7 @@ export const startsNewOnesWithOpus = (chat: Chat) =>
       press('Sonnet in Favourites'),
       press('Opus in Favourites'),
       looksAtTab('Favourites'),
-      Act.click(text('Opus')),
+      press('Opus, Claude · Automatic'),
       press('Start new chats with it'),
       goesBack,
       press('Assistant'),
