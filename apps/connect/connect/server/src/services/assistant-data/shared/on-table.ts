@@ -5,7 +5,6 @@ import type { ConnectServerTable } from '../../../db/index.ts';
 import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
 import { forgetChat, forgetMessages, keepChat, readChats } from './chats.ts';
-import { forgetDroppedAgents, isDropped } from './dropped-agents.ts';
 import { forgetMemory, keepMemory, readMemories } from './memories.ts';
 import { readMessages, say } from './messages.ts';
 import { forgetSchedule, keepSchedule, readSchedules } from './schedules.ts';
@@ -26,13 +25,8 @@ export const assistantDataOn = <E, R>(
       const kept = <A>(
         work: Effect.Effect<A, DatabaseError, ConnectServerTable>,
       ) => work.pipe(Effect.provideContext(table), Effect.mapError(notKept));
-      yield* Effect.catch(kept(forgetDroppedAgents), ({ message }) =>
-        Effect.logWarning(message),
-      );
       return {
-        agents: Effect.map(kept(readAgents), (all) =>
-          all.filter((agent) => !isDropped(agent)),
-        ),
+        agents: kept(readAgents),
         keepAgent: (agent) => kept(keepAgent(agent)),
         chats: kept(readChats),
         keepChat: (chat) => kept(keepChat(chat)),

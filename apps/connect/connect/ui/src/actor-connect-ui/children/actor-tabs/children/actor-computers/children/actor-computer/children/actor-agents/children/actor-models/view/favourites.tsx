@@ -90,6 +90,7 @@ function Row({
     <ListItem divider="glyph">
       <button
         type="button"
+        aria-label={`${name}, ${aboutLine(favourite)}`}
         {...ROW_DATA}
         className={rowClass({ lines: 2 })}
         onClick={() => onOpen(favourite)}

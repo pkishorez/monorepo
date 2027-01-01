@@ -62,9 +62,3 @@ It works from any device: the sign-in runs on the Computer, and the screen shows
 - **A link, a code or a key is never logged, nor kept by Connect.** It goes to the one that signs in
   over the Computer's own connection, and is gone from Connect when the sign-in ends.
 - One that is left alone ends by itself, and so does one that is cancelled.
-
-## Codex and Antigravity
-
-Connect once ran those two itself. Their accounts, chats and schedules are deleted when this
-Connect first starts. `~/.codex` and `~/.gemini` are never touched. A ChatGPT plan is now signed in
-to as an account of its own.
