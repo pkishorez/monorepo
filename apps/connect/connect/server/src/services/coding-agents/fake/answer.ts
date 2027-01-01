@@ -18,7 +18,7 @@ const PIECE_WORDS = 3;
 
 const PIECE_TAKES = '50 millis';
 
-const WORK_TAKES = '1 second';
+const WORK_TAKES = '500 millis';
 
 const RECALL = 'What do you remember?';
 

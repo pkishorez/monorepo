@@ -16,6 +16,10 @@ export interface Lasting extends Ask {
   readonly begins: string;
 }
 
+export interface Endless extends Lasting {
+  readonly goesOn: string;
+}
+
 export interface Offer extends Ask {
   readonly replies: Readonly<Record<'done' | 'refused', string>>;
 }
@@ -24,12 +28,13 @@ export interface Question<Choice extends string = never> extends Ask {
   readonly replies: Readonly<Record<Choice | 'skipped', string>>;
 }
 
+const day = (at: number) =>
+  `On day ${at} you walk a little further than the day before, and rest where the view is good.`;
+
 const days = (count: number) =>
-  Array.from(
-    { length: count },
-    (_, at) =>
-      `${at + 1}. On day ${at + 1} you walk a little further than the day before, and rest where the view is good.`,
-  ).join('\n');
+  Array.from({ length: count }, (_, at) => `${at + 1}. ${day(at + 1)}`).join(
+    '\n',
+  );
 
 export const week: Lasting = {
   prompt: 'Plan my week',
@@ -45,10 +50,11 @@ export const week: Lasting = {
 
 export const sunday: Chat = { prompt: 'Keep Sunday free' };
 
-export const summer: Lasting = {
+export const summer: Endless = {
   prompt: 'Plan my summer',
   about: 'The answer is very long, and still written at the end',
   begins: 'Here is a walk for every day of it.',
+  goesOn: day(4),
   answer: [
     {
       says: `Here is a walk for every day of it.\n\n${days(60)}\n\nThen it is autumn.`,

@@ -1,6 +1,6 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { codingAgents } from '../../../../fakes/index.ts';
-import type { Ask, Lasting, Offer, Question } from './asks.ts';
+import type { Ask, Endless, Lasting, Offer, Question } from './asks.ts';
 import {
   AWAY,
   button,
@@ -147,10 +147,14 @@ export const says = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
     gives: [facts.said(ask, chat), ...asked(ask, chat)],
   });
 
-export const saysMeanwhile = (more: Chat, chat: Chat) =>
+export const saysMeanwhile = (more: Chat, chat: Endless) =>
   whileWriting(chat).step(`Says “${more.prompt}” while it writes`, {
     about: 'Claude reads it at its next step, and goes on',
-    do: [Act.type(label('Reply'), more.prompt), press('Send reply')],
+    do: [
+      Act.type(label('Reply'), more.prompt),
+      press('Send reply'),
+      waitsFor(chat.goesOn),
+    ],
     see: [text(more.prompt), button('Stop the Assistant')],
     needs: [facts.busy(chat)],
     unless: [...AWAY, facts.recording(chat)],
@@ -185,6 +189,15 @@ export const stops = (chat: Chat) =>
     do: [press('Stop the Assistant')],
     to: inChat(chat),
     see: isDone('You stopped Claude'),
+    unless: AWAY,
+    ends: [facts.busy(chat)],
+  });
+
+export const stopsUnread = (chat: Chat) =>
+  whileWriting(chat).step('Stops it before that is read', {
+    do: [press('Stop the Assistant')],
+    to: inChat(chat),
+    see: isDone('Stopped before Claude read this'),
     unless: AWAY,
     ends: [facts.busy(chat)],
   });
