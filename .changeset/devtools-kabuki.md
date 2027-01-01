@@ -21,6 +21,7 @@
 - On a phone the card is a sheet from the bottom: a swipe right goes back, and one down puts it away. With a keyboard, Escape goes back.
 - DevTools stays above everything on the page, also a dialog or a popover the app opens after it.
 - **Changed**, on top of the list, has the Flows an agent flagged with DevTools' `flows_build`, in their groups, each ticked off once it was watched and passed, or by hand. A built fake page reads them from `flows.json`, `NotedFlows`.
+- The app can't be used by hand while a Flow plays, so a stray tap never sends it the wrong way. **Stop**, beside Forward, ends the Flow where it is and gives the app back.
 - **Happy path**, at the top right of the Flows, lists only those made with `Flow.happy`, all unfolded, to see or play them in one go.
 - `KabukiPanel` draws a running app's Actors and a console in two tabs, where a page puts it. A row of Actors opens its Actor in full, **Pick** opens the innermost Actor under the next tap on the page, and Console runs JavaScript in the page.
 - A program with no page, such as a server or a CLI, connects its Runtime to DevTools with `connectRuntime(runtime, { name })`, from the new `@kestack/devtools-kabuki/program`. It does nothing unless DevTools' Workbench started it.

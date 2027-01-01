@@ -220,6 +220,7 @@ export const markPlaying = (data: Data) => {
       at,
       total,
       done: (at + shareDone(data)) / total,
+      isLocked: !isComponent(data),
     },
   } as const;
 };

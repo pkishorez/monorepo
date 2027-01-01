@@ -7,6 +7,7 @@ import {
   PlayIcon,
   RotateCcwIcon,
   SkipForwardIcon,
+  SquareIcon,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
@@ -241,6 +242,17 @@ export function Small(self: Self) {
           <Back {...self} />
           <Play {...self} />
           <Forward {...self} />
+          {isPlaying(self) && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Stop"
+              title="Stop, and use the app"
+              onClick={() => self.send({ _tag: 'Stopped' })}
+            >
+              <SquareIcon aria-hidden />
+            </Button>
+          )}
           <span
             role="status"
             className="min-w-0 flex-1 truncate ps-1 text-caption text-muted-foreground tabular-nums"

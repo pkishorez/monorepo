@@ -142,7 +142,7 @@ const playing = (s: Steps<typeof Flows>) =>
     .map(({ name }) => name)
     .filter((name) => !['sound', 'notes', 'listed', 'keepSeen'].includes(name));
 
-const marked = (at: number, done = at) =>
+const marked = (at: number, done = at, isLocked = true) =>
   ({
     _tag: 'Marked',
     mark: {
@@ -150,8 +150,11 @@ const marked = (at: number, done = at) =>
       at,
       total: 3,
       done: done / 3,
+      isLocked,
     },
   }) as const;
+
+const shown = (at: number, done = at) => marked(at, done, false);
 
 const started = { _tag: 'Started' } as const;
 
@@ -266,6 +269,14 @@ describe('The list', () => {
       ]);
     }));
 });
+
+it('stops where it is, and stays open to play again', () =>
+  story((s) => {
+    plays(s).send({ _tag: 'Stopped' }).emitted(unmarked);
+    expect(playing(s)).toEqual([]);
+    expect(s.state).toEqual({ _tag: 'Idle' });
+    expect(s.model).toMatchObject({ flow: 'notes/saves', report: null });
+  }));
 
 describe('The happy path alone', () => {
   const happy = {
@@ -570,7 +581,7 @@ describe('The small player', () => {
       s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
       expect(around()).toEqual([2, null]);
       s.send({ _tag: 'PickPlayed', id: 'notes/page' })
-        .emitted(marked(0, 1))
+        .emitted(shown(0, 1))
         .emitted(started);
       expect(around()).toEqual([2, 1]);
     }));
@@ -588,7 +599,7 @@ describe('The small player', () => {
 describe('The states of a component', () => {
   const PAGE = 'notes/page';
 
-  const isIn = (at: number) => marked(at, at + 1);
+  const isIn = (at: number) => shown(at, at + 1);
 
   const goes = (to: number) => ({ _tag: 'Sought', to }) as const;
 

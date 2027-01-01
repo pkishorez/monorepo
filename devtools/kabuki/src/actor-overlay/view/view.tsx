@@ -14,6 +14,7 @@ import { keepOnTop } from './keep-on-top.ts';
 import { PutAway } from './put-away.tsx';
 import { Small } from './small.tsx';
 import { useOppositeTheme } from './theme.ts';
+import { useKeysLocked } from './use-keys-locked.ts';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly flows: ReactNode;
@@ -37,6 +38,7 @@ function Frame({ model, state, send, flows, small }: BodyProps) {
   const shown = state._tag === 'Open';
   const isSmall = state._tag === 'Small';
   const isPlaying = model.mark._tag === 'Playing';
+  const isLocked = model.mark._tag === 'Playing' && model.mark.isLocked;
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -51,6 +53,8 @@ function Frame({ model, state, send, flows, small }: BodyProps) {
     addEventListener('keydown', pressed);
     return () => removeEventListener('keydown', pressed);
   }, [shortcut, send]);
+
+  useKeysLocked(isLocked, frame, shortcut);
 
   useLayoutEffect(() => {
     const at = frame.current;
@@ -83,10 +87,11 @@ function Frame({ model, state, send, flows, small }: BodyProps) {
       <div
         aria-hidden
         data-slot="flows-dim"
-        onClick={() => send({ _tag: 'Closed' })}
+        onClick={() => send({ _tag: shown ? 'Closed' : 'Shrunk' })}
         className={cn(
-          'absolute inset-0 bg-black/50 transition-opacity duration-200 ease-out',
-          shown ? 'pointer-events-auto' : 'opacity-0',
+          'absolute inset-0 touch-none bg-black/50 transition-opacity duration-200 ease-out',
+          (shown || isLocked) && 'pointer-events-auto',
+          !shown && 'opacity-0',
         )}
       />
       <div

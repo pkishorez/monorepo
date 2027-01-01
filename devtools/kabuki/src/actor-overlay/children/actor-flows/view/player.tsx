@@ -3,6 +3,7 @@ import {
   PlayIcon,
   RotateCcwIcon,
   SkipForwardIcon,
+  SquareIcon,
 } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
@@ -77,6 +78,16 @@ export function Player(self: Self) {
     <div className={FOOT_CLASS}>
       <div className="flex gap-2">
         <Play {...self} />
+        {isPlaying(self) && (
+          <Button
+            variant="secondary"
+            className="min-w-0 flex-1"
+            onClick={() => self.send({ _tag: 'Stopped' })}
+          >
+            <SquareIcon aria-hidden />
+            Stop
+          </Button>
+        )}
         {isReady && <Next {...self} />}
       </div>
       <div className="flex items-center gap-4">

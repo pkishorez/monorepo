@@ -34,7 +34,7 @@ with the `kabuki_*` MCP tools. Why is in
   - **Tap the line** for all the steps. That list opens next to the line, away from the button: up over
     a player above it, down under one below it, whose two rows then change places. The line never moves. The list
     stays open while it plays and ticks each off, until the line is tapped again. Tap a step to go there.
-  - **Back, Pause, Forward and the speed**, each tap the next one of 0.5 to 3. After the last step
+  - **Back, Pause, Forward, Stop and the speed**, each tap the next one of 0.5 to 3. After the last step
     Forward is the next Flow.
   - **Show it all** opens the card, where it was left: at what plays. The same corner of the card
     shrinks it again.
@@ -74,7 +74,10 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 - **Play** opens the app anew on fresh Fakes, at **Instant** or 0.5 to 3 times as fast as
   it would really be. **Tap a step** to play from there: the app gets to where that step
   begins at once, and plays on, or stands still when paused.
-- **Nothing is ever laid over the app.** The small player names a step half a second before its first act.
+- **The app can't be used by hand while a Flow plays**, also while it is paused, so a stray tap or key
+  never sends it the wrong way. A tap on the app shows the small player. **Stop** ends the Flow where it
+  is, and the app can be used from there. The Flow stays open in the card, to play again.
+- **Nothing that is seen is ever laid over the app.** The small player names a step half a second before its first act.
   Going back plays the app anew, at once, up to that step.
 - **What is new is read first.** Before the cursor goes to the next thing, it rests for as long as the
   new words on the screen take to read, 1.5 seconds at most.

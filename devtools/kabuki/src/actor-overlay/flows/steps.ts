@@ -135,6 +135,18 @@ export const playsIt = opened.step('Plays it', {
   unless: [facts.own],
 });
 
+export const stopsIt = underWay.step('Stops it, and goes back to its steps', {
+  about: 'While it plays only the player can be used; stopped, the app can',
+  do: [
+    press('Stop'),
+    Act.waitFor(button('Show the flows')),
+    press('Show the flows'),
+  ],
+  to: opened,
+  see: [button('Play'), button('Stop').absent()],
+  unless: [facts.going],
+});
+
 export const listsSteps = underWay.step('Lists its steps, and pauses', {
   about: 'The list stays open over the app, and ticks each step off',
   do: [press('Writes a note, all steps'), press('Pause')],
