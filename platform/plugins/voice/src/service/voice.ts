@@ -1,7 +1,5 @@
 import { Schema, type Effect, type Scope, type Stream } from 'effect';
 
-export const PEAK_MS = 50;
-
 export const Wave = Schema.Struct({
   from: Schema.Number,
   peaks: Schema.Array(Schema.Number),

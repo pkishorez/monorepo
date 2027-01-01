@@ -6,11 +6,8 @@ import {
   type MotionValue,
 } from 'motion/react';
 import { Schema } from 'effect';
-import type {
-  Marker,
-  Point,
-} from '../../../../plugins/audio-recorder/index.ts';
-import type { Action } from '../../../pages/index.ts';
+import type { Mark } from '@kestack/plugin-voice';
+import type { Action, Point } from '../../../pages/index.ts';
 import { GLIDE, Tap } from './motion.ts';
 import valley from './valley.svg';
 
@@ -52,7 +49,7 @@ function sample(e: PointerEvent<HTMLDivElement>, draw: Draw): Point {
     elapsed: Math.max(0, e.timeStamp - draw.started),
   };
 }
-function drawn(marker: Marker, points: typeof Stroke.Type.points, at: number) {
+function drawn(marker: Mark, points: typeof Stroke.Type.points, at: number) {
   const long = Math.max(1, (marker.endMs ?? marker.atMs) - marker.atMs);
   const fraction = (at - marker.atMs) / long;
   if (fraction >= 1) return curve(points);
@@ -70,7 +67,7 @@ const Trace = memo(function Trace({
   replaying,
   focus,
 }: {
-  marker: Marker;
+  marker: Mark;
   points: typeof Stroke.Type.points;
   time: MotionValue<number>;
   replaying: boolean;
@@ -123,13 +120,13 @@ function Pin({
   focus,
   select,
 }: {
-  marker: Marker;
+  marker: Mark;
   place: Place;
   number: number;
   time: MotionValue<number>;
   replaying: boolean;
   focus: boolean;
-  select: (marker: Marker) => void;
+  select: (marker: Mark) => void;
 }) {
   const reached = useReached(time, marker.atMs);
   return (
@@ -166,13 +163,13 @@ export const Landscape = memo(function Landscape({
   select,
   preview,
 }: {
-  markers: readonly Marker[];
+  markers: readonly Mark[];
   recording: boolean;
   time: MotionValue<number>;
   replaying: boolean;
   selected: string | null;
   act: (action: typeof Action.Type) => void;
-  select: (marker: Marker) => void;
+  select: (marker: Mark) => void;
   preview: (drawing: boolean) => void;
 }) {
   const pen = useRef<Draw | null>(null);
@@ -195,11 +192,7 @@ export const Landscape = memo(function Landscape({
     pen.current = draw;
     line.current?.setAttribute('d', 'M' + pair(first) + 'l.1 .1');
     preview(true);
-    act({
-      type: 'begin',
-      key: draw.key,
-      label: 'Mark ' + (markers.length + 1),
-    });
+    act({ type: 'begin', key: draw.key });
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const draw = pen.current;
@@ -223,6 +216,7 @@ export const Landscape = memo(function Landscape({
     act({
       type: 'end',
       key: draw.key,
+      label: 'Mark ' + (markers.length + 1),
       points: draw.points,
       elapsed: Math.max(1, e.timeStamp - draw.started),
     });

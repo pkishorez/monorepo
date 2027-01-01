@@ -2,7 +2,7 @@ import { BookmarkIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { memo } from 'react';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
-import type { Marker } from '../../../../plugins/audio-recorder/index.ts';
+import type { Mark } from '@kestack/plugin-voice';
 import { Hint } from '../shared/index.ts';
 import { interval } from './clock.ts';
 import { GLIDE, Tap } from './motion.ts';
@@ -15,11 +15,11 @@ const FADE = {
 } as const;
 
 interface MarkersProps {
-  marks: readonly Marker[];
-  select: (marker: Marker) => void;
+  marks: readonly Mark[];
+  select: (marker: Mark) => void;
 }
 
-const Named = ({ marker, number }: { marker: Marker; number: number }) => (
+const Named = ({ marker, number }: { marker: Mark; number: number }) => (
   <>
     <span className="grid size-6 place-items-center rounded-full bg-amber-200 text-xs font-semibold text-amber-950">
       {number}

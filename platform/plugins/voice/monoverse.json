@@ -1,4 +1,14 @@
 {
   "$schema": "../../../devtools/monoverse/schema.json",
-  "covers": ["src"]
+  "covers": ["src"],
+  "folders": {
+    "src/**/contract": {
+      "for": "*",
+      "why": "How the folders beside it call what is behind it."
+    },
+    "src/service/shared": {
+      "for": "*",
+      "why": "The sound's numbers and the one database, used by the page, its microphone and its speech engine."
+    }
+  }
 }

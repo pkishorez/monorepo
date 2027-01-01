@@ -72,20 +72,11 @@ const AppLive = Actor.define('App', {
     }),
   },
   workers: {
-    transcribe: { run: () => Effect.flatMap(Recorder, (r) => r.run) },
     recording: {
       run: (self) =>
         Effect.flatMap(Recorder, (r) =>
-          Stream.runForEach(
-            r.monitor.pipe(
-              Stream.map(
-                ({ selected }) =>
-                  selected?.state === 'recording' ||
-                  selected?.state === 'paused',
-              ),
-              Stream.changes,
-            ),
-            (recording) => self.send({ _tag: 'RecordingChanged', recording }),
+          Stream.runForEach(r.isRecording, (recording) =>
+            self.send({ _tag: 'RecordingChanged', recording }),
           ),
         ),
     },

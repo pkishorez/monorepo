@@ -59,7 +59,7 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/service/browser/worklet.js dist/service/browser/ && cp src/service/tiny-asr/tinyasr.wasm dist/service/tiny-asr/",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"

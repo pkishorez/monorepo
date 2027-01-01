@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { EMPTY } from '../../../../../plugins/transcription/index.ts';
 import { matched } from '../match.ts';
 
 const said = (text: string) =>
@@ -8,7 +7,7 @@ const said = (text: string) =>
     atMs: i * 300,
     endMs: i * 300 + 250,
   }));
-const drafted = (text: string) => ({ ...EMPTY, draft: said(text) });
+const drafted = (text: string) => ({ words: [], draft: said(text) });
 
 it('keeps each word in its place on screen while a draft is revised', () => {
   const first = matched([], drafted('Follow the rich on left.'));
@@ -26,8 +25,8 @@ it('keeps each word in its place on screen while a draft is revised', () => {
   expect(next[2]).toMatchObject({ text: 'ridge', spelling: 1 });
   expect(next[5]).toMatchObject({ text: 'left', spelling: 0 });
   const settled = matched(next, {
-    ...EMPTY,
     words: said('Follow the ridge on the left until'),
+    draft: [],
   });
   expect(settled.map((w) => w.id)).toEqual(next.map((w) => w.id));
   expect(settled.every((w) => !w.draft)).toBe(true);

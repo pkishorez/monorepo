@@ -1327,6 +1327,9 @@ importers:
       '@kestack/plugin-haptics':
         specifier: workspace:*
         version: link:../../platform/plugins/haptics
+      '@kestack/plugin-voice':
+        specifier: workspace:*
+        version: link:../../platform/plugins/voice
       '@kestack/plugin-web-update':
         specifier: workspace:*
         version: link:../../platform/plugins/web-update
@@ -1397,9 +1400,6 @@ importers:
       electron:
         specifier: 'catalog:'
         version: 45.8.2(supports-color@10.2.2)
-      fake-indexeddb:
-        specifier: 'catalog:'
-        version: 6.2.9
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.5

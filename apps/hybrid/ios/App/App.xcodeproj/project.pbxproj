@@ -22,8 +22,6 @@
 		5D5E53EC2D40B29314254CF4 /* HybridWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E055476DC75135F4CBB36F11 /* HybridWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeaderMirrorOnCopy, ); }; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
-		C6B240AA5F6D403A83C60BA1 /* HybridAudio.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B240AA5F6D403A83C60BA0 /* HybridAudio.swift */; };
-		C6B240AA5F6D403A83C60BB1 /* HybridSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B240AA5F6D403A83C60BB0 /* HybridSpeech.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		9B8FF4EB053B876A18A73B60 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23B5F3336C52E19796DD9E98 /* SwiftUI.framework */; };
 		A1270B888EC060F5D2AE9098 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 23B5F3336C52E19796DD9E98 /* SwiftUI.framework */; };
@@ -85,8 +83,6 @@
 		69BB440E7BF414457612E8AF /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; name = Info.plist; path = Widget/Info.plist; sourceTree = "<group>"; };
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
-		C6B240AA5F6D403A83C60BA0 /* HybridAudio.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../../plugins/audio-recorder/ios/HybridAudio.swift"; sourceTree = "<group>"; };
-		C6B240AA5F6D403A83C60BB0 /* HybridSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "../../../plugins/transcription/ios/HybridSpeech.swift"; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		BA5B1CCCD19BDE96DD2480B5 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/WidgetKit.framework; sourceTree = DEVELOPER_DIR; };
 		BBB0B98E11FECB2DC40CB8E3 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -154,8 +150,6 @@
 			isa = PBXGroup;
 			children = (
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
-				C6B240AA5F6D403A83C60BA0 /* HybridAudio.swift */,
-				C6B240AA5F6D403A83C60BB0 /* HybridSpeech.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
@@ -346,8 +340,6 @@
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
-				C6B240AA5F6D403A83C60BA1 /* HybridAudio.swift in Sources */,
-				C6B240AA5F6D403A83C60BB1 /* HybridSpeech.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -404,7 +396,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../deprecated/plugins/live-status/ios/Widget/Info.plist";
@@ -539,7 +531,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -562,7 +554,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
@@ -584,7 +576,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../deprecated/plugins/live-status/ios/Widget/Info.plist";
@@ -610,7 +602,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../deprecated/plugins/hybrid-live-activity/ios/Widget/Info.plist";
@@ -637,7 +629,7 @@
 			buildSettings = {
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = J2ZJD5WLYJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "../../../../deprecated/plugins/hybrid-live-activity/ios/Widget/Info.plist";

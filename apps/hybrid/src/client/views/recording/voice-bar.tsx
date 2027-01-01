@@ -3,23 +3,17 @@ import {
   AnimatePresence,
   motion,
   useMotionValueEvent,
-  useReducedMotion,
   type MotionValue,
 } from 'motion/react';
-import { memo, useEffect, useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import { Pressable } from '@kestack/web-platform/ui/components/button';
-import type { Marker } from '../../../../plugins/audio-recorder/index.ts';
-import type { Wave } from '../../../pages/index.ts';
-import { Theme } from '../shared/index.ts';
 import {
-  LAG_MS,
-  MARGIN,
-  barsBetween,
-  look,
-  paint,
-  type Bars,
-  type Look,
-} from './field.ts';
+  paintDots,
+  soft,
+  useVoiceCanvas,
+} from '@kestack/web-platform/ui/blocks/voice-field';
+import type { Mark, NoteNow } from '@kestack/plugin-voice';
+import { MARGIN, barsBetween, paintBars, type Bars } from './bars.ts';
 import { FOCUS } from './motion.ts';
 import { Swap } from './swap.tsx';
 
@@ -47,123 +41,87 @@ interface FieldProps {
   transcribing: boolean;
   time: MotionValue<number>;
   duration: number;
-  wave: Wave;
+  wave: NoteNow['wave'];
   peaks: readonly number[];
-  markers: readonly Marker[];
+  markers: readonly Mark[];
   selected: string | null;
 }
 
-const Field = memo(function Field(props: FieldProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const latest = useRef(props);
-  const drawn = useRef<Look | null>(null);
-  const wake = useRef(() => {});
-  const reduced = useReducedMotion();
-  const { theme } = Theme.useTheme();
-  useEffect(() => {
-    latest.current = props;
-    wake.current();
-  });
-  useEffect(() => {
-    drawn.current = null;
-    wake.current();
-  }, [theme]);
-  useMotionValueEvent(props.time, 'change', () => wake.current());
-  useEffect(() => {
-    const el = canvas.current!;
-    const pen = el.getContext('2d')!;
-    const eased = new Map<string, number>();
-    let size = { width: 0, height: 0 };
-    let bars: Bars = { first: 0, left: 0, right: 0, heights: [] };
-    let measured: readonly number[] | undefined;
-    let frame = 0;
-    let before = 0;
-    let clock = 0;
-    let head = Math.max(0, latest.current.duration - LAG_MS);
-    const draw = (now: number) => {
-      frame = 0;
-      const p = latest.current;
-      const { width, height } = size;
-      if (!width) return;
-      if (!drawn.current) {
-        const { color, stroke } = getComputedStyle(el);
-        drawn.current = look(color, stroke, devicePixelRatio);
-      }
-      if (measured !== p.peaks) {
-        measured = p.peaks;
-        bars = barsBetween(
-          p.peaks,
+const Field = memo(function Field({
+  phase,
+  transcribing,
+  time,
+  duration,
+  wave,
+  peaks,
+  markers,
+  selected,
+}: FieldProps) {
+  const isSaved = phase === 'saved';
+  const isRecording = phase === 'recording';
+  const isWaiting =
+    phase === 'starting' || phase === 'saving' || (isSaved && transcribing);
+  const measured = useRef<{
+    peaks: readonly number[];
+    width: number;
+    bars: Bars;
+  }>(null);
+  const barsFor = (width: number) => {
+    if (measured.current?.peaks !== peaks || measured.current.width !== width)
+      measured.current = {
+        peaks,
+        width,
+        bars: barsBetween(
+          peaks,
           width,
           INSETS.saved.left + MARGIN,
           width - INSETS.saved.right - MARGIN,
-        );
-      }
-      const passed = before ? Math.min(64, now - before) : 16;
-      let moving = false;
-      const ease = (name: string, goal: number, ms: number, near = 0.004) => {
-        const was = eased.get(name) ?? goal;
-        const next = was + (goal - was) * (1 - Math.exp(-passed / ms));
-        const done = Math.abs(goal - next) < near;
-        eased.set(name, done ? goal : next);
-        moving ||= !done;
-        return done ? goal : next;
+        ),
       };
-      const busy = p.phase === 'starting' || p.phase === 'saving';
-      const recording = p.phase === 'recording';
-      const waiting = busy || (p.phase === 'saved' && p.transcribing);
-      const target = Math.max(0, p.duration - LAG_MS);
-      if (recording) head += passed;
-      head += (target - head) * (1 - Math.exp(-passed / 200));
-      if (!reduced) clock += passed;
-      const { left, right } = INSETS[p.phase];
-      paint(
-        pen,
-        {
-          width,
-          height,
-          clock,
-          head,
-          left: ease('left', left, 85, 0.2),
-          right: width - ease('right', right, 85, 0.2),
-          hearing: ease('hearing', recording ? 1 : 0, 110),
-          saved: ease('saved', p.phase === 'saved' ? 1 : 0, 170),
-          working: ease('working', waiting ? 1 : 0, 130),
-          at: p.time.get(),
-          duration: p.duration,
-          wave: p.wave,
-          loudest: ease('loudest', Math.max(0, ...p.wave.peaks), 350),
-          bars,
-          bands: p.markers.map((m) => ({
-            from: m.atMs,
-            to: m.endMs,
-            glow: ease(m.id, !p.selected || p.selected === m.id ? 1 : 0.35, 90),
-          })),
-        },
-        drawn.current,
-      );
-      moving ||= recording || (waiting && !reduced);
-      before = moving ? now : 0;
-      if (moving) wake.current();
+    return measured.current.bars;
+  };
+  const { canvas, wake } = useVoiceCanvas((frame) => {
+    const { pen, width, height, look, clock, isStill, ease, follow } = frame;
+    const insets = INSETS[phase];
+    const saved = ease('saved', isSaved ? 1 : 0, 170);
+    const place = {
+      width,
+      height,
+      clock,
+      left: ease('left', insets.left, 85, 0.2),
+      right: width - ease('right', insets.right, 85, 0.2),
+      working: ease('working', isWaiting ? 1 : 0, 130),
     };
-    wake.current = () => {
-      frame ||= requestAnimationFrame(draw);
-    };
-    const resized = new ResizeObserver(([entry]) => {
-      size = entry!.contentRect;
-      el.width = Math.round(size.width * devicePixelRatio);
-      el.height = Math.round(size.height * devicePixelRatio);
-      measured = undefined;
-      if (drawn.current?.dots !== devicePixelRatio) drawn.current = null;
-      cancelAnimationFrame(frame);
-      draw(performance.now());
+    paintDots(
+      pen,
+      {
+        ...place,
+        head: follow(duration, isRecording),
+        hearing: ease('hearing', isRecording ? 1 : 0, 110),
+        shown: 1 - soft(saved * 1.6),
+        wave,
+        loudest: ease('loudest', Math.max(0, ...wave.peaks), 350),
+      },
+      look,
+    );
+    paintBars(pen, {
+      ...place,
+      saved,
+      at: time.get(),
+      duration,
+      bars: barsFor(width),
+      bands: markers.map((mark) => ({
+        from: mark.atMs,
+        to: mark.endMs,
+        glow: ease(mark.id, !selected || selected === mark.id ? 1 : 0.35, 90),
+      })),
+      ink: look.ink,
+      accent: getComputedStyle(pen.canvas).stroke,
+      dots: look.dots,
     });
-    resized.observe(el);
-    return () => {
-      resized.disconnect();
-      cancelAnimationFrame(frame);
-      wake.current = () => {};
-    };
-  }, [reduced]);
+    return isRecording || (isWaiting && !isStill);
+  });
+  useMotionValueEvent(time, 'change', wake);
   return (
     <canvas
       ref={canvas}

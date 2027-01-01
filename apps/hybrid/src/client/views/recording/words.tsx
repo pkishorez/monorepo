@@ -10,16 +10,14 @@ import {
   type MotionValue,
 } from 'motion/react';
 import { memo, useEffect, useRef, useState } from 'react';
-import type { Marker } from '../../../../plugins/audio-recorder/index.ts';
-import {
-  overlaps,
-  type Transcript,
-} from '../../../../plugins/transcription/index.ts';
+import type { Mark, Word } from '@kestack/plugin-voice';
 import { clock } from './clock.ts';
-import { matched, type Shown } from './match.ts';
+import { matched, type Shown, type Transcript } from './match.ts';
 import { ARRIVE, GLIDE, Tap } from './motion.ts';
 
 const MOVING = 48;
+const overlaps = (word: Word, span: { atMs: number; endMs: number }) =>
+  word.atMs < span.endMs && word.endMs > span.atMs;
 type Tone = 'draft' | 'ahead' | 'now' | 'past' | 'plain';
 const TONES: Record<Tone, string> = {
   draft: 'text-foreground/45 transition-colors duration-300',
@@ -172,7 +170,7 @@ export const Words = memo(function Words({
   seek,
 }: {
   transcript: Transcript;
-  markers: readonly Marker[];
+  markers: readonly Mark[];
   selected: string | null;
   range: number | null;
   time: MotionValue<number>;
@@ -204,9 +202,10 @@ export const Words = memo(function Words({
           m.endMs === undefined ? [] : [{ atMs: m.atMs, endMs: m.endMs }],
         );
   const lit = words.map((word) => spans.some((span) => overlaps(word, span)));
+  const heardTo = words.at(-1)?.endMs ?? 0;
   const pins = new Set(
     markers.flatMap((m) =>
-      m.endMs === undefined && (!live || m.atMs <= transcript.heard / 16)
+      m.endMs === undefined && (!live || m.atMs <= heardTo)
         ? [
             Math.max(
               0,
