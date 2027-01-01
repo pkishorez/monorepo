@@ -39,8 +39,8 @@ export interface Progress {
 /**
  * What a person's act touches, told as it is watched, and never at Instant.
  *
- * They seek it when it is out of sight, go to it, press it, type each key into
- * a field, and leave it. A key is told once it is typed.
+ * They seek it when it is out of sight, go to it, press it, type into a field,
+ * and leave it. Text is typed in three parts at most, each told once it is there.
  */
 export interface Touch {
   readonly act: 'Click' | 'Hold' | 'Type';
@@ -73,9 +73,9 @@ const PATIENCE = 5_000;
 const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
-const LOOK = 300;
-const REST = 850;
-const BEFORE_FIRST = 2_000;
+const LOOK = 100;
+const REST = 300;
+const TYPED_IN = 3;
 
 type Why = string | undefined;
 
@@ -171,13 +171,20 @@ const clicked = (act: 'Click' | 'Hold', element: Element) =>
     return undefined;
   });
 
-const typed = (element: Element, text: string, onKey: Effect.Effect<void>) =>
+const growing = (text: string): ReadonlyArray<string> => {
+  const ends = Array.from({ length: TYPED_IN }, (_, part) => {
+    const end = text.indexOf(' ', (text.length * (part + 1)) / TYPED_IN);
+    return end === -1 ? text.length : end;
+  });
+  return [...new Set(ends)].map((end) => text.slice(0, end));
+};
+
+const typed = (element: Element, text: string, onPart: Effect.Effect<void>) =>
   Effect.gen(function* () {
-    if (text === '') return typeInto(element, text);
-    for (let length = 1; length <= text.length; length++) {
-      const why = typeInto(element, text.slice(0, length));
+    for (const part of growing(text)) {
+      const why = typeInto(element, part);
       if (why !== undefined) return why;
-      yield* onKey;
+      yield* onPart;
     }
     return undefined;
   });
@@ -316,7 +323,8 @@ const openedAt = (
 /**
  * Plays a path from its opening to its end, and stops at the first thing that fails.
  *
- * Given `from`, it gets to that Step at once, then plays at `speed` and tells where it is.
+ * However it is played, the app opens at once. Given `from`, it also gets to that Step
+ * at once, then plays at `speed` and tells where it is.
  * Given `stops`, the app's time stands still after each of those, until the clock is given
  * a speed again.
  *
@@ -345,17 +353,18 @@ export const play = (
   Effect.gen(function* () {
     const { clock, queue } = stage;
     const settle = queue.settle(PATIENCE);
+    const isAtOnce = (step: number) =>
+      speed === 'instant' || step < from || path[step]?._tag === 'Opening';
     const handsAt = (step: number): Hands => ({
       clock,
-      isInstant:
-        speed === 'instant' || step < from || (step === 0 && speed === 0),
+      isInstant: isAtOnce(step),
       settle,
       screen: stage.screen,
       onTouch,
     });
     const setPaceAt = (step: number) => {
-      if (step === 0 || step === from)
-        clock.setSpeed(speed === 'instant' || step < from ? 0 : speed);
+      if (isAtOnce(step)) clock.setSpeed(0);
+      else if (isAtOnce(step - 1)) clock.setSpeed(speed as number);
     };
     const isWalked = stops.length > 0;
     const stand = (step: number) =>
@@ -402,8 +411,6 @@ export const play = (
           return failed(step, opened.failure.act, opened.failure.reason);
         runtime = opened.success;
       } else {
-        if (step === 1 && from === 0 && !hands.isInstant && !isWalked)
-          yield* stay(hands, BEFORE_FIRST);
         yield* tell({ step, act: one.do.length > 0 ? 0 : null, at: now() });
         if (!hands.isInstant) yield* stay(hands, restBefore(step));
         mark(step, { from: now() });

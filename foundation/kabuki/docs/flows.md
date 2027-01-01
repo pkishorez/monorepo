@@ -8,9 +8,8 @@ One Flow has two uses:
 
 - **Instant**, it is a test. Nothing waits in real time, and everything but the
   Fakes is real.
-- **At a speed**, from 0.5 to 3, a person watches it: each word is typed letter by letter,
-  and there is a short rest before each Step, so each can be followed. How the app
-  opens is shown for two seconds before the first.
+- **At a speed**, from 0.5 to 3, a person watches it: how the app opens is over at once,
+  then there is a short rest before each Step, so each can be followed.
 
 | Word        | What it is                                                                                    |
 | ----------- | --------------------------------------------------------------------------------------------- |
@@ -207,6 +206,13 @@ sleep on it.
   press and type, and a Fake how
   its words stream and how long its work takes, with `Effect.sleep`. No single wait
   is longer than 2 seconds.
+- **Watching is almost instant.** In every moment something happens. Only what
+  really takes time is waited for, such as an animation, an answer that streams, or
+  a line that connects again.
+- **Typing never takes more than 1.5 seconds**, however long the text. It comes in three
+  parts at most, never letter by letter.
+- **A Step ends the same at every speed.** When what it sees depends on how soon it
+  comes, the Step before it waits for what must have happened by then.
 - **Instant, time stands still** but while a Step waits. It then goes on a
   little at a time, after the app and the page had their turn, so what happens
   comes in the same order at every speed.
