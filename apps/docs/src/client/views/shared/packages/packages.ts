@@ -1,5 +1,7 @@
+import type { MarkId } from '@kestack/brand';
+
 export interface Package {
-  readonly name: string;
+  readonly name: MarkId;
   readonly about: string;
 }
 

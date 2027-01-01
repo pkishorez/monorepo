@@ -41,6 +41,11 @@ export const MARKS = {
       )
       .join(''),
   },
+  'replica-toolkit': {
+    name: 'replica-toolkit',
+    picture: 'a thing and its copy',
+    body: `<rect x="7.6" y="4.4" width="8" height="8" rx="1.6" ${line} opacity=".7"/><rect x="4.4" y="7.6" width="8" height="8" rx="1.6" ${solid}/>`,
+  },
   'rpc-toolkit': {
     name: 'rpc-toolkit',
     picture: 'a call and its answer',

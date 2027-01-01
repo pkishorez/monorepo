@@ -75,6 +75,13 @@ describe('useTheme', () => {
     expect(document.cookie).toContain('kui-theme=paper');
   });
 
+  it('shows the default for a kept theme the app does not offer', () => {
+    document.cookie = 'kui-theme=paper; Path=/';
+    const theme = createTheme({ themes: ['light', 'dark'] });
+    start(theme);
+    expect(watch(theme).current?.theme).toBe('light');
+  });
+
   it('follows a pick made outside React', async () => {
     const theme = createTheme();
     start(theme);

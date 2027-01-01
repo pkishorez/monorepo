@@ -1,4 +1,5 @@
 import { ChevronsUpDownIcon } from 'lucide-react';
+import { Mark } from '@kestack/brand/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import {
   SidebarGroup,
@@ -19,11 +20,12 @@ import {
 import { routes } from '../../../routes.ts';
 import { TopicList, useRoom } from '../shared/big-picture/index.ts';
 import { MenuPanel } from '../shared/menu/index.ts';
-import { GROUPS } from '../shared/packages/index.ts';
+import { GROUPS, PACKAGES } from '../shared/packages/index.ts';
 import { hasBigPicture } from './big-pictures.ts';
 
 function PackageSwitcher({ name }: { readonly name: string }) {
   const { push } = Router.useRouter<typeof routes>();
+  const shown = PACKAGES.find((one) => one.name === name);
   return (
     <Menu>
       <MenuTrigger
@@ -35,10 +37,13 @@ function PackageSwitcher({ name }: { readonly name: string }) {
           />
         }
       >
-        {name}
+        <span className="flex items-center gap-2.5">
+          {shown && <Mark id={shown.name} className="size-6 shrink-0" />}
+          {name}
+        </span>
         <ChevronsUpDownIcon aria-hidden className="text-muted-foreground" />
       </MenuTrigger>
-      <MenuContent className="min-w-58">
+      <MenuContent className="min-w-(--anchor-width)">
         <MenuRadioGroup
           value={name}
           onValueChange={(next) => push(routes.Package({ name: next }))}
@@ -48,6 +53,7 @@ function PackageSwitcher({ name }: { readonly name: string }) {
               <MenuGroupLabel>{group.name}</MenuGroupLabel>
               {group.packages.map((one) => (
                 <MenuRadioItem key={one.name} value={one.name}>
+                  <Mark id={one.name} className="size-6 shrink-0" />
                   {one.name}
                 </MenuRadioItem>
               ))}

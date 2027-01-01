@@ -38,6 +38,7 @@
 - `StackOver` lets the next screen of a Stack or Trail cover more than its own Stack on a phone, such as the app's tab bar too, so the bar never has to move away and back.
 - `TabsPanels` takes `anywhere`: a swipe starts anywhere on the Stack or Trail screen, its header and dock too. While a closed screen is kept, a swipe left brings that back first.
 - `createTheme` takes `fades: false`, for a page that draws a theme switch itself: nothing covers or fades the page while it does.
+- `createTheme` and `themeScript` take `themes`, the ones an app offers. Someone who picked another one in a different app gets the default.
 - `Activity` takes `since`, and counts up how long it has been.
 - `StatusDot` draws `ready` in green and has a new tone `waiting`, in amber, for what waits for a person.
 - `ContextMenu` takes `align`, `SwipeRow` takes `returns`, `AccountMenu` takes `onSettings`, and `Page` takes `notices`, messages above its content that fade in as the content makes room.

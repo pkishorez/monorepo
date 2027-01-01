@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Mark } from '@kestack/brand/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { GestureZone } from '@kestack/use-gesture';
 import {
@@ -23,8 +24,10 @@ export function PackageDrawer({ children }: { readonly children: ReactNode }) {
                 {group.packages.map(({ name }) => (
                   <SidebarLink
                     key={name}
+                    className="gap-2.5"
                     render={<Router.Link to={routes.Package({ name })} />}
                   >
+                    <Mark id={name} className="size-5 shrink-0" />
                     {name}
                   </SidebarLink>
                 ))}

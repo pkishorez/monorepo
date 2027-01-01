@@ -10,6 +10,12 @@ export interface ThemeOptions {
   /** The theme shown until one is picked, `light` by default. */
   readonly defaultTheme?: Theme;
   /**
+   * The themes the app offers, every one by default.
+   *
+   * A kept one it does not offer shows `defaultTheme`.
+   */
+  readonly themes?: ReadonlyArray<Theme>;
+  /**
    * Whether a switch fades the whole page, `true` by default.
    *
    * Pass `false` for a page that draws the change itself.
@@ -50,6 +56,7 @@ export function createTheme(options: ThemeOptions = {}) {
   const script = themeScript({
     defaultTheme: fallback,
     fades: options.fades ?? true,
+    ...(options.themes && { themes: options.themes }),
   });
   const background = THEME_DEFINITIONS.find((entry) => entry.name === fallback)!
     .values.background;

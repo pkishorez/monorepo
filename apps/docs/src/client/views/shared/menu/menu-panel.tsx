@@ -5,9 +5,8 @@ import {
   SidebarHeader,
   SidebarPanel,
 } from '@kestack/web-platform/ui/blocks/sidebar';
-import { ThemePicker } from '@kestack/web-platform/ui/blocks/theme-picker';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { Logo, SOURCE, Theme } from '../frame/index.ts';
+import { Logo, SOURCE, ThemeButton } from '../frame/index.ts';
 
 export function MenuPanel({
   label,
@@ -20,7 +19,6 @@ export function MenuPanel({
   readonly isBeside?: boolean;
   readonly children: ReactNode;
 }) {
-  const { theme, setTheme } = Theme.useTheme();
   return (
     <SidebarPanel
       aria-label="Sidebar"
@@ -58,7 +56,7 @@ export function MenuPanel({
         >
           GitHub
         </Button>
-        <ThemePicker value={theme} onValueChange={setTheme} />
+        <ThemeButton />
       </div>
     </SidebarPanel>
   );
