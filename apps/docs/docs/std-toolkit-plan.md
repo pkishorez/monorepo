@@ -22,31 +22,35 @@ It is made, in
 which holds every sentence. It is for technical people, in simple words. The
 topics, with the nested ones in brackets:
 
-- std-toolkit: a library between your app and your database
-  - Database
-    - SQL: you say what you want; tables, and joins
-    - NoSQL: many styles, and we care about one
-      - Single table design: where the name comes from
-        - Table: four tasks, then a key for them: partition key, sort key
-          - Index: a question the key cannot answer, and the same rows again
-            under another key (global and local)
-        - Entities
-          - Single entity: no index to think about
-          - Keyed entity: schema first, then access patterns (joins, new question)
-          - Transaction
-        - Change
-          - Evolution: the implicit way
-          - Snapshot: a changed schema, a new snapshot, the test before you
-            ship, and both answers (persistent or disposable)
-          - Migration: the explicit way
-  - Adapters: the same on every database
-  - Limits: no foreign keys, no joins, not for analytics
+- std-toolkit: one way for your app to talk to its database, whichever it is
+  - Single table design: where the idea comes from, and our one change to it
+    - Table: partition key and sort key, the primary index, secondary indexes
+    - Entities
+      - Single entity: only a primary index
+      - Keyed entity
+        - Schema: checked on every save and every read
+        - Access patterns: a question, its index, and its keys
+    - Operations: insert, query, get, update, delete
+      - Transaction
+  - Pain points: what is hard with DynamoDB alone
+    - Migrations
+      - Implicit: a new version of a schema
+      - Explicit: a new version of the whole table
+    - Joins: by hand, or in the browser
+  - Agent ready: the snapshot, and the test before you ship (persistent or
+    disposable)
 
 One example runs through it: a to-do app. A task is honey, a project leaf, and
 the settings sand.
 
 What was checked against the code, and what the sentences are careful about:
 
+- **One kind of thing in a partition is our own choice.** In DynamoDB's single
+  table design, a project and its tasks may share one, and that is how you join.
+- **The database keeps an index in order, not std-toolkit.** Each time something
+  is saved, std-toolkit makes its index keys again. That is all it does.
+- **The sort key is always the id**, in the primary index and in every other.
+- **Joins are in `@kestack/replica-toolkit`**, which is built on TanStack DB.
 - **Every entity has its own groups.** Its name is part of the partition key, so
   one query never gives back a project with its tasks. Two questions, or a copy.
 - **Indexes can be added later.** Setup puts the old rows in a new global index.

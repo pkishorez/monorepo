@@ -1,2 +1,2 @@
 export const END =
-  'So whenever your app has data to keep, you can start with one table.';
+  'One table, its entities, and a check on every change. That is std-toolkit.';

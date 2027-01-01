@@ -23,7 +23,7 @@ export function Spotlight({
       stroke="var(--foreground)"
       strokeWidth="2.5"
       initial={false}
-      animate={{ x, y, scale: isShown ? 1 : 1.08, opacity: isShown ? 1 : 0 }}
+      animate={{ x, y, scale: isShown ? 1 : 1.03, opacity: isShown ? 1 : 0 }}
       transition={{
         ...GLIDE,
         delay: isShown ? after : 0,

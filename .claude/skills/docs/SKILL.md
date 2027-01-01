@@ -45,6 +45,13 @@ explainers are not designed yet.
 The forest, not the leaves. It gives someone the words, and shows how they
 belong together. How to use each one is the workflow's job.
 
+- Say what the package gives you, and stop there. Something it is not about,
+  such as how SQL works, gets one sentence at most, and only to show a contrast.
+- Tell the few ideas that matter well, each with all its steps. Every other
+  detail is left out, or is an explainer.
+- Say where an idea comes from, and what was changed from it.
+- Say what hurts too, then what the package does about it.
+
 ### A tree of topics
 
 Everything is a **topic**: a name, a colour, a picture and a few sentences.
@@ -114,7 +121,7 @@ The line between them is the most important rule of the code.
   the shared part for one film.
 - `shared/film/` is a small box of pieces a film may use: a part that
   glides and fades, a slab, a row of cells, a sheet, a database drum, a question,
-  words, a line, a spotlight, an arrow, a tick, a cross. A film that needs
+  words, a line, a spotlight, an arrow, a tick, a cross, a shake. A film that needs
   something else draws it itself.
 
 ### How it plays
@@ -186,7 +193,9 @@ of its parts:
 - Show each step between one state and the next. When something is compared, both
   are in the picture, side by side. When there is a choice, show both outcomes.
 - What is **changed or new** looks different: plum, with a dashed edge, until it
-  is accepted. What is **refused** is rose, with a cross.
+  is accepted.
+- What **does not work**, is missing or is refused turns rose, shakes once and
+  gets a cross. First show that it fails, and only then what solves it.
 - Before you record, look at one still of every sentence. Cover the words: if the
   picture alone does not say it, draw it again. Then ask what someone would want
   to know next, and whether the story answers it.
@@ -207,7 +216,8 @@ of its parts:
   into it, so the eye never has to look for it again.
 - A topic picked by hand fades straight in, when it is far away on the map.
 - Every move starts slow, goes fast, and stops slow: about 0.9 seconds inside a
-  film and 1.5 for going in or out. No springs and no bounce.
+  film and 1.5 for going in or out. No springs and no bounce. The one shake, for
+  what does not work, takes half a second.
 - Inside a picture, a move starts just before the word it belongs to, so its fast
   middle falls on the word.
 - Few things at once, with room around them. When it feels tight, take
@@ -247,7 +257,7 @@ and each has one job.
   a page. A theme changes the shades and never which colour something has.
 - There are eight: `clay`, `honey`, `leaf`, `ice`, `sand`, `plum`, `rose` and
   `stone`, each strong and soft, in `shared/colours/`. Use only these, by name, never a
-  value of your own. `rose` is only for what is refused or lost.
+  value of your own. `rose` is only for what fails, is missing or is refused.
 - **On the map** a topic has one colour, the same in the sidebar and around its
   film. Topics side by side differ.
 - **In a film** colours have their own meaning, its vocabulary. Write it at the
@@ -275,9 +285,9 @@ apps/docs/src/client/views/
         ├── topics/       one folder a topic, nested as the map is
         │   ├── index.ts          name, colour, sentences, topics under it
         │   ├── film.tsx          what happens inside
-        │   ├── database/         sql/, nosql/ and what is under them
-        │   ├── adapters/
-        │   └── limits/
+        │   ├── single-table-design/   table/, entities/, operations/
+        │   ├── pain-points/           migrations/, joins/
+        │   └── agent-ready/
         ├── end.ts        the last sentence
         └── voice/        one clip a sentence, and voice.json: made, never typed
 ```
@@ -293,7 +303,7 @@ in the topic above.
    Mark the words that move something, as in
    `'To answer a question, you [join] them again.'`. Where the mark needs
    another name, write `[many tables|kinds]`. In `back` and `open`, a mark
-   with a topic's id, such as `[NoSQL|nosql]`, gives that topic its colour.
+   with a topic's id, such as `[access patterns|access-patterns]`, gives that topic its colour.
 3. Make `film.tsx`. `reached('join')` is true from that word on. Something is
    in the picture from the first words, never an empty card. It is drawn on
    400 by 320, with text of 14 or larger.

@@ -157,3 +157,27 @@ export function Line({
     />
   );
 }
+
+export function Shake({
+  when,
+  after = 0,
+  children,
+}: {
+  readonly when: boolean;
+  readonly after?: number;
+  readonly children: ReactNode;
+}) {
+  return (
+    <motion.g
+      initial={false}
+      animate={{ x: when ? [0, -6, 6, -5, 5, -2, 0] : 0 }}
+      transition={{
+        duration: 0.55,
+        ease: 'easeInOut',
+        delay: when ? after : 0,
+      }}
+    >
+      {children}
+    </motion.g>
+  );
+}

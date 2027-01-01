@@ -1,7 +1,7 @@
 import type { Topic } from '../../../../shared/big-picture/index.ts';
-import { database } from './database/index.ts';
-import { adapters } from './adapters/index.ts';
-import { limits } from './limits/index.ts';
+import { singleTableDesign } from './single-table-design/index.ts';
+import { painPoints } from './pain-points/index.ts';
+import { agentReady } from './agent-ready/index.ts';
 import { StdToolkitFilm } from './film.tsx';
 
 export const topics: Topic = {
@@ -9,11 +9,11 @@ export const topics: Topic = {
   colour: 'stone',
   film: StdToolkitFilm,
   inside: [
-    'Say you build a to-do app. It has [tasks], and it must [keep] them somewhere.',
-    'That is the job of a [database]. std-toolkit is a library that sits [between] the two.',
-    'You [describe] a task once. Then it [saves] your tasks, and [finds] them again, for you.',
-    'And when your app [changes|grow], your saved tasks can change with it.',
+    'std-toolkit is one way for your app to [talk] to its [database].',
+    'You [describe] your data once. Then you [save] it, [find] it, and [change] it, always in the same way.',
+    'The database can be [DynamoDB|dynamo], [SQLite|sqlite], or [IndexedDB|idb] in the browser. Your code stays the [same].',
+    'And its name says what it is based on: [single table design|std].',
   ],
-  open: 'To see how it does that, let us start with the [database].',
-  topics: [database, adapters, limits],
+  open: 'So, what is [single table design|single-table-design]?',
+  topics: [singleTableDesign, painPoints, agentReady],
 };
