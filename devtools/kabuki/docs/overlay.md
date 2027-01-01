@@ -16,6 +16,8 @@ with the `kabuki_*` MCP tools. Why is in
 
 `fakeApp` draws it. A real app has none.
 
+- **It is the opposite colour of the app**: light over a dark app, dark over a light one, so
+  it is never taken for a part of it. It follows the app when its theme changes.
 - **A floating button** shows the Flows, at once and with no motion, and makes room
   for them. Drag it anywhere: it stays there. While a Flow plays, a ring around it fills
   step by step, and once it ended the button says whether it passed or failed.
@@ -24,9 +26,18 @@ with the `kabuki_*` MCP tools. Why is in
   bottom, drawn from the Web Platform as every drawer is. It has one size, whatever it
   shows, and the app is dimmed under it. Its ×, a tap on the dimmed app, or Escape in
   the list closes it, and the button is back.
-- **The moment a Flow is played the card closes**, and only the button stays over
-  the app. Shown again, it is where it was left: at the Flow that plays, and its step.
-  Showing and hiding it never stops or pauses what plays.
+- **The moment a Flow or a component's states play, the card shrinks to a small player** just above
+  the button, or below it near the top of the screen. It moves with the button, and the whole app is in
+  sight.
+  - **One line says the step** or the state. A ring beside it fills as the step goes on, and turns
+    into a green tick as it ends. Then the next one slides in, and after the last, **All done**.
+  - **Tap the line** for all the steps. That list stays open while it plays and ticks each off,
+    until the line is tapped again. Tap a step to go there.
+  - **Back, Pause, Forward and the speed**, each tap the next one of 0.5 to 3. After the last step
+    Forward is the next Flow.
+  - **Show it all** opens the card, where it was left: at what plays. The same corner of the card
+    shrinks it again.
+  - **The button** hides the player and shows it again. None of these stops or pauses what plays.
 - **Pulled down with a finger** it is put away, from anywhere on it that has
   nothing left to scroll.
 - It is above all else on the page. When the app opens a dialog or a popover,
@@ -61,20 +72,14 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 - **Play** opens the app anew on fresh Fakes, at **Instant** or 0.5 to 3 times as fast as
   it would really be. **Tap a step** to play from there: the app gets to where that step
   begins at once, and plays on, or stands still when paused.
-- **Every step is the same three things.** A title says what comes next, over the dimmed app,
-  always at the top of the screen. It goes, and only the step plays, with no words over it.
-  Then the app is left alone to be seen, and the next title comes. The title stays for 1.2 seconds, less
-  at 2 or 3 times the speed, and for as long as the app needs when it opens afresh under it.
-  After the last step it says **Done**.
-- **The title's fade holds its end value.** In WebKit the last frame of a fade can fall back to its
-  start, a flicker; `fill: 'forwards'` makes that rare, a plain transition does not.
+- **Nothing is ever laid over the app.** The small player names a step half a second before its first act.
+  Going back plays the app anew, at once, up to that step.
 - **What is new is read first.** Before the cursor goes to the next thing, it rests for as long as the
   new words on the screen take to read, 1.5 seconds at most.
-- **The states of a component** play over the app with no title and no dimming: only the
-  component changes, and the app opens once, before the first. **Play all** shows each for two
-  seconds, over and over. A strip just above the button has all their names: tap one and it stays;
-  **Play** goes on from there. **Speed** is 0.5 to 3. The component can be used by hand, and
-  the next state puts it right again. **‹** goes back to the list of them, and the app opens afresh.
+- **The states of a component** play in the same small player: only the component changes, and the app
+  opens once, before the first. **Play all** shows each for two seconds, over and over. Go to one and
+  it stays; **Play** goes on from there. The component can be used by hand, and
+  the next state puts it right again. **‹** in the card goes back to the list, and the app opens afresh.
 - **Pause** stops the app's time. Instant can't be paused.
 - **Next** plays the flow after this one: the next changed one when it was opened from
   Changed, else the next of the list, or of the group that plays.

@@ -76,7 +76,7 @@ A function Kabuki calls with each app it starts, which returns how to stop it; g
 _Avoid_: plugin, hook, extension
 
 **Overlay**:
-The Flows and the component states of an app on its fakes, each under a tab, over the app in its own page, drawn by `fakeApp`: a Button and a Card, shown and hidden by the Button or `Ctrl /`. A real app has none. While the Card is open the app under it is dimmed.
+The Flows and the component states of an app on its fakes, each under a tab, over the app in its own page, drawn by `fakeApp`: a Button and a Card, shown and hidden by the Button or `Ctrl /`. A real app has none. It has the opposite colour of the app. While the Card is open the app under it is dimmed.
 _Avoid_: panel, drawer, tray, sheet, popup, Inspector
 
 **Button**:
@@ -84,16 +84,12 @@ The round floating button that shows and hides the Flows, dragged anywhere on th
 _Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
 
 **Card**:
-The Flows in place of the Button, on a phone as a sheet from the bottom, always of one size: the list, or one Flow with its steps. It closes the moment a Flow plays.
+The Flows in place of the Button, on a phone as a sheet from the bottom, always of one size: the list, or one Flow with its steps. It becomes the Small player the moment a Flow plays.
 _Avoid_: popup, mini mode, widget
 
-**Strip**:
-The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next, Autoplay and the Speed. It lies just above the Button, or below it near the top of the screen, and moves with it. The component alone is lit. The Button hides and shows it.
-_Avoid_: toolbar, player, panel
-
-**Title**:
-The name of the step or the state that comes next, under that of its flow or component, at the top of the screen with everything else dimmed. One comes before every step, and the app opens afresh under it when it must.
-_Avoid_: splash, loading screen, caption, preparing, curtain (that is its code)
+**Small player**:
+The Card made small while a Flow or a component's states play: one line with the step or state it is at, Back, Pause, Forward and the speed, just above the Button, or below it near the top of the screen. The line opens the list of them all, which stays open while it plays. The Button hides and shows it.
+_Avoid_: strip, mini player, toolbar, title, caption
 
 **Flagged**, **Changed**:
 Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.

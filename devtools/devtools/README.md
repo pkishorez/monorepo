@@ -176,12 +176,13 @@ me the flows":
 2. `flows_build` builds the app on its fakes and answers links: one for this Mac, one
    for any phone on the same Wi-Fi, and one for anywhere while the tunnel is on.
 3. Open one. The button on the page lists the flows, **Changed** ones on top. ▶
-   there plays them one after another over the app, and ticks off each that passed.
+   there plays them one after another over the app, and ticks off each that passed. A small
+   player says the step, and goes back, forward or to any step.
 
 **States**, beside Flows, has single components, such as a message bar, in
 [every state](../../foundation/kabuki/docs/flows.md#component-states) they can be in.
-Pick one: only that component is lit, and a strip takes you through its states. The
-button hides the strip, to see the app plain. Agents work with them through the same
+Pick one, and the same small player takes you through its states. The
+button hides it, to see the app plain. Agents work with them through the same
 `flows_*` tools.
 
 How it works:

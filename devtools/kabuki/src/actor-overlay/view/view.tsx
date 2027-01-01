@@ -1,6 +1,6 @@
 import { bindPersistentLayer } from '@ui-sdk/core';
-import { XIcon } from 'lucide-react';
-import { motion, useMotionValue } from 'motion/react';
+import { Minimize2Icon, XIcon } from 'lucide-react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -12,12 +12,12 @@ import { cardAt, isPressed, shortcutKeys } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { keepOnTop } from './keep-on-top.ts';
 import { PutAway } from './put-away.tsx';
-import { Strip } from './strip.tsx';
+import { Small } from './small.tsx';
+import { useOppositeTheme } from './theme.ts';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly flows: ReactNode;
-  readonly strip: ReactNode;
-  readonly isInStates: boolean;
+  readonly small: ReactNode;
 };
 
 const hasFocus = (element: HTMLElement | null) =>
@@ -29,13 +29,14 @@ export function Body(props: BodyProps) {
   return target === null ? null : createPortal(<Frame {...props} />, target);
 }
 
-function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
+function Frame({ model, state, send, flows, small }: BodyProps) {
   const large = useLarge();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const isOpen = state._tag === 'Open';
-  const isStrip = isOpen && isInStates;
-  const shown = isOpen && !isStrip;
+  const theme = useOppositeTheme();
+  const shown = state._tag === 'Open';
+  const isSmall = state._tag === 'Small';
+  const isPlaying = model.mark._tag === 'Playing';
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -45,11 +46,11 @@ function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
     const pressed = (event: KeyboardEvent) => {
       if (!isPressed(keys, event)) return;
       event.preventDefault();
-      send({ _tag: isOpen ? 'Closed' : 'Opened' });
+      send({ _tag: 'Pressed' });
     };
     addEventListener('keydown', pressed);
     return () => removeEventListener('keydown', pressed);
-  }, [shortcut, isOpen, send]);
+  }, [shortcut, send]);
 
   useLayoutEffect(() => {
     const at = frame.current;
@@ -71,13 +72,11 @@ function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
     else if (hasFocus(sheet.current)) sheet.current?.blur();
   }, [shown]);
 
-  const close = () => send({ _tag: 'Closed' });
-  const beside = isStrip ? <Strip onClose={close}>{strip}</Strip> : null;
-
   return (
     <div
       ref={frame}
       popover="manual"
+      data-ui-theme={theme}
       data-outside-app={model.isOutsideApp ? '' : undefined}
       className="pointer-events-none fixed inset-0 m-0 size-auto max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-foreground"
     >
@@ -134,11 +133,17 @@ function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Hide the flows"
+                  aria-label={
+                    isPlaying ? 'Show the small player' : 'Hide the flows'
+                  }
                   className="text-muted-foreground"
                   onClick={() => send({ _tag: 'Closed' })}
                 >
-                  <XIcon aria-hidden />
+                  {isPlaying ? (
+                    <Minimize2Icon aria-hidden />
+                  ) : (
+                    <XIcon aria-hidden />
+                  )}
                 </Button>
               </div>
             </div>
@@ -150,9 +155,21 @@ function Frame({ model, state, send, flows, strip, isInStates }: BodyProps) {
           mark={model.mark}
           place={model.button}
           shortcut={shortcut}
-          isHiding={isOpen}
-          beside={beside}
-          onPress={() => send({ _tag: isOpen ? 'Closed' : 'Opened' })}
+          isSmall={isSmall}
+          beside={
+            <AnimatePresence>
+              {isSmall && (
+                <Small
+                  key="small"
+                  place={model.button}
+                  onExpand={() => send({ _tag: 'Opened' })}
+                >
+                  {small}
+                </Small>
+              )}
+            </AnimatePresence>
+          }
+          onPress={() => send({ _tag: 'Pressed' })}
           onMove={(to) => send({ _tag: 'Moved', to })}
         />
       )}

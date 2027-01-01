@@ -1,4 +1,5 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import {
   Select,
   SelectContent,
@@ -17,6 +18,25 @@ const ALL: ReadonlyArray<FlowSpeed> = ['instant', ...WATCHED];
 
 const said = (speed: FlowSpeed) =>
   speed === 'instant' ? 'Instant' : `${speed}×`;
+
+const faster = (speed: FlowSpeed) =>
+  WATCHED[(WATCHED.indexOf(speed) + 1) % WATCHED.length]!;
+
+export function NextSpeed({ model, send }: ViewPropsOf<typeof FlowsShape>) {
+  const { speed } = model;
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="tabular-nums"
+      aria-label={`Speed, ${said(speed)}`}
+      title="Speed"
+      onClick={() => send({ _tag: 'SpeedPicked', speed: faster(speed) })}
+    >
+      {said(speed)}
+    </Button>
+  );
+}
 
 export function Speed({
   className,

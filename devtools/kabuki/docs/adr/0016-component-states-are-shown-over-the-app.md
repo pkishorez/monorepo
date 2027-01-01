@@ -16,14 +16,11 @@ there, a person had to play a Flow at half speed and look at the right moment.
   checked by the Actor's own Schema.
 - **They play by themselves**, each for two seconds, over and over. Picking one stays in it.
 - **No title, no dimming.** Only the component moves, so the eye is there already.
-- **A strip over the app has their names.** ADR 0015 dropped a strip for Flows, as it hid
-  what was to be watched. Here the states must be in reach to go back and forth between
-  two. The strip lies just above the button and moves with it, never by itself.
+- **They play in the small player**, the same one as Flows: see
+  [ADR 0017](./0017-a-small-player-over-the-app.md).
 - **The component can be used.** Its Actors answer a tap, and no Worker or Command runs.
 
 ## Consequences
 
 - A state can be listed that the app never gets into. Flows still show what really happens.
 - What a View keeps to itself can't be a state, so what has a name as one is the Actor's.
-- The strip may cover part of the component. The person drags the button, and the strip with
-  it, or presses the button to hide it.

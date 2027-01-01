@@ -33,7 +33,7 @@ import {
   nextFlow,
   tabOf,
 } from './shared/index.ts';
-import { Body, Strip } from './view/index.ts';
+import { Body, Small } from './view/index.ts';
 
 type Data = InstanceOf<typeof FlowsShape>;
 
@@ -83,11 +83,10 @@ const watched = (speed: FlowSpeed) => (speed === 'instant' ? 1 : speed);
 
 const goTo = (self: Data, to: number, going: Going) => {
   if (!isStep(self, to)) return {};
-  const playing = {
+  return byPerson({
     ...startPlaying(self, to, going),
     model: { ...FRESH, speed: watched(self.model.speed) },
-  };
-  return isComponent(self) ? playing : byPerson(playing);
+  });
 };
 
 const playFlow = (
@@ -168,12 +167,6 @@ const shownAgain = (self: Playing, report: FlowReport) => {
   return { ...again, ...kept, model: { ...again.model, ...kept.model } };
 };
 
-const stopping = (self: Data) => ({
-  state: { _tag: 'Idle' as const },
-  emit: unmarked,
-  ...(isComponent(self) && { command: startOver() }),
-});
-
 const paced = (self: Playing, speed: number, isPaused: boolean) => ({
   state: {
     ...self.state,
@@ -194,6 +187,7 @@ export const Flows = FlowsShape.build({
       speed: 1,
       hasSound: false,
       tab: 'flows',
+      isListed: false,
       folds: {},
       results: {},
       ...NO_STORY,
@@ -208,6 +202,7 @@ export const Flows = FlowsShape.build({
     NotesRead: ({ notes, seen }) => ({ model: { notes, seen } }),
     Ticked: ({ id, isSeen }, self) => ticking(self, flowOfRow(id), isSeen),
     AutoplayTurned: ({ isOn }) => ({ model: { isAutoplay: isOn } }),
+    ListTurned: ({ isOn }) => ({ model: { isListed: isOn } }),
     SoundKnown: ({ isOn }) => ({ model: { hasSound: isOn } }),
     SoundTurned: ({ isOn }) => ({
       model: { hasSound: isOn },
@@ -266,9 +261,9 @@ export const Flows = FlowsShape.build({
           const within = isAutoplay ? id : listOfRow(id);
           const playing = playFlow(self, { flow, within, isAutoplay }, 0);
           const { model } = playing;
-          return tabOf(self, flow) === 'states'
-            ? { ...playing, model: { ...model, speed: watched(model.speed) } }
-            : byPerson(playing);
+          const speed =
+            model.tab === 'states' ? watched(model.speed) : model.speed;
+          return byPerson({ ...playing, model: { ...model, speed } });
         },
         NextPlayed: (_, self) => nextByPerson(self, 0),
         Rested: (_, self) => playNext(self, 0) ?? {},
@@ -308,11 +303,12 @@ export const Flows = FlowsShape.build({
             : { ...paced(self, speed, false), emit: started };
         },
         NextPlayed: (_, self) => nextByPerson(self, 1 - self.state.run),
-        Stopped: (_, self) => ({
-          ...stopping(self),
-          model: { isAutoplay: false },
+        Left: (_, self) => ({
+          state: { _tag: 'Idle' },
+          model: NO_STORY,
+          emit: unmarked,
+          ...(isComponent(self) && { command: startOver() }),
         }),
-        Left: (_, self) => ({ ...stopping(self), model: NO_STORY }),
         Ended: ({ report }, self) =>
           isComponent(self) && report.ok
             ? shownAgain(self, report)
@@ -337,4 +333,4 @@ export const Flows = FlowsShape.build({
 
 export const FlowsView = View.make(Flows, (self) => <Body {...self} />);
 
-export const StripView = View.make(Flows, (self) => <Strip {...self} />);
+export const SmallView = View.make(Flows, (self) => <Small {...self} />);

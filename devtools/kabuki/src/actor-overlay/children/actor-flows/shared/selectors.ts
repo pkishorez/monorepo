@@ -5,6 +5,7 @@ import type {
   FlowMark,
   FlowRow,
   FlowsShape,
+  Line,
   NextFlow,
   PartMark,
   PartRow,
@@ -133,9 +134,6 @@ export const isPreparing = ({ state }: Data): boolean =>
   state._tag === 'Playing' &&
   (state.at === null || state.at.isSettingUp === true);
 
-export const isInStates = (data: Data): boolean =>
-  isPlaying(data) && isComponent(data);
-
 export const isResting = (data: Data): boolean =>
   data.model.isAutoplay &&
   !isPlaying(data) &&
@@ -175,22 +173,53 @@ export const partRows = (data: Data): ReadonlyArray<PartRow> =>
     };
   });
 
+const shareDone = (data: Data): number => {
+  const { state } = data;
+  if (isComponent(data)) return 1;
+  if (state._tag === 'Playing' && state.at?.isDone) return 1;
+  const count = storyParts(data)[currentStep(data)]?.do.length ?? 0;
+  return count === 0 ? 0 : actsDone(data, count) / count;
+};
+
+export const currentLine = (data: Data): Line => {
+  const at = currentStep(data);
+  const name = rowParts(data)[at]?.name ?? '';
+  if (!isPlaying(data))
+    return hasPassed(data)
+      ? { key: 'ended', text: 'All done', mark: 'Done', share: 1 }
+      : { key: `${at}`, text: name, mark: 'Failed', share: 1 };
+  const { state } = data;
+  const isDone = state._tag === 'Playing' && state.at?.isDone === true;
+  return {
+    key: `${at}`,
+    text: name,
+    mark: isComponent(data) ? 'None' : isDone ? 'Done' : 'Now',
+    share: shareDone(data),
+  };
+};
+
+export const partBefore = (data: Data): number | null => {
+  const at = currentStep(data) - 1;
+  if (at >= 0) return at;
+  return isComponent(data) ? data.model.story.length - 1 : null;
+};
+
+export const partAfter = (data: Data): number | null => {
+  const at = currentStep(data) + 1;
+  if (at < data.model.story.length) return at;
+  return isComponent(data) ? 0 : null;
+};
+
 export const markPlaying = (data: Data) => {
   const at = currentStep(data);
   const total = data.model.story.length;
-  const count = storyParts(data)[at]?.do.length ?? 0;
-  const share = isComponent(data)
-    ? 1
-    : count === 0
-      ? 0
-      : actsDone(data, count) / count;
   return {
     _tag: 'Marked',
     mark: {
       _tag: 'Playing',
       at,
       total,
-      done: (at + share) / total,
+      done: (at + shareDone(data)) / total,
     },
   } as const;
 };

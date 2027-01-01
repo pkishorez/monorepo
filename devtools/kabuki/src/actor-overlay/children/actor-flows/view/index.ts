@@ -1,2 +1,2 @@
-export { Strip } from './strip.tsx';
+export { Small } from './small.tsx';
 export { Body } from './view.tsx';

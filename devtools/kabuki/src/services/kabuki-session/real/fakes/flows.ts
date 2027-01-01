@@ -1,7 +1,6 @@
-import { Effect, Queue, Semaphore, Stream } from 'effect';
+import { Duration, Effect, Queue, Semaphore, Stream } from 'effect';
 import { Flow } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
-import type { FlowPath } from '@kestack/kabuki/fake/types';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
 import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
 import type {
@@ -11,8 +10,6 @@ import type {
 import type { FlowCalls } from './without.ts';
 import { runtimeOf } from '../app/time/running.ts';
 import { acting, NO_HANDS } from '../acting/acting.ts';
-import { curtain, NO_CURTAIN } from '../acting/curtain.ts';
-import type { Title } from '../acting/curtain.ts';
 import { hasSound, keepSound, play } from '../acting/sounds.ts';
 
 const makeStage = (app: AppRuntime, world: FakeWorld) => ({
@@ -28,22 +25,9 @@ const stageFor = (app: AppRuntime, world: FakeWorld) => {
   return made;
 };
 
-const titleIn = (
-  world: FakeWorld,
-  story: ReadonlyArray<string>,
-  path: FlowPath,
-  from: number,
-) => {
-  const { flows } = Flow.list(world);
-  const of =
-    flows.find(
-      (one) => one.kind === 'flow' && one.story.join() === story.join(),
-    )?.name ?? 'Your flow';
-  return (step: number): Title => ({
-    of,
-    name: (path[Math.max(step, from, 1)] ?? path[0]).name,
-  });
-};
+const OPENING_IS_SEEN = Duration.millis(900);
+
+const NAME_IS_READ = Duration.millis(500);
 
 export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
   const { stage, turns } = stageFor(app, world);
@@ -75,47 +59,39 @@ export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
               yield* Queue.offer(queue, { _tag: 'Ended', report });
               return;
             }
-            const hands =
-              speed === 'instant'
-                ? NO_HANDS
-                : yield* acting(stage.clock, (sound, tune) => {
-                    play(sound, tune);
-                    Queue.offerUnsafe(queue, { _tag: 'Heard', sound, tune });
-                  });
-            const title = titleIn(world, story, path, from);
-            const { falls, isRead, lifts } =
-              speed === 'instant' ? NO_CURTAIN : yield* curtain(speed);
-            let begun = -1;
-            yield* falls(title(from));
+            const isWatched = speed !== 'instant';
+            const hands = isWatched
+              ? yield* acting(stage.clock, (sound, tune) => {
+                  play(sound, tune);
+                  Queue.offerUnsafe(queue, { _tag: 'Heard', sound, tune });
+                })
+              : NO_HANDS;
+            let begun = 0;
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
               onTouch: hands.acts,
               onProgress: (at) =>
                 Effect.gen(function* () {
-                  if (at.isDone) return yield* hands.sees;
-                  if (at.isSettingUp) {
-                    yield* hands.rest;
-                    yield* tell(at);
-                    return yield* falls(title(at.step));
+                  const begins = !at.isSettingUp && begun !== at.step;
+                  if (begins || at.isSettingUp) yield* hands.rest;
+                  if (begins && isWatched && begun === 0 && from === 0) {
+                    yield* tell({
+                      step: 0,
+                      act: null,
+                      at: at.at,
+                      isDone: true,
+                    });
+                    yield* stage.clock.sleep(OPENING_IS_SEEN);
                   }
-                  const begins = begun !== at.step;
-                  if (begins) {
-                    yield* hands.rest;
-                    yield* falls(title(at.step));
-                  }
-                  begun = at.step;
-                  yield* isRead;
-                  yield* lifts;
                   yield* tell(at);
-                  if (begins) yield* hands.knows;
+                  if (at.isDone) return yield* hands.sees;
+                  if (!begins || !isWatched) return;
+                  begun = at.step;
+                  yield* stage.clock.sleep(NAME_IS_READ);
+                  yield* hands.knows;
                 }),
             });
-            if (report.ok) {
-              yield* hands.rest;
-              yield* falls({ ...title(from), name: '✓ Done' });
-              yield* isRead;
-            }
             yield* Queue.offer(queue, { _tag: 'Ended', report });
           }).pipe(Effect.scoped, turns.withPermits(1)),
           queue,

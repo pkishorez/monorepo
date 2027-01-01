@@ -7,7 +7,7 @@ import { Kept, Mark, Place } from './shared/index.ts';
 
 export const OverlayShape = Actor.define('Overlay', {
   description:
-    'The Flows of an app on its fakes and the states of its components, in a card over the app, and the floating button that shows and hides it; while states play, a strip with their names',
+    'The Flows of an app on its fakes and the states of its components, in a card over the app; a small player while one plays; and the floating button that shows and hides them',
   requires: [KabukiSession, FlowNotes, Page],
   input: {
     ...Kept.fields,
@@ -20,7 +20,7 @@ export const OverlayShape = Actor.define('Overlay', {
     isOutsideApp: Schema.Boolean,
     mark: Mark,
   },
-  state: { Closed: {}, Open: {} },
+  state: { Closed: {}, Small: {}, Open: {} },
   message: {
     Opened: Schema.Struct({}).annotate({
       title: 'Show the flows',
@@ -28,7 +28,18 @@ export const OverlayShape = Actor.define('Overlay', {
     }),
     Closed: Schema.Struct({}).annotate({
       title: 'Hide the flows',
-      description: 'Closes the card, and leaves its button over the app',
+      description:
+        'Closes the card; while a flow plays, the small player takes its place',
+    }),
+    Shrunk: Schema.Struct({}).annotate({
+      title: 'Show the small player',
+      description:
+        'Shows what plays in a small player beside the button, with the whole app in sight',
+    }),
+    Pressed: Schema.Struct({}).annotate({
+      title: 'Press the button',
+      description:
+        'Shows or hides the small player; with nothing played, it shows the flows',
     }),
     Moved: Schema.Struct({
       to: Place.annotate({ examples: [{ x: 0, y: 1 }] }),

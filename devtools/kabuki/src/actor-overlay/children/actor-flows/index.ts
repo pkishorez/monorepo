@@ -1,2 +1,1 @@
-export { Flows, FlowsView, StripView } from './actor.tsx';
-export { isInStates } from './shared/index.ts';
+export { Flows, FlowsView, SmallView } from './actor.tsx';

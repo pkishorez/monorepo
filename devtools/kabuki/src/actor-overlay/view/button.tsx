@@ -43,7 +43,7 @@ interface Held {
 
 export function FloatingButton({
   mark,
-  isHiding,
+  isSmall,
   beside,
   place,
   shortcut,
@@ -51,7 +51,7 @@ export function FloatingButton({
   onMove,
 }: {
   readonly mark: Mark;
-  readonly isHiding: boolean;
+  readonly isSmall: boolean;
   readonly beside: ReactNode;
   readonly place: Place;
   readonly shortcut: string;
@@ -75,18 +75,16 @@ export function FloatingButton({
   const { x, y } = at;
   return (
     <div className={ROOM_CLASS}>
-      {beside !== null && (
-        <div
-          data-slot="beside-button"
-          className="absolute w-max max-w-full"
-          style={besideAt(at)}
-        >
-          {beside}
-        </div>
-      )}
+      <div
+        data-slot="beside-button"
+        className="absolute flex w-88 max-w-full flex-col"
+        style={besideAt(at)}
+      >
+        {beside}
+      </div>
       <button
         type="button"
-        aria-label={`${isHiding ? 'Put away' : 'Show'} the flows${said(mark)}`}
+        aria-label={`${isSmall ? 'Hide' : 'Show'} the ${mark._tag === 'Nothing' ? 'flows' : 'player'}${said(mark)}`}
         title={`Flows (${shortcut})`}
         data-slot="devtools-button"
         style={{
