@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   ArrowUpIcon,
   AudioLinesIcon,
@@ -11,7 +11,7 @@ import {
 import { VoiceField } from '@kestack/web-platform/ui/blocks/voice-field';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn, feedback } from '@kestack/web-platform/ui/foundations';
-import type { TalkNow } from '../../../../../shared/index.ts';
+import { useTalking } from '../../../../../view/shared/index.ts';
 import type { Face } from '../shared/index.ts';
 import { Field } from './field.tsx';
 import { TextBox } from './text-box.tsx';
@@ -43,6 +43,16 @@ const WAITING = {
   Rewriting: 'Writing it down…',
 } as const;
 
+const once = (act: () => void) => (event: MouseEvent) => {
+  if (event.detail < 2) act();
+};
+
+const SPOKEN: Readonly<Partial<Record<Face, string>>> = {
+  Talking: 'Listening',
+  Finishing: 'Writing it down',
+  Rewriting: 'Writing it down',
+};
+
 const waitingFor = (face: Face, preparing: number | null) => {
   if (face === 'Finishing' || face === 'Rewriting') return WAITING[face];
   return preparing === null
@@ -59,7 +69,7 @@ export function Bar({
   sure,
   draft,
   preparing,
-  talk,
+  talkId,
   sendLabel,
   isSendOff,
   on,
@@ -72,7 +82,7 @@ export function Bar({
   readonly sure: string;
   readonly draft: string;
   readonly preparing: number | null;
-  readonly talk: TalkNow | null;
+  readonly talkId: string | null;
   readonly sendLabel: string;
   readonly isSendOff: boolean;
   readonly on: {
@@ -107,6 +117,9 @@ export function Bar({
 
   return (
     <div ref={box} className={cn(BOX_CLASS, isHearing && COMES_BACK_CLASS)}>
+      <p role="status" className="sr-only">
+        {SPOKEN[face]}
+      </p>
       <TextBox
         isShown={face !== 'Rest'}
         isBig={isBig}
@@ -137,13 +150,10 @@ export function Bar({
         {face !== 'Typing' && (
           <div
             className="absolute inset-0 cursor-pointer"
-            onClick={face === 'Rest' && !isClosed ? on.talk : grow}
+            onClick={face === 'Rest' && !isClosed ? once(on.talk) : grow}
           >
-            <VoiceField
-              wave={isHearing ? (talk?.wave ?? null) : null}
-              ms={isHearing ? (talk?.ms ?? 0) : 0}
-              isHearing={isHearing}
-              left={62}
+            <Dots
+              talkId={talkId}
               right={isHearing || face === 'Held' ? 118 : 116}
             />
           </div>
@@ -177,10 +187,10 @@ export function Bar({
             label="Accept"
             haptic="none"
             isOff={!isHearing}
-            onPress={() => {
+            onPress={once(() => {
               feedback('press', 'success');
               on.accept();
-            }}
+            })}
           >
             <CheckIcon aria-hidden />
           </Round>
@@ -202,7 +212,7 @@ export function Bar({
             className="absolute top-2 right-2 h-12 w-23 rounded-full text-control"
             aria-label={here('Talk')}
             disabled={isClosed}
-            onClick={on.talk}
+            onClick={once(on.talk)}
           >
             Talk
           </Button>
@@ -233,6 +243,26 @@ export function Bar({
   );
 }
 
+function Dots({
+  talkId,
+  right,
+}: {
+  readonly talkId: string | null;
+  readonly right: number;
+}) {
+  const { talk } = useTalking();
+  const mine = talkId !== null && talk?.talkId === talkId ? talk : null;
+  return (
+    <VoiceField
+      wave={mine?.wave ?? null}
+      ms={mine?.ms ?? 0}
+      isHearing={talkId !== null}
+      left={62}
+      right={right}
+    />
+  );
+}
+
 function Round({
   className,
   label,
@@ -245,7 +275,7 @@ function Round({
   readonly label: string;
   readonly haptic?: 'light' | 'firm' | 'none';
   readonly isOff?: boolean;
-  readonly onPress: () => void;
+  readonly onPress: (event: MouseEvent) => void;
   readonly children: ReactNode;
 }) {
   return (

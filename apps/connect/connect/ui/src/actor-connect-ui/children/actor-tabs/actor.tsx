@@ -155,13 +155,11 @@ export const Tabs = TabsShape.build({
       sending?.promptId === promptId ? { model: { sending: null } } : {},
     ChatGone: ({ chatId }, { model }) => {
       const { at, assistant, justClosed } = model;
-      const chats = model.chats.filter((one) => one.chatId !== chatId);
-      if (justClosed === chatId) return { model: { chats, justClosed: null } };
-      if (assistant.chatId !== chatId) return { model: { chats } };
+      if (justClosed === chatId) return { model: { justClosed: null } };
+      if (assistant.chatId !== chatId) return {};
       const closed = { ...assistant, chatId: null, drawer: null };
       return {
         model: {
-          chats,
           assistant: closed,
           at: at._tag === 'Assistant' ? closed : at,
         },

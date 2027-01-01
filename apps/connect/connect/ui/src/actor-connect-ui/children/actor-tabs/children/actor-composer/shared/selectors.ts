@@ -20,6 +20,11 @@ type Now = Pick<Self, 'props' | 'model' | 'data'>;
 export const chatNow = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
   props.chatId === null ? null : chatSeen({ data }, props.chatId);
 
+export const isChatGone = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
+  props.chatId !== null &&
+  data.chats.value._tag !== 'Pending' &&
+  chatNow({ props, data }) === null;
+
 export const titleNow = (now: Pick<Now, 'props' | 'data'>) =>
   chatNow(now)?.title ?? 'New chat';
 

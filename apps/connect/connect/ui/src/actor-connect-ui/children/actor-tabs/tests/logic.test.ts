@@ -72,14 +72,14 @@ describe('Tabs', () => {
     expect(s.model.opened).toEqual(['notes']);
   });
 
-  it('keeps what is written in a chat once opened, until the chat is gone', () => {
+  it('keeps what is written in a chat once opened, for when a removed chat comes back', () => {
     const s = Story.start(Tabs, { input: HOME, props });
     const opened = { computerId: 'ada-mini', chatId: 'a-chat' };
     s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: todos });
     s.send({ _tag: 'Went', to: chat });
     expect(s.model.chats).toEqual([opened]);
     s.send({ _tag: 'ChatGone', chatId: 'a-chat' });
-    expect(s.model.chats).toEqual([]);
+    expect(s.model.chats).toEqual([opened]);
     expect(s.model.at).toEqual({ ...chat, chatId: null });
   });
 

@@ -1,4 +1,4 @@
-import { Clock, Effect, Option, Schema, Stream } from 'effect';
+import { Clock, Effect, Equal, Option, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import type { NoteNow } from '@kestack/plugin-voice';
@@ -65,13 +65,25 @@ export const forget = Command.make('forget', {
 export const arrived = (self: Self, promptId: string) =>
   self.send({ _tag: 'Arrived', promptId });
 
+const saidIn = ({ words, draft, preparing }: NoteNow) => ({
+  words,
+  draft,
+  preparing,
+});
+
 const writeDown = (self: Self, changes: Stream.Stream<NoteNow>) =>
-  changes.pipe(
-    Stream.tap(({ words, draft, preparing }) =>
-      self.send({ _tag: 'Heard', words, draft, preparing }),
-    ),
-    Stream.runLast,
-  );
+  Effect.suspend(() => {
+    let told: ReturnType<typeof saidIn> | null = null;
+    return changes.pipe(
+      Stream.tap((now) => {
+        const said = saidIn(now);
+        if (Equal.equals(said, told)) return Effect.void;
+        told = said;
+        return self.send({ _tag: 'Heard', ...said });
+      }),
+      Stream.runLast,
+    );
+  });
 
 const orNotHeard = (self: Self) =>
   Effect.catchDefect((defect: unknown) =>

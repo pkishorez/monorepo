@@ -1,4 +1,4 @@
-import { Effect, Layer, Ref, Schedule, Stream } from 'effect';
+import { Clock, Effect, Layer, Ref, Schedule, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Voice } from '@kestack/plugin-voice';
 import type { ConnectUiShape } from '../../../shape.ts';
@@ -11,11 +11,25 @@ const UNTIL_THE_LAST_ONE_STOPPED = {
   times: 40,
 };
 
+const LEFT_BEHIND_MS = 24 * 60 * 60 * 1000;
+
 export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
   Layer.effect(Microphone)(
-    Effect.map(Voice, (voice) => {
+    Effect.gen(function* () {
+      const voice = yield* Voice;
       const forget = (noteId: string) =>
         Effect.ignore(voice.notes.remove(noteId));
+      const tidyUp = Effect.gen(function* () {
+        const running = yield* voice.current;
+        if (running !== null) {
+          yield* running.stop;
+          yield* forget(running.id);
+        }
+        const now = yield* Clock.currentTimeMillis;
+        for (const { id, created } of yield* voice.notes.list)
+          if (now - created > LEFT_BEHIND_MS) yield* forget(id);
+      });
+      yield* Effect.forkScoped(Effect.ignore(tidyUp));
       const record = (talk: Talk) =>
         Effect.gen(function* () {
           const { talkId } = talk;
@@ -31,12 +45,13 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
             ),
           );
           const note = yield* voice.record.pipe(
+            Effect.tap(({ id }) => Ref.set(unkept, id)),
+            Effect.uninterruptible,
             Effect.retry({
               while: ({ reason }) => reason === 'Busy',
               ...UNTIL_THE_LAST_ONE_STOPPED,
             }),
           );
-          yield* Ref.set(unkept, note.id);
           return {
             noteId: note.id,
             changes: note.changes.pipe(

@@ -29,7 +29,7 @@ export function Words({
       {isEmpty ? (
         <p className="text-muted-foreground">{waiting}</p>
       ) : (
-        <p aria-live="polite">
+        <p>
           {sure}
           {draft !== '' && (
             <span className="text-foreground/45">

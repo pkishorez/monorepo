@@ -3,7 +3,6 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { ComposerFrame } from '@kestack/web-platform/ui/blocks/chat';
 import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine } from '../../../../../shared/index.ts';
-import { useTalking } from '../../../../../view/shared/index.ts';
 import { appsLine, there } from '../../../shared/index.ts';
 import { AboveComposer } from '../../../view/shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
@@ -32,7 +31,6 @@ export function Body({
   const { root, props, model, state, send } = self;
   const { computer, connections, chatId, hasMicrophone, drawer } = props;
   const { computerId } = computer;
-  const { talk } = useTalking();
   const isNew = chatId === null;
   const away = awayLine(connections, computer);
   const isHere = there(props) !== null;
@@ -88,11 +86,7 @@ export function Body({
           text={model.text}
           {...saidNow(self)}
           preparing={state._tag === 'Talking' ? state.preparing : null}
-          talk={
-            state._tag === 'Talking' && talk?.talkId === state.talkId
-              ? talk
-              : null
-          }
+          talkId={state._tag === 'Talking' ? state.talkId : null}
           sendLabel={away ?? (isNew ? 'Start a chat' : 'Send reply')}
           isSendOff={isSendOff}
           on={{

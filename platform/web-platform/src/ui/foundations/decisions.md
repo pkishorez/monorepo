@@ -273,6 +273,9 @@ replaced it and why.
   used the spring yet.
 - **Move only position, scale and opacity.** Never width, height or
   margins.
+- **Two things do change size**, as nothing else is laid out again by them:
+  a Slider's filled line as it snaps to a step, and Connect's Composer, whose
+  box opens from one row to two lines and to four while the User talks.
 - **A press on a disabled control shakes it:** 4px side to side, each
   swing smaller, in 250ms, so it says "not now" without a word. It is a
   one-off animation from `shared/`, used by Button, Switch, Checkbox,

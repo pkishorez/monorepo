@@ -58,7 +58,7 @@ export const Form = Schema.Literals(['Voice', 'Typing']);
 
 const Then = Schema.TaggedUnion({
   Keep: {},
-  Send: { chatId: ChatId, promptId: PromptId },
+  Send: { chatId: ChatId, promptId: PromptId, computerId: ComputerId },
 });
 
 export const Setup = Schema.Struct({
@@ -213,7 +213,10 @@ export const ComposerShape = Actor.define('Composer', {
     Arrived: { promptId: PromptId },
     Changed: {},
     NotChanged: { why: Why },
-    NoticeGone: {},
+    ChatLeft: {},
+    NoticeGone: {
+      which: Schema.Literals(['ThrownAway', 'Kept', 'CutOff', 'Refused']),
+    },
   },
   emits: {
     Went,

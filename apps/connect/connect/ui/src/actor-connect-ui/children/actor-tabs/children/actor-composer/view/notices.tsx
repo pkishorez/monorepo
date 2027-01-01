@@ -9,7 +9,8 @@ export function Notices(self: ViewPropsOf<typeof ComposerShape>) {
   const { root, model, props, send } = self;
   const { notice, refused } = model;
   const { computer, chatId } = props;
-  const onGone = () => send({ _tag: 'NoticeGone' });
+  const onGone = (which: 'ThrownAway' | 'Kept' | 'CutOff' | 'Refused') => () =>
+    send({ _tag: 'NoticeGone', which });
   return (
     <div {...root} className="contents">
       <ToastNotice
@@ -19,7 +20,7 @@ export function Notices(self: ViewPropsOf<typeof ComposerShape>) {
           label: 'Undo',
           onAction: () => send({ _tag: 'UndoAsked' }),
         }}
-        onGone={onGone}
+        onGone={onGone('ThrownAway')}
       />
       <ToastNotice
         about={notice}
@@ -37,17 +38,17 @@ export function Notices(self: ViewPropsOf<typeof ComposerShape>) {
               },
             }),
         }}
-        onGone={onGone}
+        onGone={onGone('Kept')}
       />
       <ToastNotice
         about={notice}
         title={notice?._tag === 'CutOff' ? CUT_OFF : null}
-        onGone={onGone}
+        onGone={onGone('CutOff')}
       />
       <ToastNotice
         type="error"
         title={refused === null ? null : `That didn’t work: ${refused}`}
-        onGone={onGone}
+        onGone={onGone('Refused')}
       />
     </div>
   );
