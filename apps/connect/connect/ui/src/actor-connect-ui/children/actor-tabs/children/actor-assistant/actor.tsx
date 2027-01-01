@@ -20,13 +20,7 @@ import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { ask, forgetChats } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Removed } from './shape.ts';
-import {
-  agentOf,
-  agentsSeen,
-  chatSeen,
-  chatsSeen,
-  there,
-} from '../../shared/index.ts';
+import { agentOf, chatSeen, chatsSeen, there } from '../../shared/index.ts';
 import {
   chatsRead,
   listedNow,
@@ -232,7 +226,6 @@ export const Assistant = AssistantShape.build({
             self.props.sending?.chatId === self.row
               ? self.props.sending.promptId
               : null,
-          hasAgents: agentsSeen(self) !== null,
           refused: self.model.refused,
           removed: self.model.removed,
           schedules: schedulesSeen(self),

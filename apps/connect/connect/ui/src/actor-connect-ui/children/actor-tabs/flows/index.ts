@@ -1,5 +1,6 @@
 import { Flow } from '@kestack/kabuki/fake';
 import {
+  buildJob,
   cleanUp,
   dinner,
   helper,
@@ -34,11 +35,15 @@ import {
   connectsStudio,
   keepsOneOnStudio,
   keepsOpus,
+  picksLostOne,
   picksWorkAccount,
+  picksWorkInstead,
   seesItAway,
+  sendsAndSwitches,
   sendsThere,
   startsWithFavourite,
   studioGoesAway,
+  studioSwapsClaude,
 } from './favourites.ts';
 import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import {
@@ -108,10 +113,13 @@ import {
 } from './trouble.ts';
 import {
   accepts,
+  findsItAsked,
   fixesWords,
   isCalled,
   mayNotListen,
+  recorderHangs,
   saysMore,
+  sendsAndLeaves,
   sendsAndStartsReading,
   sendsAtOnce,
   sendsIt,
@@ -120,6 +128,7 @@ import {
   talks,
   talksMeanwhile,
   throwsAway,
+  throwsUnwrittenAway,
   triesAgain,
   undoesIt,
   wordsFail,
@@ -148,6 +157,19 @@ export const flows = Flow.group('Assistant', {
         noChats,
         sendsAtOnce(dinner),
       ]),
+      'leaves-before-the-words': Flow.make(
+        'Sends before the words are there, and leaves',
+        [
+          noChats,
+          asks(dinner),
+          sendsAndLeaves(train, dinner),
+          findsItAsked(train, dinner),
+        ],
+      ),
+      'switches-before-the-words': Flow.make(
+        'Sends before the words are there, and picks another Computer',
+        [noChats, connectsStudio, sendsAndSwitches(dinner.prompt)],
+      ),
       'says-more': Flow.make('Accepts it, says more, and sends both', [
         noChats,
         talks(firstHalf),
@@ -258,9 +280,14 @@ export const flows = Flow.group('Assistant', {
           noChats,
           talks(dinner.prompt),
           wordsFail,
+          throwsUnwrittenAway,
           triesAgain({ sees: dinner.prompt }),
           sendsWhatIsKept(dinner),
         ],
+      ),
+      'recorder-hangs': Flow.make(
+        'The recorder does not answer, and the words are kept',
+        [noChats, talks(dinner.prompt), recorderHangs, sendsWhatIsKept(dinner)],
       ),
       'no-microphone': Flow.make('There is no microphone, only the keyboard', [
         noMicrophone,
@@ -289,6 +316,16 @@ export const flows = Flow.group('Assistant', {
         stopsUnread(summer),
         says(dinner, { to: summer }),
       ]),
+      'by-itself': Flow.make(
+        'Says more while Claude goes on by itself, and stops it',
+        [
+          noChats,
+          startsReading(buildJob),
+          saysMeanwhile(sunday, buildJob),
+          stopsUnread(buildJob),
+          says(dinner, { to: buildJob }),
+        ],
+      ),
       pauses: Flow.make('Claude falls silent, and goes on', [
         noChats,
         asks(pausingStory),
@@ -502,6 +539,14 @@ export const flows = Flow.group('Assistant', {
         keepsOneOnStudio,
         studioGoesAway,
         seesItAway,
+      ]),
+      'agent-gone': Flow.make('Picks a Favourite whose agent is gone', [
+        noChats,
+        connectsStudio,
+        keepsOneOnStudio,
+        studioSwapsClaude,
+        picksLostOne(dinner.prompt),
+        picksWorkInstead(dinner),
       ]),
     }),
     choosing: Flow.group('Agents and models', {

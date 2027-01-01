@@ -15,6 +15,9 @@ words in the app on iOS 26 and later;
 Apple's fails. TinyASR gets a 35 MB model the first time and works offline from
 then on.
 
+TinyASR and its model are Apache-2.0, and the Silero VAD model beside it is MIT.
+TinyASR's licence is in the package, next to its program.
+
 The sound is kept as it comes. So a Note survives a crash, and can be played,
 written down later or removed through `notes`.
 

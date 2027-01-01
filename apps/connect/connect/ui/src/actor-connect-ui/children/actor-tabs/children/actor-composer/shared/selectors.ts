@@ -6,7 +6,7 @@ import {
   agentsSeen,
   chatSeen,
   chatsSeen,
-  setupLine,
+  howLine,
   modelUsed,
   there,
 } from '../../../shared/index.ts';
@@ -38,12 +38,10 @@ export const agentNow = (now: Now): AgentSeen | null => {
     return chat === null ? null : agentOf(now, chat.agentId);
   }
   const agents = agentsSeen(now) ?? [];
-  return (
-    agents.find(({ agentId }) => agentId === pickedHere(now)?.agentId) ??
-    agents.find(({ isFirst }) => isFirst) ??
-    agents[0] ??
-    null
-  );
+  const picked = pickedHere(now);
+  if (picked !== null)
+    return agents.find(({ agentId }) => agentId === picked.agentId) ?? null;
+  return agents.find(({ isFirst }) => isFirst) ?? agents[0] ?? null;
 };
 
 export const settingsNow = (now: Now) => {
@@ -51,8 +49,7 @@ export const settingsNow = (now: Now) => {
   const agent = agentNow(now);
   if (agent === null) return null;
   const picked = pickedHere(now);
-  return picked?.agentId === agent.agentId &&
-    picked.settings._tag === agent.kind
+  return picked?.settings._tag === agent.kind
     ? picked.settings
     : firstSettings(agent);
 };
@@ -91,10 +88,16 @@ export const blockedBy = (now: Now) => {
       fix: null,
     } as const;
   if (isRunning(now)) return null;
+  const known = agentsSeen(now);
   if (now.props.chatId === null && there(now.props) !== null) {
+    if (agent === null && (known?.length ?? 0) > 0)
+      return {
+        why: `The agent you picked isn’t on ${computer}.`,
+        fix: 'PickAnother',
+      } as const;
     const missing =
       agent === null
-        ? agentsSeen(now) === null
+        ? known === null
           ? null
           : `${computer} has no agent yet.`
         : notReady(agent, computer);
@@ -168,11 +171,18 @@ export const hasSend = (now: Now & Pick<Self, 'state'>) =>
 const isAgentKnown = (now: Now) =>
   agentNow(now) !== null || agentsSeen(now) !== null;
 
-export const modelLine = (now: Now) =>
-  isAgentKnown(now) ? setupLine(agentNow(now), settingsNow(now)) : '…';
-
 export const modelNow = (now: Now) =>
   isAgentKnown(now) ? modelUsed(agentNow(now), settingsNow(now)) : '…';
+
+export const modelLine = (now: Now) => {
+  const model = modelNow(now);
+  const agent = agentNow(now);
+  const settings = settingsNow(now);
+  if (agent === null || settings === null) return model;
+  const how = howLine(agent, settings);
+  const uses = agent.name === model ? model : `${agent.name}, ${model}`;
+  return how === '' ? uses : `${uses} · ${how}`;
+};
 
 export const appsNow = (now: Now) => {
   const without = withoutNow(now);

@@ -1,6 +1,7 @@
 import { Actor } from '@kestack/kabuki';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { View } from '@kestack/kabuki/react';
+import type { Word } from '@kestack/plugin-voice';
 import {
   ChangeChat,
   KnownAgents,
@@ -21,7 +22,7 @@ import {
   talk,
 } from './effects.ts';
 import { ComposerShape } from './shape.ts';
-import type { Prompt, Setup } from './shape.ts';
+import type { Prompt, Setup, Unwritten } from './shape.ts';
 import {
   agentNow,
   canSend,
@@ -52,6 +53,11 @@ const CHANGED = {
 const others = ({ model: { unsent } }: Pick<Self, 'model'>, which: string) =>
   unsent.filter(({ promptId }) => promptId !== which);
 
+const forgetting = ({ model: { notice } }: Pick<Self, 'model'>) =>
+  notice?._tag === 'ThrownAway' && notice.unwritten !== null
+    ? [forget({ noteId: notice.unwritten.noteId })]
+    : [];
+
 const sending = (self: Self, prompt: Prompt) => {
   const at = there(self.props);
   if (at === null) return null;
@@ -64,13 +70,15 @@ const sending = (self: Self, prompt: Prompt) => {
     notice: null,
     unsent: others(self, promptId),
   };
-  if (self.props.chatId !== null)
-    return { model, command: sendPrompt(args), emit: said };
-  if (!self.props.isShown)
-    return { model, command: startChat(args), emit: said };
+  const command = [
+    self.props.chatId === null ? startChat(args) : sendPrompt(args),
+    ...forgetting(self),
+  ];
+  if (self.props.chatId !== null || !self.props.isShown)
+    return { model, command, emit: said };
   return {
     model,
-    command: startChat(args),
+    command,
     emit: [
       said,
       {
@@ -149,12 +157,21 @@ const switching = (self: Self, apps: ReadonlyArray<string>, isOn: boolean) => {
   };
 };
 
-const thrownAway = (text: string) => ({
-  model: {
-    notice: text === '' ? null : ({ _tag: 'ThrownAway', text } as const),
-  },
-  state: STILL,
-});
+const thrownAway = (
+  words: ReadonlyArray<Word>,
+  unwritten: Unwritten | null = null,
+) => {
+  const text = textOf(words);
+  return {
+    model: {
+      notice:
+        text === '' && unwritten === null
+          ? null
+          : ({ _tag: 'ThrownAway', text, unwritten } as const),
+    },
+    state: STILL,
+  };
+};
 
 export const Composer = ComposerShape.build({
   init: () => ({
@@ -193,10 +210,6 @@ export const Composer = ComposerShape.build({
       model: { refused: null },
       emit: { _tag: 'Went', to },
     }),
-    UndoAsked: (_, { model: { text, notice } }) =>
-      notice?._tag === 'ThrownAway'
-        ? { model: { text: joined(text, notice.text), notice: null } }
-        : {},
     RetryAsked: ({ promptId }, self) => {
       const again = self.model.unsent.find((one) => one.promptId === promptId);
       return again === undefined ||
@@ -246,9 +259,11 @@ export const Composer = ComposerShape.build({
     },
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
-    NoticeGone: ({ which }, { model: { notice } }) => {
+    NoticeGone: ({ which }, self) => {
       if (which === 'Refused') return { model: { refused: null } };
-      return notice?._tag === which ? { model: { notice: null } } : {};
+      return self.model.notice?._tag === which
+        ? { model: { notice: null }, command: forgetting(self) }
+        : {};
     },
   },
   states: {
@@ -258,6 +273,7 @@ export const Composer = ComposerShape.build({
           canTalk(self)
             ? {
                 model: { notice: null, refused: null },
+                command: forgetting(self),
                 state: {
                   _tag: 'Talking',
                   talkId,
@@ -266,6 +282,15 @@ export const Composer = ComposerShape.build({
                 },
               }
             : {},
+        UndoAsked: (_, { model: { text, notice } }) => {
+          if (notice?._tag !== 'ThrownAway') return {};
+          return notice.unwritten === null
+            ? { model: { text: joined(text, notice.text), notice: null } }
+            : {
+                model: { notice: null },
+                state: { _tag: 'Unwritten', ...notice.unwritten, draft: [] },
+              };
+        },
         Typed: ({ text }) => ({ model: { text } }),
         SendAsked: (asked, self) =>
           sendingText(self, self.model.text.trim(), asked),
@@ -316,7 +341,7 @@ export const Composer = ComposerShape.build({
           state: { _tag: 'Finishing', talkId, words, draft, next: KEEP },
         }),
         DropAsked: (_, { state: { words, draft } }) =>
-          thrownAway(textOf([...words, ...draft])),
+          thrownAway([...words, ...draft]),
         Written: ({ words, isCutOff }, { model }) => ({
           model: {
             text: joined(model.text, textOf(words)),
@@ -356,7 +381,7 @@ export const Composer = ComposerShape.build({
               }
             : {},
         DropAsked: (_, { state: { words, draft } }) =>
-          thrownAway(textOf([...words, ...draft])),
+          thrownAway([...words, ...draft]),
         Written: ({ words }, self) => {
           const { next } = self.state;
           const text = joined(self.model.text, textOf(words));
@@ -382,13 +407,11 @@ export const Composer = ComposerShape.build({
     },
     Unwritten: {
       on: {
-        WriteAsked: (_, { state: { noteId, words, draft } }) => ({
-          state: { _tag: 'Rewriting', noteId, words, draft },
+        WriteAsked: (_, { state }) => ({
+          state: { ...state, _tag: 'Rewriting' },
         }),
-        DropAsked: (_, { state: { noteId, words } }) => ({
-          ...thrownAway(textOf(words)),
-          command: forget({ noteId }),
-        }),
+        DropAsked: (_, { state: { noteId, why, words } }) =>
+          thrownAway(words, { noteId, why, words }),
       },
     },
     Rewriting: {
@@ -396,13 +419,11 @@ export const Composer = ComposerShape.build({
         rewrite: { each: ({ state }) => [state.noteId], run: rewrite },
       },
       on: {
-        Heard: ({ words, draft }, { state: { noteId } }) => ({
-          state: { _tag: 'Rewriting', noteId, words, draft },
+        Heard: ({ words, draft }, { state }) => ({
+          state: { ...state, words, draft },
         }),
-        DropAsked: (_, { state: { noteId, words } }) => ({
-          ...thrownAway(textOf(words)),
-          command: forget({ noteId }),
-        }),
+        DropAsked: (_, { state: { noteId, why, words } }) =>
+          thrownAway(words, { noteId, why, words }),
         Written: ({ words }, { model }) => ({
           model: { text: joined(model.text, textOf(words)) },
           state: STILL,
@@ -410,8 +431,8 @@ export const Composer = ComposerShape.build({
         NotWritten: ({ noteId, why, words }) => ({
           state: { _tag: 'Unwritten', noteId, why, words, draft: [] },
         }),
-        NotHeard: ({ why }, { state: { noteId, words, draft } }) => ({
-          state: { _tag: 'Unwritten', noteId, why, words, draft },
+        NotHeard: ({ why }, { state }) => ({
+          state: { ...state, _tag: 'Unwritten', why },
         }),
       },
     },

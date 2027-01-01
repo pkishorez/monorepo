@@ -280,12 +280,41 @@ describe('Composer', () => {
     expect(s.model.text).toBe('Plan my week');
   });
 
-  it('forgets a recording that could not be written down once it is thrown away', () => {
-    const s = talking(start());
-    s.send({ _tag: 'AcceptAsked' }).send(BROKEN).send({ _tag: 'DropAsked' });
+  it('brings back a recording that could not be written down, on Undo, also without a word', () => {
+    for (const ways of [[], [{ _tag: 'WriteAsked' }]] as const) {
+      const s = start();
+      s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });
+      s.send({ _tag: 'AcceptAsked' }).send({ ...BROKEN, words: [] });
+      for (const way of ways) s.send(way);
+      s.send({ _tag: 'DropAsked' });
+      expect(s.state).toEqual({ _tag: 'Still' });
+      expect(commands(s)).not.toContain('forget');
+      s.send({ _tag: 'UndoAsked' });
+      expect(s.state).toMatchObject({ _tag: 'Unwritten', noteId: 'a-note' });
+      s.send({ _tag: 'WriteAsked' }).send(written('Plan', 'my', 'week'));
+      expect(s.model.text).toBe('Plan my week');
+    }
+  });
+
+  it.each([
+    ['its Undo leaves', { _tag: 'NoticeGone', which: 'ThrownAway' }],
+    ['something else is said', { _tag: 'TalkAsked', talkId: 'another-talk' }],
+  ] as const)(
+    'forgets a recording that was thrown away unwritten once %s',
+    (_, leaving) => {
+      const s = talking(start()).send({ _tag: 'AcceptAsked' }).send(BROKEN);
+      s.send({ _tag: 'DropAsked' }).send(leaving).expectRunning('forget');
+      expect(s.model.notice).toBeNull();
+    },
+  );
+
+  it('forgets a recording that was thrown away unwritten once something else is sent', () => {
+    const s = start();
+    s.send(NOT_SENT).emitted(GONE).emitted(SETTLED);
+    talking(s).send({ _tag: 'AcceptAsked' }).send(BROKEN);
+    s.send({ _tag: 'DropAsked' });
+    s.send({ _tag: 'RetryAsked', promptId: 'first' });
     s.expectRunning('forget');
-    expect(s.state).toEqual({ _tag: 'Still' });
-    expect(s.model.notice).toEqual({ _tag: 'ThrownAway', text: 'Plan' });
   });
 
   it('records nothing without a microphone', () => {
@@ -515,7 +544,7 @@ describe('what can be sent', () => {
     };
     expect(settingsNow(now({ given: props(), picked }))).toEqual(ON_OPUS);
     expect(modelLine(now({ given: props(), picked }))).toBe(
-      'Opus · Highest thinking · Fast',
+      'Claude, Opus · Highest thinking · Fast',
     );
     expect(
       settingsNow(
@@ -525,6 +554,24 @@ describe('what can be sent', () => {
         }),
       ),
     ).toEqual(AUTOMATICALLY);
+  });
+
+  it('goes to no other agent when the one that was picked is gone', () => {
+    const picked = {
+      computerId: 'ada-mini',
+      agentId: 'claude-work',
+      settings: ON_OPUS,
+    };
+    const gone = now({ given: props(), picked });
+    expect(canSend(gone)).toBe(false);
+    expect(blockedBy(gone)).toEqual({
+      why: 'The agent you picked isn’t on Ada-Mini.',
+      fix: 'PickAnother',
+    });
+    expect(blockedBy(now({ given: props(), picked, agents: [] }))).toEqual({
+      why: 'Ada-Mini has no agent yet.',
+      fix: 'SetUp',
+    });
   });
 
   it('is there after all only once the Computer says so', () => {

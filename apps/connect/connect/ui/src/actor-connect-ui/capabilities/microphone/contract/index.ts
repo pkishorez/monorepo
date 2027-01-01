@@ -16,8 +16,8 @@ export class Microphone extends Context.Service<
 
 export interface Recording {
   readonly noteId: string;
-  readonly changes: Stream.Stream<NoteNow>;
-  readonly stop: Effect.Effect<void>;
+  readonly changes: Stream.Stream<NoteNow, VoiceError>;
+  readonly stop: Effect.Effect<void, VoiceError>;
   readonly keep: Effect.Effect<void>;
   readonly lost: Effect.Effect<'Taken' | 'Dropped'>;
 }

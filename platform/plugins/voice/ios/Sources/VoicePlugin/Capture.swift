@@ -10,6 +10,22 @@ final class Capture {
     private let engine = AVAudioEngine()
     private var file: FileHandle?
     private var loudness = Loudness()
+    private var isPaused = false
+
+    private init() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: nil) {
+            [weak self] told in
+            let kind = told.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            guard let self, kind == AVAudioSession.InterruptionType.began.rawValue else { return }
+            self.queue.async { self.pause() }
+        }
+        center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) {
+            [weak self] _ in
+            guard let self else { return }
+            self.queue.async { self.listenAgain() }
+        }
+    }
 
     var isBusy: Bool { path != nil }
 
@@ -18,9 +34,10 @@ final class Capture {
             let size = (try? sound.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             return ["frames": size / 2, "state": "Stopped", "wave": Loudness().json]
         }
+        listenAgain()
         return [
             "frames": loudness.frames,
-            "state": engine.isRunning ? "Recording" : "Paused",
+            "state": isPaused ? "Paused" : "Recording",
             "wave": loudness.json,
         ]
     }
@@ -29,10 +46,9 @@ final class Capture {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
         try session.setAllowHapticsAndSystemSoundsDuringRecording(true)
-        try session.setActive(true)
         do {
-            try record(to: sound)
-            try engine.start()
+            try keep(in: sound)
+            try listen()
         } catch {
             stop()
             throw error
@@ -40,18 +56,18 @@ final class Capture {
     }
 
     func pause() {
+        isPaused = true
         engine.pause()
     }
 
     func resume() throws {
         guard isBusy else { throw CocoaError(.fileNoSuchFile) }
-        try AVAudioSession.sharedInstance().setActive(true)
-        try engine.start()
+        try listen()
     }
 
     func stop(_ done: @escaping () -> Void = {}) {
         engine.stop()
-        if isBusy { engine.inputNode.removeTap(onBus: 0) }
+        engine.inputNode.removeTap(onBus: 0)
         queue.async {
             try? self.file?.synchronize()
             try? self.file?.close()
@@ -62,23 +78,36 @@ final class Capture {
         }
     }
 
-    private func record(to sound: URL) throws {
+    private func keep(in sound: URL) throws {
+        try Data().write(to: sound, options: [.withoutOverwriting, .completeFileProtectionUnlessOpen])
+        file = try FileHandle(forWritingTo: sound)
+        path = sound
+        loudness = Loudness()
+    }
+
+    private func listen() throws {
+        guard let file else { throw CocoaError(.fileNoSuchFile) }
+        try AVAudioSession.sharedInstance().setActive(true)
+        engine.stop()
         let input = engine.inputNode
+        input.removeTap(onBus: 0)
         let source = input.outputFormat(forBus: 0)
         guard source.sampleRate > 0, source.channelCount > 0,
               let converter = AVAudioConverter(from: source, to: Self.format) else {
             throw CocoaError(.fileWriteUnknown)
         }
-        try Data().write(to: sound, options: [.withoutOverwriting, .completeFileProtectionUnlessOpen])
-        let handle = try FileHandle(forWritingTo: sound)
-        file = handle
-        path = sound
-        loudness = Loudness()
         input.installTap(onBus: 0, bufferSize: 1024, format: source) { [weak self] buffer, _ in
             guard let self else { return }
             let heard = Self.converted(buffer, with: converter)
-            self.queue.async { self.keep(heard, in: handle) }
+            self.queue.async { self.keep(heard, in: file) }
         }
+        try engine.start()
+        isPaused = false
+    }
+
+    private func listenAgain() {
+        guard isBusy, !isPaused, !engine.isRunning else { return }
+        do { try listen() } catch { isPaused = true }
     }
 
     private func keep(_ heard: Data?, in handle: FileHandle) {

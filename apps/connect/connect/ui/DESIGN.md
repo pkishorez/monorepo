@@ -134,10 +134,13 @@ The landing does not go away: it turns into the opening.
 - **What is said while the Assistant works reaches it at its next step.** It is never queued.
   **Stop**, above the bar, ends all of it, what was said meanwhile included.
 - **The model and the Apps can be changed at any time**, but not while recording. A new model
-  starts with the next reply.
+  starts with the next reply. The button names the model, and a screen reader the agent too.
+- **A phone call ends the recording**, and what was said is kept, never sent.
 - **The bar grows upward**, to two lines with words in it, and to four while a long text is
-  typed or the words of a recording are pressed.
-- **✕ throws away only what was just said**, with **Undo**. ✓ stops listening and keeps the
+  typed or the words of a recording are pressed. It is the one thing here whose height moves:
+  it is small, and its words and buttons stay where they are while it grows.
+- **✕ throws away only what was just said**, with **Undo**, also a recording whose words
+  could not be written down: its sound is deleted once Undo is gone. ✓ stops listening and keeps the
   words.
 - **The phone's keyboard rises only when the field is tapped.**
 - **Without a microphone**, or in an app too old for one, there is no Talk.

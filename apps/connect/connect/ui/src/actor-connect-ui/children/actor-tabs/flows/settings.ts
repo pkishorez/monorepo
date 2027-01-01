@@ -33,6 +33,10 @@ const turnsTodos = Act.click(role('switch', { name: 'Todos' }));
 
 export const picks = (name: string) => Act.click(role('radio', { name }));
 
+export const AUTOMATIC = 'Claude, Sonnet';
+
+export const ON_OPUS = 'Claude, Opus';
+
 export const newChatUses = (what: string) => `A new chat uses: ${what}`;
 
 const newChatMayUse = (what: string) => `A new chat may use: ${what}`;
@@ -94,10 +98,10 @@ export const picksOpusAndAsks = (ask: Ask) => {
   return chats.step(`Picks Opus, and asks “${ask.prompt}”`, {
     about: ask.about,
     do: [
-      press(newChatUses('Claude')),
+      press(newChatUses(AUTOMATIC)),
       picks('Claude, Opus'),
       goesBack,
-      Act.waitFor(button(newChatUses('Opus'))),
+      Act.waitFor(button(newChatUses(ON_OPUS))),
       ...asking,
     ],
     to,
@@ -117,7 +121,7 @@ export const opusGoes = (chat: Chat) =>
       goesBack,
       press('Assistant'),
     ],
-    see: [button(newChatUses('Claude'))],
+    see: [button(newChatUses(AUTOMATIC))],
     needs: [onOpus(chat)],
     unless: [...AWAY, CLAUDE_ON_OPUS],
     gives: [GONE, facts.noModel(chat)],
@@ -126,7 +130,7 @@ export const opusGoes = (chat: Chat) =>
 export const picksAnother = (chat: Chat) =>
   inChat(chat).step('Picks another model for it', {
     do: [press('Pick another'), picks('Claude, Automatic'), goesBack],
-    see: [button('Pick another').absent(), button(chatUses('Claude'))],
+    see: [button('Pick another').absent(), button(chatUses(AUTOMATIC))],
     unless: AWAY,
     ends: [onOpus(chat), facts.noModel(chat)],
   });
@@ -140,7 +144,7 @@ export const setsClaudeToOpus = (chat: Chat) =>
       goesBack,
       press('Assistant'),
     ],
-    see: [button(newChatUses('Opus'))],
+    see: [button(newChatUses(ON_OPUS))],
     needs: [facts.chat(chat)],
     unless: [...AWAY, ...CHANGED, facts.todos, onOpus(chat), GONE],
     gives: [CLAUDE_ON_OPUS, onOldModel(chat)],
@@ -150,7 +154,7 @@ export const opensOnItsOldModel = (chat: Chat) =>
   chats.step(`Opens “${chat.prompt}”, which kept its model`, {
     do: [Act.click(text(chat.prompt))],
     to: inChat(chat),
-    see: [button(chatUses('Claude'))],
+    see: [button(chatUses(AUTOMATIC))],
     needs: [onOldModel(chat)],
   });
 
@@ -167,13 +171,13 @@ export const addsCodex = chats.step('Picks Codex for new chats', {
     Act.waitFor(text('Usage')),
     goesBack,
     press('Assistant'),
-    press(newChatUses('Claude')),
+    press(newChatUses(AUTOMATIC)),
     looksAtTab('Codex'),
     picks('Codex, Automatic'),
     Act.waitFor(role('radiogroup', { name: 'Web search' })),
     goesBack,
   ],
-  see: [button(newChatUses('Codex'))],
+  see: [button(newChatUses('Codex, GPT'))],
   unless: [...AWAY, ...CHANGED, facts.todos],
   gives: [facts.codex],
 });
@@ -192,12 +196,12 @@ export const addsAntigravity = chats.step(
       Act.waitFor(text('Usage')),
       goesBack,
       press('Assistant'),
-      press(newChatUses('Claude')),
+      press(newChatUses(AUTOMATIC)),
       looksAtTab('Antigravity'),
       picks('Antigravity, Automatic'),
       goesBack,
     ],
-    see: [button(newChatUses('Antigravity'))],
+    see: [button(newChatUses('Antigravity, Gemini Pro'))],
     unless: [...AWAY, ...CHANGED, facts.todos],
     gives: [facts.antigravity],
   },

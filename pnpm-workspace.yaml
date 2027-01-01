@@ -54,7 +54,6 @@ peerDependencyRules:
 # pnpm 11 requires an explicit decision for every detected dependency build script.
 # Only better-sqlite3 needs its native install step; keep every other script denied.
 allowBuilds:
-  onnxruntime-node: false
   better-sqlite3: true
   # Electron's install step downloads the Electron binary the desktop shell runs on.
   electron: true

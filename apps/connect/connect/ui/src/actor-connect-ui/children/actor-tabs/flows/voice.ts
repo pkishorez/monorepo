@@ -6,6 +6,7 @@ import {
   button,
   chats,
   facts,
+  goesBack,
   inChat,
   kept,
   onMacbook,
@@ -27,6 +28,8 @@ const REFUSED = 'The microphone is not allowed.';
 const CANT_WRITE = 'The words could not be written down.';
 
 const CUT_OFF = 'Something else took the microphone. What you said is kept.';
+
+const STUCK = 'The recorder did not answer.';
 
 const WHILE_TALKING = [button('Accept'), button('Throw away')];
 
@@ -85,6 +88,32 @@ export const sendsAtOnce = (ask: Ask) =>
     see: [...isRead(ask), button('Talk in this chat')],
     unless: [...AWAY, facts.noMicrophone, facts.words],
     gives: [facts.chat(ask)],
+  });
+
+export const sendsAndLeaves = (ask: Ask, chat: Chat) =>
+  inChat(chat).step(`Says “${ask.prompt}”, sends it, and leaves at once`, {
+    about: 'The words come later, and are sent without you',
+    do: [
+      voice.do.WriteLate(),
+      says(ask.prompt),
+      answers(ask),
+      press('Talk in this chat'),
+      press('Send reply'),
+      goesBack,
+    ],
+    to: chats,
+    see: [text(chat.prompt)],
+    unless: [...AWAY, facts.noMicrophone, facts.recording(chat)],
+    gives: [facts.said(ask, chat)],
+  });
+
+export const findsItAsked = (ask: Ask, chat: Chat) =>
+  chats.step('Sees Claude ask something, and opens it', {
+    do: [waitsFor('Waiting for your answer'), Act.click(text(chat.prompt))],
+    to: inChat(chat),
+    see: [text(ask.prompt), ...isRead(ask)],
+    needs: [facts.said(ask, chat)],
+    gives: [facts.question(chat)],
   });
 
 export const accepts = talking.forNew.step('Accepts what was said', {
@@ -187,6 +216,24 @@ export const wordsFail = talking.forNew.step(
     do: [voice.do.BreakWriting(), press('Accept')],
     to: unwritten.forNew,
     see: [role('alert', {}).hasText(CANT_WRITE), button('Throw away')],
+  },
+);
+
+export const recorderHangs = talking.forNew.step(
+  'Accepts it, but the recorder does not answer',
+  {
+    about: 'What was heard so far is kept',
+    do: [voice.do.StopStuck(), press('Accept')],
+    to: written.forNew,
+    see: [text(`That didn’t work: ${STUCK}`), button('Talk')],
+  },
+);
+
+export const throwsUnwrittenAway = unwritten.forNew.step(
+  'Throws the recording away, and takes it back',
+  {
+    do: [press('Throw away'), Act.waitFor(text('Thrown away')), press('Undo')],
+    see: [role('alert', {}).hasText(CANT_WRITE), button('Try again')],
   },
 );
 
