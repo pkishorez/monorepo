@@ -59,6 +59,7 @@ export {
   Picked,
   RenameAsked,
 } from './page.ts';
+export { NOTED_FLOWS_FILE, NO_NOTED_FLOWS, NotedFlows } from './noted.ts';
 export { KabukiSessionRpcs } from './session.ts';
 export { NOTES, NOTE_SHAPE } from './heard.ts';
 export type { FlowSound, Note } from './heard.ts';

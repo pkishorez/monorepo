@@ -18,10 +18,10 @@ export type VideoSize = 'phone' | 'desktop';
 export interface VideoAsked {
   readonly address: string;
   readonly file: string;
-  readonly flow: string | null;
-  readonly story: ReadonlyArray<string> | null;
+  readonly story: ReadonlyArray<string>;
   readonly size: VideoSize;
   readonly hasSound: boolean;
+  readonly builtAt: number;
 }
 
 export interface Video {

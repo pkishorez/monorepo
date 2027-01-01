@@ -10,6 +10,7 @@ import {
   kabukiSessionsLayer,
 } from '@kestack/devtools-kabuki/devtools';
 import { MCP_PATH, mcpLive } from './mcp/index.js';
+import { tunnelLayer, tunnelTools } from './tunnel/index.js';
 import { webLive } from './web/index.js';
 import { workbenchRoutes } from './workbench/index.js';
 
@@ -46,6 +47,8 @@ const endpoints: Readonly<Record<string, string>> = {
     'The same page in Chrome’s own remote view, to use and inspect in a tab.',
   '/scenarios/:run/:file':
     'The picture a Scenario took of a browser after one of its steps.',
+  '/flows/:project/:worktree/:app/':
+    'An app built on its fakes, to play its flows; /flows lists every one built.',
   [MCP_PATH]: 'MCP over Streamable HTTP: tools for AI agents.',
 };
 
@@ -93,7 +96,9 @@ export function makeDevtoolsServer(options: Options) {
         devtools: url,
         token: options.token || null,
         evaluate: options.evaluate ?? true,
+        wifiPort: options.port + 1,
       }),
+      tunnelTools,
       webLive({
         port: options.port,
         hosts: options.hosts ?? [],
@@ -104,6 +109,7 @@ export function makeDevtoolsServer(options: Options) {
         endpoints,
       }),
     ).pipe(
+      Layer.provide(tunnelLayer({ devtools: url })),
       Layer.provideMerge(mcpLive({ version: options.version, ownOrigins })),
       Layer.provideMerge(kabukiSessionsLayer),
     ),

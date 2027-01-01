@@ -59,10 +59,6 @@ export const sessionsTools = McpServer.toolkit(SessionsTools, {
     kabuki_send: text,
     kabuki_fakes: text,
     kabuki_control: text,
-    kabuki_flows: text,
-    kabuki_play_flow: text,
     js_eval: text,
   },
 }).pipe(Layer.provide(handlers));
-
-export { flowsNamed, flowsText } from './fakes/flows.ts';

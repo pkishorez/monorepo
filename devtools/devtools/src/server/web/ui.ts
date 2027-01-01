@@ -23,6 +23,7 @@ export const isServerPath = (pathname: string) =>
       '/rpc',
       '/browsers',
       '/scenarios',
+      '/flows',
       '/__devtools',
     ],
     pathname,

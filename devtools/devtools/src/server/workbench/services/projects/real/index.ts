@@ -1,7 +1,10 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, sep } from 'node:path';
 import { Effect, Layer, Schema } from 'effect';
-import { NotAProject } from '../../../rpc/workbench/contract/index.js';
+import {
+  InstanceRefused,
+  NotAProject,
+} from '../../../rpc/workbench/contract/index.js';
 import { Worktrees } from '../../worktrees/contract/index.js';
 import { Projects } from '../contract/index.js';
 
@@ -32,8 +35,8 @@ export const projectsLayer = ({
   };
 
   return Layer.effect(Projects)(
-    Effect.map(Worktrees, (git) => ({
-      list: Effect.flatMap(Effect.sync(stored), (paths) =>
+    Effect.map(Worktrees, (git) => {
+      const list = Effect.flatMap(Effect.sync(stored), (paths) =>
         Effect.forEach(
           paths,
           (path) =>
@@ -46,27 +49,53 @@ export const projectsLayer = ({
             ),
           { concurrency: 8 },
         ),
-      ),
-      add: (folder) =>
-        Effect.gen(function* () {
-          const { path, worktrees } = yield* git.list(folder);
-          const id = basename(path);
-          const now = stored();
-          const sameName = now.find(
-            (other) => other !== path && basename(other) === id,
-          );
-          if (sameName !== undefined)
-            return yield* new NotAProject({
-              path,
-              message: `A project named ${id} is already here, from ${sameName}. Remove it first, or rename this folder.`,
-            });
-          if (!now.includes(path)) store([...now, path]);
-          return { id, path, worktrees, problem: null };
-        }),
-      remove: (id) =>
-        Effect.sync(() =>
-          store(stored().filter((path) => basename(path) !== id)),
-        ),
-    })),
+      );
+      return {
+        list,
+        worktreeHolding: (folder) =>
+          Effect.flatMap(list, (listed) => {
+            const [found] = listed
+              .flatMap(({ id, worktrees }) =>
+                worktrees.map(({ id: worktree, path }) => ({
+                  project: id,
+                  worktree,
+                  path,
+                })),
+              )
+              .filter(
+                ({ path }) =>
+                  folder === path || folder.startsWith(`${path}${sep}`),
+              )
+              .toSorted((a, b) => b.path.length - a.path.length);
+            return found === undefined
+              ? Effect.fail(
+                  new InstanceRefused({
+                    message: `${folder} is in no project added. workbench_add_project adds one.`,
+                  }),
+                )
+              : Effect.succeed(found);
+          }),
+        add: (folder) =>
+          Effect.gen(function* () {
+            const { path, worktrees } = yield* git.list(folder);
+            const id = basename(path);
+            const now = stored();
+            const sameName = now.find(
+              (other) => other !== path && basename(other) === id,
+            );
+            if (sameName !== undefined)
+              return yield* new NotAProject({
+                path,
+                message: `A project named ${id} is already here, from ${sameName}. Remove it first, or rename this folder.`,
+              });
+            if (!now.includes(path)) store([...now, path]);
+            return { id, path, worktrees, problem: null };
+          }),
+        remove: (id) =>
+          Effect.sync(() =>
+            store(stored().filter((path) => basename(path) !== id)),
+          ),
+      };
+    }),
   );
 };

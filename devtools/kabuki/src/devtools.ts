@@ -16,7 +16,10 @@ export {
   InstanceNotFound,
   MessageRefused,
   FlowRefused,
+  NOTED_FLOWS_FILE,
   NOTES,
+  NO_NOTED_FLOWS,
+  NotedFlows,
   NOTE_SHAPE,
   Previewing,
   StepNotFound,
@@ -31,7 +34,6 @@ export {
   dialSessions,
 } from './server/rpc/sessions/contract/index.ts';
 export type { KabukiSessionsClient } from './server/rpc/sessions/contract/index.ts';
-export { flowsNamed, flowsText } from './server/mcp/sessions/real/index.ts';
 export { kabukiRoutes, kabukiSessionsLayer } from './server/index.ts';
 export { KabukiSessions } from './server/services/kabuki-sessions/contract/index.ts';
 export type { KabukiSessionsCalls } from './server/services/kabuki-sessions/contract/index.ts';

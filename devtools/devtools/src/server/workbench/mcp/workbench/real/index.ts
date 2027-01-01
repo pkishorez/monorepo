@@ -1,7 +1,5 @@
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { join, sep } from 'node:path';
-import { Effect, Layer, Option } from 'effect';
+import { Effect, Layer } from 'effect';
 import { McpServer } from 'effect/ai';
 import { KabukiSessions } from '@kestack/devtools-kabuki/devtools';
 import {
@@ -10,15 +8,14 @@ import {
 } from '../../../rpc/workbench/contract/index.js';
 import type { Log } from '../../../rpc/workbench/contract/index.js';
 import { Browsers } from '../../../services/browsers/contract/index.js';
-import { Videos } from '../../../services/videos/contract/index.js';
 import { Instances } from '../../../services/instances/contract/index.js';
 import { Projects } from '../../../services/projects/contract/index.js';
+import type { HeldWorktree } from '../../../services/projects/contract/index.js';
 import { Scenarios } from '../../../services/scenarios/contract/index.js';
 import { WorkbenchTools } from '../contract/index.js';
 import {
   printedApps,
   printedBrowser,
-  printedVideo,
   printedInstance,
   printedProject,
   printedScenario,
@@ -29,11 +26,7 @@ const LINES_OF_A_FAILURE = 40;
 const LONGEST_WAIT = 60;
 const LONGEST_START = '15 minutes';
 const LONGEST_OPEN = '5 minutes';
-const LONGEST_RECORDING = '45 seconds';
 const LONGEST_DIAL = '3 seconds';
-
-const shortNameOf = (story: ReadonlyArray<string>) =>
-  createHash('sha256').update(story.join('\n')).digest('hex').slice(0, 8);
 
 const lastLines = (log: string, count: number) =>
   log.trimEnd().split('\n').slice(-count).join('\n');
@@ -55,39 +48,10 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
       const projects = yield* Projects;
       const instances = yield* Instances;
       const browsers = yield* Browsers;
-      const videos = yield* Videos;
       const scenarios = yield* Scenarios;
       const kabukiSessions = yield* KabukiSessions;
 
-      const placeWith = (folder: string) =>
-        Effect.flatMap(projects.list, (listed) => {
-          const [found] = listed
-            .flatMap(({ id, worktrees }) =>
-              worktrees.map(({ id: worktree, path }) => ({
-                project: id,
-                worktree,
-                path,
-              })),
-            )
-            .filter(
-              ({ path }) =>
-                folder === path || folder.startsWith(`${path}${sep}`),
-            )
-            .toSorted((a, b) => b.path.length - a.path.length);
-          return found === undefined
-            ? refuse(
-                `${folder} is in no project added. workbench_add_project adds one.`,
-              )
-            : Effect.succeed({
-                project: found.project,
-                worktree: found.worktree,
-                path: found.path,
-              });
-        });
-
-      type Place = Effect.Success<ReturnType<typeof placeWith>>;
-
-      const rowsIn = ({ project, worktree }: Place) =>
+      const rowsIn = ({ project, worktree }: HeldWorktree) =>
         Effect.map(instances.list, (all) =>
           all.filter(
             (one) => one.project === project && one.worktree === worktree,
@@ -117,7 +81,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           Effect.map(projects.add(folder), printedProject),
         workbench_apps: ({ folder }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             return printedApps(
               yield* instances.apps(place),
               yield* rowsIn(place),
@@ -137,7 +101,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           rebuild = false,
         }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const started = yield* instances.start({
               ...place,
               what: yield* instances.asked(place, what, way),
@@ -176,7 +140,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           }),
         workbench_stop: ({ folder, what }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const stopped = yield* instances.stop({
               ...place,
               what: yield* instances.asked(place, what),
@@ -192,7 +156,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           wait_seconds: wait = 0,
         }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const read = instances.log({ ...place, name });
             const isOver = Effect.map(
               rowsIn(place),
@@ -214,13 +178,13 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           }),
         workbench_delete: ({ folder, instance: name }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             yield* instances.remove({ ...place, name });
             return `deleted ${name} and its data`;
           }),
         workbench_browser_open: ({ folder, instance: name, kind = 'Chrome' }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const { id } = yield* instances.openBrowser({
               ...place,
               name,
@@ -268,51 +232,9 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
             : refuse(
                 'This DevTools Server runs no code in pages (--no-evaluate).',
               ),
-        workbench_record: ({
-          folder,
-          instance: name,
-          flow = null,
-          story = null,
-          size,
-          sound = false,
-        }) =>
-          Effect.gen(function* () {
-            const place = yield* placeWith(folder);
-            const row = (yield* rowsIn(place)).find((one) => one.name === name);
-            if (row?.status !== 'Running' || row.address === null)
-              return yield* refuse(
-                `${name} is no web app that runs. Start it first.`,
-              );
-            const shown =
-              story === null ? (flow ?? '') : `story-${shortNameOf(story)}`;
-            const what = [name, shown, size]
-              .join('-')
-              .replaceAll(/[^\w-]+/g, '-');
-            const made = yield* videos
-              .record({
-                address: row.address,
-                file: join(
-                  place.path,
-                  '.workbench/videos',
-                  `${what}${sound ? '-sound' : ''}.mp4`,
-                ),
-                flow,
-                story,
-                size,
-                hasSound: sound,
-              })
-              .pipe(Effect.timeoutOption(LONGEST_RECORDING));
-            return Option.match(made, {
-              onNone: () =>
-                'Still recording. Ask again, the same, to wait for it.',
-              onSome: printedVideo,
-            });
-          }).pipe(
-            Effect.catchTag('VideoFailed', ({ message }) => refuse(message)),
-          ),
         workbench_scenarios: ({ folder }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const all = yield* scenarios.list(place);
             const runs = yield* scenarios.runs;
             const lines = yield* Effect.forEach(
@@ -350,7 +272,7 @@ export const handlers = ({ evaluate }: { readonly evaluate: boolean }) =>
           keepOpen = false,
         }) =>
           Effect.gen(function* () {
-            const place = yield* placeWith(folder);
+            const place = yield* projects.worktreeHolding(folder);
             const ids =
               wanted ?? (yield* scenarios.list(place)).map(({ id }) => id);
             const asked = (yield* scenarios.play({
@@ -397,7 +319,6 @@ export const workbenchTools = (options: { readonly evaluate: boolean }) =>
       ],
       workbench_browser_log: asText,
       workbench_browser_run: asText,
-      workbench_record: asText,
       workbench_scenarios: asText,
       workbench_scenario_play: asText,
       workbench_scenario_stop: asText,

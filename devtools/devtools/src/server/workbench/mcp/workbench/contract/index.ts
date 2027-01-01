@@ -167,35 +167,6 @@ export const WorkbenchTools = Toolkit.make(
     success: Text,
     failure: InstanceRefused,
   }),
-  Tool.make('workbench_record', {
-    description:
-      'Records one flow of a running app on fakes as a video to show the user: what a person does, with a cursor and nothing of DevTools. Takes about 5 seconds for each second of video. Answers the file, or that it is still recording: then ask again, the same.',
-    parameters: Schema.Struct({
-      folder,
-      instance,
-      flow: Schema.optionalKey(
-        Schema.String.annotate({
-          description:
-            'A flow by its id or last part. Without one, the refusal lists them.',
-        }),
-      ),
-      story: Schema.optionalKey(
-        Schema.Array(Schema.String).annotate({
-          description:
-            'When no flow shows it: step ids of your own, put together with kabuki_flows on a browser open on the app.',
-        }),
-      ),
-      size: Schema.Literals(['phone', 'desktop']),
-      sound: Schema.optionalKey(
-        Schema.Boolean.annotate({
-          description:
-            'With its clicks and typing heard. Silent unless the user asks.',
-        }),
-      ),
-    }),
-    success: Text,
-    failure: InstanceRefused,
-  }),
   Tool.make('workbench_scenarios', {
     description:
       'The Scenarios of one worktree by their group of apps and their section, each a walkthrough of the real apps written in code, and how each went the last time: its steps, how long each took, what failed, and a picture of every browser after each step, as a file to look at.',
