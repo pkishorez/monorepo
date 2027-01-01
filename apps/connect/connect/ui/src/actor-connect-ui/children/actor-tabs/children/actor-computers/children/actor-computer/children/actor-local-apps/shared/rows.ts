@@ -1,5 +1,6 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { NewLocalApp } from '../../../../../../../../../../replica/index.ts';
+import type { AddSeen } from '../../../../../../../shared/index.ts';
 import { appState } from '../../../shared/index.ts';
 import type { LocalAppsShape } from '../shape.ts';
 import { foldersAdded } from './folders-added.ts';
@@ -75,7 +76,34 @@ const notAdded = ({ data, props }: Self): ReadonlyArray<Waiting> => {
     });
 };
 
-export const appsWaiting = (self: Self) => [
-  ...stopped(self.props),
-  ...notAdded(self),
-];
+const beingAdded = (
+  { props: { computer } }: Self,
+  adds: ReadonlyArray<AddSeen>,
+): ReadonlyArray<Waiting> => {
+  const added = foldersAdded({ computer }).map(({ folder }) => folder);
+  return adds.flatMap(({ folder, name, icon }) =>
+    folder === null || added.includes(folder)
+      ? []
+      : [
+          {
+            folder,
+            name,
+            icon,
+            line: 'Not added yet',
+            verb: 'Add',
+            adds: null,
+          },
+        ],
+  );
+};
+
+export const appsWaiting = (self: Self, adds: ReadonlyArray<AddSeen>) => {
+  const coming = beingAdded(self, adds);
+  return [
+    ...stopped(self.props),
+    ...coming,
+    ...notAdded(self).filter(
+      ({ folder }) => !coming.some((one) => one.folder === folder),
+    ),
+  ];
+};

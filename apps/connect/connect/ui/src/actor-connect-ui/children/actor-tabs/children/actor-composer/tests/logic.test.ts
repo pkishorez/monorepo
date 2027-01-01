@@ -336,16 +336,14 @@ describe('Composer', () => {
     expect(() => s.emitted(GONE)).toThrow();
   });
 
-  it('changes nothing in a chat of a Computer that is away', () => {
+  it('changes the model of a chat also while its Computer is away', () => {
     const s = start('a-chat', { link: 'Unreached' });
-    const before = commands(s);
     s.send({
       _tag: 'SetupPicked',
       computerId: 'ada-mini',
       agentId: 'claude',
       settings: ON_OPUS,
-    });
-    expect(commands(s)).toEqual(before);
+    }).expectRunning('ChangeChat.run');
   });
 
   it('goes to the Computer of the setup that was picked, and keeps the words', () => {

@@ -25,6 +25,13 @@ export {
   YourApp,
   yourApps,
 } from './known.ts';
+export {
+  about,
+  addsSeen,
+  notRestored,
+  openNotSaved,
+  savingsSeen,
+} from './changes.ts';
 export { agentOf, agentsSeen, chatSeen, chatsSeen } from './chats.ts';
 export {
   favouriteFor,
@@ -67,7 +74,7 @@ export {
   ThingOrNone,
   Went,
 } from './place.ts';
-export { there } from './there.ts';
+export { onComputer, there } from './there.ts';
 export {
   AppRelease,
   CONNECT,
@@ -82,5 +89,6 @@ export {
   Which,
 } from './update.ts';
 export { extraLine, leftLine, usageRows, usedUpLine } from './usage.ts';
+export type { AddSeen, SavingSeen } from './changes.ts';
 export type { FavouriteShown } from './favourites.ts';
 export type { AppUpdate } from './update.ts';

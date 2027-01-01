@@ -1,13 +1,28 @@
-import { List, ListSection } from '@kestack/web-platform/ui/blocks/list';
+import {
+  List,
+  ListItem,
+  ListSection,
+  ListText,
+  ListTitle,
+  rowClass,
+} from '@kestack/web-platform/ui/blocks/list';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { AppIcon } from '../../../../../view/shared/index.ts';
+import { about } from '../../../../../shared/index.ts';
+import type { AddSeen } from '../../../../../shared/index.ts';
+import {
+  AppGlyph,
+  AppIcon,
+  SavingRow,
+} from '../../../../../view/shared/index.ts';
 import { AddRow, AppRow } from './shared/index.ts';
 import type { AppHere } from './shared/index.ts';
 
 export function Apps({
   computer,
+  computerId,
   isAway,
   apps,
+  refused,
   onAdd,
   onOpen,
   onSettings,
@@ -15,8 +30,10 @@ export function Apps({
   onRemove,
 }: {
   readonly computer: string;
+  readonly computerId: string;
   readonly isAway: boolean;
   readonly apps: ReadonlyArray<AppHere>;
+  readonly refused: ReadonlyArray<AddSeen>;
   readonly onAdd: () => void;
   readonly onOpen: (app: string) => void;
   readonly onSettings: (app: string) => void;
@@ -30,6 +47,7 @@ export function Apps({
           <AppRow
             key={app.id}
             app={app}
+            about={about.app(computerId, app.id)}
             computer={computer}
             isAway={isAway}
             onOpen={() => onOpen(app.id)}
@@ -37,6 +55,20 @@ export function Apps({
             onUpdate={() => onUpdate(app.id)}
             onRemove={() => onRemove(app.id)}
           />
+        ))}
+        {refused.map((add) => (
+          <ListItem key={add.about} divider="glyph">
+            <SavingRow about={add.about} name={add.name}>
+              <div className={rowClass({ press: false })}>
+                <span className="opacity-50">
+                  <AppGlyph icon={add.icon} />
+                </span>
+                <ListText>
+                  <ListTitle>{add.name}</ListTitle>
+                </ListText>
+              </div>
+            </SavingRow>
+          </ListItem>
         ))}
         <AddRow key="add" label={`Add an App to ${computer}`} onAdd={onAdd}>
           Add an App

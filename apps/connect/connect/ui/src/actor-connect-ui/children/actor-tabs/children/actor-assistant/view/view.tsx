@@ -96,9 +96,9 @@ export function Body({
             )}
             {chats.length > 0 && (
               <ChatRows
+                computerId={computerId}
                 chats={chats}
                 open={chatId}
-                isHere={isHere}
                 unsentIn={(which) => unsentIn(self, which).at(-1) ?? null}
                 agentOf={(agentId) => agentOf(self, agentId)}
                 onOpen={(opened) => go({ chatId: opened })}
@@ -136,11 +136,10 @@ export function Body({
         title={
           removed === null || chatId !== null ? null : removedLine(removed)
         }
-        action={
-          isHere
-            ? { label: 'Undo', onAction: () => send({ _tag: 'UndoAsked' }) }
-            : null
-        }
+        action={{
+          label: 'Undo',
+          onAction: () => send({ _tag: 'UndoAsked' }),
+        }}
         onGone={() => send({ _tag: 'NoticeGone', notice: 'removed' })}
       />
       <Rename

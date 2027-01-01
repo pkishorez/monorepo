@@ -2,10 +2,12 @@ import { Act, Locator } from '@kestack/kabuki/fake';
 import {
   ada,
   appFrames,
+  CLOUD,
   cloud,
   downloads,
   localApps,
   macbook,
+  net,
   serverDownloads,
 } from '../../../../../../fakes/index.ts';
 import {
@@ -42,6 +44,40 @@ export const addsTodos = computers.step('Adds Todos', {
   see: [row(todos)],
   unless: ALONE,
   gives: [facts.app(todos)],
+});
+
+const cloudLine = { host: new URL(CLOUD).host };
+
+const inQueue = text('In queue');
+
+const WAITING = 'changes that wait for Cloud';
+
+export const changesWithNoCloud = computers.step(
+  'Adds Todos and stars Opus, with no line to Cloud',
+  {
+    about: 'Both show at once, and wait',
+    do: [
+      net.do.Cut(cloudLine),
+      press(`Add an App to ${macbook.name}`),
+      press('Add Todos'),
+      Act.waitFor(inQueue),
+      Act.click(text('Favourite models')),
+      press('Opus in Favourites'),
+      Act.waitFor(inQueue),
+      goesBack,
+    ],
+    to: computers,
+    see: [row(todos), text('New chats use Opus'), inQueue],
+    unless: [...ALONE, facts.noCloud, facts.signedOut],
+    gives: [facts.app(todos), facts.noCloud, WAITING],
+  },
+);
+
+export const changesAreSaved = computers.step('Cloud is back, and has both', {
+  do: [net.do.Restore(cloudLine), Act.waitFor(inQueue.absent())],
+  see: [row(todos), text('New chats use Opus')],
+  needs: [WAITING],
+  ends: [facts.noCloud, WAITING],
 });
 
 export const addsHabits = computers.step('Adds Habits, from its folder', {

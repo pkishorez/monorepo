@@ -25,3 +25,4 @@
 - When Connect has an update, **Update** waits at the top of the Computers. A Computer that restarts says "Starting…", and nothing on its page moves while it is away.
 - An App that fails says how: its download failed, it crashed, or it showed nothing. **Try again** opens it again, and a Local App that crashed has **Reload** right there.
 - What you say to the Assistant while its Computer is away waits in its chat as “In queue”, also after a reload, and is sent once the Computer is back. So does a new chat.
+- What you change while your Computer or the internet is away waits too, and is saved once it is back: an App, a Favourite, an account's name, a chat's name or model, a schedule, a Computer you stop. Its own row says “In queue”, a check lands once it is saved, and an ⓘ says why one was refused, with **Try again** and **Discard**.

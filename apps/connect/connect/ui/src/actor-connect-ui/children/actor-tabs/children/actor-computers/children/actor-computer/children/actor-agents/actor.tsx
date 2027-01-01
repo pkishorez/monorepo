@@ -8,6 +8,7 @@ import {
   RenameAgent,
 } from '../../../../../../../../../replica/index.ts';
 import { reachOf } from '../../../../../../../../shared/index.ts';
+import { onComputer } from '../../../../../../shared/index.ts';
 import { Models, ModelsView } from './children/actor-models/index.ts';
 import { addAgent, askAgent, checkShown, giveKey } from './effects.ts';
 import type { Ask } from './effects.ts';
@@ -15,20 +16,7 @@ import { AgentsShape } from './shape.ts';
 import { agentsHere } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-type Props = Parameters<typeof reachOf>[0] & {
-  readonly account: { readonly id: string };
-};
-
-const there = (props: Props) => {
-  const at = reachOf(props);
-  return at === null
-    ? null
-    : {
-        ...at,
-        account: props.account.id,
-        computer: props.computer.computerId,
-      };
-};
+type Props = Parameters<typeof reachOf>[0];
 
 const ANSWERED = {
   done: () => ({ _tag: 'Done' }) as const,
@@ -98,30 +86,23 @@ export const Agents = AgentsShape.build({
     },
     KeyTaken: () => ({ model: { givingKey: null } }),
     KeyRefused: ({ why }) => ({ model: { givingKey: null, refused: why } }),
-    Renamed: ({ agentId, name }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: QUIET,
-            command: RenameAgent.run({ ...at, agentId, name }, ANSWERED),
-          };
-    },
+    Renamed: ({ agentId, name }, { props }) => ({
+      model: QUIET,
+      command: RenameAgent.run(
+        { ...onComputer(props), agentId, name },
+        ANSWERED,
+      ),
+    }),
     CheckAsked: ({ agentId }, { props }) =>
       asked(props, { _tag: 'Check', agentId }),
-    RemoveAsked: ({ agentId }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: QUIET,
-            command: RemoveAgent.run({ ...at, agentId }, ANSWERED),
-            emit: {
-              _tag: 'Went',
-              to: { _tag: 'Computer', computerId: at.computer },
-            },
-          };
-    },
+    RemoveAsked: ({ agentId }, { props }) => ({
+      model: QUIET,
+      command: RemoveAgent.run({ ...onComputer(props), agentId }, ANSWERED),
+      emit: {
+        _tag: 'Went',
+        to: { _tag: 'Computer', computerId: props.computer.computerId },
+      },
+    }),
     InstallAsked: (_, { props }) => asked(props, { _tag: 'InstallClaudeCode' }),
     UpdateAsked: (_, { props }) => asked(props, { _tag: 'UpdateClaudeCode' }),
     Done: () => ({}),

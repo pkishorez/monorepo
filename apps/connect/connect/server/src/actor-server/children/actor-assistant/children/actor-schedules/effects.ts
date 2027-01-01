@@ -189,7 +189,11 @@ export const operations = {
     }),
   remove: (self, { scheduleId }) =>
     Effect.gen(function* () {
-      const schedule = yield* scheduleAt(self, scheduleId);
+      const { model, props } = yield* ready(self);
+      const schedule = liveSchedules(model.schedules, props.chats).find(
+        (one) => one.scheduleId === scheduleId,
+      );
+      if (schedule === undefined) return null;
       yield* self.send({
         _tag: 'RemoveAsked',
         scheduleId,

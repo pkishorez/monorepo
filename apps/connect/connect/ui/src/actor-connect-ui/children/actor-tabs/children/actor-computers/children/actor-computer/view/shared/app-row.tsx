@@ -24,7 +24,11 @@ import {
 } from '@kestack/web-platform/ui/components/menu';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { AppUpdate } from '../../../../../../shared/index.ts';
-import { AppGlyph } from '../../../../../../view/shared/index.ts';
+import {
+  AppGlyph,
+  RowSaving,
+  SavingRow,
+} from '../../../../../../view/shared/index.ts';
 import type { AppState } from '../../shared/index.ts';
 
 export interface AppHere {
@@ -38,6 +42,7 @@ export interface AppHere {
 
 export function AppRow({
   app: { name, icon, description, state, update },
+  about,
   computer,
   isAway,
   onOpen,
@@ -46,6 +51,7 @@ export function AppRow({
   onRemove,
 }: {
   readonly app: AppHere;
+  readonly about: string;
   readonly computer: string;
   readonly isAway: boolean;
   readonly onOpen: () => void;
@@ -56,59 +62,62 @@ export function AppRow({
   const waits = update !== null && !update.isUpdating;
   return (
     <ListItem divider="glyph">
-      <ContextMenu
-        label={name}
-        items={
-          <>
-            <MenuItem onSelect={onOpen}>
-              <ArrowUpRightIcon aria-hidden />
-              Open
-            </MenuItem>
-            {waits && onUpdate !== null && (
-              <MenuItem onSelect={onUpdate}>
-                <DownloadIcon aria-hidden />
-                Update
+      <SavingRow about={about} name={name}>
+        <ContextMenu
+          label={name}
+          items={
+            <>
+              <MenuItem onSelect={onOpen}>
+                <ArrowUpRightIcon aria-hidden />
+                Open
               </MenuItem>
-            )}
-            <MenuSeparator />
-            <MenuItem destructive onSelect={onRemove}>
-              <Trash2Icon aria-hidden />
-              Remove from {computer}
-            </MenuItem>
-          </>
-        }
-      >
-        <button
-          type="button"
-          {...ROW_DATA}
-          aria-label={`${name} on ${computer}`}
-          aria-description={waits ? 'Update available' : state?.line}
-          className={rowClass({ lines: 2 })}
-          onClick={onSettings}
+              {waits && onUpdate !== null && (
+                <MenuItem onSelect={onUpdate}>
+                  <DownloadIcon aria-hidden />
+                  Update
+                </MenuItem>
+              )}
+              <MenuSeparator />
+              <MenuItem destructive onSelect={onRemove}>
+                <Trash2Icon aria-hidden />
+                Remove from {computer}
+              </MenuItem>
+            </>
+          }
         >
-          <span
-            className={cn(
-              'transition-opacity duration-200 ease-out',
-              isAway && 'opacity-50',
-            )}
+          <button
+            type="button"
+            {...ROW_DATA}
+            aria-label={`${name} on ${computer}`}
+            aria-description={waits ? 'Update available' : state?.line}
+            className={rowClass({ lines: 2 })}
+            onClick={onSettings}
           >
-            <AppGlyph icon={icon} />
-          </span>
-          <ListText>
-            <ListTitle>{name}</ListTitle>
-            <ListCaption>
-              <Line state={state} description={description} />
-            </ListCaption>
-          </ListText>
-          {waits && (
-            <span className="flex shrink-0 items-center gap-1.5 text-caption">
-              <StatusDot tone="waiting" />
-              Update
+            <span
+              className={cn(
+                'transition-opacity duration-200 ease-out',
+                isAway && 'opacity-50',
+              )}
+            >
+              <AppGlyph icon={icon} />
             </span>
-          )}
-          <ListChevron />
-        </button>
-      </ContextMenu>
+            <ListText>
+              <ListTitle>{name}</ListTitle>
+              <ListCaption>
+                <Line state={state} description={description} />
+              </ListCaption>
+            </ListText>
+            {waits && (
+              <span className="flex shrink-0 items-center gap-1.5 text-caption">
+                <StatusDot tone="waiting" />
+                Update
+              </span>
+            )}
+            <RowSaving about={about} />
+            <ListChevron />
+          </button>
+        </ContextMenu>
+      </SavingRow>
     </ListItem>
   );
 }

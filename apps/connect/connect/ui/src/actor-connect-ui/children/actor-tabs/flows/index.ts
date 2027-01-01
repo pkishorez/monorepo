@@ -105,6 +105,8 @@ import {
   lineDrops,
   lineIsBack,
   saysAndStartsAway,
+  saysOnFullDisk,
+  sendsItAgain,
 } from './trouble.ts';
 import {
   accepts,
@@ -592,6 +594,12 @@ export const flows = Flow.group('Assistant', {
         bothAreSent(thanks, dinner, instantWalk),
       ],
     ),
+    'not-sent': Flow.make('A message is refused, and is sent again', [
+      noChats,
+      asks(dinner),
+      saysOnFullDisk(thanks, { to: dinner }),
+      sendsItAgain(thanks, { to: dinner }),
+    ]),
     'turned-off': Flow.make('The Computer is turned off while Claude writes', [
       noChats,
       startsReading(week),

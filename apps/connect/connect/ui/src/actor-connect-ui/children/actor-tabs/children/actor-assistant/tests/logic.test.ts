@@ -86,19 +86,7 @@ const place = (chatId: string | null) =>
     },
   }) as const;
 
-const commands = (s: {
-  readonly running: ReadonlyArray<{ readonly name: string }>;
-}) => s.running.map(({ name }) => name);
-
 describe('Assistant', () => {
-  it('renames and removes nothing on a Computer that is away', () => {
-    const s = Story.start(Assistant, { props: props(null, 'Unreached') });
-    const before = commands(s);
-    s.send({ _tag: 'RenameAsked', chatId: 'a-chat', title: 'Mine' });
-    s.send({ _tag: 'RemoveAsked', chatId: 'a-chat' });
-    expect(commands(s)).toEqual(before);
-  });
-
   it('says why something was refused, until the User goes on', () => {
     const s = Story.start(Assistant, { props: props(null) });
     s.send({ _tag: 'Refused', why: 'No room' });
@@ -157,24 +145,8 @@ describe('Assistant', () => {
     expect(s.model.removed).toBeNull();
   });
 
-  it('changes, puts back and removes nothing on a Computer that is away', () => {
-    const s = Story.start(Assistant, { props: props(null, 'Unreached') });
-    const before = commands(s);
-    s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });
-    s.send({ _tag: 'UndoAsked' });
-    s.send({
-      _tag: 'ScheduleChangeAsked',
-      scheduleId: 'cleanup',
-      change: { isOn: false },
-    });
-    s.send({ _tag: 'ScheduleRemoveAsked', scheduleId: 'cleanup' });
-    s.send({ _tag: 'ForgetAsked', memoryId: 'short' });
-    expect(commands(s)).toEqual(before);
-    expect(s.model.removed).toEqual(REMOVED);
-  });
-
-  it('changes what is scheduled, also when the open chat asks', () => {
-    const s = Story.start(Assistant, { props: props('a-chat') });
+  it('changes what is scheduled also while its Computer is away, and when the open chat asks', () => {
+    const s = Story.start(Assistant, { props: props('a-chat', 'Unreached') });
     s.childEmit('chat', 'a-chat', {
       _tag: 'ScheduleChanged',
       scheduleId: 'cleanup',

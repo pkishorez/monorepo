@@ -49,7 +49,7 @@ describe('Computers', () => {
       name: 'todos',
       local: null,
     });
-    s.send({ _tag: 'ChangeKept', computers: [] });
+    s.send({ _tag: 'ChangeKept', computerId: 'ada-macbook' });
     expect(s.model.removed?.name).toBe('todos');
     s.send({ _tag: 'AppAdded', computerId: 'ada-macbook', app: 'todos' });
     expect(s.model.removed).toBeNull();

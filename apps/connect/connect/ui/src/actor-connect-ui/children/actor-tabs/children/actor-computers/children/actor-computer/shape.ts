@@ -20,6 +20,7 @@ import {
   SaveFavourite,
 } from '../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Place, WaitingUpdate, Went } from '../../../../shared/index.ts';
@@ -31,6 +32,7 @@ export const ComputerShape = Actor.define('Computer', {
     'One Computer: how it is, its Apps, its accounts and their models, and stopping, starting and removing it',
   requires: [
     Cloud,
+    CloudUi,
     ConnectServer,
     ...Replica.requires(
       KnownComputers,

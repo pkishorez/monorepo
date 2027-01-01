@@ -100,7 +100,11 @@ export const SchedulesShape = Actor.define('Schedules', {
       result: ScheduleSeen,
       error: Refused,
     },
-    remove: { args: OneSchedule, result: ScheduleSeen, error: Refused },
+    remove: {
+      args: OneSchedule,
+      result: Schema.NullOr(ScheduleSeen),
+      error: Refused,
+    },
     restore: { args: OneSchedule, result: Schema.Void, error: Refused },
   },
 });

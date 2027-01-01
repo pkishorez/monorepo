@@ -13,6 +13,7 @@ import {
   SaveFavourite,
 } from '../../../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../../../shared/index.ts';
 import { Went } from '../../../../../../shared/index.ts';
@@ -32,6 +33,7 @@ export const AgentsShape = Actor.define('Agents', {
     'The accounts the Assistant works with on one Computer, such as Claude or ChatGPT: signing in to one, what is left of its plan, its name, and signing out. It also installs and updates Claude Code there, and opens the page of the models',
   requires: [
     Cloud,
+    CloudUi,
     ConnectServer,
     ...Replica.requires(
       KnownAgents,

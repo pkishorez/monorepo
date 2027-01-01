@@ -17,6 +17,7 @@ import {
 } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
@@ -45,6 +46,7 @@ export const ChatShape = Actor.define('Chat', {
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
   requires: [
     Cloud,
+    CloudUi,
     ConnectServer,
     CardFrames,
     ...Replica.requires(MessagesOfChat, CardPage, DecideAsk, AddAskedApp),

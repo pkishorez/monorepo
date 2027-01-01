@@ -352,7 +352,8 @@ export const operations = {
     }),
   remove: (self, { agentId }) =>
     Effect.gen(function* () {
-      yield* liveAgent(self, agentId);
+      const { model } = yield* ready(self);
+      if (!liveAgents(model).some((agent) => agent.agentId === agentId)) return;
       yield* self.send({
         _tag: 'RemoveAsked',
         agentId,

@@ -15,24 +15,25 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 import type { AgentSeen, ChatSeen } from '../../../../../../replica/index.ts';
 import { chatLine } from '../shared/index.ts';
 import type { Unsent } from '../shared/index.ts';
-import { useUnsaid } from '../../../view/shared/index.ts';
+import { about } from '../../../shared/index.ts';
+import { RowSaving, SavingRow, useUnsaid } from '../../../view/shared/index.ts';
 import { ChatActions } from './shared/index.ts';
 
 const DOTS = { Working: 'busy', Waiting: 'waiting', Resting: null } as const;
 
 export function ChatRows({
+  computerId,
   chats,
   open,
-  isHere,
   unsentIn,
   agentOf,
   onOpen,
   onRename,
   onRemove,
 }: {
+  readonly computerId: string;
   readonly chats: ReadonlyArray<ChatSeen>;
   readonly open: string | null;
-  readonly isHere: boolean;
   readonly unsentIn: (chatId: string) => Unsent | null;
   readonly agentOf: (agentId: string) => AgentSeen | null;
   readonly onOpen: (chatId: string) => void;
@@ -46,27 +47,30 @@ export function ChatRows({
         const unsent = unsentIn(chatId);
         return (
           <ListItem key={chatId} divider="none">
-            <ContextMenu
-              label={title}
-              items={
-                <ChatActions
-                  isOff={!isHere || unsent !== null}
-                  onRename={() => onRename(chat)}
-                  onRemove={() => onRemove(chatId)}
+            <SavingRow about={about.chat(computerId, chatId)} name={title}>
+              <ContextMenu
+                label={title}
+                items={
+                  <ChatActions
+                    isOff={unsent !== null}
+                    onRename={() => onRename(chat)}
+                    onRemove={() => onRemove(chatId)}
+                  />
+                }
+              >
+                <ChatRow
+                  chat={chat}
+                  about={about.chat(computerId, chatId)}
+                  isOpen={chatId === open}
+                  saving={unsent?.saving ?? 'saved'}
+                  line={chatLine(
+                    unsent === null ? chat : { ...chat, status: 'Resting' },
+                    agentOf(chat.agentId),
+                  )}
+                  onOpen={() => onOpen(chatId)}
                 />
-              }
-            >
-              <ChatRow
-                chat={chat}
-                isOpen={chatId === open}
-                saving={unsent?.saving ?? 'saved'}
-                line={chatLine(
-                  unsent === null ? chat : { ...chat, status: 'Resting' },
-                  agentOf(chat.agentId),
-                )}
-                onOpen={() => onOpen(chatId)}
-              />
-            </ContextMenu>
+              </ContextMenu>
+            </SavingRow>
           </ListItem>
         );
       })}
@@ -76,12 +80,14 @@ export function ChatRows({
 
 function ChatRow({
   chat: { chatId, title, status, saidAt },
+  about,
   isOpen,
   saving,
   line,
   onOpen,
 }: {
   readonly chat: ChatSeen;
+  readonly about: string;
   readonly isOpen: boolean;
   readonly saving: SavingStatus;
   readonly line: string;
@@ -116,6 +122,7 @@ function ChatRow({
           )}
         </span>
       </ListText>
+      {saving === 'saved' && <RowSaving about={about} />}
       {saving === 'queued' ? (
         <span className="shrink-0 text-label text-muted-foreground">
           In queue

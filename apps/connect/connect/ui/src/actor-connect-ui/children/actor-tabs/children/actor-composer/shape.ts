@@ -15,6 +15,7 @@ import {
   StartChat,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
+import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
 import { Account, Connections, TalkId } from '../../../../shared/index.ts';
@@ -100,6 +101,7 @@ export const ComposerShape = Actor.define('Composer', {
     'What the User says next to the Assistant, in one chat or to start a new one: spoken, written down and sent, or typed. It keeps what is not sent yet while something else is shown, and says which account and model it goes to',
   requires: [
     Cloud,
+    CloudUi,
     ConnectServer,
     Microphone,
     ...Replica.requires(

@@ -21,7 +21,6 @@ import type {
   AgentSeen,
   ChatSettings,
 } from '../../../../../../../../replica/index.ts';
-import { reachOf } from '../../../../../../../shared/index.ts';
 import { howLine, modelUsed, withModel } from '../../../../../shared/index.ts';
 import { AccountMark, How } from '../../../../../view/shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
@@ -76,7 +75,6 @@ function Choosing(self: Self) {
   const shown = agentsShown(props);
   const favourites = favouritesShown(self);
   const chosen = modelChosen(props);
-  const isOff = !isNew && reachOf(props) === null;
   const pick = (one: AgentSeen, picked: ChatSettings) =>
     send({
       _tag: 'SetupPicked',
@@ -118,7 +116,6 @@ function Choosing(self: Self) {
               favourites={favourites}
               agent={agent}
               model={chosen}
-              isOff={isOff}
               onPick={pick}
             />
           </TabsPanel>
@@ -129,10 +126,10 @@ function Choosing(self: Self) {
               className={PANEL_CLASS}
             >
               <AccountModels
+                computerId={props.computer.computerId}
                 agent={one}
                 chosen={one.agentId === agent?.agentId ? chosen : null}
                 favourites={favourites}
-                isOff={isOff}
                 onPick={(model) =>
                   pick(
                     one,
@@ -168,7 +165,6 @@ function Choosing(self: Self) {
         <How
           agent={agent}
           settings={settings}
-          isOff={isOff}
           onSettings={(changed) => pick(agent, changed)}
         />
       )}

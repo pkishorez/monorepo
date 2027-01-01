@@ -6,7 +6,6 @@ import { Card } from './card.tsx';
 export function AskToDelete({
   ask: { question, app, computer },
   self,
-  isOff,
   onDecide,
 }: AskProps<'Delete'>) {
   const from = `From ${nameOf(self.props.apps, app)}${computer === null ? '' : ` on ${computer}`}`;
@@ -19,18 +18,10 @@ export function AskToDelete({
         <p className="text-label text-pretty text-muted-foreground">{from}</p>
       </div>
       <div className="flex gap-3">
-        <Button
-          variant="destructive"
-          disabled={isOff}
-          onClick={() => onDecide(true)}
-        >
+        <Button variant="destructive" onClick={() => onDecide(true)}>
           Delete
         </Button>
-        <Button
-          variant="quiet"
-          disabled={isOff}
-          onClick={() => onDecide(false)}
-        >
+        <Button variant="quiet" onClick={() => onDecide(false)}>
           Keep
         </Button>
       </div>

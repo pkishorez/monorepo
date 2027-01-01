@@ -185,9 +185,12 @@ export const scheduleTools = (server: LiveInstance<typeof Server>) => {
             return answerFor(after);
           }).pipe(orNotDone),
         unschedule: (one) =>
-          schedules.operations
-            .remove(one)
-            .pipe(Effect.map(answerFor), orNotDone),
+          Effect.gen(function* () {
+            const removed = yield* schedules.operations.remove(one);
+            return removed === null
+              ? yield* notDone('This is not scheduled any more.')
+              : answerFor(removed);
+          }).pipe(orNotDone),
       }),
     ),
   );

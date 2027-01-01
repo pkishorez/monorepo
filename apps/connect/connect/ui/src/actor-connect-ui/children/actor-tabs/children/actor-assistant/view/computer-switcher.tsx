@@ -5,7 +5,8 @@ import { Button } from '@kestack/web-platform/ui/components/button';
 import type { Computer } from '../../../../../../replica/index.ts';
 import { awayLine } from '../../../../../shared/index.ts';
 import type { Connections } from '../../../../../shared/index.ts';
-import { computerStatus } from '../../../shared/index.ts';
+import { about, computerStatus } from '../../../shared/index.ts';
+import { SavingMark } from '../../../view/shared/index.ts';
 
 export function ComputerSwitcher({
   computer,
@@ -58,16 +59,21 @@ export function ComputerSwitcher({
                 ))}
               </List>
               {computers.length > 1 && (
-                <Button
-                  variant="secondary"
-                  className="mt-4"
-                  disabled={isPrimary}
-                  onClick={onMakePrimary}
-                >
-                  {isPrimary
-                    ? `Always opens on ${computer.name}`
-                    : `Always open on ${computer.name}`}
-                </Button>
+                <div className="mt-4 flex items-center gap-3">
+                  <Button
+                    variant="secondary"
+                    disabled={isPrimary}
+                    onClick={onMakePrimary}
+                  >
+                    {isPrimary
+                      ? `Always opens on ${computer.name}`
+                      : `Always open on ${computer.name}`}
+                  </Button>
+                  <SavingMark
+                    about={about.computer(computer.computerId)}
+                    name={computer.name}
+                  />
+                </div>
               )}
             </>
           ),

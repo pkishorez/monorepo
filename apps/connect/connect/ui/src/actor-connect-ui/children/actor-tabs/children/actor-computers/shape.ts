@@ -40,25 +40,6 @@ const AppId = Schema.String.annotate({ examples: ['todos', 'notes'] });
 
 const ComputerId = Schema.String.annotate({ examples: ['ada-macbook'] });
 
-const Reached = Schema.Array(
-  Schema.Struct({
-    computerId: Schema.String,
-    at: Schema.NullOr(
-      Schema.Struct({ address: Schema.String, key: Schema.String }),
-    ),
-  }),
-).annotate({
-  examples: [
-    [
-      {
-        computerId: 'ada-macbook',
-        at: { address: 'https://ada-macbook.test', key: 'one' },
-      },
-    ],
-    [{ computerId: 'ada-macbook', at: null }],
-  ],
-});
-
 export const ComputersShape = Actor.define('Computers', {
   description:
     'The User’s Computers, as Cloud last said, each with its Apps and agents, and the settings opened from them',
@@ -139,9 +120,7 @@ export const ComputersShape = Actor.define('Computers', {
         'Stops everything Connect runs on a Computer, runs its Apps again, or takes a stopped one off the list.',
     }),
     DataUnwanted: { computerId: ComputerId, app: AppId },
-    ChangeKept: {
-      computers: Reached,
-    },
+    ChangeKept: { computerId: ComputerId },
     DataDeleted: {},
     ChangeRefused: { why: Why },
     NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },

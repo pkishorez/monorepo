@@ -7,7 +7,9 @@ import {
   DialogContent,
 } from '@kestack/web-platform/ui/components/dialog';
 import { linkTo, reachOf } from '../../../../../../../../../shared/index.ts';
+import { about } from '../../../../../../../shared/index.ts';
 import type { Place } from '../../../../../../../shared/index.ts';
+import { useAdds } from '../../../../../../../view/shared/index.ts';
 import { AddRow, AppRow } from '../../../view/shared/index.ts';
 import type { LocalAppsShape } from '../shape.ts';
 import { appsHere, appsWaiting } from '../shared/index.ts';
@@ -23,6 +25,7 @@ export function Body(
   const [isAdding, setAdding] = useState(false);
   const link = linkTo(connections, computer);
   const isHere = reachOf(props) !== null;
+  const adds = useAdds(computerId);
   const go = (to: Place) => send({ _tag: 'Went', to });
   return (
     <div {...root}>
@@ -32,6 +35,7 @@ export function Body(
             <AppRow
               key={app.id}
               app={app}
+              about={about.app(computerId, app.id)}
               computer={name}
               isAway={link === 'Stopped' || link === 'Unreached'}
               onOpen={() => go({ _tag: 'OpenApp', app: app.id, thing: null })}
@@ -42,10 +46,11 @@ export function Body(
               onRemove={() => send({ _tag: 'RemoveAsked', app: app.id })}
             />
           ))}
-          {appsWaiting(self).map((app) => (
+          {appsWaiting(self, adds).map((app) => (
             <WaitingRow
               key={app.folder}
               app={app}
+              about={about.folder(computerId, app.folder)}
               isOff={!isHere}
               onAdd={(adds) => send({ _tag: 'AddAsked', ...adds })}
             />

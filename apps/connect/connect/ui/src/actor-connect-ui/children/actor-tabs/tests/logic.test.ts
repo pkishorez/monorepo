@@ -63,6 +63,20 @@ describe('Tabs', () => {
     expect(s.model.opened).toEqual([]);
   });
 
+  it('drops a refused change that is discarded, but not one that is being read or tried again', () => {
+    const s = Story.start(Tabs, { input: HOME, props });
+    const ran = (verb: string) =>
+      s.running.filter(({ name }) => name.endsWith(`.${verb}`)).length;
+    const open = { _tag: 'WhyOpened', changeId: 'one', name: 'Milk' } as const;
+    s.send(open).send({ _tag: 'RefusalGone', changeId: 'one' });
+    expect(ran('dismiss')).toBe(0);
+    s.send({ _tag: 'TryAgainAsked' }).send({ _tag: 'DiscardAsked' });
+    expect([ran('retry'), ran('dismiss')]).toEqual([1, 0]);
+    s.send(open).send({ _tag: 'DiscardAsked' });
+    expect(s.model.whyOpen).toBeNull();
+    expect(ran('dismiss')).toBe(1);
+  });
+
   it('stays on its tab when an App behind it is gone', () => {
     const s = Story.start(Tabs, { input: HOME, props });
     s.send({ _tag: 'Went', to: todos }).send({ _tag: 'Went', to: notes });

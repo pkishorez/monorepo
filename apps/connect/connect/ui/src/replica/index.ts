@@ -1,5 +1,13 @@
-import { Effect, Layer, Result, Schedule, Schema, Stream } from 'effect';
-import { Replica, Sync } from '@kestack/replica-toolkit';
+import {
+  Effect,
+  Layer,
+  Option,
+  Result,
+  Schedule,
+  Schema,
+  Stream,
+} from 'effect';
+import { Replica, ReplicaOffline, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
   Computer,
@@ -30,10 +38,14 @@ import {
   ReduceMotion,
 } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
+import { CloudUi } from '../services/cloud-ui/contract/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
+import type {
+  CloudRefused,
+  CloudUnreachable,
+} from '../services/cloud/contract/index.ts';
 import { ConnectServer } from '../services/connect-server/contract/index.ts';
 import type {
-  AskRefused,
   ConnectServerUnreachable,
   Reach as ReachOfServer,
 } from '../services/connect-server/contract/index.ts';
@@ -94,6 +106,65 @@ export const KnownComputers = Replica.single('computers', {
     ),
 });
 
+const offline = (cause: unknown) => Effect.fail(new ReplicaOffline({ cause }));
+
+const whileSignedIn = (account: string) =>
+  Effect.flatMap(CloudUi, ({ accounts }) =>
+    Stream.runHead(accounts.watch).pipe(
+      Effect.flatMap(Effect.fromOption),
+      Effect.filterOrFail((now) => now.account.id === account),
+      Effect.catch(offline),
+    ),
+  );
+
+const cloudLine = ({ account }: { readonly account: string }) =>
+  `${AccountGroup.path({ account })}/cloud`;
+
+const sendToCloud = <A, R = never>(
+  account: string,
+  ask: (
+    cloud: Cloud['Service'],
+  ) => Effect.Effect<A, CloudRefused | CloudUnreachable, R>,
+) =>
+  whileSignedIn(account).pipe(
+    Effect.andThen(Effect.flatMap(Cloud, ask)),
+    Effect.catchTags({
+      CloudUnreachable: offline,
+      CloudRefused: (refused) => Effect.fail(notDone(refused)),
+    }),
+  );
+
+const thenTellComputers =
+  <A>(
+    change: (
+      cloud: Cloud['Service'],
+    ) => Effect.Effect<A, CloudRefused | CloudUnreachable>,
+  ) =>
+  (cloud: Cloud['Service']) =>
+    Effect.gen(function* () {
+      const server = yield* ConnectServer;
+      const computers = yield* cloud.computers.get;
+      const answer = yield* change(cloud);
+      yield* Effect.forEach(
+        computers,
+        ({ status }) =>
+          status._tag === 'Online'
+            ? Effect.ignore(
+                server.cloud.check({
+                  address: status.address,
+                  key: status.key,
+                }),
+              )
+            : Effect.void,
+        { concurrency: 'unbounded', discard: true },
+      ).pipe(Effect.forkDetach);
+      return answer;
+    });
+
+const TheComputer = { account: Schema.String, computer: Schema.String };
+
+const Line = Schema.Struct(TheComputer);
+
 export const KnownApps = Replica.single('apps', {
   group: AccountGroup,
   schema: Apps,
@@ -126,6 +197,7 @@ const WhichFavourite = {
 };
 
 export const SaveFavourite = Replica.mutation('SaveFavourite', {
+  queue: cloudLine,
   requires: { known: KnownFavourites },
   args: Schema.Struct({ ...OfAccount, favourite: Favourite }),
   error: NotDone,
@@ -134,13 +206,12 @@ export const SaveFavourite = Replica.mutation('SaveFavourite', {
       now.favourites = withFavourite(now.favourites, favourite);
     });
   },
-  run: ({ favourite }) =>
-    Effect.flatMap(Cloud, ({ favourites }) => favourites.save(favourite)).pipe(
-      Effect.mapError(notDone),
-    ),
+  run: ({ account, favourite }) =>
+    sendToCloud(account, ({ favourites }) => favourites.save(favourite)),
 });
 
 export const MoveFavourite = Replica.mutation('MoveFavourite', {
+  queue: cloudLine,
   requires: { known: KnownFavourites },
   args: Schema.Struct({ ...WhichFavourite, to: Schema.Finite }),
   error: NotDone,
@@ -149,13 +220,12 @@ export const MoveFavourite = Replica.mutation('MoveFavourite', {
       now.favourites = withFavouriteAt(now.favourites, which, to);
     });
   },
-  run: ({ account: _, to, ...which }) =>
-    Effect.flatMap(Cloud, ({ favourites }) => favourites.move(which, to)).pipe(
-      Effect.mapError(notDone),
-    ),
+  run: ({ account, to, ...which }) =>
+    sendToCloud(account, ({ favourites }) => favourites.move(which, to)),
 });
 
 export const RemoveFavourite = Replica.mutation('RemoveFavourite', {
+  queue: cloudLine,
   requires: { known: KnownFavourites },
   args: Schema.Struct(WhichFavourite),
   error: NotDone,
@@ -164,10 +234,8 @@ export const RemoveFavourite = Replica.mutation('RemoveFavourite', {
       now.favourites = withoutFavourite(now.favourites, which);
     });
   },
-  run: ({ account: _, ...which }) =>
-    Effect.flatMap(Cloud, ({ favourites }) => favourites.remove(which)).pipe(
-      Effect.mapError(notDone),
-    ),
+  run: ({ account, ...which }) =>
+    sendToCloud(account, ({ favourites }) => favourites.remove(which)),
 });
 
 export const WantedFile = Schema.Struct({
@@ -232,6 +300,7 @@ const withApp =
       : computer;
 
 export const AddApp = Replica.mutation('AddApp', {
+  queue: cloudLine,
   requires: { known: KnownComputers },
   args: Schema.Struct(OneApp),
   error: NotDone,
@@ -240,25 +309,31 @@ export const AddApp = Replica.mutation('AddApp', {
       now.computers = now.computers.map(withApp(computerId, app));
     });
   },
-  run: ({ computerId, app }) =>
-    Effect.flatMap(Cloud, (cloud) =>
-      cloud.apps.add({ computerId, appId: app }),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ account, computerId, app }) =>
+    sendToCloud(
+      account,
+      thenTellComputers(({ apps }) => apps.add({ computerId, appId: app })),
+    ),
 });
 
 export const AddLocalApp = Replica.mutation('AddLocalApp', {
+  queue: cloudLine,
   requires: { known: KnownComputers },
   args: Schema.Struct({ ...OfAccount, computerId: Schema.String, ...NewApp }),
   error: NotDone,
   optimistic: () => {},
-  run: ({ computerId, folder, app }) =>
-    Effect.flatMap(Cloud, ({ localApps }) =>
-      localApps.add({ computerId, folder, app }),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ account, computerId, folder, app }) =>
+    sendToCloud(
+      account,
+      thenTellComputers(({ localApps }) =>
+        localApps.add({ computerId, folder, app }),
+      ),
+    ),
   commit: (_, { account }, { known }) => known.at({ account }).refresh(),
 });
 
 export const RemoveApp = Replica.mutation('RemoveApp', {
+  queue: cloudLine,
   requires: { known: KnownComputers },
   args: Schema.Struct(OneApp),
   error: NotDone,
@@ -271,13 +346,15 @@ export const RemoveApp = Replica.mutation('RemoveApp', {
       );
     });
   },
-  run: ({ computerId, app }) =>
-    Effect.flatMap(Cloud, (cloud) =>
-      cloud.apps.remove({ computerId, appId: app }),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ account, computerId, app }) =>
+    sendToCloud(
+      account,
+      thenTellComputers(({ apps }) => apps.remove({ computerId, appId: app })),
+    ),
 });
 
 export const ChangeComputer = Replica.mutation('ChangeComputer', {
+  queue: cloudLine,
   requires: { known: KnownComputers },
   args: Schema.Struct({
     ...OfAccount,
@@ -309,31 +386,33 @@ export const ChangeComputer = Replica.mutation('ChangeComputer', {
       });
     });
   },
-  run: ({ computerId, to }) =>
-    Effect.gen(function* () {
-      const { computers } = yield* Cloud;
-      const change = {
-        Running: computers.start,
-        Stopped: computers.stop,
-        Removed: computers.remove,
-      }[to];
-      yield* change(computerId);
-    }).pipe(Effect.mapError(notDone)),
+  run: ({ account, computerId, to }) =>
+    sendToCloud(
+      account,
+      thenTellComputers(({ computers }) => {
+        switch (to) {
+          case 'Running':
+            return computers.start(computerId);
+          case 'Stopped':
+            return computers.stop(computerId);
+          case 'Removed':
+            return computers.remove(computerId);
+        }
+      }),
+    ),
 });
 
 export const DeleteData = Replica.mutation('DeleteData', {
-  requires: {},
+  queue: (one) => `${lineTo(one)}/data/${one.app}`,
+  requires: { computers: KnownComputers },
   args: Schema.Struct({
-    ...Reach,
-    computerId: Schema.String,
+    ...TheComputer,
     app: Schema.String,
   }),
   error: NotDone,
   optimistic: () => {},
-  run: ({ address, key, app }) =>
-    Effect.flatMap(ConnectServer, ({ appData }) =>
-      appData.delete({ address, key }, app),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ app, ...line }) =>
+    onceThere(line, ({ appData }, at) => appData.delete(at, app)),
 });
 
 export const BuildLocalApp = Replica.mutation('BuildLocalApp', {
@@ -376,17 +455,22 @@ export const LocalAppsMade = Replica.single('local-apps-made', {
         ),
 });
 
-const reachIn = (account: string, computer: string) =>
+const reachIn = (
+  account: string,
+  computer: string,
+  serverSha256: string | null = null,
+) =>
   KnownComputers.effect.stream({ account }).pipe(
     Stream.map((read) => {
-      const status =
+      const found =
         read._tag === 'Pending'
           ? undefined
           : read.value?.computers.find(
               ({ computerId }) => computerId === computer,
-            )?.status;
-      return status?._tag === 'Online'
-        ? { address: status.address, key: status.key }
+            );
+      return found?.status._tag === 'Online' &&
+        (serverSha256 === null || found.serverSha256 === serverSha256)
+        ? { address: found.status.address, key: found.status.key }
         : null;
     }),
     Stream.changesWith(
@@ -395,49 +479,70 @@ const reachIn = (account: string, computer: string) =>
     ),
   );
 
-const Line = Schema.Struct({ account: Schema.String, computer: Schema.String });
-
 const TO_DIAL_AGAIN = '5 seconds';
+
+const fromReached =
+  <A>(
+    watch: (
+      server: ConnectServer['Service'],
+      at: ReachOfServer,
+    ) => Stream.Stream<A, ConnectServerUnreachable>,
+  ) =>
+  <E, R>(reached: Stream.Stream<ReachOfServer | null, E, R>) =>
+    reached.pipe(
+      Stream.switchMap((at) =>
+        at === null
+          ? Stream.never
+          : Stream.unwrap(
+              Effect.map(ConnectServer, (server) => watch(server, at)),
+            ).pipe(Stream.retry(Schedule.spaced(TO_DIAL_AGAIN))),
+      ),
+    );
 
 const fromComputer = <A>(
   account: string,
   computer: string,
-  watch: (
-    server: ConnectServer['Service'],
-    at: ReachOfServer,
-  ) => Stream.Stream<A, ConnectServerUnreachable>,
-) =>
-  reachIn(account, computer).pipe(
-    Stream.switchMap((at) =>
-      at === null
-        ? Stream.never
-        : Stream.unwrap(
-            Effect.map(ConnectServer, (server) => watch(server, at)),
-          ).pipe(Stream.retry(Schedule.spaced(TO_DIAL_AGAIN))),
-    ),
+  watch: Parameters<typeof fromReached<A>>[0],
+) => reachIn(account, computer).pipe(fromReached(watch));
+
+const onThisRelease = ({ account, computer }: typeof Line.Type) =>
+  whileSignedIn(account).pipe(
+    Effect.andThen(Effect.flatMap(CloudUi, ({ release }) => release.get)),
+    Effect.catch(offline),
+    Effect.map(({ serverSha256 }) => reachIn(account, computer, serverSha256)),
+    Stream.unwrap,
   );
 
 const onceThere = (
-  { account, computer }: typeof Line.Type,
+  line: typeof Line.Type,
   ask: (
     server: ConnectServer['Service'],
     at: ReachOfServer,
-  ) => Effect.Effect<void, AskRefused | ConnectServerUnreachable>,
+  ) => Effect.Effect<
+    void,
+    | ConnectServerUnreachable
+    | { readonly _tag: string; readonly message: string }
+  >,
 ) =>
-  fromComputer(account, computer, (server, at) =>
-    Stream.fromEffect(
-      ask(server, at).pipe(
-        Effect.map(() => Result.succeed(undefined)),
-        Effect.catchTag('AskRefused', (refused) =>
-          Effect.succeed(Result.fail(notDone(refused))),
+  onThisRelease(line).pipe(
+    fromReached((server, at) =>
+      Stream.fromEffect(
+        ask(server, at).pipe(
+          Effect.map(() => Result.succeed(undefined)),
+          Effect.catch((error) =>
+            error._tag === 'ConnectServerUnreachable'
+              ? Effect.fail(error as ConnectServerUnreachable)
+              : Effect.succeed(Result.fail(notDone(error))),
+          ),
         ),
       ),
     ),
-  ).pipe(
     Stream.runHead,
-    Effect.flatMap(Effect.fromOption),
-    Effect.orDie,
-    Effect.flatMap(Effect.fromResult),
+    Effect.flatMap((answer) =>
+      Option.isNone(answer)
+        ? Effect.die('it stopped waiting for the Computer')
+        : Effect.fromResult(answer.value),
+    ),
   );
 
 const lineTo = ({ account, computer }: typeof Line.Type) =>
@@ -455,13 +560,7 @@ export const KnownAgents = Replica.single('agents', {
     }),
 });
 
-const OnComputer = {
-  account: Schema.String,
-  computer: Schema.String,
-  ...Reach,
-};
-
-const OneAgent = { ...OnComputer, agentId: Schema.String };
+const OneAgent = { ...TheComputer, agentId: Schema.String };
 
 export const ProvidersThere = Replica.single('providers-there', {
   args: Schema.Struct({ at: Schema.NullOr(Schema.Struct(Reach)) }),
@@ -477,7 +576,8 @@ export const ProvidersThere = Replica.single('providers-there', {
 });
 
 export const RenameAgent = Replica.mutation('RenameAgent', {
-  requires: { known: KnownAgents },
+  queue: lineTo,
+  requires: { known: KnownAgents, computers: KnownComputers },
   args: Schema.Struct({ ...OneAgent, name: Schema.String }),
   error: NotDone,
   optimistic: ({ account, computer, agentId, name }, { known }) => {
@@ -487,14 +587,13 @@ export const RenameAgent = Replica.mutation('RenameAgent', {
       );
     });
   },
-  run: ({ address, key, agentId, name }) =>
-    Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.rename({ address, key }, agentId, name),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ agentId, name, ...line }) =>
+    onceThere(line, ({ agents }, at) => agents.rename(at, agentId, name)),
 });
 
 export const RemoveAgent = Replica.mutation('RemoveAgent', {
-  requires: { known: KnownAgents },
+  queue: lineTo,
+  requires: { known: KnownAgents, computers: KnownComputers },
   args: Schema.Struct(OneAgent),
   error: NotDone,
   optimistic: ({ account, computer, agentId }, { known }) => {
@@ -502,15 +601,11 @@ export const RemoveAgent = Replica.mutation('RemoveAgent', {
       now.agents = now.agents.filter((agent) => agent.agentId !== agentId);
     });
   },
-  run: ({ address, key, agentId }) =>
-    Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.remove({ address, key }, agentId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ agentId, ...line }) =>
+    onceThere(line, ({ agents }, at) => agents.remove(at, agentId)),
 });
 
-const TheComputer = { account: Schema.String, computer: Schema.String };
-
-const OneChat = { ...OnComputer, chatId: Schema.String };
+const OneChat = { ...TheComputer, chatId: Schema.String };
 
 const NewPrompt = { promptId: Schema.String, text: Schema.String };
 
@@ -619,7 +714,7 @@ const Said = {
 
 export const StartChat = Replica.mutation('StartChat', {
   queue: lineTo,
-  requires: { chats: Chats, known: KnownComputers },
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct({
     ...Said,
     agentId: Schema.String,
@@ -637,7 +732,7 @@ export const StartChat = Replica.mutation('StartChat', {
 
 export const SendToChat = Replica.mutation('SendToChat', {
   queue: lineTo,
-  requires: { chats: Chats, known: KnownComputers },
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct(Said),
   error: NotDone,
   optimistic: (
@@ -663,7 +758,8 @@ const MESSAGES = [StartChat, SendToChat] as const;
 export const SentMessages = Replica.transactions(MESSAGES);
 
 export const ChangeChat = Replica.mutation('ChangeChat', {
-  requires: { chats: Chats },
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct({ ...OneChat, settings: ChatSettings }),
   error: NotDone,
   optimistic: ({ account, computer, chatId, settings }, { chats }) => {
@@ -671,10 +767,8 @@ export const ChangeChat = Replica.mutation('ChangeChat', {
       chat.settings = settings;
     });
   },
-  run: ({ address, key, chatId, settings }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.change({ address, key }, chatId, settings),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, settings, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.change(at, chatId, settings)),
 });
 
 const withoutAsk =
@@ -685,7 +779,8 @@ const withoutAsk =
   };
 
 export const DecideAsk = Replica.mutation('DecideAsk', {
-  requires: { chats: Chats },
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct({
     ...OneChat,
     askId: Schema.String,
@@ -696,16 +791,17 @@ export const DecideAsk = Replica.mutation('DecideAsk', {
   optimistic: ({ account, computer, chatId, askId }, { chats }) => {
     chats.at({ account, computer }).update(chatId, withoutAsk(askId));
   },
-  run: ({ address, key, chatId, askId, isYes, when }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.decide({ address, key }, chatId, askId, isYes, when),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, askId, isYes, when, ...line }) =>
+    onceThere(line, ({ chats }, at) =>
+      chats.decide(at, chatId, askId, isYes, when),
+    ),
 });
 
 export const AddAskedApp = Replica.mutation('AddAskedApp', {
   requires: { chats: Chats, known: KnownComputers, there: LocalAppsMade },
   args: Schema.Struct({
     ...OneChat,
+    ...Reach,
     askId: Schema.String,
     ...NewApp,
     isNew: Schema.Boolean,
@@ -734,7 +830,8 @@ export const AddAskedApp = Replica.mutation('AddAskedApp', {
 });
 
 export const RenameChat = Replica.mutation('RenameChat', {
-  requires: { chats: Chats },
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct({ ...OneChat, title: Schema.String }),
   error: NotDone,
   optimistic: ({ account, computer, chatId, title }, { chats }) => {
@@ -742,10 +839,8 @@ export const RenameChat = Replica.mutation('RenameChat', {
       chat.title = title;
     });
   },
-  run: ({ address, key, chatId, title }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.rename({ address, key }, chatId, title),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, title, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.rename(at, chatId, title)),
 });
 
 export const KnownSchedules = Replica.single('schedules', {
@@ -773,32 +868,30 @@ export const KnownMemories = Replica.single('memories', {
 });
 
 export const RemoveChat = Replica.mutation('RemoveChat', {
-  requires: { chats: Chats },
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
   args: Schema.Struct(OneChat),
   error: NotDone,
   optimistic: ({ account, computer, chatId }, { chats }) => {
     chats.at({ account, computer }).delete(chatId);
   },
-  run: ({ address, key, chatId }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.remove({ address, key }, chatId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chatId, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.remove(at, chatId)),
 });
 
 export const RestoreChat = Replica.mutation('RestoreChat', {
-  requires: { chats: Chats },
-  args: Schema.Struct({ ...OnComputer, chat: ChatSeen }),
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
+  args: Schema.Struct({ ...TheComputer, chat: ChatSeen }),
   error: NotDone,
   optimistic: ({ account, computer, chat }, { chats }) => {
     chats.at({ account, computer }).insert(chat);
   },
-  run: ({ address, key, chat }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.restore({ address, key }, chat.chatId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ chat, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.restore(at, chat.chatId)),
 });
 
-const OneSchedule = { ...OnComputer, scheduleId: Schema.String };
+const OneSchedule = { ...TheComputer, scheduleId: Schema.String };
 
 const stateAfter = (
   { state }: ScheduleSeen,
@@ -809,7 +902,8 @@ const stateAfter = (
 };
 
 export const ChangeSchedule = Replica.mutation('ChangeSchedule', {
-  requires: { known: KnownSchedules },
+  queue: lineTo,
+  requires: { known: KnownSchedules, computers: KnownComputers },
   args: Schema.Struct({ ...OneSchedule, change: ScheduleChange }),
   error: NotDone,
   optimistic: ({ account, computer, scheduleId, change }, { known }) => {
@@ -825,14 +919,15 @@ export const ChangeSchedule = Replica.mutation('ChangeSchedule', {
       );
     });
   },
-  run: ({ address, key, scheduleId, change }) =>
-    Effect.flatMap(ConnectServer, ({ schedules }) =>
-      schedules.change({ address, key }, scheduleId, change),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ scheduleId, change, ...line }) =>
+    onceThere(line, ({ schedules }, at) =>
+      schedules.change(at, scheduleId, change),
+    ),
 });
 
 export const RemoveSchedule = Replica.mutation('RemoveSchedule', {
-  requires: { known: KnownSchedules },
+  queue: lineTo,
+  requires: { known: KnownSchedules, computers: KnownComputers },
   args: Schema.Struct(OneSchedule),
   error: NotDone,
   optimistic: ({ account, computer, scheduleId }, { known }) => {
@@ -842,60 +937,66 @@ export const RemoveSchedule = Replica.mutation('RemoveSchedule', {
       );
     });
   },
-  run: ({ address, key, scheduleId }) =>
-    Effect.flatMap(ConnectServer, ({ schedules }) =>
-      schedules.remove({ address, key }, scheduleId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ scheduleId, ...line }) =>
+    onceThere(line, ({ schedules }, at) => schedules.remove(at, scheduleId)),
 });
 
 export const RestoreSchedule = Replica.mutation('RestoreSchedule', {
-  requires: { known: KnownSchedules },
-  args: Schema.Struct({ ...OnComputer, schedule: ScheduleSeen }),
+  queue: lineTo,
+  requires: { known: KnownSchedules, computers: KnownComputers },
+  args: Schema.Struct({ ...TheComputer, schedule: ScheduleSeen }),
   error: NotDone,
   optimistic: ({ account, computer, schedule }, { known }) => {
     known.at({ account, computer }).update((now) => {
-      now.schedules = [schedule, ...now.schedules];
+      now.schedules = [
+        schedule,
+        ...now.schedules.filter(
+          ({ scheduleId }) => scheduleId !== schedule.scheduleId,
+        ),
+      ];
     });
   },
-  run: ({ address, key, schedule }) =>
-    Effect.flatMap(ConnectServer, ({ schedules }) =>
-      schedules.restore({ address, key }, schedule.scheduleId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ schedule, ...line }) =>
+    onceThere(line, ({ schedules }, at) =>
+      schedules.restore(at, schedule.scheduleId),
+    ),
 });
 
-const OneMemory = Schema.Struct({ ...OnComputer, memory: MemorySeen });
-
 export const ForgetMemory = Replica.mutation('ForgetMemory', {
-  requires: { known: KnownMemories },
-  args: Schema.Struct({ ...OnComputer, memoryId: Schema.String }),
+  queue: lineTo,
+  requires: { known: KnownMemories, computers: KnownComputers },
+  args: Schema.Struct({ ...TheComputer, memoryId: Schema.String }),
   error: NotDone,
   optimistic: ({ account, computer, memoryId }, { known }) => {
     known.at({ account, computer }).update((now) => {
       now.memories = now.memories.filter((one) => one.memoryId !== memoryId);
     });
   },
-  run: ({ address, key, memoryId }) =>
-    Effect.flatMap(ConnectServer, ({ memories }) =>
-      memories.forget({ address, key }, memoryId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ memoryId, ...line }) =>
+    onceThere(line, ({ memories }, at) => memories.forget(at, memoryId)),
 });
 
 export const RestoreMemory = Replica.mutation('RestoreMemory', {
-  requires: { known: KnownMemories },
-  args: OneMemory,
+  queue: lineTo,
+  requires: { known: KnownMemories, computers: KnownComputers },
+  args: Schema.Struct({ ...TheComputer, memory: MemorySeen }),
   error: NotDone,
   optimistic: ({ account, computer, memory }, { known }) => {
     known.at({ account, computer }).update((now) => {
-      now.memories = [memory, ...now.memories];
+      now.memories = [
+        memory,
+        ...now.memories.filter(({ memoryId }) => memoryId !== memory.memoryId),
+      ];
     });
   },
-  run: ({ address, key, memory }) =>
-    Effect.flatMap(ConnectServer, ({ memories }) =>
-      memories.restore({ address, key }, memory.memoryId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ memory, ...line }) =>
+    onceThere(line, ({ memories }, at) =>
+      memories.restore(at, memory.memoryId),
+    ),
 });
 
 export const MakePrimary = Replica.mutation('MakePrimary', {
+  queue: cloudLine,
   requires: { known: KnownComputers },
   args: Schema.Struct({ ...OfAccount, computerId: Schema.String }),
   error: NotDone,
@@ -907,23 +1008,45 @@ export const MakePrimary = Replica.mutation('MakePrimary', {
       }));
     });
   },
-  run: ({ computerId }) =>
-    Effect.flatMap(Cloud, ({ computers }) =>
-      computers.makePrimary(computerId),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ account, computerId }) =>
+    sendToCloud(account, ({ computers }) => computers.makePrimary(computerId)),
 });
 
-export const replicaLayer = Replica.outbox(MESSAGES).pipe(
-  Layer.provideMerge(
-    Layer.mergeAll(
-      KnownAgents.layer,
-      KnownSchedules.layer,
-      KnownMemories.layer,
-      Chats.layer,
-      ChatMessages.layer,
-      CardPage.layer,
-    ),
-  ),
+const CHANGES = [
+  ...MESSAGES,
+  SaveFavourite,
+  MoveFavourite,
+  RemoveFavourite,
+  AddApp,
+  AddLocalApp,
+  RemoveApp,
+  ChangeComputer,
+  MakePrimary,
+  DeleteData,
+  RenameAgent,
+  RemoveAgent,
+  ChangeChat,
+  DecideAsk,
+  RenameChat,
+  RemoveChat,
+  RestoreChat,
+  ChangeSchedule,
+  RemoveSchedule,
+  RestoreSchedule,
+  ForgetMemory,
+  RestoreMemory,
+] as const;
+
+export const Changes = Replica.transactions(CHANGES);
+
+const knownLayer = Layer.mergeAll(
+  KnownAgents.layer,
+  KnownSchedules.layer,
+  KnownMemories.layer,
+  Chats.layer,
+  ChatMessages.layer,
+  CardPage.layer,
+).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       KnownComputers.layer,
@@ -938,6 +1061,10 @@ export const replicaLayer = Replica.outbox(MESSAGES).pipe(
       LocalAppsMade.layer,
     ),
   ),
+);
+
+export const replicaLayer = Replica.outbox(CHANGES).pipe(
+  Layer.provideMerge(knownLayer),
 );
 
 export {
@@ -960,3 +1087,5 @@ export {
 
 export type { LocalInfo };
 export type WantedFile = typeof WantedFile.Type;
+
+export type ChangeMade = (typeof Changes.data.initial)[number];

@@ -80,6 +80,7 @@ export const operations = {
   deleteData: (self, { id }) =>
     Effect.gen(function* () {
       const { model, state } = yield* self.get;
+      if (state._tag === 'Watching' && !model.withData.includes(id)) return;
       if (state._tag !== 'Watching' || !leftBehind(model).includes(id))
         return yield* Effect.fail({
           _tag: 'Refused',
