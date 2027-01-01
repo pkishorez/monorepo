@@ -5,7 +5,7 @@ import { computers, facts, onMacbook } from './places.ts';
 const { text } = Locator;
 
 export const oneComputer = Flow.opens('Opens Connect, with one Computer', {
-  starts: 'signed in as Ada, one Computer',
+  starts: 'Ada signed in, one Computer',
   at: computers,
   see: [text(macbook.name), text('Give it something to do')],
 });
@@ -13,7 +13,7 @@ export const oneComputer = Flow.opens('Opens Connect, with one Computer', {
 export const claudeSignedOut = Flow.opens(
   'Opens Connect, with Claude signed out',
   {
-    starts: 'signed in as Ada, one Computer, Claude signed out',
+    starts: 'Ada signed in, Claude signed out',
     at: computers,
     do: [onMacbook(codingAgents.do.SignOut({ home: '/Users/ada/.claude' }))],
     see: [text(macbook.name)],

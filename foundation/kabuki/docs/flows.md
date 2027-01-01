@@ -95,7 +95,7 @@ export const flows = Flow.group('Assistant', {
 - **What goes in lives beside the Flows, under a short name**: `week` holds what is
   asked, what Claude answers and how it ends, so a Flow stays readable.
 - **`starts`**, on an opening, says how things are as the app opens, in a few words:
-  `starts: 'signed in as Ada, one Computer'`. DevTools shows it under each Flow.
+  `starts: 'Ada signed in, one Computer'`. DevTools shows it under each Flow.
 - **`url`** opens a routed app somewhere. An opening's `do` holds only Fakes'
   controls, run before the app starts.
 - A Step's name says all that tells it from the others of its Place. Two

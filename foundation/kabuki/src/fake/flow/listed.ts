@@ -10,7 +10,7 @@ interface Holding {
 export interface ListedOpening {
   readonly id: string;
   readonly name: string;
-  /** What is there as it opens, in words: `signed in as Ada, one Computer`. */
+  /** What is there as it opens, in words: `Ada signed in, one Computer`. */
   readonly starts?: string | null;
   readonly at: string;
   readonly gives: ReadonlyArray<string>;
