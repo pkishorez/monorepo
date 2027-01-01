@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.*;
 import android.os.IBinder;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import java.io.*;
@@ -17,7 +18,13 @@ public final class RecordingService extends Service {
     private Thread writer;
     private volatile boolean running;
     private volatile boolean paused;
-    private volatile double level;
+    private static final int BLOCK=800;
+    private static final int MOST=40;
+    private final java.util.ArrayDeque<Double> peaks=new java.util.ArrayDeque<>();
+    private long blocks;
+    private long frames;
+    private int peak;
+    private int filled;
     private static final String CHANNEL="recording";
 
     static synchronized void start(Context context, File file, PluginCall call) {
@@ -34,10 +41,36 @@ public final class RecordingService extends Service {
 
     static synchronized JSObject status(File file) {
         JSObject result=new JSObject();
-        result.put("frames",file.length()/2);
-        result.put("state",isActive(file)?(current.paused?"paused":"recording"):"stopped");
-        result.put("level",isActive(file)?current.level:0);
+        JSObject wave=new JSObject();
+        RecordingService service=isActive(file)?current:null;
+        if (service==null) {
+            result.put("frames",file.length()/2);
+            result.put("state","stopped");
+            wave.put("from",0);
+            wave.put("peaks",new JSArray());
+        } else synchronized (service.peaks) {
+            result.put("frames",service.frames);
+            result.put("state",service.paused?"paused":"recording");
+            wave.put("from",service.blocks-service.peaks.size());
+            wave.put("peaks",new JSArray(service.peaks));
+        }
+        result.put("wave",wave);
         return result;
+    }
+
+    private void heard(byte[] buffer,int count) {
+        synchronized (peaks) {
+            frames+=count/2;
+            for (int i=1;i<count;i+=2) {
+                peak=Math.max(peak,Math.abs((buffer[i]<<8)|(buffer[i-1]&255)));
+                if (++filled<BLOCK) continue;
+                peaks.addLast(peak/32768.0);
+                blocks++;
+                peak=0;
+                filled=0;
+                if (peaks.size()>MOST) peaks.removeFirst();
+            }
+        }
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -90,10 +123,8 @@ public final class RecordingService extends Service {
                 int count=mic.read(buffer,0,buffer.length);
                 if (!running || paused) continue;
                 if (count<0) throw new IOException("Microphone interrupted");
-                int peak=0;
-                for (int i=1;i<count;i+=2) peak=Math.max(peak,Math.abs((buffer[i]<<8)|(buffer[i-1]&255)));
-                level=peak/32768.0;
                 out.write(buffer,0,count);
+                heard(buffer,count);
                 unsynced+=count;
                 if (unsynced>=64000) { out.getFD().sync(); unsynced=0; }
             }

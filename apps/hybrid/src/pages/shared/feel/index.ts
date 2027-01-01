@@ -6,4 +6,4 @@ export {
   keepSettings,
   readSettings,
 } from './feel.ts';
-export { playSound, soundMoments } from './sounds.ts';
+export { playSound, soundMoments, warmSound } from './sounds.ts';

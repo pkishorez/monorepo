@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { memo, type ReactElement, type ReactNode } from 'react';
 import { GestureProvider, GestureZone } from '@kestack/use-gesture';
 import { Router } from '@kestack/kabuki/react/routing';
 import {
@@ -259,6 +259,15 @@ function Mark() {
   );
 }
 
+const ScreenBar = memo(function ScreenBar({ title }: { title: string }) {
+  return (
+    <Bar
+      title={<HeaderTitle className="md:pl-1">{title}</HeaderTitle>}
+      actions={<ThemeToggle />}
+    />
+  );
+});
+
 export function Screen({
   title,
   subtitle,
@@ -273,15 +282,7 @@ export function Screen({
   readonly children: ReactNode;
 }) {
   return (
-    <Page
-      scroll={!fill}
-      header={
-        <Bar
-          title={<HeaderTitle className="md:pl-1">{title}</HeaderTitle>}
-          actions={<ThemeToggle />}
-        />
-      }
-    >
+    <Page scroll={!fill} header={<ScreenBar title={title} />}>
       {fill ? (
         children
       ) : (

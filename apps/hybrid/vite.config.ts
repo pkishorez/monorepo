@@ -8,7 +8,10 @@ export default defineConfig({
   plugins: [
     app({
       name: 'Hybrid',
-      pwa: { dev: true, precache: { include: ['assets/*.wasm'] } },
+      pwa: {
+        dev: true,
+        precache: { include: ['assets/*.wasm', 'assets/valley-*.svg'] },
+      },
     }),
   ],
 });

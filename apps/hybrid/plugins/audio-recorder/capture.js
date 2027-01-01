@@ -10,10 +10,12 @@ class Capture extends AudioWorkletProcessor {
     };
   }
   process(inputs) {
-    for (const value of inputs[0]?.[0] ?? []) {
+    const sound = inputs[0]?.[0];
+    if (!sound) return true;
+    for (let i = 0; i < sound.length; i++) {
       this.buffer[this.used++] = Math.min(
         32767,
-        Math.max(-32768, value * 32768),
+        Math.max(-32768, sound[i] * 32768),
       );
       if (this.used === this.buffer.length) {
         this.port.postMessage(this.buffer, [this.buffer.buffer]);

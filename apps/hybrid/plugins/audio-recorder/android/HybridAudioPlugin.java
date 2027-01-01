@@ -45,7 +45,7 @@ public class HybridAudioPlugin extends Plugin {
     @PluginMethod public void read(PluginCall call) {
         try (RandomAccessFile audio=new RandomAccessFile(file(call),"r")) {
             int frames=call.getInt("length",0);
-            if (frames<1 || frames>240000) throw new IllegalArgumentException("Invalid range");
+            if (frames<1 || frames>480000) throw new IllegalArgumentException("Invalid range");
             byte[] data=new byte[frames*2];
             audio.seek(call.getInt("start",0)*2L);
             audio.readFully(data);

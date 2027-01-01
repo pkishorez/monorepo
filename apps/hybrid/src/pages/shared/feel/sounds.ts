@@ -58,13 +58,25 @@ const ring = (audio: AudioContext, note: Note) => {
   tone.stop(end + 0.02);
 };
 
+const awake = (): AudioContext => {
+  opened ??= openAudio();
+  if (opened.state !== 'running') void opened.resume();
+  return opened;
+};
+
 export const playSound = async (moment: Moment): Promise<void> => {
   const notes = NOTES[moment];
   if (notes === undefined) return;
-  opened ??= openAudio();
-  if (opened.state !== 'running') await opened.resume();
-  for (const note of notes) ring(opened, note);
+  const audio = awake();
+  if (audio.state !== 'running') await audio.resume();
+  for (const note of notes) ring(audio, note);
 };
+
+export const warmSound = Effect.callback<void>(() => {
+  const warm = () => void awake();
+  addEventListener('pointerup', warm);
+  return Effect.sync(() => removeEventListener('pointerup', warm));
+});
 
 export const soundMoments: Stream.Stream<Moment> = Stream.callback<Moment>(
   (queue) =>

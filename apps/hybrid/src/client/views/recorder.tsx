@@ -1,15 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useSpring,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { MicIcon, FlagIcon } from 'lucide-react';
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuTrigger,
+  MenuSeparator,
+} from '@kestack/web-platform/ui/components/menu';
+import { MicIcon, ChevronDownIcon, CheckIcon } from 'lucide-react';
 import { Pages, routes, type Action } from '../../pages/index.ts';
-import { Card, Hint, Screen, Section } from './shared/index.ts';
+import { Screen, Hint } from './shared/index.ts';
 import { active, type Marker } from '../../../plugins/audio-recorder/index.ts';
-import { timeline } from '../../../plugins/transcription/index.ts';
-
-const time = (ms: number) =>
-  new Date(ms).toISOString().slice(ms >= 3600000 ? 11 : 14, 22);
+import {
+  ARRIVE,
+  GLIDE,
+  Landscape,
+  MarkerList,
+  MarkerRow,
+  Recordings,
+  Swap,
+  VoiceBar,
+  Words,
+  clock,
+  interval,
+  usePlayback,
+  type Phase,
+} from './recording/index.ts';
 export function RecordingLink() {
   const { route } = Router.useRouter<typeof routes>();
   return route?._tag === 'Recorder' ? null : (
@@ -23,82 +49,124 @@ export function RecordingLink() {
   );
 }
 
-function Landscape({
-  markers,
-  mark,
-}: {
-  markers: readonly Marker[];
-  mark?: ((x: number, y: number) => void) | undefined;
-}) {
-  return (
-    <button
-      type="button"
-      className="block w-full overflow-hidden rounded-xl"
-      aria-label="Mark a point on the landscape"
-      disabled={!mark}
-      onClick={(e) => {
-        const box = e.currentTarget.getBoundingClientRect();
-        if (!e.detail) mark?.(0.5, 0.5);
-        else
-          mark?.(
-            (e.clientX - box.left) / box.width,
-            (e.clientY - box.top) / box.height,
-          );
-      }}
-    >
-      <svg viewBox="0 0 640 168" className="w-full" aria-hidden>
-        <defs>
-          <linearGradient id="sky" x2="0" y2="1">
-            <stop stopColor="#9bbec1" />
-            <stop offset="1" stopColor="#ffe6b9" />
-          </linearGradient>
-        </defs>
-        <rect width="640" height="168" fill="url(#sky)" />
-        <circle cx="468" cy="46" r="24" fill="#fff2cb" />
-        <path
-          d="M0 93L120 30 206 86 306 46 454 111 640 61V168H0"
-          fill="#77918f"
-        />
-        <path d="M0 55L194 116 358 97 560 58 640 85V168H0" fill="#3b6461" />
-        <path d="M0 117Q230 99 640 118V168H0" fill="#9bc5be" />
-        <path d="M0 94L289 137 180 168H0M640 109L420 168H640" fill="#224744" />
-        {markers.map(({ id, metadata: m }, i) =>
-          m &&
-          typeof m === 'object' &&
-          'x' in m &&
-          typeof m.x === 'number' &&
-          'y' in m &&
-          typeof m.y === 'number' ? (
-            <g key={id} transform={`translate(${m.x * 640} ${m.y * 168})`}>
-              <circle r="16" fill="#a23d14" stroke="white" strokeWidth={2} />
-              <text y={6} textAnchor="middle" fill="white" fontSize="18">
-                {i + 1}
-              </text>
-            </g>
-          ) : null,
-        )}
-      </svg>
-    </button>
-  );
+const tabs = ['Transcript', 'Markers'] as const;
+type Tab = (typeof tabs)[number];
+const NONE: readonly Marker[] = [];
+
+function Elapsed({ time }: { time: MotionValue<number> }) {
+  return <motion.span>{useTransform(time, clock)}</motion.span>;
 }
 
-function Meter({ value }: { value: number }) {
-  const [levels, set] = useState<number[]>([]);
-  useEffect(() => {
-    set((before) => [...before.slice(-69), value]);
-  }, [value]);
+const Heading = memo(function Heading({
+  tab,
+  setTab,
+  photo,
+  setPhoto,
+}: {
+  tab: Tab;
+  setTab: (tab: Tab) => void;
+  photo: boolean;
+  setPhoto: (photo: boolean) => void;
+}) {
   return (
-    <div className="flex h-12 items-center justify-end gap-0.5" aria-hidden>
-      {levels.map((n, i) => (
-        <span
-          key={i}
-          className="w-1 rounded-full bg-foreground"
-          style={{ height: Math.max(2, 48 * Math.sqrt(n)) }}
-        />
-      ))}
+    <header className="mb-3 flex items-center justify-between">
+      <h1 className="text-[23px] font-semibold tracking-tight">Valley walk</h1>
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button
+              variant="secondary"
+              className="min-h-11 w-32 rounded-full"
+            />
+          }
+        >
+          {tab}
+          <ChevronDownIcon size={15} />
+        </MenuTrigger>
+        <MenuContent>
+          {tabs.map((label) => (
+            <MenuItem key={label} onSelect={() => setTab(label)}>
+              <CheckIcon className={label === tab ? '' : 'invisible'} />
+              {label}
+            </MenuItem>
+          ))}
+          <MenuSeparator />
+          <MenuItem onSelect={() => setPhoto(!photo)}>
+            {photo ? 'Hide landscape' : 'Show landscape'}
+          </MenuItem>
+        </MenuContent>
+      </Menu>
+    </header>
+  );
+});
+
+const Message = memo(function Message({ children }: { children: string }) {
+  return (
+    <AnimatePresence initial={false}>
+      {children && (
+        <motion.p
+          key={children}
+          {...ARRIVE}
+          transition={GLIDE}
+          className="pointer-events-none absolute inset-x-0 top-4 text-[21px] leading-[1.6] font-medium tracking-[-.015em] text-foreground/40 sm:text-[23px]"
+        >
+          {children}
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+});
+
+const Light = memo(function Light({
+  live,
+  recording,
+}: {
+  live: boolean;
+  recording: boolean;
+}) {
+  return (
+    <motion.span
+      aria-hidden
+      initial={false}
+      animate={{
+        opacity: live ? 1 : 0.35,
+        transform: recording ? 'scale(1)' : 'scale(0.75)',
+      }}
+      transition={GLIDE}
+      className={`size-2 rounded-full transition-colors ${live ? 'bg-destructive' : 'bg-foreground'}`}
+    />
+  );
+});
+
+const Notes = memo(function Notes({
+  errors,
+  failed,
+  hint,
+  retry,
+}: {
+  errors: string;
+  failed: boolean;
+  hint: string;
+  retry: () => void;
+}) {
+  return (
+    <div className="mt-4 text-center">
+      {errors && <Hint tone="error">{errors}</Hint>}
+      {failed ? (
+        <>
+          <Hint tone="error">
+            Transcription stopped. Audio is saved separately.
+          </Hint>
+          <Button variant="ghost" onClick={retry}>
+            Retry transcription
+          </Button>
+        </>
+      ) : (
+        <Hint>{hint}</Hint>
+      )}
     </div>
   );
-}
+});
 
 export const RecorderView = View.make(
   Pages.RecorderLive,
@@ -106,280 +174,248 @@ export const RecorderView = View.make(
     const {
       selected: r,
       recordings,
-      level,
+      wave,
       error,
       failed,
       transcript,
       progress,
+      engine,
     } = model.state;
-    const { url, busy } = model;
-    const player = useRef<HTMLAudioElement>(null);
-    const [at, setAt] = useState(0);
-    const [detail, setDetail] = useState('');
-    const [confirm, setConfirm] = useState(false);
-    const live = r && active(r);
+    const { url, busy, peaks } = model;
+    const [selected, setSelected] = useState<string | null>(null);
+    const [range, setRange] = useState<number | null>(null);
+    const [photo, setPhoto] = useState(true);
+    const [tab, setTab] = useState<Tab>('Transcript');
+    const [asked, setAsked] = useState<Phase | null>(null);
+    const live = !!r && active(r);
     const recording = r?.state === 'recording';
-    const act = (action: typeof Action.Type) => send({ _tag: 'Act', action });
-    useEffect(
-      () => () => {
-        if (url) URL.revokeObjectURL(url);
-      },
-      [url],
-    );
-    useEffect(() => {
-      setAt(0);
-      setDetail('');
-      setConfirm(false);
-    }, [r?.id]);
-    const seek = (ms: number) => {
-      setAt(ms);
-      if (player.current) {
-        player.current.currentTime = ms / 1000;
-        void player.current.play();
-      } else if (r && !live) send({ _tag: 'Play', id: r.id });
-    };
-    const markers = r?.markers ?? [];
     const duration = (r?.frames ?? 0) / 16;
+    const marks = r?.markers ?? NONE;
+    const refused = !busy && !!error;
+    const act = useCallback(
+      (action: typeof Action.Type) => send({ _tag: 'Act', action }),
+      [send],
+    );
+    const load = useCallback(
+      (id: string) => send({ _tag: 'Play', id }),
+      [send],
+    );
+    const playback = usePlayback({
+      id: r && !live ? r.id : null,
+      url,
+      duration,
+      load,
+    });
+    const { time, playing, replaying, seek, pause } = playback;
+    const loudness = useSpring(1, { visualDuration: 0.18, bounce: 0 });
+    const loud = recording ? (wave.peaks.at(-1) ?? 0) : 0;
+    const heardMs = useRef(duration);
+    useEffect(() => {
+      heardMs.current = duration;
+    }, [duration]);
+    useEffect(() => {
+      loudness.set(1 + Math.min(1, Math.sqrt(loud)) * 0.9);
+    }, [loud, loudness]);
+    useEffect(() => {
+      setSelected(null);
+      setRange(null);
+    }, [r?.id]);
+    useEffect(() => setAsked(null), [r?.state, refused]);
+    const select = useCallback(
+      (m: Marker) => {
+        setTab('Transcript');
+        setSelected((id) => (live && id === m.id ? null : m.id));
+        if (!live) seek(m.atMs);
+      },
+      [live, seek],
+    );
+    const preview = useCallback((drawing: boolean) => {
+      setRange(drawing ? heardMs.current : null);
+      if (drawing) setSelected(null);
+    }, []);
+    const mark = useCallback(
+      () =>
+        act({
+          type: 'mark',
+          label: 'Bookmark',
+          metadata: { kind: 'bookmark' },
+        }),
+      [act],
+    );
+    const retry = useCallback(() => act({ type: 'retry' }), [act]);
+    const record = useCallback(() => {
+      pause();
+      setAsked('starting');
+      setTab('Transcript');
+      act({ type: 'start' });
+    }, [act, pause]);
+    const finish = useCallback(() => {
+      setAsked('saving');
+      act({ type: 'stop' });
+    }, [act]);
+    const phase: Phase =
+      asked ??
+      (live
+        ? recording
+          ? 'recording'
+          : 'paused'
+        : !r
+          ? 'ready'
+          : url === null
+            ? 'saving'
+            : 'saved');
+    const isHeld = phase === 'paused';
+    const hold = useCallback(() => {
+      setAsked(isHeld ? 'recording' : 'paused');
+      act({ type: isHeld ? 'resume' : 'pause' });
+    }, [act, isHeld]);
+    const scrub = useCallback((ms: number) => seek(ms, false), [seek]);
+    const focused = marks.find((m) => m.id === selected);
+    const waiting = !!r && !failed && transcript.frames < r.frames;
+    const hasWords = transcript.words.length + transcript.draft.length > 0;
+    const message = hasWords
+      ? ''
+      : !r
+        ? 'Your words appear here as you speak.'
+        : failed
+          ? 'The transcript is unavailable.'
+          : live
+            ? 'Listening…'
+            : waiting
+              ? 'Finding your words…'
+              : 'No speech in this recording.';
+    const status =
+      phase === 'starting'
+        ? 'Starting'
+        : phase === 'saving'
+          ? 'Saving'
+          : phase === 'paused'
+            ? 'Paused'
+            : waiting && progress > 0 && progress < 100
+              ? 'Getting the speech model'
+              : live
+                ? ''
+                : waiting
+                  ? 'Transcribing'
+                  : r?.state === 'interrupted'
+                    ? 'Recovered'
+                    : '';
     return (
       <Screen title="Audio recorder">
-        <div {...root} className="mx-auto max-w-2xl space-y-6">
-          <Card className="space-y-4">
-            <div className="flex items-center justify-between">
-              <strong>
-                {r?.state === 'interrupted'
-                  ? 'Recovered audio'
-                  : live
-                    ? recording
-                      ? 'Recording'
-                      : 'Paused'
+        <MotionConfig reducedMotion="user">
+          <div {...root} className="mx-auto max-w-2xl space-y-6">
+            <div>
+              <Heading
+                tab={tab}
+                setTab={setTab}
+                photo={photo}
+                setPhoto={setPhoto}
+              />
+              {photo && (
+                <Landscape
+                  key={r?.id ?? 'new'}
+                  markers={marks}
+                  recording={recording}
+                  time={time}
+                  replaying={replaying}
+                  selected={selected}
+                  act={act}
+                  select={select}
+                  preview={preview}
+                />
+              )}
+              <MarkerRow
+                marks={marks}
+                select={select}
+                selected={selected}
+                recording={recording}
+                mark={mark}
+                hint={
+                  recording && photo
+                    ? 'Draw or tap on the picture as you talk.'
+                    : live
+                      ? 'Mark a moment as you talk.'
+                      : r
+                        ? 'No markers in this recording.'
+                        : 'Draw on the picture while you record.'
+                }
+              />
+              <div className="flex h-8 items-center justify-between text-[13px] text-muted-foreground tabular-nums">
+                <Swap name={focused ? interval(focused) : status || tab} />
+                <span className="flex h-8 items-center gap-2 rounded-full bg-foreground/5 px-3 font-medium text-foreground">
+                  <Light live={live} recording={phase === 'recording'} />
+                  <span>
+                    {live ? clock(duration) : <Elapsed time={time} />}
+                    {!live && r && (
+                      <span className="text-muted-foreground">
+                        {' / ' + clock(duration)}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </div>
+              {tab === 'Transcript' ? (
+                <div className="relative">
+                  <Words
+                    key={r?.id ?? 'new'}
+                    transcript={transcript}
+                    markers={marks}
+                    selected={selected}
+                    range={range}
+                    time={time}
+                    replaying={replaying}
+                    live={live}
+                    hearing={recording}
+                    loudness={loudness}
+                    seek={seek}
+                  />
+                  <Message>{message}</Message>
+                </div>
+              ) : (
+                <MarkerList marks={marks} select={select} />
+              )}
+              <div className="mt-3">
+                <VoiceBar
+                  phase={phase}
+                  transcribing={waiting}
+                  time={time}
+                  duration={duration}
+                  wave={wave}
+                  peaks={peaks}
+                  markers={marks}
+                  selected={selected}
+                  playing={playing}
+                  seek={scrub}
+                  play={playback.toggle}
+                  hold={hold}
+                  record={record}
+                  finish={finish}
+                />
+                {url && <audio src={url} {...playback.audio} />}
+              </div>
+              <Notes
+                errors={[error, playback.error].filter(Boolean).join(' ')}
+                failed={failed}
+                retry={retry}
+                hint={
+                  live
+                    ? `Your recording stays on this device. Words by ${engine}.`
                     : r
-                      ? 'Saved recording'
-                      : 'Ready to record'}
-              </strong>
-              <span className="font-mono tabular-nums">{time(duration)}</span>
+                      ? 'Tap a word or marker to play from that moment.'
+                      : 'On-device English transcription'
+                }
+              />
             </div>
-            <Landscape
-              markers={url ? markers.filter((m) => m.atMs <= at) : markers}
-              mark={
-                recording
-                  ? (x, y) =>
-                      act({
-                        type: 'mark',
-                        label: 'Point ' + (markers.length + 1),
-                        metadata: {
-                          kind: 'image.tap',
-                          image: 'landscape',
-                          x,
-                          y,
-                        },
-                      })
-                  : undefined
-              }
-            />
-            {live ? (
-              <>
-                <Meter value={recording ? level : 0} />
-                <Hint>Tap the landscape to mark a point while you speak.</Hint>
-              </>
-            ) : (
-              <Hint>
-                Audio stays on this device. English transcription downloads a
-                model on first use.
-              </Hint>
-            )}
-            {r && !live && url && (
-              <audio
-                className="w-full"
-                controls
-                ref={player}
-                src={url}
-                onLoadedMetadata={(e) => {
-                  e.currentTarget.currentTime = at / 1000;
-                }}
-                onTimeUpdate={(e) => setAt(e.currentTarget.currentTime * 1000)}
+            {!live && recordings.length > 0 && (
+              <Recordings
+                recordings={recordings}
+                shown={r?.id ?? null}
+                busy={busy}
+                act={act}
               />
             )}
-            <div className="flex flex-wrap gap-2">
-              {live ? (
-                <>
-                  <Button
-                    disabled={busy || !recording}
-                    onClick={() =>
-                      act({
-                        type: 'mark',
-                        label: 'Marker ' + (markers.length + 1),
-                        metadata: { kind: 'bookmark' },
-                      })
-                    }
-                  >
-                    <FlagIcon />
-                    Mark
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() =>
-                      act({ type: recording ? 'pause' : 'resume' })
-                    }
-                  >
-                    {recording ? 'Pause' : 'Resume'}
-                  </Button>
-                  <Button disabled={busy} onClick={() => act({ type: 'stop' })}>
-                    Stop
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    disabled={busy}
-                    onClick={() => act({ type: 'start' })}
-                  >
-                    <MicIcon />
-                    {r ? 'New recording' : 'Record'}
-                  </Button>
-                  {r && !url && (
-                    <Button
-                      disabled={busy}
-                      variant="ghost"
-                      onClick={() => seek(0)}
-                    >
-                      Load audio
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
-            {error && <Hint tone="error">{error}</Hint>}
-            {url === '' && (
-              <Hint tone="error">Could not load the saved audio.</Hint>
-            )}
-          </Card>
-          {r && (
-            <Section title="Transcript">
-              <Card className="space-y-3">
-                {markers.length > 0 && (
-                  <div className="relative h-1 rounded-full bg-muted">
-                    {markers.map((m) => (
-                      <span
-                        key={m.id}
-                        className="absolute -top-1 h-3 w-0.5 bg-foreground"
-                        style={{
-                          left:
-                            Math.min(
-                              100,
-                              (m.atMs / Math.max(1, duration)) * 100,
-                            ) + '%',
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-                <div className="text-body leading-9">
-                  {timeline(transcript.words, markers).map((item, index) => {
-                    const marker = item._tag === 'Marker';
-                    const current =
-                      !marker &&
-                      !!url &&
-                      item.atMs <= at &&
-                      at < (item.endMs ?? item.atMs + 300);
-                    return (
-                      <button
-                        key={marker ? item.id : item.atMs + '-' + index}
-                        className={`min-h-11 rounded-md px-1 ${marker ? 'bg-muted text-sm' : current ? 'bg-foreground text-background' : 'hover:bg-muted'}`}
-                        onClick={() => {
-                          setDetail(
-                            marker
-                              ? time(item.atMs) +
-                                  ' · ' +
-                                  JSON.stringify(item.metadata)
-                              : time(item.atMs) +
-                                  (item.endMs === null
-                                    ? ''
-                                    : ' – ' + time(item.endMs)),
-                          );
-                          if (!live) seek(item.atMs);
-                        }}
-                      >
-                        {marker
-                          ? '⚑ ' + item.label + ' · ' + time(item.atMs)
-                          : item.text}
-                      </button>
-                    );
-                  })}
-                </div>
-                {detail && (
-                  <div className="font-mono text-xs break-all">{detail}</div>
-                )}
-                {failed ? (
-                  <>
-                    <Hint tone="error">
-                      Transcription stopped. Your audio is separate.
-                    </Hint>
-                    <Button onClick={() => act({ type: 'retry' })}>
-                      Retry transcription
-                    </Button>
-                  </>
-                ) : (
-                  <Hint>
-                    {transcript.frames < r.frames
-                      ? progress > 0 && progress < 100
-                        ? 'Downloading model file · ' + progress + '%'
-                        : 'Transcribing · ' + time(transcript.frames / 16)
-                      : live
-                        ? 'Listening…'
-                        : transcript.words.length
-                          ? 'Select a word or marker to jump to its audio.'
-                          : 'No speech recognized.'}
-                  </Hint>
-                )}
-              </Card>
-            </Section>
-          )}
-          {!live && recordings.length > 0 && (
-            <Section title="On this device">
-              <Card>
-                {recordings.map((item) => (
-                  <button
-                    key={item.id}
-                    className="flex min-h-11 w-full items-center justify-between text-left"
-                    disabled={busy}
-                    onClick={() => act({ type: 'open', id: item.id })}
-                  >
-                    <span>
-                      {item.id === r?.id ? '✓ ' : ''}
-                      {new Date(item.created).toLocaleString()}
-                    </span>
-                    <span>{time(item.frames / 16)}</span>
-                  </button>
-                ))}
-                {r && (
-                  <div className="mt-3 flex gap-2">
-                    {confirm ? (
-                      <>
-                        <Button
-                          variant="ghost"
-                          onClick={() => setConfirm(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          disabled={busy}
-                          onClick={() => act({ type: 'remove', id: r.id })}
-                        >
-                          Delete audio and transcript
-                        </Button>
-                      </>
-                    ) : (
-                      <Button variant="ghost" onClick={() => setConfirm(true)}>
-                        Delete selected recording
-                      </Button>
-                    )}
-                  </div>
-                )}
-              </Card>
-            </Section>
-          )}
-        </div>
+          </div>
+        </MotionConfig>
       </Screen>
     );
   },
