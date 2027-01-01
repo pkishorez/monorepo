@@ -10,7 +10,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@kestack/web-platform/ui/components/drawer';
-import type { Recording } from '../../../../plugins/audio-recorder/index.ts';
+import type { SavedNote } from '@kestack/plugin-voice';
 import type { Action } from '../../../pages/index.ts';
 import { Section } from '../shared/index.ts';
 import { clock } from './clock.ts';
@@ -19,11 +19,13 @@ export const Recordings = memo(function Recordings({
   recordings,
   shown,
   busy,
+  open,
   act,
 }: {
-  recordings: readonly Recording[];
+  recordings: readonly SavedNote[];
   shown: string | null;
   busy: boolean;
+  open: (id: string) => void;
   act: (action: typeof Action.Type) => void;
 }) {
   return (
@@ -33,7 +35,7 @@ export const Recordings = memo(function Recordings({
           key={item.id}
           haptic="light"
           onClick={() => {
-            if (!busy) act({ type: 'open', id: item.id });
+            if (!busy) open(item.id);
           }}
           className="flex min-h-12 w-full items-center gap-2 border-b border-foreground/10 text-sm"
         >
@@ -42,9 +44,7 @@ export const Recordings = memo(function Recordings({
             className={item.id === shown ? '' : 'invisible'}
           />
           {new Date(item.created).toLocaleString()}
-          <span className="ml-auto tabular-nums">
-            {clock(item.frames / 16)}
-          </span>
+          <span className="ml-auto tabular-nums">{clock(item.ms)}</span>
         </Pressable>
       ))}
       {shown && (

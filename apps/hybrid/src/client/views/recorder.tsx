@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -18,9 +18,9 @@ import {
   MenuSeparator,
 } from '@kestack/web-platform/ui/components/menu';
 import { MicIcon, ChevronDownIcon, CheckIcon } from 'lucide-react';
-import { Pages, routes, type Action } from '../../pages/index.ts';
+import { isActive, Pages, routes, type Action } from '../../pages/index.ts';
 import { Screen, Hint } from './shared/index.ts';
-import { active, type Marker } from '../../../plugins/audio-recorder/index.ts';
+import type { Mark, NoteNow } from '@kestack/plugin-voice';
 import {
   ARRIVE,
   GLIDE,
@@ -51,7 +51,9 @@ export function RecordingLink() {
 
 const tabs = ['Transcript', 'Markers'] as const;
 type Tab = (typeof tabs)[number];
-const NONE: readonly Marker[] = [];
+const NONE: readonly Mark[] = [];
+const SILENCE: NoteNow['wave'] = { from: 0, peaks: [] };
+const NO_WORDS: Pick<NoteNow, 'words' | 'draft'> = { words: [], draft: [] };
 
 function Elapsed({ time }: { time: MotionValue<number> }) {
   return <motion.span>{useTransform(time, clock)}</motion.span>;
@@ -171,26 +173,27 @@ const Notes = memo(function Notes({
 export const RecorderView = View.make(
   Pages.RecorderLive,
   ({ root, model, send }) => {
-    const {
-      selected: r,
-      recordings,
-      wave,
-      error,
-      failed,
-      transcript,
-      progress,
-      engine,
-    } = model.state;
-    const { url, busy, peaks } = model;
+    const { recordings, now, error, url, busy, peaks } = model;
+    const r = recordings.find(({ id }) => id === model.selected);
+    const shown = now ?? r;
+    const wave = now?.wave ?? SILENCE;
+    const failed = !!now && now.problem !== null;
+    const preparing = now?.preparing ?? null;
     const [selected, setSelected] = useState<string | null>(null);
     const [range, setRange] = useState<number | null>(null);
     const [photo, setPhoto] = useState(true);
     const [tab, setTab] = useState<Tab>('Transcript');
     const [asked, setAsked] = useState<Phase | null>(null);
-    const live = !!r && active(r);
-    const recording = r?.state === 'recording';
-    const duration = (r?.frames ?? 0) / 16;
-    const marks = r?.markers ?? NONE;
+    const live = !!shown && isActive(shown);
+    const recording = shown?.state === 'Recording';
+    const duration = shown?.ms ?? 0;
+    const marks = r?.marks ?? NONE;
+    const words = now?.words;
+    const draft = now?.draft;
+    const transcript = useMemo(
+      () => (words && draft ? { words, draft } : NO_WORDS),
+      [words, draft],
+    );
     const refused = !busy && !!error;
     const act = useCallback(
       (action: typeof Action.Type) => send({ _tag: 'Act', action }),
@@ -220,9 +223,9 @@ export const RecorderView = View.make(
       setSelected(null);
       setRange(null);
     }, [r?.id]);
-    useEffect(() => setAsked(null), [r?.state, refused]);
+    useEffect(() => setAsked(null), [shown?.state, refused]);
     const select = useCallback(
-      (m: Marker) => {
+      (m: Mark) => {
         setTab('Transcript');
         setSelected((id) => (live && id === m.id ? null : m.id));
         if (!live) seek(m.atMs);
@@ -233,16 +236,12 @@ export const RecorderView = View.make(
       setRange(drawing ? heardMs.current : null);
       if (drawing) setSelected(null);
     }, []);
-    const mark = useCallback(
-      () =>
-        act({
-          type: 'mark',
-          label: 'Bookmark',
-          metadata: { kind: 'bookmark' },
-        }),
-      [act],
+    const mark = useCallback(() => act({ type: 'bookmark' }), [act]);
+    const retry = useCallback(() => send({ _tag: 'Retried' }), [send]);
+    const open = useCallback(
+      (id: string) => send({ _tag: 'Opened', id }),
+      [send],
     );
-    const retry = useCallback(() => act({ type: 'retry' }), [act]);
     const record = useCallback(() => {
       pause();
       setAsked('starting');
@@ -271,7 +270,7 @@ export const RecorderView = View.make(
     }, [act, isHeld]);
     const scrub = useCallback((ms: number) => seek(ms, false), [seek]);
     const focused = marks.find((m) => m.id === selected);
-    const waiting = !!r && !failed && transcript.frames < r.frames;
+    const waiting = !!r && !failed && !model.isWritten;
     const hasWords = transcript.words.length + transcript.draft.length > 0;
     const message = hasWords
       ? ''
@@ -291,13 +290,13 @@ export const RecorderView = View.make(
           ? 'Saving'
           : phase === 'paused'
             ? 'Paused'
-            : waiting && progress > 0 && progress < 100
+            : waiting && preparing !== null
               ? 'Getting the speech model'
               : live
                 ? ''
                 : waiting
                   ? 'Transcribing'
-                  : r?.state === 'interrupted'
+                  : shown?.state === 'Interrupted'
                     ? 'Recovered'
                     : '';
     return (
@@ -399,7 +398,7 @@ export const RecorderView = View.make(
                 retry={retry}
                 hint={
                   live
-                    ? `Your recording stays on this device. Words by ${engine}.`
+                    ? 'Your recording stays on this device.'
                     : r
                       ? 'Tap a word or marker to play from that moment.'
                       : 'On-device English transcription'
@@ -411,6 +410,7 @@ export const RecorderView = View.make(
                 recordings={recordings}
                 shown={r?.id ?? null}
                 busy={busy}
+                open={open}
                 act={act}
               />
             )}

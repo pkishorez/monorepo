@@ -17,6 +17,7 @@ let package = Package(
         .package(name: "KestackPluginAccounts", path: "../../../node_modules/@kestack/plugin-accounts"),
         .package(name: "KestackPluginAppUpdate", path: "../../../node_modules/@kestack/plugin-app-update"),
         .package(name: "KestackPluginHaptics", path: "../../../node_modules/@kestack/plugin-haptics"),
+        .package(name: "KestackPluginVoice", path: "../../../node_modules/@kestack/plugin-voice"),
         .package(name: "KestackPluginWebUpdate", path: "../../../node_modules/@kestack/plugin-web-update"),
         .package(name: "KestackMobilePlatform", path: "../../../node_modules/@kestack/mobile-platform")
     ],
@@ -30,6 +31,7 @@ let package = Package(
                 .product(name: "KestackPluginAccounts", package: "KestackPluginAccounts"),
                 .product(name: "KestackPluginAppUpdate", package: "KestackPluginAppUpdate"),
                 .product(name: "KestackPluginHaptics", package: "KestackPluginHaptics"),
+                .product(name: "KestackPluginVoice", package: "KestackPluginVoice"),
                 .product(name: "KestackPluginWebUpdate", package: "KestackPluginWebUpdate"),
                 .product(name: "KestackMobilePlatform", package: "KestackMobilePlatform")
             ]

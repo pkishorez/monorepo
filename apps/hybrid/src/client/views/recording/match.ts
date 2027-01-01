@@ -1,7 +1,6 @@
-import type {
-  Transcript,
-  Word,
-} from '../../../../plugins/transcription/index.ts';
+import type { NoteNow, Word } from '@kestack/plugin-voice';
+
+export type Transcript = Pick<NoteNow, 'words' | 'draft'>;
 
 export interface Shown extends Word {
   id: number;

@@ -6,6 +6,6 @@ export default defineApp({
   id: 'app.kishore.hybrid',
   name: 'Hybrid',
   url: 'https://hybrid.kestack.dev',
-  mobile: defineMobile({ build: 3 }),
+  mobile: defineMobile({ build: 4 }),
   desktop: defineDesktop({ build: 3 }),
 });

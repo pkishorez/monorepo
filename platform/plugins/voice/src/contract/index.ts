@@ -1,5 +1,6 @@
 export { PLUGIN_NAME } from './plugin.ts';
 
+export type { Capture, Engine } from './halves.ts';
 export type {
   CaptureStatus,
   Loudness,

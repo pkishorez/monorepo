@@ -13,6 +13,7 @@ dependencies {
     implementation project(':kestack-plugin-accounts')
     implementation project(':kestack-plugin-app-update')
     implementation project(':kestack-plugin-haptics')
+    implementation project(':kestack-plugin-voice')
     implementation project(':kestack-plugin-web-update')
 
 }

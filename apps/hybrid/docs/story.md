@@ -21,8 +21,7 @@ api                  says who is signed in, and how a browser asks it
 infra                puts the app and its server on Cloudflare
 ```
 
-Outside `src`, `app.config.ts` describes the Android, iOS and desktop apps,
-and `plugins/` holds the three features that only one of them has.
+Outside `src`, `app.config.ts` describes the Android, iOS and desktop apps.
 
 ## How they work together
 

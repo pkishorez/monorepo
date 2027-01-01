@@ -9,11 +9,11 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Voice } from './service.ts';
+import { PEAK_MS } from './shared/index.ts';
 import {
   type Mark,
   type Note,
   type NoteNow,
-  PEAK_MS,
   SavedNote,
   VoiceError,
   type VoiceService,
@@ -110,10 +110,12 @@ const withNote = (
   notes: now.notes.map((note) => (note.id === id ? change(note) : note)),
 });
 
-const ended = (now: State, state: 'Stopped' | 'Interrupted'): State => ({
+const interrupted = (now: State): State => ({
   ...now,
   notes: now.notes.map((note) =>
-    isActive(note) ? { ...settled(note, now.breaks), state } : note,
+    isActive(note)
+      ? { ...settled(note, now.breaks), state: 'Interrupted' }
+      : note,
   ),
 });
 
@@ -178,9 +180,8 @@ const voiceOn = (
       active(id),
       change(id, (note) => ({ ...note, state: 'Recording' })),
     ),
-    stop: Effect.andThen(
-      active(id),
-      SubscriptionRef.update(state, (now) => ended(now, 'Stopped')),
+    stop: change(id, (note, { breaks }) =>
+      isActive(note) ? { ...settled(note, breaks), state: 'Stopped' } : note,
     ),
     beginMark: Effect.map(talking(id), ({ ms: atMs }) => {
       const mark = (one: Omit<Mark, 'id' | 'atMs'>) =>
@@ -368,7 +369,7 @@ export const voice = Fake.make({
     ),
     TakeMicrophoneAway: control(
       'Ends the recording under way, as a phone call does. What was said is kept.',
-      (now) => ended(now, 'Interrupted'),
+      interrupted,
     ),
     BreakWriting: control(
       'Keeps words from being written down. Recording goes on.',
@@ -380,7 +381,7 @@ export const voice = Fake.make({
     })),
     UnplugMicrophone: control(
       'Takes the microphone off this device, which ends a recording under way.',
-      (now) => ({ ...ended(now, 'Interrupted'), isUnplugged: true }),
+      (now) => ({ ...interrupted(now), isUnplugged: true }),
     ),
     PlugInMicrophone: control('Puts a microphone on this device.', (now) => ({
       ...now,

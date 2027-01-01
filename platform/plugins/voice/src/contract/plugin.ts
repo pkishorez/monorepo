@@ -11,7 +11,7 @@ export interface Loudness {
 
 export interface CaptureStatus {
   readonly frames: number;
-  readonly state: 'Recording' | 'Paused' | 'Stopped';
+  readonly state: 'Recording' | 'Paused' | 'Stopped' | 'Elsewhere';
   readonly wave: Loudness;
 }
 
