@@ -15,7 +15,6 @@ import { Page } from '@kestack/web-platform/ui/blocks/page';
 import {
   Trail,
   TrailBack,
-  TrailNext,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -35,8 +34,7 @@ import {
   readPrompt,
   Unsent,
   Uses,
-  UsesPage,
-  useWasOpen,
+  UsesDrawer,
 } from '../../../view/shared/index.ts';
 import { usesLine } from '../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
@@ -63,7 +61,6 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const isHere = reachOf(props) !== null;
   const why = closedWhy(props);
   const gone = isRunning(props) ? null : modelGone(props);
-  const wasUses = useWasOpen(isUses);
   const showUses = (isShown: boolean) =>
     send({
       _tag: 'Went',
@@ -201,34 +198,31 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             )}
           </Page>
         </TrailScreen>
-        <TrailNext open={isUses} onOpenChange={showUses}>
-          {chat !== null && wasUses && (
-            <UsesPage
-              title="This chat uses"
-              back={`Back to ${title}`}
-              line={
-                agent === null
-                  ? props.hasAgents
-                    ? 'Its agent was removed.'
-                    : '…'
-                  : `It stays with ${agent.name}. A change counts from your next message.`
-              }
-              away={away}
-              agent={agent}
-              settings={chat.settings}
-              agents={[]}
-              apps={apps}
-              without={chat.without}
-              isOff={!isHere}
-              onAgent={() => {}}
-              onSettings={(settings) =>
-                send({ _tag: 'SettingsChosen', settings })
-              }
-              onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
-            />
-          )}
-        </TrailNext>
       </Trail>
+      {chat !== null && (
+        <UsesDrawer
+          isOpen={isUses}
+          title="This chat uses"
+          line={
+            away ??
+            (agent === null
+              ? props.hasAgents
+                ? 'Its agent was removed.'
+                : '…'
+              : `It stays with ${agent.name}. A change counts from your next message.`)
+          }
+          agent={agent}
+          settings={chat.settings}
+          agents={[]}
+          apps={apps}
+          without={chat.without}
+          isOff={!isHere}
+          onAgent={() => {}}
+          onSettings={(settings) => send({ _tag: 'SettingsChosen', settings })}
+          onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
+          onClose={() => showUses(false)}
+        />
+      )}
       <Rename
         isOpen={isNaming}
         title="Rename this chat"

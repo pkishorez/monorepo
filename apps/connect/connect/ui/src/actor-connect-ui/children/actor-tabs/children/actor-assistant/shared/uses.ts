@@ -5,6 +5,7 @@ import type {
   ChatSettings,
 } from '../../../../../../replica/index.ts';
 import {
+  EFFORTS,
   effortsOf,
   isModelGone,
   modelName,
@@ -53,6 +54,26 @@ export const goneModel = (
     ? `${agent.name} doesn’t offer ${settings.model} any more.`
     : null;
 
+const pickedOf = (agent: AgentSeen, settings: ChatSettings | null) => {
+  if (settings === null) return [agent.name];
+  const { model, effort } = settings;
+  const speed =
+    settings._tag === 'Antigravity'
+      ? undefined
+      : speedsOf(agent, model).find(({ id }) => id === settings.speed);
+  return [
+    model === null ? agent.name : modelName(agent, model),
+    ...(effort === null ? [] : [`${EFFORTS[effort]} thinking`]),
+    ...(speed === undefined ? [] : [speed.name]),
+  ];
+};
+
+const appsLine = (used: ReadonlyArray<Pick<YourApp, 'name'>>) => {
+  const [only] = used;
+  if (only === undefined) return 'no Apps';
+  return used.length === 1 ? only.name : `${used.length} Apps`;
+};
+
 export const usesLine = (
   agent: AgentSeen | null,
   settings: ChatSettings | null,
@@ -60,15 +81,8 @@ export const usesLine = (
   without: ReadonlyArray<string>,
 ) => {
   const used = apps.filter(({ id }) => !without.includes(id));
-  const names =
-    used.length > 2
-      ? `${used.length} Apps`
-      : used.map(({ name }) => name).join(', ');
   return [
-    agent?.name ?? 'No agent',
-    ...(agent === null || settings === null || settings.model === null
-      ? []
-      : [modelName(agent, settings.model)]),
-    ...(apps.length === 0 ? [] : [names === '' ? 'no Apps' : names]),
+    ...(agent === null ? ['No agent'] : pickedOf(agent, settings)),
+    ...(apps.length === 0 ? [] : [appsLine(used)]),
   ].join(' · ');
 };

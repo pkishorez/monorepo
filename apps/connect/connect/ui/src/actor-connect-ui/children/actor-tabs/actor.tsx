@@ -228,6 +228,7 @@ export const Tabs = TabsShape.build({
             ? shownChat(self)
             : null,
         isUses:
+          self.model.at._tag === 'Assistant' &&
           shownComputer(self)?.computerId === self.row.computerId &&
           isUsesShown(self),
         justClosed:

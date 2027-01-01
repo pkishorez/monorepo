@@ -14,7 +14,7 @@ Computers    no Computer: how to bring one · one: its page, right here · more:
   the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
 Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
-  what it uses tap the line under the field → Trail · agent, model, thinking, speed, web search, Apps
+  what it uses tap the line under the field → Drawer · agent, model, thinking, speed, web search, Apps
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
@@ -30,7 +30,8 @@ an App       the App itself, on the whole screen
    can have it, and Back with it.
 3. **A setting lives on the thing it changes**, and opens in the Trail from
    wherever it is needed. An App's is on that App's page, an agent's on that agent's.
-   A chat's are one line under its field, "Claude · Opus · Todos", which opens them.
+   A chat's are one line under its field, "Opus · 2 Apps", which opens them all in one
+   Drawer, as they are all picked by a tap. The line names only what was changed.
    Settings holds only what is for all of Connect: the accounts, this device
    (theme, reduce motion, haptics) and Connect's own update.
 4. **An App is opened once, for all its Computers.** Its page stays when they

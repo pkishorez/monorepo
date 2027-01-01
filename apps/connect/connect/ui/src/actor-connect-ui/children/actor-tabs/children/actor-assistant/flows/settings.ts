@@ -29,7 +29,9 @@ const GONE = 'no Opus any more';
 
 const CHANGED = [CLAUDE_ON_OPUS, facts.codex, facts.antigravity];
 
-const turnsTodos = Act.click(role('switch', { name: 'Todos' }));
+const turnsTodos = Act.click(role('checkbox', { name: 'Todos' }));
+
+const picks = (name: string) => Act.click(role('radio', { name }));
 
 const newChatUses = (what: string) => `A new chat uses: ${what}`;
 
@@ -87,10 +89,9 @@ export const picksOpusAndAsks = (ask: Ask) => {
     about: ask.about,
     do: [
       press(newChatUses('Claude')),
-      press('Model, Automatic'),
-      press('Opus'),
+      picks('Model, Opus'),
       goesBack,
-      Act.waitFor(button(newChatUses('Claude · Opus'))),
+      Act.waitFor(button(newChatUses('Opus'))),
       ...asking,
     ],
     to,
@@ -118,12 +119,7 @@ export const opusGoes = (chat: Chat) =>
 
 export const picksAnother = (chat: Chat) =>
   inChat(chat).step('Picks another model for it', {
-    do: [
-      press('Pick another'),
-      press('Model, opus'),
-      press('Automatic'),
-      goesBack,
-    ],
+    do: [press('Pick another'), picks('Model, Automatic'), goesBack],
     see: [button('Pick another').absent(), button(chatUses('Claude'))],
     unless: AWAY,
     ends: [onOpus(chat), facts.noModel(chat)],
@@ -138,7 +134,7 @@ export const setsClaudeToOpus = (chat: Chat) =>
       goesBack,
       press('Assistant'),
     ],
-    see: [button(newChatUses('Claude · Opus'))],
+    see: [button(newChatUses('Opus'))],
     needs: [facts.chat(chat)],
     unless: [...AWAY, ...CHANGED, facts.todos, onOpus(chat), GONE],
     gives: [CLAUDE_ON_OPUS, onOldModel(chat)],
@@ -166,9 +162,8 @@ export const addsCodex = chats.step('Picks Codex for new chats', {
     goesBack,
     press('Assistant'),
     press(newChatUses('Claude')),
-    press('Agent, Claude'),
-    press('Codex'),
-    Act.waitFor(button('Web search, Automatic')),
+    picks('Agent, Codex'),
+    Act.waitFor(role('radio', { name: 'Web search, Automatic' })),
     goesBack,
   ],
   see: [button(newChatUses('Codex'))],
@@ -191,8 +186,7 @@ export const addsAntigravity = chats.step(
       goesBack,
       press('Assistant'),
       press(newChatUses('Claude')),
-      press('Agent, Claude'),
-      press('Antigravity'),
+      picks('Agent, Antigravity'),
       goesBack,
     ],
     see: [button(newChatUses('Antigravity'))],

@@ -31,7 +31,7 @@ import {
 import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
 import { NewChat } from './new-chat.tsx';
-import { LoadingRows, Unsent, UsesPage, useWasOpen } from './shared/index.ts';
+import { LoadingRows, Unsent, UsesDrawer } from './shared/index.ts';
 
 export function Body({
   chat,
@@ -66,27 +66,6 @@ export function Body({
   const agents = agentsSeen(self);
   const agent = agentForNew(self);
   const settings = settingsForNew(self);
-  const isUsesOfNew = isUses && chatId === null;
-  const wasUses = useWasOpen(isUsesOfNew);
-  const uses = wasUses && (
-    <UsesPage
-      title="A new chat uses"
-      back="Back to your chats"
-      line="It starts with what its agent is set to, and keeps what you choose here."
-      away={away}
-      agent={agent}
-      settings={settings}
-      agents={agents ?? []}
-      apps={props.apps}
-      without={model.without}
-      isOff={false}
-      onAgent={(agentId) => send({ _tag: 'AgentChosen', agentId })}
-      onSettings={(chosen) =>
-        send({ _tag: 'SettingsChosen', settings: chosen })
-      }
-      onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
-    />
-  );
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail align="center">
@@ -173,18 +152,31 @@ export function Body({
           </Page>
         </TrailScreen>
         <TrailNext
-          open={chatId !== null || isUses}
+          open={chatId !== null}
           onOpenChange={(isOpen) =>
-            go(
-              isOpen
-                ? { chatId: props.justClosed, isUses: chat.length === 0 }
-                : {},
-            )
+            go(isOpen ? { chatId: props.justClosed } : {})
           }
         >
-          {isUsesOfNew || chat.length === 0 ? uses : chat}
+          {chat.length > 0 && chat}
         </TrailNext>
       </Trail>
+      <UsesDrawer
+        isOpen={isUses && chatId === null}
+        title="A new chat uses"
+        line="It starts with what its agent is set to, and keeps what you choose here."
+        agent={agent}
+        settings={settings}
+        agents={agents ?? []}
+        apps={props.apps}
+        without={model.without}
+        isOff={false}
+        onAgent={(agentId) => send({ _tag: 'AgentChosen', agentId })}
+        onSettings={(chosen) =>
+          send({ _tag: 'SettingsChosen', settings: chosen })
+        }
+        onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
+        onClose={() => go({})}
+      />
       <ToastNotice
         type="error"
         title={
