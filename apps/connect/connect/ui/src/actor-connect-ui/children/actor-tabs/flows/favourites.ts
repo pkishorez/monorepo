@@ -173,6 +173,43 @@ export const changesComputer = (words: string) =>
     gives: [ON_STUDIO],
   });
 
+const ON_BOTH = 'a Favourite on each Computer';
+
+export const starsOnStudio = chats.step(`Stars Sonnet on ${studio.name}`, {
+  about: 'The Favourites show each Computer with its own',
+  do: [
+    press(newChatUses(ON_OPUS)),
+    looksAtTab('Claude'),
+    press(`Computer, ${macbook.name}`),
+    Act.click(text(studio.name)),
+    Act.waitFor(button(`Computer, ${studio.name}`)),
+    press('Sonnet in Favourites'),
+    looksAtTab('Favourites'),
+    Act.waitFor(role('radiogroup', { name: `Favourites on ${macbook.name}` })),
+    Act.waitFor(role('radiogroup', { name: `Favourites on ${studio.name}` })),
+    goesBack,
+  ],
+  see: [button(newChatUses(AUTOMATIC)), button(`Assistant, on ${studio.name}`)],
+  needs: [SEVERAL, CLAUDE_ON_OPUS],
+  unless: [...AWAY, facts.words, ON_STUDIO],
+  gives: [ON_STUDIO, ON_BOTH],
+});
+
+export const picksAcross = chats.step(
+  `Picks the Favourite on ${macbook.name}`,
+  {
+    about: 'The new chat moves to that Computer',
+    do: [press(newChatUses(AUTOMATIC)), picks('Opus, Claude'), goesBack],
+    see: [
+      button(newChatUses(ON_OPUS)),
+      button(`Assistant, on ${macbook.name}`),
+    ],
+    needs: [ON_BOTH, ON_STUDIO],
+    unless: AWAY,
+    ends: [ON_STUDIO],
+  },
+);
+
 export const sendsAndSwitches = (words: string) =>
   chats.step(`Says “${words}”, sends it, and looks at ${studio.name}`, {
     about: 'It is not sent to another Computer, and the words stay',

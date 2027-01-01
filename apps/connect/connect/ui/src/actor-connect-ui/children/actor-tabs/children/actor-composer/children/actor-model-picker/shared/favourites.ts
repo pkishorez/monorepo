@@ -1,5 +1,10 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { favouritesOn, models } from '../../../../../shared/index.ts';
+import type { Computer } from '../../../../../../../../replica/index.ts';
+import {
+  favouritesOn,
+  favouritesSeen,
+  models,
+} from '../../../../../shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 
 type Self = InstanceOf<typeof ModelPickerShape>;
@@ -21,9 +26,31 @@ export const favouritesShown = (self: Pick<Self, 'data' | 'props'>) => {
   );
 };
 
-export const favouriteChosen = (self: Pick<Self, 'data' | 'props'>) =>
-  favouritesShown(self).find(
-    ({ agent, model }) =>
-      agent.agentId === self.props.agent?.agentId &&
-      model === modelChosen(self.props),
-  )?.key ?? '';
+export const computersShown = ({
+  isNew,
+  agent,
+  computer,
+  computers,
+}: Pick<Self['props'], 'isNew' | 'agent' | 'computer' | 'computers'>) => {
+  if (isNew) return computers;
+  return agent === null ? [] : [computer];
+};
+
+export const chosenOn = (
+  props: Pick<Self['props'], 'agent' | 'settings' | 'computer'>,
+  { computerId }: Pick<Computer, 'computerId'>,
+) =>
+  props.agent === null || props.computer.computerId !== computerId
+    ? null
+    : { agentId: props.agent.agentId, model: modelChosen(props) };
+
+export const favouriteCounts = (self: Pick<Self, 'data' | 'props'>) =>
+  computersShown(self.props)
+    .map(({ computerId }) =>
+      computerId === self.props.computer.computerId
+        ? favouritesShown(self).length
+        : (favouritesSeen(self) ?? []).filter(
+            (one) => one.computerId === computerId,
+          ).length,
+    )
+    .filter((count) => count > 0);

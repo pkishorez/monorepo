@@ -39,8 +39,8 @@ const isLocalGateway = (failure: unknown): boolean =>
 
 const throughLocalRestarts = Effect.retry({
   while: isLocalGateway,
-  schedule: Schedule.spaced('500 millis'),
-  times: 10,
+  schedule: Schedule.spaced('100 millis'),
+  times: 50,
 });
 
 const openD1 = (databaseId: string) =>

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -13,12 +14,11 @@ import type {
   AgentSeen,
   ChatSettings,
 } from '../../../../../../../../replica/index.ts';
-import { withModel } from '../../../../../shared/index.ts';
+import { FAVOURITES, withModel } from '../../../../../shared/index.ts';
 import { How, ModelTabs } from '../../../../../view/shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 import {
   agentsShown,
-  favouriteChosen,
   favouritesShown,
   modelChosen,
   mostRows,
@@ -27,11 +27,12 @@ import {
 } from '../shared/index.ts';
 import { AccountModels } from './account-models.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
-import { Favourites } from './favourites.tsx';
 
 const AS_IT_COMES = { model: null, effort: null, speed: null };
 
-type Self = ViewPropsOf<typeof ModelPickerShape>;
+type Self = ViewPropsOf<typeof ModelPickerShape> & {
+  readonly favourites: ReactNode;
+};
 
 export function Body(self: Self) {
   const { root, props, model, send } = self;
@@ -65,6 +66,8 @@ function Choosing(self: Self) {
   const shown = agentsShown(props);
   const favourites = favouritesShown(self);
   const chosen = modelChosen(props);
+  const tab = tabNow(self);
+  const hasComputer = isNew && (tab !== FAVOURITES || shown.length === 0);
   const none = agent === null ? noAccountSaid(props) : null;
   const pick = (one: AgentSeen, picked: ChatSettings) =>
     send({
@@ -81,7 +84,7 @@ function Choosing(self: Self) {
       {none !== null && <DrawerDescription>{none.about}</DrawerDescription>}
       <ModelTabs
         fill
-        tab={tabNow(self)}
+        tab={tab}
         agents={shown}
         onTab={(tab) => send({ _tag: 'TabPicked', tab })}
         className="-mx-5 flex-none gap-0 border-b-(length:--hairline) border-border"
@@ -91,11 +94,12 @@ function Choosing(self: Self) {
           height: `min(var(--spacing-row) * ${mostRows(self)} + 4rem, 44dvh)`,
         }}
         favourites={
-          <Favourites
-            favourites={favourites}
-            chosen={favouriteChosen(self)}
-            onPick={pick}
-          />
+          <>
+            {self.favourites}
+            <p className="hidden py-3 text-label font-normal text-pretty text-muted-foreground only:block">
+              Star the models you use most, and they show here.
+            </p>
+          </>
         }
         modelsOf={(one) => (
           <AccountModels
@@ -140,7 +144,7 @@ function Choosing(self: Self) {
         />
       )}
       <div className="flex shrink-0 items-center gap-2.5">
-        {isNew && (
+        {hasComputer && (
           <ComputerMenu
             computer={computer}
             computers={computers}
@@ -164,7 +168,7 @@ function Choosing(self: Self) {
             <Button
               variant="secondary"
               haptic="light"
-              className={cn('h-11 px-8', !isNew && 'flex-1')}
+              className={cn('h-11 px-8', !hasComputer && 'flex-1')}
             />
           }
         >
