@@ -320,7 +320,9 @@ const voiceOn = (
         Stream.unwrap(
           Effect.gen(function* () {
             yield* change(id, (note) =>
-              isActive(note) ? note : { ...note, problem: null },
+              isActive(note) || note.problem === null
+                ? note
+                : { ...note, problem: null, written: 0 },
             );
             yield* Effect.forkScoped(
               Effect.forever(
