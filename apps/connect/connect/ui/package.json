@@ -29,6 +29,7 @@
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-downloads": "workspace:*",
     "@kestack/plugin-haptics": "workspace:*",
+    "@kestack/plugin-voice": "workspace:*",
     "@kestack/replica-toolkit": "workspace:*",
     "@kestack/rpc-toolkit": "workspace:*",
     "@kestack/use-gesture": "workspace:*",

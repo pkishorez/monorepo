@@ -25,6 +25,8 @@ const props = {
   accountProblem: null,
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
+  hasMicrophone: true,
+  isTouch: false,
 };
 
 const HOME = { address: '/' };
@@ -36,7 +38,7 @@ const chat = {
   _tag: 'Assistant',
   computerId: 'ada-mini',
   chatId: 'a-chat',
-  isUses: false,
+  drawer: null,
 } as const;
 
 const milk = {
@@ -70,6 +72,31 @@ describe('Tabs', () => {
     expect(s.model.opened).toEqual(['notes']);
   });
 
+  it('keeps what is written in a chat once opened, until the chat is gone', () => {
+    const s = Story.start(Tabs, { input: HOME, props });
+    const opened = { computerId: 'ada-mini', chatId: 'a-chat' };
+    s.send({ _tag: 'Went', to: chat }).send({ _tag: 'Went', to: todos });
+    s.send({ _tag: 'Went', to: chat });
+    expect(s.model.chats).toEqual([opened]);
+    s.send({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.chats).toEqual([]);
+    expect(s.model.at).toEqual({ ...chat, chatId: null });
+  });
+
+  it('knows what is being sent until that, and nothing else, is settled', () => {
+    const s = Story.start(Tabs, { input: HOME, props });
+    const sending = {
+      chatId: 'a-chat',
+      promptId: 'first',
+      form: 'Voice',
+    } as const;
+    s.send({ _tag: 'Sending', ...sending });
+    s.send({ _tag: 'Settled', promptId: 'second' });
+    expect(s.model.sending).toEqual(sending);
+    s.send({ _tag: 'Settled', promptId: 'first' });
+    expect(s.model.sending).toBeNull();
+  });
+
   it('goes back from an agent or an App’s settings to its Computer, and from there to Computers', () => {
     const computerId = 'ada-mini';
     const page = { _tag: 'Computer', computerId } as const;
@@ -86,7 +113,7 @@ describe('Tabs', () => {
   });
 
   it('goes back from a chat to the chats of its Computer, and from there to Computers', () => {
-    expect(placeAbove({ ...chat, isUses: true })).toEqual(chat);
+    expect(placeAbove({ ...chat, drawer: 'Model' })).toEqual(chat);
     expect(placeAbove(chat)).toEqual({ ...chat, chatId: null });
     expect(placeAbove({ ...chat, chatId: null })).toEqual({
       _tag: 'Computers',
@@ -133,15 +160,15 @@ describe('Tabs', () => {
           _tag: 'Assistant',
           computerId: null,
           chatId: null,
-          isUses: false,
+          drawer: null,
         },
         '/assistant',
       ],
       [{ ...chat, chatId: null }, '/assistant/ada-mini'],
       [chat, '/assistant/ada-mini/chats/a-chat'],
-      [{ ...chat, isUses: true }, '/assistant/ada-mini/chats/a-chat/uses'],
+      [{ ...chat, drawer: 'Model' }, '/assistant/ada-mini/chats/a-chat/uses'],
       [
-        { ...chat, chatId: null, isUses: true },
+        { ...chat, chatId: null, drawer: 'Model' },
         '/assistant/ada-mini/chats/uses',
       ],
       [todos, '/apps/todos'],

@@ -27,8 +27,37 @@ import {
   saysNo,
   saysYes,
 } from './local-apps.ts';
+import {
+  addsWorkAccount,
+  changesComputer,
+  connectsStudio,
+  keepsOneOnStudio,
+  keepsOpus,
+  picksWorkAccount,
+  seesItAway,
+  sendsThere,
+  startsWithFavourite,
+  studioGoesAway,
+} from './favourites.ts';
 import { forgets, oatMilk, remembersAgain } from './memories.ts';
-import { lisbon, manyChats, noChats } from './openings.ts';
+import {
+  closesPill,
+  findsKept,
+  leavesForComputers,
+  leavesTalking,
+  opensTodos,
+  returnsByPill,
+  talksIn,
+  talksInNewOne,
+  undoesAndReturns,
+} from './moving.ts';
+import {
+  lisbon,
+  manyChats,
+  noChats,
+  noChatsOnPhone,
+  noMicrophone,
+} from './openings.ts';
 import {
   asksToSchedule,
   doesNotSchedule,
@@ -77,8 +106,150 @@ import {
   lineDrops,
   lineIsBack,
 } from './trouble.ts';
+import {
+  accepts,
+  fixesByKeyboard,
+  isCalled,
+  mayNotListen,
+  saysMore,
+  sendsAndStartsReading,
+  sendsIt,
+  sendsOnceRead,
+  sendsWhatIsKept,
+  talks,
+  talksMeanwhile,
+  throwsAway,
+  triesAgain,
+  typesInstead,
+  undoesIt,
+  wordsFail,
+} from './voice.ts';
+
+const firstHalf = 'What can I cook';
+
+const secondHalf = 'tonight?';
+
+const both = `${firstHalf} ${secondHalf}`;
+
+const forTwo = 'And for two people?';
 
 export const flows = Flow.group('Assistant', {
+  voice: Flow.group('Talking out loud', {
+    'straight-away': Flow.make('Talks, and sends it straight away', [
+      noChatsOnPhone,
+      talks(dinner.prompt),
+      sendsIt(dinner),
+    ]),
+    'says-more': Flow.make('Accepts it, says more, and sends both', [
+      noChatsOnPhone,
+      talks(firstHalf),
+      accepts,
+      saysMore(secondHalf, { whole: both }),
+      sendsIt(dinner),
+    ]),
+    'fixes-a-word': Flow.make('Fixes a word with the keyboard, and sends', [
+      noChatsOnPhone,
+      talks('What can I book tonight?'),
+      accepts,
+      fixesByKeyboard(dinner.prompt),
+      sendsWhatIsKept(dinner),
+    ]),
+    'throws-away': Flow.make('Throws the second part away, and takes it back', [
+      noChatsOnPhone,
+      talks(firstHalf),
+      accepts,
+      saysMore(secondHalf, { whole: both }),
+      throwsAway({ keeps: firstHalf }),
+      undoesIt({ sees: both }),
+      sendsWhatIsKept(dinner),
+    ]),
+    meanwhile: Flow.make(
+      'Talks while Claude writes, and sends when it is done',
+      [
+        noChatsOnPhone,
+        talks(week.prompt),
+        sendsAndStartsReading(week),
+        talksMeanwhile(dinner.prompt, week),
+        sendsOnceRead(dinner, week),
+      ],
+    ),
+  }),
+
+  moving: Flow.group('Moving around while you talk', {
+    'comes-back': Flow.make(
+      'Leaves while talking, and comes back by the pill',
+      [
+        noChatsOnPhone,
+        talks(dinner.prompt),
+        leavesForComputers,
+        returnsByPill,
+        sendsIt(dinner),
+      ],
+    ),
+    'two-chats': Flow.make(
+      'Talks in a second chat, and the first keeps its words',
+      [
+        noChatsOnPhone,
+        talks(dinner.prompt),
+        sendsIt(dinner),
+        talksIn(dinner, forTwo),
+        leavesTalking(dinner),
+        talksInNewOne(thanks.prompt, { before: dinner }),
+        sendsIt(thanks),
+        leaves(thanks),
+        findsKept(dinner, forTwo),
+      ],
+    ),
+    'in-an-app': Flow.make('Opens an App while talking', [
+      noChatsOnPhone,
+      addsTodos,
+      talks(dinner.prompt),
+      opensTodos,
+      returnsByPill,
+      accepts,
+      sendsWhatIsKept(dinner),
+    ]),
+    'closes-the-pill': Flow.make(
+      'Throws it away from the pill, and takes it back',
+      [
+        noChatsOnPhone,
+        talks(dinner.prompt),
+        leavesForComputers,
+        closesPill,
+        undoesAndReturns({ sees: dinner.prompt }),
+        sendsWhatIsKept(dinner),
+      ],
+    ),
+  }),
+
+  'voice-trouble': Flow.group('When talking goes wrong', {
+    refused: Flow.make('The microphone is refused, and you type', [
+      noChatsOnPhone,
+      mayNotListen,
+      typesInstead(dinner),
+    ]),
+    call: Flow.make('A phone call comes, and the words are kept', [
+      noChatsOnPhone,
+      talks(dinner.prompt),
+      isCalled,
+      sendsWhatIsKept(dinner),
+    ]),
+    'not-written': Flow.make(
+      'The words can’t be written down, until you try again',
+      [
+        noChatsOnPhone,
+        talks(dinner.prompt),
+        wordsFail,
+        triesAgain({ sees: dinner.prompt }),
+        sendsWhatIsKept(dinner),
+      ],
+    ),
+    'no-microphone': Flow.make('There is no microphone, only the keyboard', [
+      noMicrophone,
+      asks(dinner),
+    ]),
+  }),
+
   talking: Flow.group('Talking', {
     'first-chat': Flow.make('Starts a chat, and sends a follow-up', [
       noChats,
@@ -277,6 +448,33 @@ export const flows = Flow.group('Assistant', {
       addsTodos,
       leavesTodosOutAndAsks(dinner),
       letsTodosIn(dinner),
+    ]),
+  }),
+
+  favourites: Flow.group('Favourites, accounts and Computers', {
+    kept: Flow.make('Keeps a Favourite, and starts a chat with it', [
+      noChats,
+      keepsOpus,
+      startsWithFavourite(dinner),
+    ]),
+    accounts: Flow.make('Picks between two Claude accounts', [
+      noChats,
+      addsWorkAccount,
+      picksWorkAccount,
+      asks(dinner),
+    ]),
+    'other-computer': Flow.make('Picks another Computer, and keeps the words', [
+      noChats,
+      connectsStudio,
+      changesComputer(dinner.prompt),
+      sendsThere(dinner),
+    ]),
+    away: Flow.make('Sees a Favourite whose Computer is away', [
+      noChats,
+      connectsStudio,
+      keepsOneOnStudio,
+      studioGoesAway,
+      seesItAway,
     ]),
   }),
 

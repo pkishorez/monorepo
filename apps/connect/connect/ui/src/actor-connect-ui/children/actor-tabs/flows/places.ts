@@ -1,9 +1,9 @@
 import { Act, Flow, Locator } from '@kestack/kabuki/fake';
-import type { InstanceOf } from '@kestack/kabuki/types';
-import { address, macbook } from '../../../../../../fakes/index.ts';
-import { Assistant } from '../index.ts';
-import type { AssistantShape } from '../shape.ts';
+import { address, macbook } from '../../../../fakes/index.ts';
+import { Assistant } from '../children/actor-assistant/index.ts';
+import { Composer, faceNow } from '../children/actor-composer/index.ts';
 import { chatsSeen } from '../shared/index.ts';
+import { Tabs } from '../index.ts';
 
 const { role } = Locator;
 
@@ -25,32 +25,65 @@ export interface Chat {
 export const chats = Flow.place(
   Assistant,
   'the chats',
-  ({ props }) => props.chatId === null && !props.isUses,
+  ({ props }) => props.chatId === null,
 );
 
-const shown = (self: InstanceOf<typeof AssistantShape>, { prompt }: Chat) =>
-  self.props.isUses
-    ? undefined
-    : chatsSeen(self).find(
-        (one) => one.chatId === self.props.chatId && one.title === prompt,
-      );
+const openChat = (
+  self: Parameters<typeof chatsSeen>[0] & {
+    readonly props: { readonly chatId: string | null };
+  },
+) => chatsSeen(self).find(({ chatId }) => chatId === self.props.chatId);
 
 export const inChat = (chat: Chat) =>
   Flow.place(
     Assistant,
     `the chat “${chat.prompt}”`,
-    (self) => shown(self, chat) !== undefined,
+    (self) => openChat(self)?.title === chat.prompt,
   );
 
 export const whileWriting = (chat: Chat) =>
   Flow.place(
     Assistant,
     `the chat “${chat.prompt}”, while its answer is written`,
-    (self) => shown(self, chat)?.status === 'Working',
+    (self) =>
+      openChat(self)?.title === chat.prompt &&
+      openChat(self)?.status === 'Working',
   );
 
 export const onCard = ({ prompt }: Chat) =>
   Flow.place(Assistant, `the open card of “${prompt}”`, inChat({ prompt }).is);
+
+const saying = (what: string, face: ReturnType<typeof faceNow>) => ({
+  forNew: Flow.place(
+    Composer,
+    `a new chat, ${what}`,
+    (self) =>
+      self.props.isShown &&
+      self.props.chatId === null &&
+      faceNow(self) === face,
+  ),
+  inChat: ({ prompt }: Chat) =>
+    Flow.place(
+      Composer,
+      `the chat “${prompt}”, ${what}`,
+      (self) =>
+        self.props.isShown &&
+        openChat(self)?.title === prompt &&
+        faceNow(self) === face,
+    ),
+});
+
+export const talking = saying('while you talk', 'Talking');
+
+export const held = saying('with words not sent yet', 'Held');
+
+export const unwritten = saying('with words not written down', 'Unwritten');
+
+export const elsewhere = Flow.place(
+  Tabs,
+  'somewhere else in Connect',
+  ({ model: { at } }) => at._tag !== 'Assistant',
+);
 
 export const facts = {
   todos: 'Todos on the Computer',
@@ -59,6 +92,7 @@ export const facts = {
   codex: 'Codex for new chats',
   antigravity: 'Antigravity for new chats',
   noLine: 'no line to the Computer',
+  voice: 'the voice form',
   noPower: 'a Computer that is off',
   chat: ({ prompt }: Chat) => `the chat “${prompt}”`,
   busy: ({ prompt }: Chat) => `an answer under way in “${prompt}”`,
@@ -69,3 +103,5 @@ export const facts = {
 };
 
 export const AWAY = [facts.noLine, facts.noPower];
+
+export const CANT_TYPE = [...AWAY, facts.voice];

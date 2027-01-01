@@ -26,6 +26,10 @@ closed on every device.
 - **It keeps its own settings.** A new chat starts with the model and thinking its agent is
   set to. From then on only the User changes them, in the chat, and what the agent is set
   to later is for new chats. A change counts from the next message.
+- **A new chat may start from a Favourite**: an agent, a model and how it thinks, kept by
+  the User in Cloud. One for an agent this Computer has not got says so, and can't be picked.
+- **What is said is written down on the device**, never on the Computer and never in Cloud:
+  by the phone itself where it can, else by a small model in the page. Only the words are sent.
 - **Which settings there are depends on the agent.** All have a model and
   thinking, Claude and Codex a speed too, and Codex web search.
 - **A model its account no longer offers is said, and never replaced quietly.** Nothing can be
@@ -117,7 +121,7 @@ What keeps the parts together:
 - **Its name** goes in `OWN_TOOLS`, in the contracts. The chat does not build while it lacks
   one of them, and a test fails when the server offers any others.
 - **Its card and its question** do not build until the chat draws them.
-- **Each button of them** needs a Flow, in the Assistant's `flows/`: nothing else presses it.
+- **Each button of them** needs a Flow, in the Tabs' `flows/`: nothing else presses it.
   The agent there can say how its tool went, with `when: 'done'` and `when: 'refused'`.
 
 ## Cards

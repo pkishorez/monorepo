@@ -1,9 +1,11 @@
 import { Effect, Stream } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
+import { Voice } from '@kestack/plugin-voice';
 import { setReduceMotion } from '@kestack/web-platform/ui/foundations';
 import { ReduceMotion } from '../replica/index.ts';
 import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
+import { Pointer } from '../services/pointer/contract/index.ts';
 import type { ConnectUiShape } from './shape.ts';
 
 type Self = SelfOf<typeof ConnectUiShape>;
@@ -35,6 +37,20 @@ export const open = (self: Self) =>
 export const followReduceMotion = () =>
   Stream.runForEach(ReduceMotion.effect.stream, (chosen) =>
     Effect.sync(() => setReduceMotion(chosen)),
+  );
+
+export const followMicrophone = (self: Self) =>
+  Effect.flatMap(Voice, ({ support }) =>
+    Stream.runForEach(support, ({ _tag }) =>
+      self.send({ _tag: 'MicrophoneTold', isThere: _tag === 'Available' }),
+    ),
+  );
+
+export const followPointer = (self: Self) =>
+  Effect.flatMap(Pointer, ({ isTouch }) =>
+    Stream.runForEach(isTouch, (now) =>
+      self.send({ _tag: 'PointerTold', isTouch: now }),
+    ),
   );
 
 export const sayReady = () => Effect.flatMap(CloudUi, ({ ready }) => ready);

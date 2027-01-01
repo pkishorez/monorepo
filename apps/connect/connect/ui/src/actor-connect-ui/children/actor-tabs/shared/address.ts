@@ -17,9 +17,13 @@ const routes = Router.define({
         children: {
           Chats: Route.at('/chats', {
             children: {
-              Uses: Route.at('/uses'),
+              Model: Route.at('/uses'),
+              Apps: Route.at('/apps'),
               Chat: Route.at('/:chatId', {
-                children: { Uses: Route.at('/uses') },
+                children: {
+                  Model: Route.at('/uses'),
+                  Apps: Route.at('/apps'),
+                },
               }),
             },
           }),
@@ -51,15 +55,16 @@ const routeTo = (at: Place) => {
         app: at.app,
       });
     case 'Assistant': {
-      const { computerId, chatId, isUses } = at;
+      const { computerId, chatId, drawer } = at;
       if (computerId === null) return routes.Assistant();
+      const { On } = routes.Assistant;
       if (chatId !== null)
-        return isUses
-          ? routes.Assistant.On.Chats.Chat.Uses({ computerId, chatId })
-          : routes.Assistant.On.Chats.Chat({ computerId, chatId });
-      return isUses
-        ? routes.Assistant.On.Chats.Uses({ computerId })
-        : routes.Assistant.On({ computerId });
+        return drawer === null
+          ? On.Chats.Chat({ computerId, chatId })
+          : On.Chats.Chat[drawer]({ computerId, chatId });
+      return drawer === null
+        ? On({ computerId })
+        : On.Chats[drawer]({ computerId });
     }
     case 'OpenApp':
       return at.thing === null
@@ -96,13 +101,14 @@ export const placeAt = (address: string): Place => {
       }
     }
     case 'Assistant': {
-      const chats = route.child?.child;
-      const chat = chats?.child?._tag === 'Chat' ? chats.child : null;
+      const inChats = route.child?.child?.child;
+      const chat = inChats?._tag === 'Chat' ? inChats : null;
+      const drawer = inChats?._tag === 'Chat' ? inChats.child : inChats;
       return {
         _tag: 'Assistant',
         computerId: route.child?.params.computerId ?? null,
         chatId: chat?.params.chatId ?? null,
-        isUses: chats?.child?._tag === 'Uses' || chat?.child?._tag === 'Uses',
+        drawer: drawer?._tag ?? null,
       };
     }
     case 'App':

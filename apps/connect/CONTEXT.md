@@ -113,6 +113,18 @@ _Avoid_: bot, copilot, AI App
 One conversation with the Assistant. It lives on one Computer, stays with one agent, and keeps its own settings.
 _Avoid_: thread, session, conversation
 
+**Composer**:
+Where the User says or types what a chat is asked, with what the chat uses under it. Each chat has one, and a new chat has one, each with its own unsent words.
+_Avoid_: input, text field, prompt box
+
+**Microphone**:
+The one thing in Connect that listens. One Composer has it at a time; when another takes it, the words so far stay in the first.
+_Avoid_: recorder, voice service, audio
+
+**Favourite**:
+A setup the User keeps: an agent, its model and how it thinks. Cloud holds them, so they are on every device.
+_Avoid_: preset, bookmark, pinned model
+
 **Ask**:
 What a chat waits for a yes or no to: deleting something, or doing something later.
 _Avoid_: permission, approval, confirmation

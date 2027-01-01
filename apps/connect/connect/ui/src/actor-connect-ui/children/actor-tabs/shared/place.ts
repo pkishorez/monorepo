@@ -11,7 +11,7 @@ export const ThingOrNone = Schema.NullOr(Thing).annotate({
 export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
   chatId: Schema.NullOr(Schema.String),
-  isUses: Schema.Boolean,
+  drawer: Schema.NullOr(Schema.Literals(['Model', 'Apps'])),
 });
 
 export const Place = Schema.Union([
@@ -42,25 +42,31 @@ export const Place = Schema.Union([
       _tag: 'Assistant',
       computerId: null,
       chatId: null,
-      isUses: false,
+      drawer: null,
     },
     {
       _tag: 'Assistant',
       computerId: 'ada-macbook',
       chatId: null,
-      isUses: false,
+      drawer: null,
     },
     {
       _tag: 'Assistant',
       computerId: 'ada-macbook',
       chatId: 'a-chat',
-      isUses: false,
+      drawer: null,
     },
     {
       _tag: 'Assistant',
       computerId: 'ada-macbook',
       chatId: 'a-chat',
-      isUses: true,
+      drawer: 'Model',
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      chatId: null,
+      drawer: 'Apps',
     },
     { _tag: 'OpenApp', app: 'todos', thing: null },
     {
@@ -76,13 +82,14 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, what that chat or a new one uses, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model or the Apps that chat or a new one uses, or an App, perhaps on one thing of it.',
 });
 
 export const placeAbove = (at: Place): Place => {
   if (at._tag === 'Agent' || at._tag === 'AppSettings')
     return { _tag: 'Computer', computerId: at.computerId };
-  if (at._tag === 'Assistant' && at.isUses) return { ...at, isUses: false };
+  if (at._tag === 'Assistant' && at.drawer !== null)
+    return { ...at, drawer: null };
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
   if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };

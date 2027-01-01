@@ -1,4 +1,4 @@
-import type { AgentSeen } from '../../../../replica/index.ts';
+import type { AgentSeen, ChatSettings } from '../../../../replica/index.ts';
 
 type Known = Pick<AgentSeen, 'status'>;
 
@@ -63,3 +63,32 @@ export const effortsOf = (agent: Known, model: string | null) =>
 
 export const speedsOf = (agent: Known, model: string | null) =>
   modelOf(agent, model)?.speeds ?? [];
+
+const FASTER = 'Faster';
+
+export const howLine = (agent: AgentSeen | null, settings: ChatSettings) => {
+  const { model, effort } = settings;
+  const speed = 'speed' in settings ? settings.speed : null;
+  const known =
+    agent === null
+      ? undefined
+      : speedsOf(agent, model).find(({ id }) => id === speed);
+  return [
+    ...(effort === null ? [] : [`${EFFORTS[effort]} thinking`]),
+    ...(speed === null ? [] : [known?.name ?? FASTER]),
+  ].join(' · ');
+};
+
+export const setupLine = (
+  agent: AgentSeen | null,
+  settings: ChatSettings | null,
+) => {
+  if (agent === null) return 'No agent';
+  if (settings === null) return agent.name;
+  return [
+    settings.model === null ? agent.name : modelName(agent, settings.model),
+    howLine(agent, settings),
+  ]
+    .filter((part) => part !== '')
+    .join(' · ');
+};

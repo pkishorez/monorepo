@@ -18,6 +18,8 @@ const props = {
   accountProblem: null,
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
+  hasMicrophone: true,
+  isTouch: false,
 };
 
 const answered = <A,>(value: A) => ({
@@ -53,7 +55,7 @@ const assistantWhen = (computers: object) => {
       _tag: 'Assistant',
       computerId: null,
       chatId: null,
-      isUses: false,
+      drawer: null,
     },
   });
   const data = {
@@ -70,6 +72,7 @@ const assistantWhen = (computers: object) => {
       hasSignInWaiting={false}
       computers={null}
       assistant={[]}
+      composers={[]}
       openApps={[]}
     />,
   );

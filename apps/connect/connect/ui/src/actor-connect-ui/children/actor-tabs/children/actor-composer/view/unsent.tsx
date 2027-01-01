@@ -1,6 +1,6 @@
 import { XIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { AboveComposer } from './above-composer.tsx';
+import { AboveComposer } from '../../../view/shared/index.ts';
 
 export function Unsent({
   prompts,

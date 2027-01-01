@@ -12,6 +12,13 @@ import {
   needsAnswer,
   needsSignIn,
 } from './children/actor-assistant/index.ts';
+import {
+  Composer,
+  ComposerNoticesView,
+  ComposerView,
+  isListening,
+  notSent,
+} from './children/actor-composer/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
 import { App, AppView, fullScreenApp } from './children/actor-app/index.ts';
 import { computersSeen } from '../../shared/index.ts';
@@ -30,20 +37,22 @@ import {
   addressOf,
   closedBy,
   appFiles,
+  composerPlaces,
   goneApps,
   isLoading,
   isPrimary,
-  isUsesShown,
   openedApps,
   placeAt,
   placeInstead,
   releaseOf,
   shownChat,
   shownComputer,
+  shownDrawer,
   shownApp,
   shownThing,
   startedUpdate,
   waitingUpdates,
+  withOpenedChat,
   yourApps,
 } from './shared/index.ts';
 import type { Place, Started } from './shared/index.ts';
@@ -67,16 +76,17 @@ const NOWHERE_YET = {
     _tag: 'Assistant',
     computerId: null,
     chatId: null,
-    isUses: false,
+    drawer: null,
   },
   justClosed: null,
   opened: [],
+  chats: [],
 } as const;
 
 const wentTo = (
-  { assistant, opened }: Pick<Model, 'assistant' | 'opened'>,
+  { assistant, opened, chats }: Pick<Model, 'assistant' | 'opened' | 'chats'>,
   to: Place,
-): Omit<Model, 'notUpdated'> => ({
+): Omit<Model, 'notUpdated' | 'sending'> => ({
   at: to,
   assistant: to._tag === 'Assistant' ? to : assistant,
   justClosed: closedBy(assistant, to),
@@ -84,11 +94,16 @@ const wentTo = (
     to._tag === 'OpenApp' && !opened.includes(to.app)
       ? [...opened, to.app]
       : opened,
+  chats: withOpenedChat(chats, to),
 });
 
 export const Tabs = TabsShape.build({
   init: ({ address }) => ({
-    model: { ...wentTo(NOWHERE_YET, placeAt(address)), notUpdated: null },
+    model: {
+      ...wentTo(NOWHERE_YET, placeAt(address)),
+      notUpdated: null,
+      sending: null,
+    },
     state: { _tag: 'Still' },
   }),
   data: {
@@ -133,12 +148,20 @@ export const Tabs = TabsShape.build({
         ? { model: { at: { _tag: 'OpenApp', app, thing } } }
         : {},
     JustClosedLeft: () => ({ model: { justClosed: null } }),
-    ChatGone: ({ chatId }, { model: { at, assistant, justClosed } }) => {
-      if (justClosed === chatId) return { model: { justClosed: null } };
-      if (assistant.chatId !== chatId) return {};
-      const closed = { ...assistant, chatId: null, isUses: false };
+    Sending: ({ chatId, promptId, form }) => ({
+      model: { sending: { chatId, promptId, form } },
+    }),
+    Settled: ({ promptId }, { model: { sending } }) =>
+      sending?.promptId === promptId ? { model: { sending: null } } : {},
+    ChatGone: ({ chatId }, { model }) => {
+      const { at, assistant, justClosed } = model;
+      const chats = model.chats.filter((one) => one.chatId !== chatId);
+      if (justClosed === chatId) return { model: { chats, justClosed: null } };
+      if (assistant.chatId !== chatId) return { model: { chats } };
+      const closed = { ...assistant, chatId: null, drawer: null };
       return {
         model: {
+          chats,
           assistant: closed,
           at: at._tag === 'Assistant' ? closed : at,
         },
@@ -227,10 +250,7 @@ export const Tabs = TabsShape.build({
           shownComputer(self)?.computerId === self.row.computerId
             ? shownChat(self)
             : null,
-        isUses:
-          self.model.at._tag === 'Assistant' &&
-          shownComputer(self)?.computerId === self.row.computerId &&
-          isUsesShown(self),
+        sending: self.model.sending,
         justClosed:
           shownComputer(self)?.computerId === self.row.computerId
             ? self.model.justClosed
@@ -238,6 +258,43 @@ export const Tabs = TabsShape.build({
       }),
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
+        ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
+      },
+    }),
+    composers: Actor.child(Composer, {
+      each: (self) => composerPlaces(self, shownComputer(self)),
+      key: ({ key }) => key,
+      input: ({ row, model: { sending } }) => ({
+        form: sending?.chatId === row.chatId ? sending.form : null,
+      }),
+      props: (self) => {
+        const { computer, chatId } = self.row;
+        const isShown =
+          self.model.at._tag === 'Assistant' &&
+          shownComputer(self)?.computerId === computer.computerId &&
+          shownChat(self) === chatId;
+        return {
+          account: self.props.account,
+          connections: self.props.connections,
+          computer,
+          computers: computersSeen(self),
+          apps: yourApps(self),
+          chatId,
+          isShown,
+          drawer: isShown ? shownDrawer(self) : null,
+          hasMicrophone: self.props.hasMicrophone,
+          isTouch: self.props.isTouch,
+        };
+      },
+      emits: {
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        Sending: ({ chatId, promptId, form }) => ({
+          _tag: 'Sending',
+          chatId,
+          promptId,
+          form,
+        }),
+        Settled: ({ promptId }) => ({ _tag: 'Settled', promptId }),
         ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
       },
     }),
@@ -270,9 +327,18 @@ export const TabsView = View.make(Tabs, (self) => {
   const fullScreen = useChildren(self.children.apps, fullScreenApp);
   const asks = useChildren(self.children.assistant, needsAnswer);
   const signIns = useChildren(self.children.assistant, needsSignIn);
+  const listening = useChildren(self.children.composers, isListening);
+  const unsent = useChildren(self.children.composers, notSent);
   return (
     <Body
       {...self}
+      composers={self.children.composers.map((one, at) => ({
+        key: one.key,
+        isListening: listening[at] ?? false,
+        notSent: unsent[at] ?? '',
+        view: <ComposerView key={one.key} instance={one} />,
+        notices: <ComposerNoticesView key={one.key} instance={one} />,
+      }))}
       fullScreen={fullScreen}
       computers={<ComputersView instance={self.children.computers} />}
       hasQuestion={asks.includes(true)}

@@ -1,5 +1,5 @@
 import { Locator } from '@kestack/kabuki/fake';
-import { codingAgents, macbook, net } from '../../../../../../fakes/index.ts';
+import { codingAgents, macbook, net } from '../../../../fakes/index.ts';
 import {
   button,
   CLAUDE,

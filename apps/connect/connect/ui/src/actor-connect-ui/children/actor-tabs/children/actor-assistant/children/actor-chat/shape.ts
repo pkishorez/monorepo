@@ -7,14 +7,12 @@ import {
   AddAskedApp,
   AgentSeen,
   CardPage,
-  ChangeChat,
   ChatSeen,
   Computer,
   DecideAsk,
   MemorySeen,
   MessagesOfChat,
   ScheduleSeen,
-  UseApp,
   When,
 } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
@@ -23,21 +21,17 @@ import { ConnectServer } from '../../../../../../../services/connect-server/cont
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
 import {
-  AppSwitched,
   ForgetAsked,
-  NewPrompt,
-  NotSent,
   Removed,
   ScheduleChangeAsked,
   ScheduleRemoveAsked,
-  Settings,
   UndoAsked,
   Why,
 } from '../../shape.ts';
 
 const Request = Schema.String.annotate({ examples: ['which-color'] });
 
-const OnePrompt = { promptId: NewPrompt.fields.promptId };
+const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
 
 const Title = Schema.String.annotate({ examples: ['My todos'] });
 
@@ -50,14 +44,7 @@ export const ChatShape = Actor.define('Chat', {
     Cloud,
     ConnectServer,
     CardFrames,
-    ...Replica.requires(
-      MessagesOfChat,
-      CardPage,
-      ChangeChat,
-      UseApp,
-      DecideAsk,
-      AddAskedApp,
-    ),
+    ...Replica.requires(MessagesOfChat, CardPage, DecideAsk, AddAskedApp),
   ],
   props: {
     account: Account,
@@ -68,10 +55,9 @@ export const ChatShape = Actor.define('Chat', {
     chatId: Schema.String,
     chat: Schema.NullOr(ChatSeen),
     agent: Schema.NullOr(AgentSeen),
-    isUses: Schema.Boolean,
+    sending: Schema.NullOr(PromptId),
     hasAgents: Schema.Boolean,
     isComing: Schema.Boolean,
-    unsent: Schema.Array(NotSent),
     refused: Schema.NullOr(Why),
     schedules: Schema.NullOr(Schema.Array(ScheduleSeen)),
     memories: Schema.NullOr(Schema.Array(MemorySeen)),
@@ -93,18 +79,6 @@ export const ChatShape = Actor.define('Chat', {
   state: { Still: {}, Stopping: {} },
   message: {
     Went,
-    SendAsked: Schema.Struct(NewPrompt.fields).annotate({
-      title: 'Send',
-      description: 'Says something more in this chat. Its id is a new one.',
-    }),
-    RetryAsked: Schema.Struct(OnePrompt).annotate({
-      title: 'Try again',
-      description: 'Sends what could not be sent, once more.',
-    }),
-    DropAsked: Schema.Struct(OnePrompt).annotate({
-      title: 'Don’t send it',
-      description: 'Forgets something that could not be sent.',
-    }),
     StopAsked: Schema.Struct({}).annotate({
       title: 'Stop',
       description: 'Stops what the agent is doing in this chat.',
@@ -118,16 +92,6 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Answer',
       description:
         'Answers what the agent asked: for each thing asked, the choices picked and any words, or null to skip it all.',
-    }),
-    SettingsChosen: Schema.Struct({ settings: Settings }).annotate({
-      title: 'Change the settings of this chat',
-      description:
-        'Gives this chat another model, thinking or the rest, from its next message on.',
-    }),
-    AppSwitched: AppSwitched.annotate({
-      title: 'Choose the Apps of this chat',
-      description:
-        'Says whether this chat uses an App, from its next message on. One switched off is hidden from its agent.',
     }),
     DecideAsked: Schema.Struct({
       askId: Schema.String.annotate({ examples: ['delete todos'] }),
@@ -170,6 +134,7 @@ export const ChatShape = Actor.define('Chat', {
         examples: [{ collection: 'Todos', cards: [], rows: [] }],
       }),
     },
+    Sent: { promptId: PromptId },
     Stopped: {},
     NotStopped: { why: Why },
     Changed: {},
@@ -179,9 +144,6 @@ export const ChatShape = Actor.define('Chat', {
   },
   emits: {
     Went,
-    Said: NewPrompt.fields,
-    Retried: OnePrompt,
-    Dropped: OnePrompt,
     Renamed: { title: Title },
     Removed: {},
     ScheduleChanged: ScheduleChangeAsked.fields,

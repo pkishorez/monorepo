@@ -1,4 +1,4 @@
-import { flows as assistant } from '../children/actor-tabs/children/actor-assistant/flows/index.ts';
+import { flows as assistant } from '../children/actor-tabs/flows/index.ts';
 import {
   flows as computers,
   settings,

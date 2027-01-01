@@ -135,3 +135,9 @@ export const isSignedOut = ({ status }: Pick<AgentSeen, 'status'>) =>
 export const firstNeedsSignIn = (
   agents: ReadonlyArray<Pick<AgentSeen, 'status' | 'isFirst'>>,
 ) => agents.some((agent) => agent.isFirst && isSignedOut(agent));
+
+export const appsLine = (used: ReadonlyArray<Pick<YourApp, 'name'>>) => {
+  const [only] = used;
+  if (only === undefined) return 'no Apps';
+  return used.length === 1 ? only.name : `${used.length} Apps`;
+};

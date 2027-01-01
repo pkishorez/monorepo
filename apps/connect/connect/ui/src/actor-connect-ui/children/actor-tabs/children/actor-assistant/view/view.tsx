@@ -16,22 +16,14 @@ import {
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
 import { awayLine, linkTo, reachOf } from '../../../../../shared/index.ts';
-import { Rename } from '../../../view/shared/index.ts';
+import { agentOf, chatsSeen } from '../../../shared/index.ts';
 import type { AssistantPlace } from '../../../shared/index.ts';
+import { ComposerSlot, Rename } from '../../../view/shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
-import {
-  agentForNew,
-  agentOf,
-  agentsSeen,
-  chatsRead,
-  chatsSeen,
-  removedLine,
-  settingsForNew,
-} from '../shared/index.ts';
+import { chatsRead, removedLine } from '../shared/index.ts';
 import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
-import { NewChat } from './new-chat.tsx';
-import { LoadingRows, Unsent, UsesDrawer } from './shared/index.ts';
+import { LoadingRows } from './shared/index.ts';
 
 export function Body({
   chat,
@@ -40,7 +32,7 @@ export function Body({
   readonly chat: ReadonlyArray<ReactNode>;
 }) {
   const { root, model, props, send } = self;
-  const { computer, computers, connections, isPrimary, chatId, isUses } = props;
+  const { computer, computers, connections, isPrimary, chatId } = props;
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
@@ -59,13 +51,10 @@ export function Body({
         _tag: 'Assistant',
         computerId,
         chatId: null,
-        isUses: false,
+        drawer: null,
         ...to,
       },
     });
-  const agents = agentsSeen(self);
-  const agent = agentForNew(self);
-  const settings = settingsForNew(self);
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail align="center">
@@ -83,40 +72,7 @@ export function Body({
                 />
               </Header>
             }
-            dock={
-              <>
-                <Unsent
-                  prompts={model.unsent.filter(
-                    (one) =>
-                      !chats.some((known) => known.chatId === one.chatId),
-                  )}
-                  isOff={!isHere}
-                  onRetry={(promptId) => send({ _tag: 'RetryAsked', promptId })}
-                  onDrop={(promptId) => send({ _tag: 'DropAsked', promptId })}
-                />
-                <NewChat
-                  computer={name}
-                  away={away}
-                  isHere={isHere}
-                  hasAgents={agents !== null}
-                  agent={agent}
-                  settings={settings}
-                  apps={props.apps}
-                  without={model.without}
-                  onUses={() => go({ isUses: true })}
-                  onSetUp={(agent) =>
-                    send({
-                      _tag: 'Went',
-                      to:
-                        agent === null
-                          ? { _tag: 'Computer', computerId }
-                          : { _tag: 'Agent', computerId, agent },
-                    })
-                  }
-                  onStart={(asked) => send({ _tag: 'StartAsked', ...asked })}
-                />
-              </>
-            }
+            dock={<ComposerSlot chatId={null} />}
           >
             {isPending && isHere && <LoadingRows />}
             {isPending && !isHere && away !== null && (
@@ -160,23 +116,6 @@ export function Body({
           {chat.length > 0 && chat}
         </TrailNext>
       </Trail>
-      <UsesDrawer
-        isOpen={isUses && chatId === null}
-        title="A new chat uses"
-        line="It starts with what its agent is set to, and keeps what you choose here."
-        agent={agent}
-        settings={settings}
-        agents={agents ?? []}
-        apps={props.apps}
-        without={model.without}
-        isOff={false}
-        onAgent={(agentId) => send({ _tag: 'AgentChosen', agentId })}
-        onSettings={(chosen) =>
-          send({ _tag: 'SettingsChosen', settings: chosen })
-        }
-        onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
-        onClose={() => go({})}
-      />
       <ToastNotice
         type="error"
         title={

@@ -14,7 +14,9 @@ Computers    no Computer: how to bring one · one: its page, right here · more:
   the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
 Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
-  what it uses tap the line under the field → Drawer · agent, model, thinking, speed, web search, Apps
+  the Composer talk first; the keyboard is one press away
+  its model    bottom left → Drawer · Favourites and each agent as tabs, thinking, speed, web search; the Computer beside Done
+  its Apps     bottom right → Drawer · a grid, All or None
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
@@ -30,8 +32,8 @@ an App       the App itself, on the whole screen
    can have it, and Back with it.
 3. **A setting lives on the thing it changes**, and opens in the Trail from
    wherever it is needed. An App's is on that App's page, an agent's on that agent's.
-   A chat's are one line under its field, "Opus · 2 Apps", which opens them all in one
-   Drawer, as they are all picked by a tap. The line names only what was changed.
+   A chat's are under its Composer: its model at the left, its Apps at the right, each
+   in a Drawer of its own. Each names only what was changed.
    Settings holds only what is for all of Connect: the accounts, this device
    (theme, reduce motion, haptics) and Connect's own update.
 4. **An App is opened once, for all its Computers.** Its page stays when they
@@ -116,6 +118,28 @@ The landing does not go away: it turns into the opening.
 - **Removing an agent happens at once**, with **Undo**. Its folder is never touched.
 - **While the Computer is away** the page shows what it said last, and nothing can
   be changed.
+
+## Talking to the Assistant
+
+- **Talk is the one blue button**, and nothing listens before it is pressed. Going back to
+  the voice form does not start it either.
+- **Nothing is sent by itself**, however long it is quiet. The User may talk while the
+  Assistant answers, and sends once it is done.
+- **The Composer grows upward**, to the last two lines while talking or typing, and to four
+  when they are pressed. The model and the Apps stay under it.
+- **✕ throws away only what was just said**, with **Undo**. ✓ stops listening and keeps the
+  words, to send, to say more, or to change with the keyboard.
+- **The phone's keyboard rises only when the field is tapped**, never by changing the form.
+- **A computer starts with the keyboard, a phone with the voice.** After that it stays as it
+  was last used. Where there is no microphone, or the app is too old for one, there is only
+  the keyboard.
+- **Words that could not be written down are not lost**: **Try again** uses the sound that
+  was kept.
+- **One Microphone for all of Connect.** Leaving the chat does not stop it: a pill says where
+  it listens. Pressing it goes back, its ✕ throws the recording away. Talking in another
+  chat moves the Microphone there, and the first chat keeps its words.
+- **Unsent words stay in their chat**, through other chats, Apps and Computers.
+- **Firm is felt for Talk, Say more and Send**, success for ✓, light for the rest.
 
 ## What happens without asking
 
@@ -215,6 +239,10 @@ The landing does not go away: it turns into the opening.
 - **One Update for Connect and every App**: pressing it in one App restarted the
   others, and each place offered what belonged to another.
 
+- **One drawer for all a chat uses**: the Apps were under the models, out of sight, and a
+  long list of pills had nothing that led.
+- **A tick on the pill**: two small buttons beside each other, and what was accepted could
+  not be seen.
 - **A bare list of the Computers' names**, each opening a page with its Apps:
   it said nothing, and everything was one page further away.
 - **An App's page, with a switch for each Computer**: the same thing could be

@@ -1,5 +1,5 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { localApps, macbook } from '../../../../../../fakes/index.ts';
+import { localApps, macbook } from '../../../../fakes/index.ts';
 import { offers } from './asks.ts';
 import type { Ask, Offer } from './asks.ts';
 import {

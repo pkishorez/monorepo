@@ -1,7 +1,5 @@
-import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
-import type { AgentSeen } from '../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../shared/index.ts';
 import { Assistant } from '../index.ts';
 import {
@@ -10,9 +8,7 @@ import {
   removedLine,
   scheduleLine,
   timeOptions,
-  usesLine,
   whenInDraft,
-  withModel,
 } from '../shared/index.ts';
 
 const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
@@ -40,43 +36,9 @@ const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
     apps: [],
     isPrimary: true,
     chatId,
-    isUses: false,
+    sending: null,
     justClosed: null,
   };
-};
-
-const CLAUDE: AgentSeen = {
-  agentId: 'claude',
-  kind: 'Claude',
-  name: 'Claude',
-  home: '/Users/ada/.claude',
-  model: null,
-  effort: null,
-  isFirst: true,
-  isChecking: false,
-  usage: null,
-  signIn: null,
-  status: {
-    _tag: 'Ready',
-    account: null,
-    plan: null,
-    models: [
-      {
-        id: 'opus',
-        name: 'Opus',
-        efforts: ['low', 'max'],
-        speeds: [{ id: 'fast', name: 'Fast' }],
-        isRecommended: false,
-      },
-      {
-        id: 'sonnet',
-        name: 'Sonnet',
-        efforts: ['low'],
-        speeds: [],
-        isRecommended: true,
-      },
-    ],
-  },
 };
 
 const CHOSEN = {
@@ -85,21 +47,6 @@ const CHOSEN = {
   effort: 'max',
   speed: 'fast',
 } as const;
-
-const ASKED = {
-  chatId: 'a-chat',
-  promptId: 'first',
-  text: 'What is on my list?',
-  agentId: 'claude',
-  settings: CHOSEN,
-  without: ['library'],
-};
-
-const UNSENT = { ...ASKED, why: 'No room' };
-
-const NOT_SENT = { _tag: 'NotSent', ...UNSENT } as const;
-
-const AGAIN = { _tag: 'RetryAsked', promptId: 'first' } as const;
 
 const CHAT = {
   chatId: 'a-chat',
@@ -136,7 +83,7 @@ const place = (chatId: string | null) =>
       _tag: 'Assistant',
       computerId: 'ada-mini',
       chatId,
-      isUses: false,
+      drawer: null,
     },
   }) as const;
 
@@ -145,80 +92,12 @@ const commands = (s: {
 }) => s.running.map(({ name }) => name);
 
 describe('Assistant', () => {
-  it('closes a chat that did not start, and keeps what was asked', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    s.send(NOT_SENT).send(AGAIN).emitted(place('a-chat'));
-    expect(s.model).toMatchObject({ started: ['a-chat'], unsent: [] });
-    s.resolve('startChat', NOT_SENT);
-    s.emitted({ _tag: 'ChatGone', chatId: 'a-chat' });
-    expect(s.model).toMatchObject({ started: [], unsent: [UNSENT] });
-  });
-
-  it('leaves a chat that did start open when something more is not sent', () => {
-    const s = Story.start(Assistant, { props: props('a-chat') });
-    s.send(NOT_SENT);
-    expect(() => s.emitted({ _tag: 'ChatGone', chatId: 'a-chat' })).toThrow();
-    expect(s.model.unsent).toEqual([UNSENT]);
-  });
-
-  it('keeps each thing not sent until it is sent, dropped or there after all', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    s.send(NOT_SENT).send({ ...NOT_SENT, promptId: 'second' });
-    s.send(place('another')).emitted(place('another'));
-    s.send({ _tag: 'PrimaryAsked' });
-    expect(s.model.unsent.map(({ promptId }) => promptId)).toEqual([
-      'first',
-      'second',
-    ]);
-    s.send({ _tag: 'DropAsked', promptId: 'second' });
-    s.send({ _tag: 'Arrived', promptId: 'first' });
-    expect(s.model.unsent).toEqual([]);
-  });
-
-  it('asks nothing of a Computer that is away, and keeps what was asked', () => {
+  it('renames and removes nothing on a Computer that is away', () => {
     const s = Story.start(Assistant, { props: props(null, 'Unreached') });
     const before = commands(s);
-    s.send(NOT_SENT).send(AGAIN);
     s.send({ _tag: 'RenameAsked', chatId: 'a-chat', title: 'Mine' });
     s.send({ _tag: 'RemoveAsked', chatId: 'a-chat' });
     expect(commands(s)).toEqual(before);
-    expect(s.model.unsent).toEqual([UNSENT]);
-  });
-
-  it('starts nothing before it knows which agents are there', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    const { chatId, promptId, text } = ASKED;
-    s.send({ _tag: 'StartAsked', chatId, promptId, text });
-    s.send({ _tag: 'SettingsChosen', settings: CHOSEN });
-    expect(s.model.settings).toBeNull();
-    expect(commands(s)).not.toContain('startChat');
-  });
-
-  it('switches the Apps of the next chat, each on its own', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    const switched = (app: string, isOn: boolean) =>
-      s.send({ _tag: 'AppSwitched', app, isOn });
-    switched('todos', false);
-    switched('library', false);
-    switched('todos', false);
-    expect(s.model.without).toEqual(['library', 'todos']);
-    switched('library', true);
-    expect(s.model.without).toEqual(['todos']);
-  });
-
-  it('starts the next chat as usual again, and a retry as it was asked', () => {
-    const s = Story.start(Assistant, { props: props(null) });
-    s.send({ _tag: 'AppSwitched', app: 'todos', isOn: false });
-    s.send({ _tag: 'AgentChosen', agentId: 'codex' });
-    s.send(NOT_SENT).send(AGAIN).emitted(place('a-chat'));
-    expect(s.model).toMatchObject({
-      agentId: null,
-      settings: null,
-      without: [],
-    });
-    s.resolve('startChat', NOT_SENT);
-    s.emitted({ _tag: 'ChatGone', chatId: 'a-chat' });
-    expect(s.model.unsent).toEqual([UNSENT]);
   });
 
   it('says why something was refused, until the User goes on', () => {
@@ -272,7 +151,7 @@ describe('Assistant', () => {
         _tag: 'Assistant',
         computerId: 'other',
         chatId: null,
-        isUses: false,
+        drawer: null,
       },
     } as const;
     s.send(away).emitted(away);
@@ -306,21 +185,6 @@ describe('Assistant', () => {
     s.childEmit('chat', 'a-chat', { _tag: 'Undone' });
     s.expectRunning('RestoreChat.run');
   });
-
-  it('starts a chat only while it can be shown as coming, in random Stories', () =>
-    Effect.runPromise(
-      Story.check(
-        Assistant,
-        { props: props(null) },
-        {
-          invariant: ({ model, running }) =>
-            running.filter(({ name }) => name === 'startChat').length === 0 ||
-            model.started.length > 0 ||
-            model.unsent.length > 0,
-          runs: 100,
-        },
-      ),
-    ));
 });
 
 describe('what was removed', () => {
@@ -390,45 +254,5 @@ describe('what is scheduled', () => {
       '08:10',
       '08:30',
     ]);
-  });
-});
-
-describe('what a chat uses', () => {
-  it('keeps the thinking and speed another model has too, and drops the rest', () => {
-    expect(withModel(CLAUDE, CHOSEN, 'sonnet')).toEqual({
-      ...CHOSEN,
-      model: 'sonnet',
-      effort: null,
-      speed: null,
-    });
-    expect(withModel(CLAUDE, { ...CHOSEN, effort: 'low' }, null)).toMatchObject(
-      { model: null, effort: 'low', speed: null },
-    );
-    expect(
-      withModel(
-        CLAUDE,
-        { _tag: 'Antigravity', model: null, effort: null },
-        'pro',
-      ),
-    ).toEqual({ _tag: 'Antigravity', model: 'pro', effort: null });
-  });
-
-  it('is said in one line, which names only what was picked', () => {
-    const apps = [
-      { id: 'todos', name: 'Todos' },
-      { id: 'library', name: 'Library' },
-    ];
-    expect(usesLine(CLAUDE, CHOSEN, apps, ['library'])).toBe(
-      'Opus · Highest thinking · Fast · Todos',
-    );
-    expect(
-      usesLine(
-        CLAUDE,
-        { ...CHOSEN, model: null, effort: null, speed: null },
-        apps,
-        ['todos', 'library'],
-      ),
-    ).toBe('Claude · no Apps');
-    expect(usesLine(null, null, apps, [])).toBe('No agent · 2 Apps');
   });
 });

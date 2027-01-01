@@ -2,15 +2,16 @@ export { addressOf, placeAt, trailTo } from './address.ts';
 export {
   closedBy,
   isPrimary,
-  isUsesShown,
   shownChat,
   shownComputer,
+  shownDrawer,
 } from './assistant.ts';
 export {
   addableApps,
   allApps,
   appAt,
   appFiles,
+  appsLine,
   appsOn,
   comingApps,
   computerStatus,
@@ -25,23 +26,31 @@ export {
   YourApp,
   yourApps,
 } from './known.ts';
+export { agentOf, agentsSeen, chatSeen, chatsSeen } from './chats.ts';
 export {
   AUTOMATIC,
   EFFORTS,
   effortsOf,
+  howLine,
   isModelGone,
   modelName,
   modelsByAge,
   modelsToChoose,
+  setupLine,
   speedsOf,
 } from './models.ts';
 export {
+  composerPlaces,
   goneApps,
+  NEW_CHAT,
   openedApps,
+  OpenedChat,
   placeInstead,
   placeSettled,
+  Sending,
   shownApp,
   shownThing,
+  withOpenedChat,
 } from './opened.ts';
 export {
   AssistantPlace,
@@ -50,6 +59,7 @@ export {
   ThingOrNone,
   Went,
 } from './place.ts';
+export { there } from './there.ts';
 export {
   AppRelease,
   CONNECT,

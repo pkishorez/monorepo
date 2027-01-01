@@ -10,6 +10,7 @@ import {
   TabBarItem,
 } from '@kestack/web-platform/ui/blocks/tab-bar';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import { Pill } from '../../../view/shared/index.ts';
 import type { TabsShape } from '../shape.ts';
 import {
   CONNECT,
@@ -17,6 +18,7 @@ import {
   isLoading,
   isReading,
   isUnknown,
+  NEW_CHAT,
   shownApp,
   shownChat,
   shownComputer,
@@ -26,8 +28,9 @@ import {
 } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
 import { NoAssistant } from './no-assistant.tsx';
-import { AppIcon } from './shared/index.ts';
+import { AppIcon, Composers } from './shared/index.ts';
 import { RailTab, TabRail } from './tab-rail.tsx';
+import { useCameFrom } from './use-came-from.ts';
 import { useDocked } from './use-docked.ts';
 import { useWide } from './use-wide.ts';
 
@@ -49,6 +52,7 @@ export function Body({
   hasSignInWaiting,
   computers,
   assistant,
+  composers,
   openApps,
   ...self
 }: ViewPropsOf<typeof TabsShape> & {
@@ -57,6 +61,13 @@ export function Body({
   readonly hasSignInWaiting: boolean;
   readonly computers: ReactNode;
   readonly assistant: ReadonlyArray<ReactNode>;
+  readonly composers: ReadonlyArray<{
+    readonly key: string;
+    readonly isListening: boolean;
+    readonly notSent: string;
+    readonly view: ReactNode;
+    readonly notices: ReactNode;
+  }>;
   readonly openApps: ReadonlyArray<{
     readonly app: string;
     readonly page: ReactNode;
@@ -71,7 +82,8 @@ export function Body({
     model.at._tag === 'OpenApp' && shown === undefined && isLoading(self);
   const isAway =
     !isWide && shown !== undefined && fullScreen.includes(shown.id);
-  const isCovered = !isWide && isAssistant && shownChat(self) !== null;
+  const chatId = shownChat(self);
+  const isCovered = !isWide && isAssistant && chatId !== null;
   const [over, setOver] = useState<HTMLElement | null>(null);
   const bar = useRef<HTMLElement>(null);
   const isDocked = useDocked(bar, isAway);
@@ -97,8 +109,8 @@ export function Body({
       onPress: go({
         _tag: 'Assistant',
         computerId: shownComputer(self)?.computerId ?? null,
-        chatId: isAssistant ? null : shownChat(self),
-        isUses: false,
+        chatId: isAssistant ? null : chatId,
+        drawer: null,
       }),
     },
     ...apps.map((app) => ({
@@ -110,9 +122,27 @@ export function Body({
       onPress: go({ _tag: 'OpenApp', app: app.id, thing: null }),
     })),
   ];
+  const cameFrom = useCameFrom(tabs.findIndex(({ isCurrent }) => isCurrent));
+  const pill = (
+    <Pill
+      isHere={(talk) => isAssistant && talk.chatId === chatId}
+      onOpen={(talk) =>
+        go({
+          _tag: 'Assistant',
+          computerId:
+            talk.chatId === null
+              ? (shownComputer(self)?.computerId ?? null)
+              : talk.computerId,
+          chatId: talk.chatId,
+          drawer: null,
+        })()
+      }
+    />
+  );
   return (
     <div
       {...root}
+      data-composing={isAssistant || undefined}
       className="relative flex h-full flex-col-reverse overflow-clip md:flex-row"
     >
       {isWide ? (
@@ -154,12 +184,22 @@ export function Body({
           !isWide && isDocked && ABOVE_BAR_CLASS,
         )}
       >
-        <Panel isShown={shown === undefined && !isAssistant && !isComing}>
+        <Panel
+          isShown={shown === undefined && !isAssistant && !isComing}
+          cameFrom={cameFrom}
+        >
           {computers}
         </Panel>
-        <Panel isShown={isAssistant}>
+        <Panel isShown={isAssistant} cameFrom={cameFrom}>
           {assistant.length > 0 ? (
-            <StackOver element={over}>{assistant}</StackOver>
+            <Composers
+              shown={chatId}
+              pill={pill}
+              newChat={composers.find(({ key }) => key === NEW_CHAT) ?? null}
+              chats={new Map(composers.map((one) => [one.key, one]))}
+            >
+              <StackOver element={over}>{assistant}</StackOver>
+            </Composers>
           ) : (
             <NoAssistant
               isLoading={isLoading({ data })}
@@ -171,27 +211,46 @@ export function Body({
           )}
         </Panel>
         {openApps.map(({ app, page }) => (
-          <Panel key={app} isShown={app === shown?.id}>
+          <Panel key={app} isShown={app === shown?.id} cameFrom={cameFrom}>
             {page}
           </Panel>
         ))}
+        {!isAssistant && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[max(0.75rem,var(--safe-bottom))] z-sticky">
+            {pill}
+          </div>
+        )}
       </main>
       {!isWide && <div ref={setOver} hidden={!isAssistant} />}
+      {composers.map(({ notices }) => notices)}
     </div>
   );
 }
 
+const COMES_CLASS =
+  'transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] starting:opacity-0';
+
+const COMES_FROM_CLASS = {
+  before: `${COMES_CLASS} motion-safe:starting:-translate-x-7`,
+  after: `${COMES_CLASS} motion-safe:starting:translate-x-7`,
+} as const;
+
 function Panel({
   isShown,
+  cameFrom,
   children,
 }: {
   readonly isShown: boolean;
+  readonly cameFrom: 'before' | 'after' | null;
   readonly children: ReactNode;
 }) {
   return (
     <div
       hidden={!isShown}
-      className="absolute inset-0 flex flex-col [&[hidden]]:hidden"
+      className={cn(
+        'absolute inset-0 flex flex-col [&[hidden]]:hidden',
+        cameFrom !== null && COMES_FROM_CLASS[cameFrom],
+      )}
     >
       {children}
     </div>

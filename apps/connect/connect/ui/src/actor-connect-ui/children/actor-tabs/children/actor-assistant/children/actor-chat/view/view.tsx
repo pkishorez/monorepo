@@ -1,11 +1,7 @@
 import { useState } from 'react';
 import { EllipsisIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import {
-  Composer,
-  ComposerTextarea,
-  Transcript,
-} from '@kestack/web-platform/ui/blocks/chat';
+import { Transcript, Writing } from '@kestack/web-platform/ui/blocks/chat';
 import {
   Header,
   HeaderActions,
@@ -24,27 +20,15 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
-import { Rename } from '../../../../../view/shared/index.ts';
 import {
   AboveComposer,
-  ChatActions,
-  FixIt,
-  readPrompt,
-  Unsent,
-  Uses,
-  UsesDrawer,
-} from '../../../view/shared/index.ts';
-import { usesLine } from '../../../shared/index.ts';
+  ComposerSlot,
+  Rename,
+} from '../../../../../view/shared/index.ts';
+import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import {
-  canSend,
-  closedWhy,
-  isRunning,
-  linesIn,
-  modelGone,
-} from '../shared/index.ts';
+import { isRunning, linesIn } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import type { Picked } from './asked.tsx';
 import { ChatLine } from './chat-line.tsx';
@@ -53,24 +37,12 @@ const keyOf = ({ key }: Line) => key;
 
 export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const { root, state, model, props, data, send } = self;
-  const { chat, computer, agent, apps, isComing, isUses } = props;
+  const { chat, computer, isComing } = props;
   const [isNaming, setNaming] = useState(false);
   const [picked, setPicked] = useState<Readonly<Record<string, Picked>>>({});
   const read = data.messages.value;
   const lines = linesIn(self);
   const isHere = reachOf(props) !== null;
-  const why = closedWhy(props);
-  const gone = isRunning(props) ? null : modelGone(props);
-  const showUses = (isShown: boolean) =>
-    send({
-      _tag: 'Went',
-      to: {
-        _tag: 'Assistant',
-        computerId: computer.computerId,
-        chatId: props.chatId,
-        isUses: isShown,
-      },
-    });
   const away = awayLine(props.connections, computer);
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
@@ -140,12 +112,6 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
             )}
             {chat !== null && (
               <>
-                <Unsent
-                  prompts={props.unsent}
-                  isOff={!canSend(props)}
-                  onRetry={(promptId) => send({ _tag: 'RetryAsked', promptId })}
-                  onDrop={(promptId) => send({ _tag: 'DropAsked', promptId })}
-                />
                 {problem !== null && (
                   <AboveComposer>
                     <p
@@ -156,73 +122,18 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                     </p>
                   </AboveComposer>
                 )}
-                <Composer
-                  running={isRunning(props)}
-                  sendLabel={away ?? 'Send reply'}
-                  stopLabel={away ?? 'Stop the Assistant'}
-                  stopDisabled={state._tag === 'Stopping' || !isHere}
-                  sendDisabled={!canSend(props)}
-                  reason={
-                    why ??
-                    (gone === null ? null : (
-                      <FixIt
-                        why={gone}
-                        fix="Pick another"
-                        onFix={() => showUses(true)}
-                      />
-                    ))
-                  }
-                  chips={
-                    <Uses
-                      title="This chat uses"
-                      line={usesLine(agent, chat.settings, apps, chat.without)}
-                      onOpen={() => showUses(true)}
-                    />
-                  }
-                  onStop={() => send({ _tag: 'StopAsked' })}
-                  onSend={(form) => {
-                    const prompt = readPrompt(form);
-                    if (prompt === null) return;
-                    feedback('sent');
-                    send({ _tag: 'SendAsked', ...prompt });
-                  }}
-                >
-                  <ComposerTextarea
-                    name="text"
-                    aria-label="Reply"
-                    placeholder="Reply…"
-                    disabled={why !== null}
+                {isRunning(props) && isHere && (
+                  <Working
+                    isStopping={state._tag === 'Stopping'}
+                    onStop={() => send({ _tag: 'StopAsked' })}
                   />
-                </Composer>
+                )}
+                <ComposerSlot chatId={props.chatId} />
               </>
             )}
           </Page>
         </TrailScreen>
       </Trail>
-      {chat !== null && (
-        <UsesDrawer
-          isOpen={isUses}
-          title="This chat uses"
-          line={
-            away ??
-            (agent === null
-              ? props.hasAgents
-                ? 'Its agent was removed.'
-                : '…'
-              : `It stays with ${agent.name}. A change counts from your next message.`)
-          }
-          agent={agent}
-          settings={chat.settings}
-          agents={[]}
-          apps={apps}
-          without={chat.without}
-          isOff={!isHere}
-          onAgent={() => {}}
-          onSettings={(settings) => send({ _tag: 'SettingsChosen', settings })}
-          onApp={(app, isOn) => send({ _tag: 'AppSwitched', app, isOn })}
-          onClose={() => showUses(false)}
-        />
-      )}
       <Rename
         isOpen={isNaming}
         title="Rename this chat"
@@ -243,6 +154,32 @@ function LoadingLines() {
       <Skeleton className="ml-auto h-11 w-48 rounded-3xl" />
       <Skeleton className="h-4 w-full max-w-md" />
       <Skeleton className="h-4 w-full max-w-sm" />
+    </div>
+  );
+}
+
+function Working({
+  isStopping,
+  onStop,
+}: {
+  readonly isStopping: boolean;
+  readonly onStop: () => void;
+}) {
+  return (
+    <div className="@container/above">
+      <div className="mx-auto flex h-11 w-full max-w-3xl items-center justify-between pr-4 pl-5 @3xl/above:pr-8 @3xl/above:pl-9">
+        <Writing />
+        <Button
+          variant="ghost"
+          haptic="light"
+          className="rounded-full"
+          aria-label="Stop the Assistant"
+          disabled={isStopping}
+          onClick={onStop}
+        >
+          {isStopping ? 'Stopping…' : 'Stop'}
+        </Button>
+      </div>
     </div>
   );
 }
