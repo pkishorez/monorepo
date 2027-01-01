@@ -45,8 +45,7 @@ under it its Sessions, each Connected or Reconnecting. Tapping one opens its
 _Avoid_: open tabs, remotes, devices.
 
 **Kabuki app page**:
-The page of one Kabuki Session, `/kabuki-apps/<name>`, where the Inspector
-sees and controls it. It stays open while the Session is gone, and picks it up
+The page of one Kabuki Session, `/kabuki-apps/<name>`, with its Flows. It stays open while the Session is gone, and picks it up
 again when that name dials back.
 _Avoid_: tab page, remote.
 
@@ -94,9 +93,13 @@ One command, or one server of static files, that ends with DevTools. It knows
 nothing of Apps; an Instance has one at a time.
 _Avoid_: Instance, task.
 
-**Inspector**:
-The Kabuki Inspector of [@kestack/devtools-kabuki](../kabuki/CONTEXT.md),
-placed for one Kabuki Session by its name, on a Kabuki app page or in any
-other Tool, an Actor opened in it as the next screen. The tab and the
-speed last chosen are kept on this device.
-_Avoid_: panel, drawer.
+**Flows build**:
+An app on its fakes, built by `flows_build` and served by DevTools at
+`/flows/<project>/<worktree>/<app>/`, with the Flows an agent flagged on top.
+Each app of each Worktree has one, until the Worktree is deleted.
+_Avoid_: preview, deployment, Fake App
+
+**Tunnel**:
+The one public link to all of DevTools, on only while someone asked for it. It
+carries a key, and never reaches MCP.
+_Avoid_: share link, host

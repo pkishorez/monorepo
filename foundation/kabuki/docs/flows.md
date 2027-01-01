@@ -94,12 +94,14 @@ export const flows = Flow.group('Assistant', {
   first, then answers".
 - **What goes in lives beside the Flows, under a short name**: `week` holds what is
   asked, what Claude answers and how it ends, so a Flow stays readable.
+- **`starts`**, on an opening, says how things are as the app opens, in a few words:
+  `starts: 'signed in as Ada, one Computer'`. DevTools shows it under each Flow.
 - **`url`** opens a routed app somewhere. An opening's `do` holds only Fakes'
   controls, run before the app starts.
 - A Step's name says all that tells it from the others of its Place. Two
   different ones with one name throw, and so do two openings.
 - Its id is the Place and its name, `the-chats-assistant/opens-dinner`. A Flow's
-  is its groups' keys and its own, `assistant/talking/first-chat`.
+  is its groups' keys and its own, `assistant/chats/talking/first-chat`.
 
 ### Acts
 
@@ -182,8 +184,8 @@ sleep on it.
 `FakeWorld.make(fakes, { flows })` holds them: groups and
 Flows by their keys, `{ assistant }`.
 
-- **A person**, in DevTools: open one to see its steps, and **Play** it. **Add
-  step** and **New flow** put one together from the steps there are. **Run all**,
+- **A person**, in DevTools: tap one, and it plays over the app. **New flow** puts one
+  together from the steps there are. **Run all**,
   or ▶ on a group, plays them at Instant.
 - **A test**, with one file for the app, on a phone and on a desktop in Chrome:
 
@@ -201,9 +203,9 @@ Flows by their keys, `{ assistant }`.
   Each group is a `describe`, so `vitest -t "Several chats"` plays one group, and
   a Flow's name plays that one.
 
-- **An agent**, with DevTools' MCP tools. `kabuki_flows` lists them, or what may
-  come next in a story of its own. `kabuki_play_flow` plays one, a group, a story,
-  or all.
+- **An agent**, with DevTools' MCP tools. `flows_list` lists them, or what may
+  come next in a story of its own. `flows_test` plays one, a group, a story,
+  or all, and `flows_build` shows the changed ones to the user.
 - **In code**, `Flow.play(stage, path, { speed, from, onProgress, onTouch })`, on the Stage
   `Flow.stage(app, world)` makes of an app in a browser. `onTouch` is told what each of a person's acts
   seeks when it is out of sight, goes to, presses, types into and leaves. The Flow waits

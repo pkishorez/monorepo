@@ -8,8 +8,8 @@ Local DevTools: a host for Kabuki apps, to see and control each one open in a br
 while it runs dials it as a Kabuki Session, through
 [@kestack/devtools-kabuki](../kabuki/README.md). The server serves that
 package's routes, its `kabuki_*` MCP tools at `/mcp` for an AI agent, and a
-browser app that lists the Kabuki apps open now and places the Kabuki
-Inspector for each ([ADR 0022](./docs/adr/0022-devtools-only-hosts-kabuki-sessions.md)).
+browser app that lists the Kabuki apps open now and the Flows
+of each ([ADR 0022](./docs/adr/0022-devtools-only-hosts-kabuki-sessions.md)).
 
 How the parts fit together, and where a change goes, is in
 [docs/story.md](./docs/story.md). Terms are defined in
@@ -44,7 +44,7 @@ The package has no library subpaths: it ships the `devtools` binary only.
 | `--token`       | `DEVTOOLS_TOKEN`   | Every Kabuki Session must dial with it, as `?token=` or `authorization: Bearer`; any other dial is refused with 403.                                                                         |
 | `--host`        | `DEVTOOLS_HOSTS`   | Another Host DevTools is reached at, such as a tunnel's. Repeat it, or give a comma list. There it serves only `/kabuki/connect`. It refuses to start without a token.                       |
 | `--origin`      | `DEVTOOLS_ORIGINS` | Another origin whose pages may dial with no token, such as `https://*.example.com`, where `*.` stands for any subdomain. Repeat it, or give a comma list. Pages on this computer always may. |
-| `--no-evaluate` |                    | Refuses to run code in a page: `js_eval` and the Console answer that it is off.                                                                                                              |
+| `--no-evaluate` |                    | Refuses to run code in a page: `js_eval` answers that it is off.                                                                                                                             |
 
 ## Usage
 
@@ -97,18 +97,17 @@ for its status: Connected, or Reconnecting while DevTools waits for it to
 dial again. One that never comes back leaves the list. A folded app stays
 folded on this device. The arrow keys move through the tree, and left and
 right fold and unfold an app. Tap one for its page,
-`/kabuki-apps/<name>`, with the Inspector: its Actors, and for an app in fake
-mode its Flows to play, and its Fakes, and a console that runs code
-in its page. An Actor opens as the next screen, beside the tree. The tab and
-the speed you choose are kept on this device.
+`/kabuki-apps/<name>`, with its [Flows](../../foundation/kabuki/docs/flows.md) to
+play when it is in fake mode. Its Actors, its Fakes and its History are read by an
+agent, with the `kabuki_*` tools.
 
 - An icon tells a web page from a program, such as a server or a CLI, which
   shows up when the Workbench started it and it calls
   [`connectRuntime`](../kabuki/README.md#connect-a-program-to-devtools).
 - Close the app and the page stays, saying **Gone, waiting for <name>**; open
-  or reload it under the same name, and the Inspector is back by itself.
-- What the Inspector shows is in
-  [@kestack/devtools-kabuki](../kabuki/docs/inspector.md).
+  or reload it under the same name, and its flows are back by themselves.
+- How they are shown is in
+  [@kestack/devtools-kabuki](../kabuki/docs/overlay.md).
 
 ### Run a project's apps
 
@@ -137,7 +136,7 @@ How it works:
 - A command is given `KABUKI_DEVTOOLS_URL`, `KABUKI_DEVTOOLS_INSTANCE` and, when
   DevTools has a token, `KABUKI_DEVTOOLS_TOKEN`, so a
   Kabuki program in it, or one it starts with its env, connects to DevTools.
-  An app's page lists every Kabuki Session in it; click one to inspect it
+  An app's page lists every Kabuki Session in it; click one for its flows,
   beside the app.
 - A `secret()` is typed once for a project, and kept in a file only this user
   can read. DevTools never shows it or gives it to an agent.
@@ -163,26 +162,41 @@ browsers are listed under it: click one to watch it beside the apps.
 - Going back leaves it open. **Stop browser**, stopping the app, or DevTools
   stopping closes it.
 - It is a Kabuki Session by its name, such as `browser-1.ui.connect.main.shop`,
-  when the app calls `connect()`. **Inspect** opens its Inspector beside the
-  page. An app run by a command must pass `/__devtools` on to DevTools for
+  when the app calls `connect()`. **Flows**, for an app on fakes, opens its flows
+  beside the page. An app run by a command must pass `/__devtools` on to DevTools for
   that.
 
-### Play the Flows of an app on fakes
+### See the Flows a change touched
 
-An app in fake mode needs no server and no sign-in, so it is the quickest way
-to see that a screen looks and moves right.
+A [Flow](../../foundation/kabuki/docs/flows.md) is what a person does in an app, step
+by step, on its fakes: no server, no sign-in. An agent shows them when asked, "show
+me the flows":
 
-1. Start it, such as a Way of the app in `workbench.ts` that runs its fake
-   page, and open a browser on it.
-2. Open **Tests** in the worktree. **On fakes** lists each app that is open
-   there in fake mode.
-3. Press one: its Inspector opens on **Play**, beside the page.
-   Open a Flow to see its steps and play it, at once or at 0.5 to 3 times its
-   real speed. **Run all** marks each passed or failed, with why.
+1. It picks the flows its work touched, and plays them with `flows_test`.
+2. `flows_build` builds the app on its fakes and answers links: one for this Mac, one
+   for any phone on the same Wi-Fi, and one for anywhere while the tunnel is on.
+3. Open one. The button on the page lists the flows, **Changed** ones on top. Tap one
+   to play it over the app, and tick it off once it is checked.
 
-- Nothing is listed until a browser is open on the app: the page itself plays
-  its Flows.
-- An agent does the same with `kabuki_flows` and `kabuki_play_flow`.
+How it works:
+
+- A build is at `/flows/<project>/<worktree>/<app>/`. Each app of each worktree has its
+  own, and a new build takes the place of the one before, at the same link.
+- Nothing has to be stopped. DevTools serves what was built, also after it is started
+  again, until the worktree is deleted. A build is files, so it costs nothing to keep.
+- The app needs a fake Way in `workbench.ts`, a `staticSite` with a `build`.
+- On the Wi-Fi DevTools serves those builds and nothing else, on the port after its own,
+  over https, which a page needs to use a microphone. The certificate is its own, so a
+  phone warns once.
+- `devtools_tunnel` puts all of DevTools behind one public link, through a Cloudflare
+  quick tunnel, when asked. The link carries a key, and without it nothing answers. MCP
+  is never reached through it. It closes when asked, after two hours unused, or when
+  DevTools stops. It needs `cloudflared`.
+- Which flows are flagged, and how each last went, is kept with its build in `.workbench/flows/<app>/`, and the
+  ticks on the device.
+
+To play the flows of an app the Workbench runs the fake way, open a browser on it, then
+**Flows** above its page, or **Tests** in the worktree, where **On fakes** lists it.
 
 ### Play a project's Scenarios
 
@@ -246,8 +260,6 @@ workbench_browser_run   Playwright code run on a browser's page
 workbench_browser_screenshot  what a browser shows now, or at a phone's size
 workbench_browser_log   what its pages printed, and what failed
 workbench_browser_close a browser closed, its sign-in kept
-workbench_record        a video of one flow of an app on fakes, for a phone or a
-                        desktop, with or without its sounds
 workbench_scenarios     the Scenarios of a worktree, and how each last went
 workbench_scenario_play some, a Section's, a group's or all played, and how each went
 workbench_scenario_stop the one that plays, stopped
@@ -256,7 +268,22 @@ workbench_scenario_stop the one that plays, stopped
 - `folder` is any folder in the worktree, such as the one the agent works in.
 - `workbench_start` answers once each app answers at its address or failed, and
   reloads the browsers open on it.
-- `workbench_record` plays the flow in a browser of its own that nobody sees, frame by
+
+### Work with Flows from an agent
+
+```text
+flows_build      the flows a change touched, flagged in a fresh build: its links
+flows_list       an app's flows in their groups, and how each last went; story: what
+                 may come next, to put one of its own together
+flows_test       some, a group or all played at once, on a phone and a desktop: ✓, or ✗
+                 with the step and why
+flows_record     a video of each, for a phone or a desktop, with or without sounds
+devtools_tunnel  all of DevTools behind one public link, on or off
+```
+
+- They take `folder`, any folder in the worktree, and `app`, such as
+  `connect/connect-ui`. Nothing has to run first.
+- `flows_record` plays a flow in a browser of its own that nobody sees, frame by
   frame, so the video is smooth however busy the computer is. It takes about 5 seconds
   for each second of video, and needs [ffmpeg](https://ffmpeg.org):
   `brew install ffmpeg`. Videos are kept in `.workbench/videos/`, the latest of each.
@@ -287,10 +314,6 @@ kabuki_send       a Message sent to an Instance, answered once Settled with
                   the Chain it began, the Chains after and new failures
 kabuki_fakes      in fake mode, each Fake's state and its Controls
 kabuki_control    a Control run on a Fake, answered as kabuki_send is
-kabuki_flows      in fake mode, the app's Flows in their groups; story: what may
-                  come next, to put one of its own together
-kabuki_play_flow  one Flow, a group or all of them played, at once unless a
-                  speed is given: each ✓, or ✗ with the step and why
 js_eval           code run in the page as an async function body: what it
                   returns, JSON-safe, or what it threw
 ```
@@ -332,8 +355,6 @@ How it works:
   Step has changed anything for 250 ms, at most 5 s, or until a new failure
   comes; a Worker that keeps Sending what changes nothing does not hold
   them up.
-- `kabuki_play_flow` has the app's tab play the Flow: the app opens anew, as a
-  page load would, on fresh Fakes. After it, the app is the agent's to drive.
 - `kabuki_fakes` answers with what its stream says first, as a tool answers
   once; the timeline keeps each Kabuki Session's entries and asks `watch`
   only for those after them. A tool's error, such as a Kabuki Session

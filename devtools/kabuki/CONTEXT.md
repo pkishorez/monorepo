@@ -1,7 +1,7 @@
 # DevTools Kabuki — Context
 
 How a running Kabuki app shows up in DevTools: it connects as a Kabuki
-Session and answers its calls, and DevTools, its CLI and the Inspector in
+Session and answers its calls, and DevTools, its CLI and the Overlay in
 the page ask it only through them. Kabuki's own words (Snapshot,
 History entry, Step, Head, Instance, Path, Runtime, Seek, Fork,
 Time Travel, Timeline, Source, Change, Chain, Work report,
@@ -36,7 +36,7 @@ Where a Kabuki Session runs, as DevTools lists it: the one `connect` is given, e
 _Avoid_: host, origin, stage
 
 **The calls**:
-Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `flows`, `playFlow`, `setFlowSpeed` and `startOver`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the Inspector and to an agent alike, by one printer, as indented `key: value` lines.
+Everything DevTools asks of one Kabuki Session, behind the `KabukiSession` Service: `outline`, `actions`, `mark`, `pick` and `send`; `world`, `control`, `flows`, `playFlow`, `setFlowSpeed` and `startOver`; `link`, `takeOver`, `rename`, `retry` and `dialAt`; and, for an agent, `history`, `step`, `look` and `evaluate`, which runs code in the page and answers its value made JSON-safe, or what it threw. Answered in the page straight against the app and its FakeWorld, with nothing serialized, or through the DevTools Server, which passes each call to the tab over one RPC group; the two answer alike. The tab computes every answer, since only it has the Actors' code. An Instance is named by its Path, sent as `address`; every value of the app's own is sent as its Actor's Schemas encode it, trimmed where it is long, and taken back the same way: a Message or a control's payload arrives as plain JSON and the tab decodes it. A value is shown, in the panel and to an agent alike, by one printer, as indented `key: value` lines.
 _Avoid_: Api, protocol, endpoint, methods
 
 **History**:
@@ -76,20 +76,24 @@ A function Kabuki calls with each app it starts, which returns how to stop it; g
 _Avoid_: plugin, hook, extension
 
 **Overlay**:
-DevTools over the app in its own page, drawn by `KabukiDevtools`, shown and hidden by its Button or its shortcut, `Ctrl /` unless the app gives another. Over an app on fakes it is a Card; whole, it is the full screen on a phone and a column on the right of a desktop that the page makes room for, with the Link as its header. It holds the Inspector whether shown or not, so it comes back as it was left. It steps aside on a phone while the page must be seen: for a Box, or a Pick.
-_Avoid_: panel, drawer, tray, sheet, popup
+The Flows of an app on its fakes, over the app in its own page, drawn by `fakeApp`: a Button and a Card, shown and hidden by the Button or `Ctrl /`. A real app has none. While the list is open the app under it is dimmed.
+_Avoid_: panel, drawer, tray, sheet, popup, Inspector
 
 **Button**:
-The round floating button that shows and hides the Overlay, dragged anywhere on the screen. While a Flow plays, a ring around it fills step by step.
+The round floating button that shows and hides the Flows, dragged anywhere on the screen. While a Flow plays, a ring around it fills step by step.
 _Avoid_: launcher (the Web Platform's, a companion to a page), bubble, handle
 
 **Card**:
-The Overlay small, beside its Button: the Flows, and while one plays a small strip with the step it is at. **All of DevTools** makes it whole, and **Make it small** brings it back.
+The Flows beside the Button, and while one plays a small strip with the step it is at.
 _Avoid_: popup, mini mode, widget
 
-**Link**:
-Whether DevTools sees the app, in the Overlay's header, as the Tab says: Connected, with its name and URL there, Looking, Unreachable (DevTools isn’t running), Refused (DevTools speaks another Protocol), Taken, Taken over, Off, or Switched off in a production build without the Switch, with Retry, Change URL, Take over, Use a new name and Take back.
-_Avoid_: remote, connection, sync
+**Flagged**, **Changed**:
+Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, each to tick off once a person has checked it.
+_Avoid_: new, unread, modified
+
+**Starts with**:
+How the app is as a Flow opens it, in a few words: "signed in as Ada, one Computer". An opening says it as `starts`.
+_Avoid_: setup, precondition
 
 **Tab**:
 The page's line to DevTools, an Actor in a Runtime of its own that `makeLink()` makes and `connect` attaches the app to: where it dials, under which name, and what came of it.
@@ -111,25 +115,17 @@ _Avoid_: debug mode, flag
 The secret a DevTools Server started with `--token` asks of every dial. Whoever has it drives the page.
 _Avoid_: password, key
 
-**Inspector**:
-What DevTools shows of one Kabuki Session, a Kabuki app of its own named `Inspector` that reads and moves the app only through the calls, so it is the same in the Overlay, placed in a page with `KabukiPanel`, and in DevTools. Its tabs: Play, Fakes, Actors and Console, Play and Fakes only on fakes.
-_Avoid_: panel, debugger, viewer, board
+**Panel**:
+A running app's Actors and a Console, in two tabs, drawn with `KabukiPanel` where a page puts it, such as beside a demo in the docs.
+_Avoid_: Inspector, debugger, viewer, board
 
 **Actors**:
-The tab with the app's live Instances as a tree, each with its State. A row opens its Actor in full: its State, Model, Props, Workers and Actions, as a page over the tree, or in DevTools as the next screen beside it.
+The tab with the app's live Instances as a tree, each with its State. A row opens its Actor in full: its State, Model, Props, Workers and Actions, as a page over the tree.
 _Avoid_: inside, outline (that is the call), map, graph
 
 **Pick**:
 Finding an Instance by tapping it: the next tap or click on the page does nothing to the app, and opens in Actors the innermost Instance drawn under it. Escape or Cancel stops it.
 _Avoid_: select, inspect element, choose
-
-**Play**:
-The tab with what the app can play: the Flows, in groups, each opened to see its steps and play it, and **New flow**. It is what the Card shows a small part of.
-_Avoid_: live, tests panel, scenarios
-
-**Fakes**:
-The tab with every Fake in the app's FakeWorld, in a group for each machine it runs on, each opened for its controls, which change the world under the app as it is, and its state now.
-_Avoid_: world (that is the FakeWorld), fake panel
 
 **Console**:
 The tab that runs JavaScript in the app's page with `evaluate`, and lists what each run returned or threw, the last hundred.

@@ -631,7 +631,7 @@ The review checks, one per rule:
    summary), audits each changed Actor folder, then each of its Children
    the same way, and reports in the format below.
 4. **Verify.** Run the app with `pnpm dev:fake`, open it in the browser with
-   DevTools running, play each new Flow from DevTools, and use the change
+   DevTools running, play each new Flow with `flows_test`, and use the change
    as a user would. Write what you did and saw in the PR's
    `## Verification`.
 
