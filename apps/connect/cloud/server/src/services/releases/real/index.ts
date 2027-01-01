@@ -35,7 +35,12 @@ const saveRelease = (
     }))
     .pipe(
       Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({ userId, release: changed(null), apps: {} }),
+        users.insert({
+          userId,
+          release: changed(null),
+          apps: {},
+          favourites: [],
+        }),
       ),
       Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
       Effect.map(({ value }) => changed(value.release)),

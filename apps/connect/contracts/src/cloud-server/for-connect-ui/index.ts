@@ -6,6 +6,12 @@ export { Apps, AppsCalls } from './apps.ts';
 export { CallsForConnectUi } from './calls.ts';
 export { Computer, ComputersCalls } from './computers.ts';
 export { CloudServerForConnectUi, PATH } from './contract.ts';
+export {
+  Favourite,
+  Favourites,
+  FavouritesCalls,
+  isSameSetup,
+} from './favourites.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { Refused } from './refused.ts';
 export { Release, ReleaseCalls } from './release.ts';

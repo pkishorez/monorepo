@@ -292,6 +292,11 @@ describe('Files', () => {
                 remove: () => Effect.die('not asked here'),
               },
               localApps: { add: () => Effect.die('not asked here') },
+              favourites: {
+                get: Effect.die('not asked here'),
+                add: () => Effect.die('not asked here'),
+                remove: () => Effect.die('not asked here'),
+              },
               release: {
                 get: Effect.die('not asked here'),
                 update: Effect.die('not asked here'),

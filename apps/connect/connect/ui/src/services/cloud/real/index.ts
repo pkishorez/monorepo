@@ -123,6 +123,15 @@ export const cloudLayer = Layer.effect(Cloud)(
       localApps: {
         add: (app) => Effect.asVoid(inOrder(ask(cloud['LocalApps.Add'](app)))),
       },
+      favourites: {
+        get: Effect.map(
+          ask(cloud['Favourites.Get']()),
+          ({ favourites }) => favourites,
+        ),
+        add: (favourite) => inOrder(ask(cloud['Favourites.Add'](favourite))),
+        remove: (favourite) =>
+          inOrder(ask(cloud['Favourites.Remove'](favourite))),
+      },
       release: {
         get: ask(cloud['Release.Get']()),
         update: inOrder(ask(cloud['Release.Update']())),

@@ -3,6 +3,7 @@ import type { Callers, GuardService } from '@kestack/auth-toolkit/server';
 import { MCP_PATH } from '@kestack/connect-contracts/mcp';
 import type { ComputerTools } from '../services/computer-tools/contract/index.ts';
 import type { Computers } from '../services/computers/contract/index.ts';
+import type { Favourites } from '../services/favourites/contract/index.ts';
 import type { Releases } from '../services/releases/contract/index.ts';
 import { downloads } from './downloads/index.ts';
 import { answerAi, FOR_AI, isForAi } from './for-ai/index.ts';
@@ -24,7 +25,9 @@ export const cloudHandler = ({
 }: {
   readonly site: string;
   readonly guardFor: (callers: Callers, address: string) => GuardService;
-  readonly services: Layer.Layer<Computers | ComputerTools | Releases>;
+  readonly services: Layer.Layer<
+    Computers | ComputerTools | Releases | Favourites
+  >;
 }) => {
   const computers = guardFor(COMPUTERS, site);
   const pages = guardFor(

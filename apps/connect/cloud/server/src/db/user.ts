@@ -19,6 +19,27 @@ export const UserRecord = EntityESchema.make('User', 'userId', {
     { apps: Schema.Record(Schema.String, Schema.String) },
     (user) => ({ ...user, apps: {} }),
   )
+  .evolve(
+    'v4',
+    {
+      favourites: Schema.Array(
+        Schema.Struct({
+          computerId: Schema.String,
+          agentId: Schema.String,
+          kind: Schema.String,
+          model: Schema.NullOr(Schema.String),
+          effort: Schema.NullOr(Schema.String),
+          speed: Schema.NullOr(Schema.String),
+          webSearch: Schema.NullOr(Schema.Boolean),
+          seenAs: Schema.Struct({
+            agent: Schema.String,
+            model: Schema.String,
+          }),
+        }),
+      ),
+    },
+    (user) => ({ ...user, favourites: [] }),
+  )
   .build();
 
 export type UserRecord = typeof UserRecord.Type;
