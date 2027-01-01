@@ -61,19 +61,18 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 - **Play** opens the app anew on fresh Fakes, at **Instant** or 0.5 to 3 times as fast as
   it would really be. **Tap a step** to play from there: the app gets to where that step
   begins at once, and plays on, or stands still when paused.
-- **A title covers the app while it opens**, with the name of what comes next: the flow, or
-  the component and its state. It is at the top of the screen, wherever the button is, and
-  everything else is dimmed, the button and the strip too. Under it the app starts afresh. It
-  stays for 1.5 seconds, or for as long as the app needs, and only then the playing begins.
-- **Preparing**, just above the button, counts the seconds for as long as the title is there.
-- **A caption says each step**, at the top: its name before it begins, and again with a ✓ once
-  all it must show is there. After the last it says **Done**, with the flow's name. For a
-  component it says the state. It goes under a dialog, so that the dialog can be read.
+- **Every step is the same three things.** A title says what comes next, over the dimmed app,
+  always at the top of the screen. It goes, and only the step plays, with no words over it.
+  Then the app is left alone to be seen, and the next title comes. The title stays for 1.2 seconds, less
+  at 2 or 3 times the speed, and for as long as the app needs when it opens afresh under it.
+  After the last step it says **Done**.
+- **The title's fade holds its end value.** In WebKit the last frame of a fade can fall back to its
+  start, a flicker; `fill: 'forwards'` makes that rare, a plain transition does not.
 - **What is new is read first.** Before the cursor goes to the next thing, it rests for as long as the
   new words on the screen take to read, 1.5 seconds at most.
-- **A component's states** go on from one to the next where a person could. Where that
-  needs a fresh start, the title comes between them. The strip says **Preparing**,
-  then **Playing**, and which state it is, such as 3 of 10, once it stands still. Its
+- **Every state of a component runs the same way**, whether picked, replayed or reached with **Next**: its
+  title, the change to it, and then it stands still. Picking one plays that one alone;
+  **Autoplay** goes on through the rest. The strip says which it is, such as 3 of 10. Its
   **Speed**, 0.5 to 3, is for the change that plays and all after it.
 - **Pause** stops the app's time. Instant can't be paused.
 - **Next** plays the flow after this one: the next changed one when it was opened from

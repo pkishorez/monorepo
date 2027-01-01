@@ -3,9 +3,9 @@ import type { Scope } from 'effect';
 import { madeOf } from '../page/mark.ts';
 import type { Styles } from './motion.ts';
 
-const COMES = 300;
-const READ = 1_500;
-const GOES = 300;
+const COMES = 200;
+const READ = 1_200;
+const GOES = 200;
 
 const FRAME: Styles = {
   position: 'fixed',
@@ -16,7 +16,7 @@ const FRAME: Styles = {
   padding: '0',
   border: '0',
   boxSizing: 'border-box',
-  background: 'rgb(0 0 0 / 0.9)',
+  background: 'rgb(0 0 0 / 0.85)',
   color: 'white',
   fontFamily: 'var(--font-sans, system-ui, sans-serif)',
   pointerEvents: 'none',
@@ -48,16 +48,12 @@ const NAME: Styles = {
 const sleep = (millis: number) => Effect.sleep(Duration.millis(millis));
 
 export interface Title {
-  readonly of: string | null;
+  readonly of: string;
   readonly name: string;
 }
 
-const nextFrame = Effect.callback<void>((resume) => {
-  const asked = requestAnimationFrame(() => resume(Effect.void));
-  return Effect.sync(() => cancelAnimationFrame(asked));
-});
-
-const drawn = () => {
+const drawn = (speed: number) => {
+  const read = READ / Math.max(1, speed);
   const frame = madeOf(FRAME);
   const of = madeOf(OF);
   const name = madeOf(NAME);
@@ -71,8 +67,12 @@ const drawn = () => {
   frame.appendChild(words);
   document.body.appendChild(frame);
   const fade = (opacity: number, millis: number) => {
-    frame.style.transition = `opacity ${millis}ms ease-out`;
-    frame.style.opacity = `${opacity}`;
+    const from = getComputedStyle(frame).opacity;
+    frame.animate?.([{ opacity: from }, { opacity }], {
+      duration: millis,
+      easing: 'ease-out',
+      fill: 'forwards',
+    });
   };
   let upSince: number | null = null;
   const raise = () => {
@@ -89,13 +89,12 @@ const drawn = () => {
   return {
     falls: (title: Title) =>
       Effect.suspend(() => {
-        of.textContent = ['Preparing', title.of].filter(Boolean).join(' · ');
+        of.textContent = title.of;
         name.textContent = title.name;
         if (upSince !== null) return Effect.void;
         upSince = performance.now();
         raise();
         return Effect.gen(function* () {
-          yield* nextFrame;
           fade(1, COMES);
           yield* sleep(COMES);
         });
@@ -103,7 +102,7 @@ const drawn = () => {
     isRead: Effect.suspend(() =>
       upSince === null
         ? Effect.void
-        : sleep(Math.max(0, COMES + READ - (performance.now() - upSince))),
+        : sleep(Math.max(0, COMES + read - (performance.now() - upSince))),
     ),
     lifts: Effect.suspend(() => {
       if (upSince === null) return Effect.void;
@@ -136,11 +135,14 @@ export const NO_CURTAIN: Curtain = {
   lifts: Effect.void,
 };
 
-export const curtain: Effect.Effect<Curtain, never, Scope.Scope> =
+export const curtain = (
+  speed: number,
+): Effect.Effect<Curtain, never, Scope.Scope> =>
   Effect.suspend(() =>
     typeof document === 'undefined'
       ? Effect.succeed(NO_CURTAIN)
-      : Effect.acquireRelease(Effect.sync(drawn), ({ stop }) =>
-          Effect.sync(stop),
+      : Effect.acquireRelease(
+          Effect.sync(() => drawn(speed)),
+          ({ stop }) => Effect.sync(stop),
         ),
   );

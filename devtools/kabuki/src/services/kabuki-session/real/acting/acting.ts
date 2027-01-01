@@ -15,6 +15,7 @@ const PRESS = { Click: 200, Type: 200, Hold: 600 };
 const PART = 320;
 const BEFORE_TYPING = 100;
 const GONE = 180;
+const RESULT = 500;
 
 const FRAME: Styles = {
   position: 'fixed',
@@ -164,14 +165,14 @@ const acted =
 
 interface Hands {
   readonly acts: (touch: Touch) => Effect.Effect<void>;
-  readonly reads: Effect.Effect<void>;
+  readonly sees: Effect.Effect<void>;
   readonly knows: Effect.Effect<void>;
   readonly rest: Effect.Effect<void>;
 }
 
 export const NO_HANDS: Hands = {
   acts: () => Effect.void,
-  reads: Effect.void,
+  sees: Effect.void,
   knows: Effect.void,
   rest: Effect.void,
 };
@@ -191,7 +192,7 @@ export const acting = (
           const { reads, knows } = makeReading(clock);
           return {
             acts: acted(clock, page, reads, onSound),
-            reads,
+            sees: Effect.andThen(clock.sleep(Duration.millis(RESULT)), reads),
             knows,
             rest: Effect.sync(page.rests),
           };

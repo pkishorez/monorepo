@@ -209,7 +209,7 @@ sleep on it.
   be read before the next act, never over 1.5 seconds, and a Step is over, told as `isDone`,
   once all it must show is there. Everything else waits only for what really takes
   time, such as an animation, an answer that streams, or a line that connects again.
-- **A Step's name is shown by DevTools** as it begins and as it is done. What it says must
+- **A Step's name is shown by DevTools** before it plays. What it says must
   then be seen: a Step that opens something also says that it is no longer loading.
 - **What is not watched is not shown as if it were.** To get to a component's state the app
   may open anew and do several Steps. Only the last one, the change itself, is played;
@@ -232,8 +232,8 @@ Flows by their keys, `{ assistant }`.
 - **A person**, in DevTools: ▶ on one plays it over the app, and on a group all of it, one after
   another. Tap one to see its steps, and play from any. **New flow** puts one
   together from the steps there are.
-- **Component states** are under **States**, beside Flows. Pick one and the app stands
-  still in it; Next plays the change to the one after it, and Autoplay all of them.
+- **Component states** are under **States**, beside Flows. Pick any and it
+  runs, then stands still; Next runs the one after it, and Autoplay all of them.
 - **A test**, with one file for the app, on a phone and on a desktop in Chrome:
 
   ```ts

@@ -410,17 +410,17 @@ describe('Playing', () => {
       expect(flowSaid(seen(s))).toBe('Passed · 6 s');
     }));
 
-  it('says that it prepares until its first step, also when paused before it', () =>
+  it('says its first step until it is there, also when paused before it', () =>
     story((s) => {
       plays(s);
-      expect(flowSaid(seen(s))).toBe('Preparing');
+      expect(flowSaid(seen(s))).toBe('Step 1 of 3');
       s.send({
         _tag: 'Reached',
         at: { step: 0, act: null, at: 0, isSettingUp: true },
       })
         .emitted(preparing(0))
         .send({ _tag: 'Paused' });
-      expect(flowSaid(seen(s))).toBe('Preparing');
+      expect(flowSaid(seen(s))).toBe('Step 1 of 3');
       expect(s.state).toMatchObject({ isPaused: true });
       s.send({ _tag: 'Resumed' }).emitted(started);
       s.send(at(1, 0)).emitted(marked(1));
@@ -538,13 +538,13 @@ describe('The states of a component', () => {
       expect(names()).toEqual(['Notes', 'saves', 'drops']);
     }));
 
-  it('are gone to at once, and the card never makes way for the app alone', () =>
+  it('are each played when picked, and the card never makes way for the app alone', () =>
     story((s) => {
       picks(s, 1);
-      expect(s.state).toMatchObject({ from: 3, stops: [2] });
+      expect(s.state).toMatchObject({ from: 1, stops: [2] });
       expect(marks(s)).toEqual(['Done', 'Now']);
       s.send({ _tag: 'Sought', to: 0 }).emitted(isIn(0, 0, true));
-      expect(s.state).toMatchObject({ from: 1, stops: [0, 2] });
+      expect(s.state).toMatchObject({ from: 0, stops: [0, 2] });
       s.expectRunning('story');
     }));
 
@@ -560,7 +560,7 @@ describe('The states of a component', () => {
         name: 'setSpeed',
         args: { speed: 1 },
       });
-      expect(flowSaid(seen(s))).toBe('Playing');
+      expect(flowSaid(seen(s))).toBe('2 of 2');
       s.resolve('setSpeed', undefined).send(still(2)).emitted(isIn(1, 2));
       expect(flowSaid(seen(s))).toBe('2 of 2');
       s.send({ _tag: 'Played' }).emitted(isIn(1, 1, true));

@@ -60,11 +60,11 @@ interface Going {
 
 const START: Going = { run: 0, isPaused: false };
 
-const startPlaying = (self: Data, at: number, going: Going, isSeen = true) => {
+const startPlaying = (self: Data, at: number, going: Going) => {
   const state = {
     _tag: 'Playing' as const,
     ...going,
-    ...playedFrom(self, at, isSeen),
+    ...playedFrom(self, at),
     at: null,
   };
   return { state, model: FRESH, emit: markPlaying({ ...self, state }) };
@@ -80,7 +80,10 @@ const byPerson = <Playing extends ReturnType<typeof startPlaying>>(
 
 const goTo = (self: Data, to: number, going: Going) => {
   if (!isStep(self, to)) return {};
-  if (isComponent(self)) return startPlaying(self, to, going, false);
+  if (isComponent(self)) {
+    const playing = startPlaying(self, to, going);
+    return { ...playing, model: { ...FRESH, isAutoplay: false } };
+  }
   const { speed } = self.model;
   return byPerson({
     ...startPlaying(self, to, going),
