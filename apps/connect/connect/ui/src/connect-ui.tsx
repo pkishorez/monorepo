@@ -10,6 +10,7 @@ import { connect } from '@kestack/devtools-kabuki/app';
 import { View } from '@kestack/kabuki/react';
 import { Downloads } from '@kestack/plugin-downloads';
 import { Haptics } from '@kestack/plugin-haptics';
+import { Voice } from '@kestack/plugin-voice';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { watchKeyboard } from '@kestack/web-platform/ui/foundations';
 import { ConnectUiView } from './actor-connect-ui/index.ts';
@@ -18,6 +19,7 @@ import { HapticsOn } from './replica/index.ts';
 import { browserAddressLayer } from './services/address/real/index.ts';
 import { sandboxedAppFramesLayer } from './services/app-frames/real/index.ts';
 import { sandboxedCardFramesLayer } from './services/card-frames/real/index.ts';
+import { devicePointerLayer } from './services/pointer/real/index.ts';
 import { deviceScreenEdgesLayer } from './services/screen-edges/real/index.ts';
 import styles from './styles.css?inline';
 
@@ -27,9 +29,11 @@ const device = Layer.mergeAll(
   Haptics.layerWith({ isOn: HapticsOn.effect.snapshot }).pipe(
     Layer.provide(HapticsOn.layer),
   ),
+  devicePointerLayer,
   deviceScreenEdgesLayer,
   sandboxedAppFramesLayer,
   sandboxedCardFramesLayer,
+  Voice.layer,
 ).pipe(Layer.provideMerge(ReplicaIdb.layer({ prefix: DEVICE.storage })));
 
 const mountStyles = () => {

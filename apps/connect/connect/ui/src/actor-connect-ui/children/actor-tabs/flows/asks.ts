@@ -1,4 +1,4 @@
-import type { codingAgents } from '../../../../../../fakes/index.ts';
+import type { codingAgents } from '../../../../fakes/index.ts';
 import { facts } from './places.ts';
 import type { Chat } from './places.ts';
 

@@ -17,7 +17,19 @@ const opened = {
   who,
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
+  hasMicrophone: false,
+  isTouch: false,
+  talk: null,
 };
+
+const TALK = {
+  talkId: 'a-talk',
+  title: 'New chat',
+  computerId: 'ada-macbook',
+  chatId: null,
+};
+
+const WAVE = { from: 0, peaks: [0.2] };
 
 const start = () => Story.start(ConnectUi, {});
 
@@ -86,6 +98,30 @@ describe('ConnectUi', () => {
         computers: { 'ada-macbook': { link: 'Unreached', seen } },
       },
     });
+  });
+
+  it('holds one recording at a time, and hears only that one', () => {
+    const s = open();
+    s.send({ _tag: 'TalkBegan', talk: TALK });
+    s.send({ _tag: 'TalkHeard', talkId: 'a-talk', ms: 90, wave: WAVE });
+    expect(s.state).toMatchObject({
+      talk: { ...TALK, ms: 90, wave: WAVE, isDropped: false },
+    });
+    const next = { ...TALK, talkId: 'another-talk', title: 'My list' };
+    s.send({ _tag: 'TalkBegan', talk: next });
+    s.send({ _tag: 'TalkHeard', talkId: 'a-talk', ms: 180, wave: WAVE });
+    s.send({ _tag: 'TalkLeft', talkId: 'a-talk' });
+    expect(s.state).toMatchObject({ talk: { ...next, ms: 0 } });
+    s.send({ _tag: 'TalkLeft', talkId: 'another-talk' });
+    expect(s.state).toMatchObject({ talk: null });
+  });
+
+  it('marks a recording thrown away from elsewhere, and nothing when there is none', () => {
+    const s = open();
+    s.send({ _tag: 'TalkDropped' });
+    expect(s.state).toMatchObject({ talk: null });
+    s.send({ _tag: 'TalkBegan', talk: TALK }).send({ _tag: 'TalkDropped' });
+    expect(s.state).toMatchObject({ talk: { isDropped: true } });
   });
 
   it('listens to the page it opened in only once open, in every Story', () => {

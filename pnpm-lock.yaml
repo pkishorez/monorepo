@@ -966,6 +966,9 @@ importers:
       '@kestack/plugin-haptics':
         specifier: workspace:*
         version: link:../../../../platform/plugins/haptics
+      '@kestack/plugin-voice':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/voice
       '@kestack/replica-toolkit':
         specifier: workspace:*
         version: link:../../../../foundation/toolkits/replica-toolkit

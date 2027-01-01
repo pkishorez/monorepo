@@ -1,9 +1,10 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { codingAgents } from '../../../../../../fakes/index.ts';
+import { codingAgents } from '../../../../fakes/index.ts';
 import type { Ask, Lasting, Offer, Question } from './asks.ts';
 import {
   AWAY,
   button,
+  CANT_TYPE,
   chats,
   facts,
   goesBack,
@@ -16,7 +17,7 @@ import type { Chat } from './places.ts';
 
 const { label, text } = Locator;
 
-type Sees = ReadonlyArray<Locator | ReturnType<Locator['absent']>>;
+export type Sees = ReadonlyArray<Locator | ReturnType<Locator['absent']>>;
 
 const SIGNED_IN = [facts.signedOut];
 
@@ -30,14 +31,14 @@ const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
   press(send),
 ];
 
-const waitsFor = (ends: string) => Act.waitFor(text(ends));
+export const waitsFor = (ends: string) => Act.waitFor(text(ends));
 
 const isDone = (ends: string) => [
   text(ends),
   button('Stop the Assistant').absent(),
 ];
 
-const isRead = (ask: Ask) =>
+export const isRead = (ask: Ask) =>
   isQuestion(ask)
     ? [button('Answer').disabled(), button('Skip')]
     : isDone(ask.ends);
@@ -55,7 +56,7 @@ export const asks = (ask: Ask) =>
     to: inChat(ask),
     see: isRead(ask),
     needs: ask.needs ?? [],
-    unless: [...AWAY, ...(ask.unless ?? SIGNED_IN)],
+    unless: [...CANT_TYPE, ...(ask.unless ?? SIGNED_IN)],
     gives: [facts.chat(ask), ...asked(ask, ask)],
   });
 
@@ -109,7 +110,7 @@ export const startsReading = (ask: Lasting) =>
     to: whileWriting(ask),
     see: [button('Stop the Assistant')],
     needs: ask.needs ?? [],
-    unless: [...AWAY, ...(ask.unless ?? SIGNED_IN)],
+    unless: [...CANT_TYPE, ...(ask.unless ?? SIGNED_IN)],
     gives: [facts.chat(ask), facts.busy(ask)],
   });
 
@@ -136,7 +137,7 @@ export const says = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
     see: isRead(ask),
     needs: ask.needs ?? [],
     unless: [
-      ...AWAY,
+      ...CANT_TYPE,
       facts.busy(chat),
       facts.question(chat),
       facts.noModel(chat),

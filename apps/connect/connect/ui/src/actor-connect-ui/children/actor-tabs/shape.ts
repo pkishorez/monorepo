@@ -14,7 +14,9 @@ import { ConnectServer } from '../../../services/connect-server/contract/index.t
 import { Connections, Downloads, Who } from '../../shared/index.ts';
 import {
   AssistantPlace,
+  OpenedChat,
   Place,
+  Sending,
   Started,
   ThingOrNone,
   Went,
@@ -48,6 +50,8 @@ export const TabsShape = Actor.define('Tabs', {
     accountProblem: Who.fields.problem,
     connections: Connections,
     downloads: Downloads,
+    hasMicrophone: Schema.Boolean,
+    isTouch: Schema.Boolean,
   },
   state: {
     Still: {},
@@ -58,6 +62,8 @@ export const TabsShape = Actor.define('Tabs', {
     assistant: AssistantPlace,
     justClosed: Schema.NullOr(Schema.String),
     opened: Schema.Array(Schema.String),
+    chats: Schema.Array(OpenedChat),
+    sending: Schema.NullOr(Sending),
     notUpdated: Schema.NullOr(Schema.Struct({ which: Which, why: Why })),
   },
   message: {
@@ -76,6 +82,8 @@ export const TabsShape = Actor.define('Tabs', {
     ThingShown: Schema.Struct({ app: AppId, thing: ThingOrNone }),
     JustClosedLeft: {},
     ChatGone: { chatId: Schema.String.annotate({ examples: ['a-chat'] }) },
+    Sending,
+    Settled: { promptId: Schema.String.annotate({ examples: ['first'] }) },
     AppGone: { app: AppId },
   },
   data: {

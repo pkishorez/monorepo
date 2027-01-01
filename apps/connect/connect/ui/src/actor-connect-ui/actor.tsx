@@ -1,16 +1,20 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
+import { Microphone } from './capabilities/microphone/contract/index.ts';
+import { microphoneLayer } from './capabilities/microphone/real/index.ts';
 import { Connections } from './children/actor-connections/index.ts';
 import { Files } from './children/actor-files/index.ts';
 import { Tabs, TabsView } from './children/actor-tabs/index.ts';
 import {
+  followMicrophone,
+  followPointer,
   followReduceMotion,
   open,
   sayReady,
   watchAccounts,
 } from './effects.ts';
 import { ConnectUiShape } from './shape.ts';
-import { withConnection } from './shared/index.ts';
+import { began, heard, left, withConnection } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 export const ConnectUi = ConnectUiShape.build({
@@ -27,6 +31,9 @@ export const ConnectUi = ConnectUiShape.build({
             who,
             connections: { connectServer, computers: {} },
             downloads: [],
+            hasMicrophone: false,
+            isTouch: false,
+            talk: null,
           },
         }),
         OpenFailed: ({ why }) => ({ state: { _tag: 'Failed', why } }),
@@ -37,7 +44,12 @@ export const ConnectUi = ConnectUiShape.build({
       on: { TryAsked: () => ({ state: { _tag: 'Opening' } }) },
     },
     Open: {
-      workers: { accounts: { run: watchAccounts } },
+      provides: { capabilities: [Microphone], layer: microphoneLayer },
+      workers: {
+        accounts: { run: watchAccounts },
+        microphone: { run: followMicrophone },
+        pointer: { run: followPointer },
+      },
       on: {
         AccountsTold: ({ who }, { state }) => ({ state: { ...state, who } }),
         ConnectionSaid: ({ computerId, connection }, { state }) => ({
@@ -53,6 +65,27 @@ export const ConnectUi = ConnectUiShape.build({
         DownloadsTold: ({ downloads }, { state }) => ({
           state: { ...state, downloads },
         }),
+        MicrophoneTold: ({ isThere }, { state }) => ({
+          state: { ...state, hasMicrophone: isThere },
+        }),
+        PointerTold: ({ isTouch }, { state }) => ({
+          state: { ...state, isTouch },
+        }),
+        TalkBegan: ({ talk }, { state }) => ({
+          state: { ...state, talk: began(talk) },
+        }),
+        TalkHeard: (now, { state }) => ({
+          state: { ...state, talk: heard(state.talk, now) },
+        }),
+        TalkLeft: ({ talkId }, { state }) => ({
+          state: { ...state, talk: left(state.talk, talkId) },
+        }),
+        TalkDropped: (_, { state }) =>
+          state.talk === null
+            ? {}
+            : {
+                state: { ...state, talk: { ...state.talk, isDropped: true } },
+              },
       },
       children: {
         connections: Actor.child(Connections, {
@@ -79,13 +112,17 @@ export const ConnectUi = ConnectUiShape.build({
         }),
         tabs: Actor.child(Tabs, {
           input: ({ state: { address } }) => ({ address }),
-          props: ({ state: { who, connections, downloads } }) => ({
+          props: ({
+            state: { who, connections, downloads, hasMicrophone, isTouch },
+          }) => ({
             account: who.account,
             accounts: who.accounts,
             switchingTo: who.switchingTo,
             accountProblem: who.problem,
             connections,
             downloads,
+            hasMicrophone,
+            isTouch,
           }),
         }),
       },

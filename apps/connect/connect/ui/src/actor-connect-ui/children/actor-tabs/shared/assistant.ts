@@ -32,7 +32,7 @@ export const closedBy = (
   to._tag === 'Assistant' &&
   to.computerId === computerId &&
   to.chatId === null &&
-  !to.isUses
+  to.drawer === null
     ? chatId
     : null;
 
@@ -44,5 +44,5 @@ const isItsPlace = (tabs: Tabs) => {
 export const shownChat = (tabs: Tabs) =>
   isItsPlace(tabs) ? tabs.model.assistant.chatId : null;
 
-export const isUsesShown = (tabs: Tabs) =>
-  isItsPlace(tabs) && tabs.model.assistant.isUses;
+export const shownDrawer = (tabs: Tabs) =>
+  isItsPlace(tabs) ? tabs.model.assistant.drawer : null;

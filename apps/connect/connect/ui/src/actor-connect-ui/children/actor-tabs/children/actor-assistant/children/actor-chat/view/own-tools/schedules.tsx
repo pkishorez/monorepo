@@ -6,7 +6,8 @@ import {
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type { ScheduleChange } from '../../../../../../../../../replica/index.ts';
-import { scheduleLine, usesLine } from '../../../../shared/index.ts';
+import { appsLine, setupLine } from '../../../../../../shared/index.ts';
+import { scheduleLine } from '../../../../shared/index.ts';
 import { WhenDrawer } from '../../../../view/shared/index.ts';
 import { Card } from '../cards/card.tsx';
 import type { AskProps, CardProps } from '../cards/props.ts';
@@ -106,7 +107,16 @@ export function AskToSchedule({
     ...(repeatFor(when) === 'Once' ? [] : [{ name: 'First', value: first }]),
     {
       name: 'Uses',
-      value: usesLine(agent, chat?.settings ?? null, apps, chat?.without ?? []),
+      value: [
+        setupLine(agent, chat?.settings ?? null),
+        ...(apps.length === 0
+          ? []
+          : [
+              appsLine(
+                apps.filter(({ id }) => chat?.without.includes(id) !== true),
+              ),
+            ]),
+      ].join(' · '),
     },
   ];
   return (

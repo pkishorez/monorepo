@@ -65,7 +65,7 @@ export function Body(
         isHere={isHere}
         onOpenChange={setAdding}
         onNew={() =>
-          go({ _tag: 'Assistant', computerId, chatId: null, isUses: false })
+          go({ _tag: 'Assistant', computerId, chatId: null, drawer: null })
         }
         onFolder={() => send({ _tag: 'FolderAsked' })}
       />

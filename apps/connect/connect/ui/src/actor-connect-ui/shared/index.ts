@@ -31,5 +31,15 @@ export {
   newsSeen,
 } from './known.ts';
 export { reachable } from './reachable.ts';
+export {
+  began,
+  Heard,
+  heard,
+  left,
+  lostTo,
+  Talk,
+  TalkId,
+  TalkNow,
+} from './talk.ts';
 export type { AccountAsk } from './account.ts';
 export type { Known, LocalAppSeen } from './known.ts';

@@ -22,10 +22,12 @@ that runs its own release's Connect server. How it is designed is in
 src/
 ├── connect-ui.tsx             starts here: exports the one function the Cloud UI calls
 ├── actor-connect-ui/          opens, then knows the accounts and the Computers
+│   ├── capabilities/microphone/   the one Microphone; whoever talks asks it
 │   └── children/
 │       ├── actor-connections/     a connection to each online Computer; reads Cloud again while one is missing
 │       ├── actor-files/           the files Apps keep on this device; deletes what an App or a Computer that is gone left here
-│       └── actor-tabs/            the screens: Computers, and each open App
+│       └── actor-tabs/            the screens: Computers, the Assistant, and each open App
+│           └── children/actor-composer/   one for each chat and the new one: talking, typing, what the chat uses
 ├── rpc/for-app-ui/            answers what an App's UI asks
 ├── services/
 │   ├── cloud-ui/                  asks the page
@@ -35,9 +37,13 @@ src/
 │   ├── app-frames/                draws an App in its sandboxed frame
 │   ├── app-storage/               each App's rows, apart from every other's
 │   ├── address/                   the browser's address, Back and Forward
-│   └── …                          haptics, and what of the screen the phone covers
+│   ├── pointer/                   a finger or a mouse
+│   └── …                          haptics, the voice, and what of the screen the phone covers
 └── replica/                   the Computers, the Apps and every change to them
 ```
+
+Composers sit beside the Assistant, not inside it, as they keep their words and the
+Microphone while the User is at another Computer or in an App. So Tabs has four Children.
 
 The words are in [CONTEXT.md](../../CONTEXT.md), and the rules in
 [AGENTS.md](../../AGENTS.md).

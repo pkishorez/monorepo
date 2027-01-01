@@ -5,11 +5,15 @@ import { GestureProvider } from '@kestack/use-gesture';
 import { PageMessage } from '@kestack/web-platform/ui/blocks/page-message';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { Toaster } from '@kestack/web-platform/ui/components/toast';
-import { useReduceMotion } from '@kestack/web-platform/ui/foundations';
+import { cn, useReduceMotion } from '@kestack/web-platform/ui/foundations';
 import type { ConnectUiShape } from '../shape.ts';
+import { Talking } from './shared/index.ts';
 
 const ABOVE_TAB_BAR =
   'max-md:mb-[calc(5.25rem+max(0.75rem,var(--safe-bottom)))]';
+
+const ABOVE_COMPOSER =
+  'max-md:group-has-data-composing/connect:mb-[calc(18rem+max(0.75rem,var(--safe-bottom)))]';
 
 export function Body({
   root,
@@ -24,10 +28,17 @@ export function Body({
       <div
         {...root}
         aria-busy={state._tag === 'Opening' || undefined}
-        className="flex h-full flex-col bg-background text-foreground antialiased"
+        className="group/connect flex h-full flex-col bg-background text-foreground antialiased"
       >
-        {tabs !== null && <div className="min-h-0 flex-1">{tabs}</div>}
-        <Toaster className={ABOVE_TAB_BAR} />
+        {tabs !== null && (
+          <Talking
+            talk={state._tag === 'Open' ? state.talk : null}
+            onDrop={() => send({ _tag: 'TalkDropped' })}
+          >
+            <div className="min-h-0 flex-1">{tabs}</div>
+          </Talking>
+        )}
+        <Toaster className={cn(ABOVE_TAB_BAR, ABOVE_COMPOSER)} />
         {state._tag === 'Failed' && (
           <main className="m-auto">
             <PageMessage

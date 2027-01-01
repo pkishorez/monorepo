@@ -2,3 +2,10 @@
 @source '../../../bring-computer/src/**/*.tsx';
 
 @import '@kestack/web-platform/ui/styles.css';
+
+@theme {
+  --color-claude: oklch(0.63 0.13 42);
+  --color-codex: oklch(0.52 0.1 172);
+  --color-antigravity: oklch(0.55 0.15 262);
+  --color-star: oklch(0.76 0.15 78);
+}

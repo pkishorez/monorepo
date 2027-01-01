@@ -15,13 +15,26 @@ import {
   launcherLayer,
   macbook,
   net,
+  pointer,
   screenEdges,
   studio,
+  voice,
 } from './fakes/index.ts';
 import { onCloudUiLayer } from './layer.ts';
 
 export const world = FakeWorld.make(
-  [net, cloud, cloudUi, address, appFrames, cardFrames, downloads, screenEdges],
+  [
+    net,
+    cloud,
+    cloudUi,
+    address,
+    appFrames,
+    cardFrames,
+    downloads,
+    pointer,
+    screenEdges,
+    voice,
+  ],
   {
     machines: {
       [macbook.machine]: computer(macbook),

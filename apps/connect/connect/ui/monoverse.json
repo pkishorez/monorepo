@@ -15,6 +15,10 @@
       "for": [".."],
       "why": "What an Actor's View reads of its data."
     },
+    "src/**/actor-*/capabilities/*/contract": {
+      "for": ["../../.."],
+      "why": "What an Actor gives every Actor below it."
+    },
     "src/**/actor-*/view/shared": {
       "for": ["../.."],
       "why": "Small components that several Actors below draw."

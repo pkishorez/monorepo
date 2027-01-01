@@ -4,7 +4,6 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   ChangeSchedule,
   ChatSeen,
-  ChatSettings,
   Computer,
   ForgetMemory,
   KnownAgents,
@@ -22,13 +21,11 @@ import {
   RestoreSchedule,
   ScheduleChange,
   ScheduleSeen,
-  SendToChat,
-  StartChat,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../shared/index.ts';
-import { Went, YourApp } from '../../shared/index.ts';
+import { Sending, Went, YourApp } from '../../shared/index.ts';
 
 export const ChatId = Schema.String.annotate({
   examples: ['a-chat', 'another'],
@@ -36,46 +33,6 @@ export const ChatId = Schema.String.annotate({
 
 export const Why = Schema.String.annotate({
   examples: ['The disk of this Computer is full'],
-});
-
-export const NewPrompt = Schema.Struct({
-  promptId: Schema.String.annotate({ examples: ['first', 'second'] }),
-  text: Schema.String.annotate({ examples: ['What is on my list?'] }),
-});
-
-const AgentId = Schema.String.annotate({ examples: ['claude', 'codex'] });
-
-const AppId = Schema.String.annotate({ examples: ['todos', 'library'] });
-
-export const AppSwitched = Schema.Struct({
-  app: AppId,
-  isOn: Schema.Boolean,
-});
-
-export const Settings = ChatSettings.annotate({
-  examples: [
-    { _tag: 'Claude', model: 'opus', effort: 'high', speed: null },
-    {
-      _tag: 'Codex',
-      model: null,
-      effort: null,
-      speed: null,
-      webSearch: false,
-    },
-  ],
-});
-
-const Without = Schema.Array(AppId);
-
-const PromptId = NewPrompt.fields.promptId;
-
-export const NotSent = Schema.Struct({
-  chatId: ChatId,
-  ...NewPrompt.fields,
-  agentId: AgentId,
-  settings: Settings,
-  without: Without,
-  why: Why,
 });
 
 const ScheduleId = Schema.String.annotate({ examples: ['cleanup'] });
@@ -118,7 +75,7 @@ export const Removed = Schema.TaggedUnion({
 
 export const AssistantShape = Actor.define('Assistant', {
   description:
-    'The Assistant on one Computer: its chats, a new one started with the first thing written, the one that is open, what could not be sent, what is scheduled and what it remembers',
+    'The Assistant on one Computer: its chats, the one that is open, what is scheduled and what it remembers',
   requires: [
     Cloud,
     ConnectServer,
@@ -126,8 +83,6 @@ export const AssistantShape = Actor.define('Assistant', {
       KnownAgents,
       KnownChats,
       MessagesOfChat,
-      StartChat,
-      SendToChat,
       RenameChat,
       RemoveChat,
       RestoreChat,
@@ -149,52 +104,15 @@ export const AssistantShape = Actor.define('Assistant', {
     apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
     chatId: Schema.NullOr(Schema.String),
-    isUses: Schema.Boolean,
+    sending: Schema.NullOr(Sending),
     justClosed: Schema.NullOr(Schema.String),
   },
   model: {
-    agentId: Schema.NullOr(AgentId),
-    settings: Schema.NullOr(Settings),
-    without: Without,
-    started: Schema.Array(Schema.String),
-    unsent: Schema.Array(NotSent),
     refused: Schema.NullOr(Why),
     removed: Schema.NullOr(Removed),
   },
   message: {
     Went,
-    StartAsked: Schema.Struct({
-      chatId: ChatId,
-      ...NewPrompt.fields,
-    }).annotate({
-      title: 'Start a chat',
-      description:
-        'Starts a chat on this Computer with the first thing asked, and opens it. Its two ids are new ones.',
-    }),
-    AgentChosen: Schema.Struct({ agentId: AgentId }).annotate({
-      title: 'Choose the agent of a new chat',
-      description:
-        'The next chat started here works with this agent, and stays with it.',
-    }),
-    SettingsChosen: Schema.Struct({ settings: Settings }).annotate({
-      title: 'Choose the settings of a new chat',
-      description:
-        'Gives the next chat started here its model, thinking and the rest. It keeps them, and its agent keeps its own.',
-    }),
-    AppSwitched: AppSwitched.annotate({
-      title: 'Choose the Apps of a new chat',
-      description:
-        'Says whether the next chat started here uses this App. It uses every App unless told otherwise.',
-    }),
-    SendAsked: { chatId: ChatId, ...NewPrompt.fields },
-    RetryAsked: Schema.Struct({ promptId: PromptId }).annotate({
-      title: 'Try again',
-      description: 'Sends something that could not be sent, once more.',
-    }),
-    DropAsked: Schema.Struct({ promptId: PromptId }).annotate({
-      title: 'Don’t send it',
-      description: 'Forgets something that could not be sent.',
-    }),
     RenameAsked: Schema.Struct({
       chatId: ChatId,
       title: Schema.String.annotate({ examples: ['My todos'] }),
@@ -215,9 +133,6 @@ export const AssistantShape = Actor.define('Assistant', {
       description:
         'Makes this Computer the primary one: the Assistant opens on it from now on.',
     }),
-    Started: { chatId: ChatId },
-    NotSent,
-    Arrived: { promptId: PromptId },
     Done: {},
     Refused: { why: Why },
     NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },

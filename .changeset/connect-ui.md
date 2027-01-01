@@ -11,7 +11,9 @@
 - An agent's page says what is left of its usage, and signs in to Claude, Codex or Antigravity from any device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
 - The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
-- The line under a chat's field says what the chat uses, and opens a drawer to change it: its model, how much it thinks, its speed, and which Apps, each with one tap. A new chat starts with what its agent is set to, and keeps what it has.
+- You can talk to the Assistant. Your words show as you say them, on the device and with no network, and nothing is sent until you send it. Accept them to fix a word or say more, or throw away what you just said, with Undo. Typing is one press away.
+- Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
+- Under a chat's field are its model and its Apps, each in a drawer of its own. Keep the setups you use most as favourites: they follow you to every device, and say which account they are for. A new chat starts with what its agent is set to, and keeps what it has.
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
 - Connect and each App are updated on their own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.

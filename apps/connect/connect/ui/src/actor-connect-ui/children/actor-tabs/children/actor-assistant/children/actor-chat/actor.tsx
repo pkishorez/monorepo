@@ -1,21 +1,13 @@
 import { View } from '@kestack/kabuki/react';
 import {
   AddAskedApp,
-  ChangeChat,
   DecideAsk,
   MessagesOfChat,
-  UseApp,
 } from '../../../../../../../replica/index.ts';
-import { there } from '../../shared/index.ts';
+import { there } from '../../../../shared/index.ts';
 import { answerChat, showCard, stopChat } from './effects.ts';
 import { ChatShape } from './shape.ts';
-import {
-  canSend,
-  isRunning,
-  liveCards,
-  liveKey,
-  nextPrompt,
-} from './shared/index.ts';
+import { isRunning, liveCards, liveKey, promptSent } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const CHANGED = {
@@ -44,21 +36,9 @@ export const Chat = ChatShape.build({
   },
   on: {
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
-    SendAsked: ({ promptId, text }, self) =>
-      canSend(self.props)
-        ? {
-            model: { refused: null, pinned: nextPrompt(self) },
-            emit: { _tag: 'Said', promptId, text },
-          }
-        : {},
-    RetryAsked: ({ promptId }, self) =>
-      canSend(self.props)
-        ? {
-            model: { refused: null, pinned: nextPrompt(self) },
-            emit: { _tag: 'Retried', promptId },
-          }
-        : {},
-    DropAsked: ({ promptId }) => ({ emit: { _tag: 'Dropped', promptId } }),
+    Sent: ({ promptId }, self) => ({
+      model: { refused: null, pinned: promptSent(self, promptId) },
+    }),
     AnswerAsked: ({ request, reply }, { props, model }) => {
       const at = there(props);
       return at === null || model.answered.includes(request)
@@ -84,30 +64,6 @@ export const Chat = ChatShape.build({
         answered: model.answered.filter((one) => one !== request),
       },
     }),
-    SettingsChosen: ({ settings }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: { refused: null },
-            command: ChangeChat.run(
-              { ...at, chatId: props.chatId, settings },
-              CHANGED,
-            ),
-          };
-    },
-    AppSwitched: ({ app, isOn }, { props }) => {
-      const at = there(props);
-      return at === null
-        ? {}
-        : {
-            model: { refused: null },
-            command: UseApp.run(
-              { ...at, chatId: props.chatId, app, isOn },
-              CHANGED,
-            ),
-          };
-    },
     DecideAsked: ({ askId, isYes, when }, { props }) => {
       const at = there(props);
       const ask = props.chat?.asks.find((one) => one.askId === askId);
@@ -169,6 +125,10 @@ export const Chat = ChatShape.build({
     }),
   },
   workers: {
+    sent: {
+      each: ({ props: { sending } }) => (sending === null ? [] : [sending]),
+      run: (self, promptId) => self.send({ _tag: 'Sent', promptId }),
+    },
     card: { each: (self) => liveCards(self).map(liveKey), run: showCard },
   },
   states: {

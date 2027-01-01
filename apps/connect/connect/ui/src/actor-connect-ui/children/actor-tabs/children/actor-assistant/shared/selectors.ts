@@ -5,19 +5,17 @@ import type {
   MemorySeen,
   ScheduleSeen,
 } from '../../../../../../replica/index.ts';
-import { firstNeedsSignIn } from '../../../shared/index.ts';
-
+import {
+  agentsSeen,
+  chatsSeen,
+  firstNeedsSignIn,
+} from '../../../shared/index.ts';
 import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AssistantShape, Removed } from '../shape.ts';
 
 type Self = InstanceOf<typeof AssistantShape>;
 
 type Seen = Pick<Self, 'data'>;
-
-export const agentsSeen = ({ data }: Seen): ReadonlyArray<AgentSeen> | null => {
-  const read = data.agents.value;
-  return read._tag === 'Pending' ? null : (read.value?.agents ?? null);
-};
 
 export const schedulesSeen = ({
   data,
@@ -70,11 +68,6 @@ export const scheduleLine = ({ state, when }: ScheduleSeen) => {
 
 export const chatsRead = ({ data }: Seen) => data.chats.value;
 
-export const chatsSeen = (seen: Seen): ReadonlyArray<ChatSeen> => {
-  const read = chatsRead(seen);
-  return read._tag === 'Pending' ? [] : (read.value ?? []);
-};
-
 export const listedNow = (seen: Seen) => {
   const read = chatsRead(seen);
   return read._tag === 'Success' && !read.fetching && !read.stale
@@ -87,51 +80,11 @@ export const listedNow = (seen: Seen) => {
     : [];
 };
 
-export const nowThere = (self: Seen & Pick<Self, 'model'>) => {
-  const read = chatsRead(self);
-  const there = (read._tag === 'Pending' ? [] : (read.value ?? []))
-    .filter(({ $sync }) => $sync.status === 'synced')
-    .flatMap(({ prompts }) => prompts.map(({ promptId }) => promptId));
-  return self.model.unsent
-    .map(({ promptId }) => promptId)
-    .filter((promptId) => there.includes(promptId));
-};
-
-export const chatSeen = (seen: Seen, which: string) =>
-  chatsSeen(seen).find(({ chatId }) => chatId === which) ?? null;
-
 export const needsAnswer = (seen: Seen) =>
   chatsSeen(seen).some(({ status }) => status === 'Waiting');
 
 export const needsSignIn = (seen: Seen) =>
   firstNeedsSignIn(agentsSeen(seen) ?? []);
-
-export const agentOf = (seen: Seen, agentId: string) =>
-  agentsSeen(seen)?.find((agent) => agent.agentId === agentId) ?? null;
-
-export const agentForNew = (self: Seen & Pick<Self, 'model'>) => {
-  const agents = agentsSeen(self) ?? [];
-  return (
-    agents.find(({ agentId }) => agentId === self.model.agentId) ??
-    agents.find(({ isFirst }) => isFirst) ??
-    agents[0] ??
-    null
-  );
-};
-
-export const notReady = ({ name, status }: AgentSeen, computer: string) => {
-  switch (status?._tag) {
-    case undefined:
-    case 'Ready':
-      return null;
-    case 'NotInstalled':
-      return `${name} isn’t installed on ${computer} yet.`;
-    case 'SignedOut':
-      return `${name} isn’t signed in on ${computer}.`;
-    case 'Failed':
-      return `${name} doesn’t answer on ${computer}.`;
-  }
-};
 
 export const chatLine = (
   { status, problem }: ChatSeen,

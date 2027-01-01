@@ -3,10 +3,12 @@ import {
   address,
   assistantData,
   macbook,
-} from '../../../../../../fakes/index.ts';
-import { chats, facts, onMacbook } from './places.ts';
+  pointer,
+  voice,
+} from '../../../../fakes/index.ts';
+import { button, chats, facts, onMacbook } from './places.ts';
 
-const { text } = Locator;
+const { label, text } = Locator;
 
 const link = address.do.OpenLink({ address: '/assistant' });
 
@@ -32,3 +34,19 @@ export const manyChats = Flow.opens('Opens the Assistant, with 100 old chats', {
   see: [text(lisbon.prompt)],
   gives: [facts.chat(lisbon)],
 });
+
+const onPhone = [link, pointer.do.UseFinger()];
+
+export const noChatsOnPhone = Flow.opens(
+  'Opens the Assistant on a phone, with no chats yet',
+  { at: chats, do: onPhone, see: [button('Talk')], gives: [facts.voice] },
+);
+
+export const noMicrophone = Flow.opens(
+  'Opens the Assistant on a phone that has no microphone',
+  {
+    at: chats,
+    do: [...onPhone, voice.do.UnplugMicrophone()],
+    see: [button('Talk').absent(), label('Ask the Assistant')],
+  },
+);

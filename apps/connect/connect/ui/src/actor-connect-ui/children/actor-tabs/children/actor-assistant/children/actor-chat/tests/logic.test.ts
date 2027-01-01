@@ -7,14 +7,7 @@ import type {
 } from '../../../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../../../shared/index.ts';
 import { Chat } from '../index.ts';
-import {
-  closedWhy,
-  duesIn,
-  linesOf,
-  modelGone,
-  ranLine,
-  shownFrom,
-} from '../shared/index.ts';
+import { duesIn, linesOf, ranLine, shownFrom } from '../shared/index.ts';
 
 const CLAUDE: AgentSeen = {
   agentId: 'claude',
@@ -98,10 +91,9 @@ const props = (
   chatId: 'a-chat',
   chat: seen,
   agent: CLAUDE as AgentSeen | null,
-  isUses: false,
+  sending: null as string | null,
   hasAgents: true,
   isComing: false,
-  unsent: [],
   refused: null,
   removed: null,
   schedules: [],
@@ -122,31 +114,24 @@ const start = (...given: Parameters<typeof props>) =>
 const commands = (s: ReturnType<typeof start>) =>
   s.running.map(({ name }) => name);
 
-const THANKS = { promptId: 'second', text: 'Thanks' };
-
 const RED = { color: { choices: ['red'] } };
 
 describe('Chat', () => {
-  it('hands over what is said, and what is sent again', () => {
-    const s = start();
-    s.send({ _tag: 'SendAsked', ...THANKS }).emitted({
-      _tag: 'Said',
-      ...THANKS,
+  it('shows what was just sent at the top, and the first prompt without it', () => {
+    const s = Story.start(Chat, {
+      props: {
+        ...props({
+          ...chat(),
+          prompts: [{ promptId: 'first', text: 'My list', at: 1, due: null }],
+        }),
+        sending: 'second',
+      },
     });
+    s.resolve('sent', { _tag: 'Sent', promptId: 'second' });
     expect(s.model.pinned).not.toBeNull();
-    s.send({ _tag: 'RetryAsked', promptId: 'second' });
-    s.emitted({ _tag: 'Retried', promptId: 'second' });
-  });
-
-  it.each([
-    ['the agent works', props(chat('Working'))],
-    ['the agent waits for an answer', props(chat('Waiting'))],
-    ['its Computer is away', props(chat(), 'Unreached')],
-    ['the chat is gone', props(null)],
-  ])('sends nothing while %s', (_, given) => {
-    const s = Story.start(Chat, { props: given });
-    s.send({ _tag: 'SendAsked', ...THANKS });
-    expect(() => s.emitted({ _tag: 'Said', ...THANKS })).toThrow();
+    const first = start();
+    first.send({ _tag: 'Sent', promptId: 'first' });
+    expect(first.model.pinned).toBeNull();
   });
 
   it('stops only what runs, once, and can stop again when that failed', () => {
@@ -218,14 +203,6 @@ describe('Chat', () => {
     expect(s.model.refused).toBeNull();
   });
 
-  it('switches no App while its Computer is away', () => {
-    const off = { _tag: 'AppSwitched', app: 'todos', isOn: false } as const;
-    const away = start(chat(), 'Unreached');
-    away.send(off);
-    expect(commands(away)).not.toContain('UseApp.run');
-    start().send(off).expectRunning('UseApp.run');
-  });
-
   it('is Stopping only while it stops something, in Stories of 3 steps, as what it is asked grows without end', () => {
     Story.explore(
       Chat,
@@ -237,29 +214,6 @@ describe('Chat', () => {
           running.some(({ name }) => name === 'stopChat'),
       },
     );
-  });
-});
-
-describe('why nothing can be said', () => {
-  it('is that its agent was removed, once the agents are known', () => {
-    const gone = { ...props(), agent: null };
-    expect(closedWhy(gone)).toBe(
-      'The agent of this chat was removed from Ada-Mini. Start a new chat.',
-    );
-    expect(closedWhy({ ...gone, hasAgents: false })).toBeNull();
-    expect(closedWhy(props())).toBeNull();
-  });
-
-  it('is that its model is gone, until another is picked', () => {
-    const old = { ...chat().settings, model: 'haiku' };
-    const given = props({ ...chat(), settings: old });
-    const s = Story.start(Chat, { props: given });
-    expect(modelGone(given)).toBe('Claude doesn’t offer haiku any more.');
-    s.send({ _tag: 'SendAsked', promptId: 'first', text: 'Go' });
-    expect(s.model.pinned).toBeNull();
-    s.send({ _tag: 'SettingsChosen', settings: { ...old, model: 'opus' } });
-    s.expectRunning('ChangeChat.run');
-    expect(modelGone(props())).toBeNull();
   });
 });
 
