@@ -32,6 +32,7 @@ const REASONS: ReadonlyArray<Reason> = ['Refused', 'Busy', 'Failed'];
 
 interface Kept {
   readonly id: string;
+  readonly owner: string;
   readonly created: number;
   readonly frames: number;
   readonly state: NoteState;
@@ -300,28 +301,56 @@ export const voiceOverCapture = (
       }
     });
 
-    const begin = inTurn(
+    const begin = (owner: string) =>
+      inTurn(
+        Effect.gen(function* () {
+          yield* recover;
+          if (live && isActive(live.kept))
+            return yield* busy('Something else is being recorded.');
+          const kept: Kept = {
+            id: crypto.randomUUID(),
+            owner,
+            created: yield* Clock.currentTimeMillis,
+            frames: 0,
+            state: 'Recording',
+            marks: [],
+          };
+          const one = yield* follower(kept);
+          yield* save(kept);
+          yield* asked(() => capture.start({ id: kept.id })).pipe(
+            Effect.tapError(() => Effect.ignore(forget('notes', kept.id))),
+          );
+          live = one;
+          yield* follow(one);
+          return one.note;
+        }),
+      );
+
+    const discard = (id: string) =>
       Effect.gen(function* () {
-        yield* recover;
-        if (live && isActive(live.kept))
-          return yield* busy('Something else is being recorded.');
-        const kept: Kept = {
-          id: crypto.randomUUID(),
-          created: yield* Clock.currentTimeMillis,
-          frames: 0,
-          state: 'Recording',
-          marks: [],
-        };
-        const one = yield* follower(kept);
-        yield* save(kept);
-        yield* asked(() => capture.start({ id: kept.id })).pipe(
-          Effect.tapError(() => Effect.ignore(forget('notes', kept.id))),
-        );
-        live = one;
-        yield* follow(one);
-        return one.note;
-      }),
-    );
+        if (live?.kept.id === id) {
+          if (live.following) yield* Fiber.interrupt(live.following);
+          live = undefined;
+        }
+        yield* asked(() => capture.remove({ id }));
+        yield* forget('transcripts', id);
+        yield* forget('notes', id);
+      });
+
+    const keepOnly = (owners: ReadonlyArray<string>) =>
+      Effect.gen(function* () {
+        for (const kept of yield* readAll) {
+          if (owners.includes(kept.owner)) continue;
+          if (isActive(kept)) {
+            const { state } = yield* asked(() =>
+              capture.status({ id: kept.id }),
+            );
+            if (state === 'Elsewhere') continue;
+            if (state !== 'Stopped') yield* asked(() => capture.stop());
+          }
+          yield* discard(kept.id);
+        }
+      });
 
     const ended = (id: string) =>
       Effect.flatMap(read(id), (kept) =>
@@ -373,7 +402,8 @@ export const voiceOverCapture = (
           if (isWarm) return;
         }
       }),
-      record: Effect.acquireRelease(begin, (note) => Effect.ignore(note.stop)),
+      record: ({ owner }) =>
+        Effect.acquireRelease(begin(owner), (note) => Effect.ignore(note.stop)),
       current: inTurn(
         Effect.andThen(
           Effect.ignore(recover),
@@ -389,8 +419,9 @@ export const voiceOverCapture = (
             );
             return all
               .toSorted((a, b) => b.created - a.created)
-              .map(({ id, created, frames, state, marks }) => ({
+              .map(({ id, owner, created, frames, state, marks }) => ({
                 id,
+                owner,
                 created,
                 ms: msOf(frames),
                 state,
@@ -400,19 +431,8 @@ export const voiceOverCapture = (
         ),
         playback: (id) => Effect.flatMap(ended(id), sound),
         write: (id) => Stream.unwrap(writeAgain(id)),
-        remove: (id) =>
-          inTurn(
-            Effect.gen(function* () {
-              yield* ended(id);
-              if (live?.kept.id === id) {
-                if (live.following) yield* Fiber.interrupt(live.following);
-                live = undefined;
-              }
-              yield* asked(() => capture.remove({ id }));
-              yield* forget('transcripts', id);
-              yield* forget('notes', id);
-            }),
-          ),
+        remove: (id) => inTurn(Effect.andThen(ended(id), discard(id))),
+        keepOnly: (owners) => inTurn(keepOnly(owners)),
       },
     } satisfies VoiceService;
   });

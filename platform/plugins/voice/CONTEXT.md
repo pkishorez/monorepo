@@ -6,6 +6,10 @@ The words of `@kestack/plugin-voice`.
 One recording of a voice with everything about it: its sound, its words and its Marks. It is live until it is stopped, and kept until it is removed.
 _Avoid_: Recording (that is a state a Note is in), memo, clip
 
+**Owner**:
+Whose Note it is, in the app's own words, such as an account's id.
+_Avoid_: User, account
+
 **Word**:
 One spoken word and when it was spoken. It is settled: it never changes again.
 _Avoid_: Token

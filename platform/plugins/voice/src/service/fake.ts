@@ -1,13 +1,5 @@
 import { Fake } from '@kestack/kabuki/fake';
-import {
-  Clock,
-  Effect,
-  Layer,
-  Schema,
-  type Scope,
-  Stream,
-  SubscriptionRef,
-} from 'effect';
+import { Clock, Effect, Layer, Schema, Stream, SubscriptionRef } from 'effect';
 import { Voice } from './service.ts';
 import { PEAK_MS } from './shared/index.ts';
 import {
@@ -243,8 +235,8 @@ const voiceOn = (
       };
     }),
   });
-  const begin: Effect.Effect<Note, VoiceError, Scope.Scope> = Effect.gen(
-    function* () {
+  const begin = (owner: string): Effect.Effect<Note, VoiceError> =>
+    Effect.gen(function* () {
       const created = yield* Clock.currentTimeMillis;
       const id = yield* Effect.flatten(
         SubscriptionRef.modify(
@@ -275,6 +267,7 @@ const voiceOn = (
             const id = `note-${created}-${now.notes.length + 1}`;
             const note: KeptNote = {
               id,
+              owner,
               created,
               ms: 0,
               state: 'Recording',
@@ -293,8 +286,7 @@ const voiceOn = (
         ),
       );
       return noteOf(id);
-    },
-  );
+    });
   return {
     support: SubscriptionRef.changes(state).pipe(
       Stream.map(({ isUnplugged }) => isUnplugged),
@@ -306,21 +298,23 @@ const voiceOn = (
       ),
     ),
     warm: Effect.void,
-    record: Effect.gen(function* () {
-      const note = yield* Effect.acquireRelease(begin, ({ stop }) =>
-        Effect.ignore(stop),
-      );
-      yield* Effect.forkScoped(listen(note.id));
-      return note;
-    }),
+    record: ({ owner }) =>
+      Effect.gen(function* () {
+        const note = yield* Effect.acquireRelease(begin(owner), ({ stop }) =>
+          Effect.ignore(stop),
+        );
+        yield* Effect.forkScoped(listen(note.id));
+        return note;
+      }),
     current: Effect.map(SubscriptionRef.get(state), ({ notes }) => {
       const note = notes.find(isActive);
       return note === undefined ? null : noteOf(note.id);
     }),
     notes: {
       list: Effect.map(SubscriptionRef.get(state), ({ notes }) =>
-        notes.map(({ id, created, ms, state, marks }) => ({
+        notes.map(({ id, owner, created, ms, state, marks }) => ({
           id,
+          owner,
           created,
           ms,
           state,
@@ -364,6 +358,11 @@ const voiceOn = (
             notes: now.notes.filter((one) => one.id !== id),
           })),
         ),
+      keepOnly: (owners) =>
+        SubscriptionRef.update(state, (now) => ({
+          ...now,
+          notes: now.notes.filter(({ owner }) => owners.includes(owner)),
+        })),
     },
   };
 };

@@ -15,13 +15,14 @@ export const unavailableVoice = (reason: Reason): VoiceService => {
   return {
     support: Stream.succeed({ _tag: 'Unavailable', reason }),
     warm: Effect.void,
-    record: refused,
+    record: () => refused,
     current: Effect.succeed(null),
     notes: {
       list: Effect.succeed([]),
       playback: () => refused,
       write: () => Stream.empty,
       remove: () => Effect.void,
+      keepOnly: () => Effect.void,
     },
   };
 };

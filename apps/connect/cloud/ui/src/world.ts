@@ -11,13 +11,14 @@ import {
   net,
   page,
   signIn,
+  voice,
 } from './fakes/index.ts';
 import { replicaLayer } from './replica/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { keptConnectUiCodeLayer } from './services/connect-ui-code/real/index.ts';
 
 export const world = FakeWorld.make(
-  [net, signIn, cloud, downloads, connectPage, page],
+  [net, signIn, cloud, downloads, connectPage, page, voice],
   { flows },
 );
 

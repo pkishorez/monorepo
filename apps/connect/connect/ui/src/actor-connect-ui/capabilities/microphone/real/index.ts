@@ -44,7 +44,8 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
               noteId === null ? Effect.void : forget(noteId),
             ),
           );
-          const note = yield* voice.record.pipe(
+          const { who } = (yield* self.get).state;
+          const note = yield* voice.record({ owner: who.account.id }).pipe(
             Effect.tap(({ id }) => Ref.set(unkept, id)),
             Effect.uninterruptible,
             Effect.retry({

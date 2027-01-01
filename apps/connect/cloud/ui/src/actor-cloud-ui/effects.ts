@@ -2,6 +2,7 @@ import { Effect, Option, Stream } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { Downloads } from '@kestack/plugin-downloads';
+import { Voice } from '@kestack/plugin-voice';
 import { setReduceMotion } from '@kestack/web-platform/ui/foundations';
 import { AccountGroup, ReduceMotion } from '../replica/index.ts';
 import type { CloudUiShape } from './shape.ts';
@@ -142,6 +143,11 @@ const keepFiles = (accounts: ReadonlyArray<string>) =>
     );
   }).pipe(Effect.mapError(({ why }) => ({ message: why })));
 
+const keepNotes = (accounts: ReadonlyArray<string>) =>
+  Effect.flatMap(Voice, ({ notes }) => notes.keepOnly(accounts)).pipe(
+    Effect.mapError(({ why }) => ({ message: why })),
+  );
+
 const whyNot = <E extends { readonly message: string }, R>(
   clearing: Effect.Effect<void, E, R>,
 ) =>
@@ -157,7 +163,11 @@ const whyNot = <E extends { readonly message: string }, R>(
 export const keepAccounts = (accounts: ReadonlyArray<string>) =>
   Effect.map(
     Effect.all(
-      [whyNot(AccountGroup.effect.keep(accounts)), whyNot(keepFiles(accounts))],
+      [
+        whyNot(AccountGroup.effect.keep(accounts)),
+        whyNot(keepFiles(accounts)),
+        whyNot(keepNotes(accounts)),
+      ],
       { concurrency: 'unbounded' },
     ),
     (whys) => whys.find((why) => why !== null) ?? null,

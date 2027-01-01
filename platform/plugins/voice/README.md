@@ -76,7 +76,7 @@ import { Effect, Stream } from 'effect';
 
 const dictate = Effect.gen(function* () {
   const voice = yield* Voice;
-  const note = yield* voice.record;
+  const note = yield* voice.record({ owner: 'ada' });
   yield* Effect.forkScoped(voice.warm);
   yield* Stream.runForEach(note.changes, ({ words, draft }) =>
     show([...words, ...draft].map(({ text }) => text).join(' ')),
@@ -85,7 +85,7 @@ const dictate = Effect.gen(function* () {
 ```
 
 - `record` asks for the microphone, and fails with `Refused` when the person
-  says no. The Note stops when its Scope closes, or with `note.stop`.
+  says no. `owner` says whose Note it is. The Note stops when its Scope closes, or with `note.stop`.
 - `words` are settled. `draft` may still change.
 - `changes` ends once the last word is written, which is a moment after `stop`.
 - `preparing` is a percentage while the speech model is fetched. `problem` is
@@ -113,3 +113,5 @@ yield * Stream.runForEach(voice.notes.write(latest.id), showWords);
 
 - `write` gives the words that are kept, finds those still missing, and ends.
 - `remove` takes the sound, the Marks and the words.
+- `keepOnly(['ada'])` removes every Note of anyone else, and ends one that is
+  being recorded here. Call it when someone signs out.

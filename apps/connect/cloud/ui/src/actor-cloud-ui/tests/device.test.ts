@@ -5,6 +5,8 @@ import { DEVICE } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
 import { FakeWorld } from '@kestack/kabuki/fake';
 import { Downloads } from '@kestack/plugin-downloads';
 import { downloads } from '@kestack/plugin-downloads/fake';
+import { Voice } from '@kestack/plugin-voice';
+import { voice } from '@kestack/plugin-voice/fake';
 import { ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReplicaIdb } from '@kestack/replica-toolkit/idb';
 import { forgetConnect } from '../children/actor-connect-screen/effects.ts';
@@ -41,9 +43,11 @@ const keptFiles = Effect.flatMap(Downloads, ({ list }) =>
 
 const file = (id: string) => ({ id, url: 'https://cloud.test/one' });
 
-const world = FakeWorld.make([downloads]);
+const world = FakeWorld.make([downloads, voice]);
 
-const run = <A, E>(checks: Effect.Effect<A, E, Downloads | ReplicaStorage>) =>
+const run = <A, E>(
+  checks: Effect.Effect<A, E, Downloads | ReplicaStorage | Voice>,
+) =>
   Effect.runPromise(
     Effect.provide(checks, Layer.merge(world.layer, deviceStorage)),
   );
@@ -63,6 +67,9 @@ it('keeps nothing of an account that is not signed in, whoever kept it', () =>
       yield* start(file('account/ada%2Fgrace/connect-ui/one'));
       yield* start(file('account/grace/connect-ui/one'));
       yield* start(file('from-an-older-connect'));
+      const { record, notes } = yield* Voice;
+      for (const owner of ['ada', 'grace'])
+        yield* Effect.scoped(record({ owner }));
 
       expect(yield* keepAccounts(['grace'])).toBeNull();
 
@@ -70,6 +77,7 @@ it('keeps nothing of an account that is not signed in, whoever kept it', () =>
       expect(left).toHaveLength(2);
       expect(left.every((name) => name.includes('account/grace/'))).toBe(true);
       expect(yield* keptFiles).toEqual(['account/grace/connect-ui/one']);
+      expect((yield* notes.list).map(({ owner }) => owner)).toEqual(['grace']);
     }),
   ));
 
