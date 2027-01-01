@@ -16,3 +16,4 @@
 **Patch**
 
 - Each haptic is played natively in one call, from the plugin's own iOS and Android code instead of `@capacitor/haptics`, so its taps land evenly.
+- On iPhone a haptic starts its engine ahead of the first tap and away from the thread that draws, so a press is felt sooner and never holds the screen.
