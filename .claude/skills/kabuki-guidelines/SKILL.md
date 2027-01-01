@@ -140,7 +140,7 @@ How Flows are written and played is in
   that is a Step, not a control.
 - A Fake answers at once, or at one pace for each small thing, set in the Fake with
   `Effect.sleep`: how its words stream, how long its work takes. Just long enough
-  to see, never over 2 seconds, and never as a total. It never reads `Date.now()`.
+  to see, half a second for a piece of work, never over 2 seconds, and never as a total. It never reads `Date.now()`.
 
 **Flows**
 
@@ -163,6 +163,10 @@ How Flows are written and played is in
   then be seen.
 - **A Flow holds no delay.** `Act.waitFor` waits for what is seen. Whoever wants to
   look longer plays it slower.
+- **Watching is almost instant.** Every moment shows something happening. Typing takes
+  1.5 seconds at most, in three parts at most, never letter by letter. Wait only
+  for what really takes time, such as an animation.
+- **A Step ends the same at every speed**: play a new one at 1 too, not only at Instant.
 - **What goes wrong has Flows too**: it is slow, breaks, is signed out, the line
   drops, the Computer is off, and each comes back.
 - A bug that was found becomes a Flow that fails without its fix.

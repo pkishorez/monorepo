@@ -146,8 +146,6 @@ describe('playing a Flow', () => {
     expect(watched).toEqual([
       'Type Goes INPUT, holding “”',
       'Type Presses INPUT, holding “”',
-      'Type Types INPUT, holding “t”',
-      'Type Types INPUT, holding “te”',
       'Type Types INPUT, holding “tea”',
       'Type Leaves INPUT, holding “tea”',
       'Click Goes BUTTON, holding “tea”',
@@ -155,16 +153,36 @@ describe('playing a Flow', () => {
     ]);
   });
 
-  it('shows how the app opens for a while before the first Step, when watched', async () => {
-    const waited = async (speed: Speed) => {
-      const told: Array<number> = [];
-      await play([start, asks('tea', 10)], speed, ({ step, at }) =>
-        Effect.sync(() => void (told[step] ??= at)),
-      );
-      return told[1]! - told[0]!;
-    };
-    expect(await waited('instant')).toBe(0);
-    expect(await waited(20)).toBeGreaterThanOrEqual(2);
+  it('types any text in three parts at most, each longer than the last', async () => {
+    const text = 'tea with a little milk, and two of the biscuits';
+    const told: Array<string> = [];
+    const { ok } = await Effect.runPromise(
+      Flow.play(Flow.stage(app, world), [start, asks(text, 1)], {
+        speed: 20,
+        onTouch: ({ phase }) =>
+          Effect.sync(() => {
+            if (phase === 'Types')
+              told.push(element.querySelector('input')!.value);
+          }),
+      }),
+    );
+    expect(ok).toBe(true);
+    expect(told).toEqual([
+      'tea with a little',
+      'tea with a little milk, and two',
+      text,
+    ]);
+  });
+
+  it('opens the app at once, however slowly the rest is watched', async () => {
+    const told: Array<number> = [];
+    const { ok } = await play(
+      [startsSlowly, asks('tea', 1)],
+      20,
+      ({ step, at }) => Effect.sync(() => void (told[step] ??= at)),
+    );
+    expect(ok).toBe(true);
+    expect(told[0]).toBe(0);
   });
 
   it('gets to a later Step at once, stands still there, and goes on when time does', async () => {
