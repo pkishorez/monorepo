@@ -41,11 +41,13 @@ import {
 } from './favourites.ts';
 import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import {
+  bringsBack,
   closesPill,
   findsKept,
   leavesForComputers,
   leavesTalking,
   opensTodos,
+  removesWhileTalking,
   returnsByPill,
   talksIn,
   talksInNewOne,
@@ -218,6 +220,18 @@ export const flows = Flow.group('Assistant', {
         closesPill,
         undoesAndReturns({ sees: dinner.prompt }),
         sendsWhatIsKept(dinner),
+      ],
+    ),
+    'chat-removed': Flow.make(
+      'Removes the chat while talking in it, and brings both back',
+      [
+        noChatsOnPhone,
+        talks(dinner.prompt),
+        sendsIt(dinner),
+        talksIn(dinner, forTwo),
+        removesWhileTalking(dinner),
+        bringsBack(dinner),
+        findsKept(dinner, forTwo),
       ],
     ),
   }),

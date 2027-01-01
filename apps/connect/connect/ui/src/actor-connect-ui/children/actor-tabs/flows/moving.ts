@@ -14,7 +14,7 @@ import {
 import type { Chat } from './places.ts';
 import { waitsFor } from './talking.ts';
 
-const { text } = Locator;
+const { role, text } = Locator;
 
 const NEW_CHAT = 'New chat';
 
@@ -103,6 +103,29 @@ export const talksInNewOne = (
     needs: [talksHere(before)],
     ends: [talksHere(before)],
     gives: [`words kept in “${before.prompt}”`, 'words that are not sent'],
+  });
+
+export const removesWhileTalking = (chat: Chat) =>
+  talking.inChat(chat).step('Removes the chat while talking in it', {
+    about: 'That ends the recording, and keeps its words',
+    do: [
+      press('More for this chat'),
+      Act.click(role('menuitem', { name: 'Remove' })),
+      Act.waitFor(button('Undo')),
+    ],
+    to: chats,
+    see: [pill(chat.prompt).absent(), text('Listening…').absent()],
+    needs: [talksHere(chat)],
+    ends: [talksHere(chat), facts.chat(chat)],
+    gives: [`“${chat.prompt}”, removed`],
+  });
+
+export const bringsBack = (chat: Chat) =>
+  chats.step(`Brings “${chat.prompt}” back`, {
+    do: [press('Undo'), Act.waitFor(text(chat.prompt))],
+    needs: [`“${chat.prompt}”, removed`],
+    ends: [`“${chat.prompt}”, removed`],
+    gives: [facts.chat(chat), `words kept in “${chat.prompt}”`],
   });
 
 export const findsKept = (chat: Chat, words: string) =>

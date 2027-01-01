@@ -221,6 +221,27 @@ describe('Composer', () => {
     expect(s.model.text).toBe('Please Plan my week');
   });
 
+  it('keeps Undo when another notice leaves', () => {
+    const s = talking(start());
+    s.send({ _tag: 'DropAsked' });
+    for (const which of ['Kept', 'Refused'] as const)
+      s.send({ _tag: 'NoticeGone', which });
+    expect(s.model.notice).toMatchObject({ _tag: 'ThrownAway' });
+    s.send({ _tag: 'NoticeGone', which: 'ThrownAway' });
+    expect(s.model.notice).toBeNull();
+  });
+
+  it('ends the recording and keeps its words when its chat is gone', () => {
+    const s = talking(start('a-chat'));
+    s.send({ _tag: 'ChatLeft' });
+    expect(s.state).toMatchObject({
+      _tag: 'Finishing',
+      next: { _tag: 'Keep' },
+    });
+    s.send(written('Plan', 'my', 'week'));
+    expect(s.model.text).toBe('Plan my week');
+  });
+
   it('offers no Undo when nothing was said', () => {
     const s = start();
     s.send({ _tag: 'TalkAsked', talkId: 'a-talk' }).send({ _tag: 'DropAsked' });

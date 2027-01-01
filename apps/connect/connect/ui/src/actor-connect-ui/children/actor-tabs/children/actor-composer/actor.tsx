@@ -26,6 +26,7 @@ import {
   agentNow,
   canSend,
   formNow,
+  isChatGone,
   isClosed,
   joined,
   nowThere,
@@ -71,6 +72,8 @@ const sending = (self: Self, prompt: Prompt) => {
   };
   if (self.props.chatId !== null)
     return { model, command: sendPrompt(args), emit: said };
+  if (!self.props.isShown)
+    return { model, command: startChat(args), emit: said };
   return {
     model,
     command: startChat(args),
@@ -250,7 +253,10 @@ export const Composer = ComposerShape.build({
     },
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
-    NoticeGone: () => ({ model: { notice: null, refused: null } }),
+    NoticeGone: ({ which }, { model: { notice } }) => {
+      if (which === 'Refused') return { model: { refused: null } };
+      return notice?._tag === which ? { model: { notice: null } } : {};
+    },
   },
   states: {
     Still: {
@@ -274,6 +280,12 @@ export const Composer = ComposerShape.build({
       },
     },
     Talking: {
+      workers: {
+        leave: {
+          while: isChatGone,
+          run: ({ send }) => send({ _tag: 'ChatLeft' }),
+        },
+      },
       on: {
         Heard: ({ words, draft, preparing }, { state: { talkId } }) => ({
           state: { _tag: 'Talking', talkId, words, draft, preparing },
@@ -283,6 +295,7 @@ export const Composer = ComposerShape.build({
         }),
         SendAsked: ({ chatId, promptId }, self) => {
           const { talkId, words, draft } = self.state;
+          const { computerId } = self.props.computer;
           return canSend(self)
             ? {
                 state: {
@@ -290,11 +303,14 @@ export const Composer = ComposerShape.build({
                   talkId,
                   words,
                   draft,
-                  next: { _tag: 'Send', chatId, promptId },
+                  next: { _tag: 'Send', chatId, promptId, computerId },
                 },
               }
             : {};
         },
+        ChatLeft: (_, { state: { talkId, words, draft } }) => ({
+          state: { _tag: 'Finishing', talkId, words, draft, next: KEEP },
+        }),
         MicrophoneTaken: (
           _,
           { props: { isShown }, state: { talkId, words, draft } },
@@ -338,7 +354,12 @@ export const Composer = ComposerShape.build({
             ? {
                 state: {
                   ...self.state,
-                  next: { _tag: 'Send', chatId, promptId },
+                  next: {
+                    _tag: 'Send',
+                    chatId,
+                    promptId,
+                    computerId: self.props.computer.computerId,
+                  },
                 },
               }
             : {},
@@ -348,7 +369,8 @@ export const Composer = ComposerShape.build({
           const { next } = self.state;
           const text = joined(self.model.text, textOf(words));
           return {
-            ...(next._tag === 'Send'
+            ...(next._tag === 'Send' &&
+            next.computerId === self.props.computer.computerId
               ? sendingText(self, text, next)
               : { model: { text } }),
             state: STILL,

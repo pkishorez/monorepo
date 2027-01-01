@@ -7,6 +7,7 @@ export {
   faceNow,
   formNow,
   hasSaid,
+  isChatGone,
   isClosed,
   isListening,
   modelLine,

@@ -121,8 +121,8 @@ The landing does not go away: it turns into the opening.
 
 ## Talking to the Assistant
 
-- **Talk is the one blue button**, and nothing listens before it is pressed. Going back to
-  the voice form does not start it either.
+- **Talk is the one blue button**, and nothing listens before it, or the dots beside it, are
+  pressed. Going back to the voice form does not start it either.
 - **Nothing is sent by itself**, however long it is quiet. The User may talk while the
   Assistant answers, and sends once it is done.
 - **The Composer grows upward**, to the last two lines while talking or typing, and to four
@@ -138,7 +138,10 @@ The landing does not go away: it turns into the opening.
 - **One Microphone for all of Connect.** Leaving the chat does not stop it: a pill says where
   it listens. Pressing it goes back, its ✕ throws the recording away. Talking in another
   chat moves the Microphone there, and the first chat keeps its words.
-- **Unsent words stay in their chat**, through other chats, Apps and Computers.
+- **Unsent words stay in their chat**, through other chats, Apps and Computers. A chat that
+  is removed while it listens stops listening, and Undo brings its words back too.
+- **Sending never moves the User.** Words still being written down when they leave are sent
+  behind, and not at all when a new chat is by then on another Computer: they stay unsent.
 - **Firm is felt for Talk, Say more and Send**, success for ✓, light for the rest.
 
 ## What happens without asking
