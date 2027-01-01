@@ -173,6 +173,7 @@ export const accounts = Fake.make({
         email: Schema.String,
         plan: Schema.String,
       }).annotate({
+        title: 'Signs in, on the page of the provider',
         description:
           'Signs in to an account, as the page of its provider does once the User says yes there.',
       }),
@@ -254,6 +255,7 @@ export const accounts = Fake.make({
     Answer: Fake.control(
       State,
       Schema.Struct({ parts: Schema.Array(Part) }).annotate({
+        title: 'Decides what the agent answers next',
         description:
           'Says how the next prompt without an answer is answered: what the agent says, thinks, runs, uses, asks or fails with, and how long each takes.',
       }),

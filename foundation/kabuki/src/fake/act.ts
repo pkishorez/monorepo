@@ -5,6 +5,8 @@ export interface ControlStep {
   readonly fake: string;
   readonly control: string;
   readonly payload: unknown;
+  /** What it does, in plain words: the `title` of its payload, else its `description`. */
+  readonly says?: string;
 }
 
 export interface ClickStep {
@@ -75,7 +77,10 @@ const spaced = (name: string) =>
 export const labelOf = (act: Act): string => {
   switch (act._tag) {
     case 'Control':
-      return `${spaced(act.fake).toLowerCase()}: ${spaced(act.control).toLowerCase()}`;
+      return (
+        act.says ??
+        `${spaced(act.fake).toLowerCase()}: ${spaced(act.control).toLowerCase()}`
+      );
     case 'Click':
       return `Taps ${quoted(act.locator)}`;
     case 'Hold':

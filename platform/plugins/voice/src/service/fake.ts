@@ -384,6 +384,7 @@ export const voice = Fake.make({
     SayNext: Fake.control(
       State,
       Schema.Struct({ text: Schema.String }).annotate({
+        title: 'Decides what the person says next',
         description:
           'Sets what the person says in the next recording, word by word from its start.',
       }),

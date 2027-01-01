@@ -138,6 +138,7 @@ export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
       SignInAs: Fake.control(
         SignInState,
         Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
+          title: 'Signs a person in',
           description:
             "Answers the sign-in the app is asking (asking set): signs in this email at kestack.test, blank for you@, and name, blank for the email's first part.",
         }),
@@ -146,6 +147,7 @@ export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
       SignInElsewhere: Fake.control(
         SignInState,
         Schema.Struct({ email: Schema.String, name: Schema.String }).annotate({
+          title: 'Signs a person in from another program',
           description:
             'Signs this email in without the app asking, as another program on the same device does, such as a terminal; email and name as SignInAs.',
         }),
@@ -161,6 +163,7 @@ export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
       EndSignIn: Fake.control(
         SignInState,
         Schema.Struct({}).annotate({
+          title: 'Ends the sign-in',
           description:
             "Ends the Active Account's Sign-in, as one that expires or is revoked from another device: the other Accounts stay signed in, none active. The app sees it at its next check, such as when the tab is shown again.",
         }),
@@ -169,6 +172,7 @@ export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
       GoAway: Fake.control(
         SignInState,
         Schema.Struct({}).annotate({
+          title: 'Makes the sign-in service unreachable',
           description:
             'The sign-in service can’t be reached: a check fails, and so does a sign-in, the one being asked included.',
         }),
@@ -177,6 +181,7 @@ export const signIn = ({ cache, startsAs }: SignInOptions = {}) =>
       ComeBack: Fake.control(
         SignInState,
         Schema.Struct({}).annotate({
+          title: 'Makes the sign-in service answer again',
           description: 'The sign-in service answers again.',
         }),
         (_, state) => comeBack(state),

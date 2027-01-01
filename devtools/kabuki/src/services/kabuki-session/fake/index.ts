@@ -1,7 +1,9 @@
 import { Effect, Layer, Queue, Schema, Stream, SubscriptionRef } from 'effect';
 import { Fake } from '@kestack/kabuki/fake';
 import {
+  FlowPlace,
   FlowRefused,
+  hasReached,
   Link,
 } from '../../../server/rpc/session/contract/index.ts';
 import type {
@@ -18,7 +20,7 @@ import { KabukiSession } from '../contract/index.ts';
 const App = Schema.Struct({
   broken: Schema.Record(Schema.String, Schema.String),
   link: Link,
-  stepsLet: Schema.Number,
+  isLetTo: FlowPlace,
   hasSound: Schema.Boolean,
 });
 
@@ -128,7 +130,8 @@ const FLOWS: ListedFlows = {
       gives: [DRAFT],
       ends: [],
       unless: [],
-      do: ['Taps “New”', 'Waits for “Saved”'],
+      do: ['Taps “New”', 'Waits for “Saved”', 'Types “Buy milk”'],
+      waits: [1],
     },
     {
       id: 'writing/saves',
@@ -176,6 +179,12 @@ const reported = (
   };
 };
 
+const placesIn = (story: ReadonlyArray<string>): ReadonlyArray<FlowPlace> =>
+  story.flatMap((id, step) => {
+    const acts = FLOWS.steps.find((one) => one.id === id)?.do ?? [''];
+    return acts.map((_, act) => ({ step, act }));
+  });
+
 const lookedAt = (address: string): Looked => ({
   at: 0,
   address,
@@ -204,7 +213,7 @@ export const session = Fake.make({
   initial: {
     broken: {},
     link: named('notes'),
-    stepsLet: 0,
+    isLetTo: { step: 0, act: 0 },
     hasSound: false,
   },
   controls: {
@@ -216,7 +225,7 @@ export const session = Fake.make({
       (_, state) =>
         SubscriptionRef.update(state, (app) => ({
           ...app,
-          stepsLet: app.stepsLet + 1,
+          isLetTo: { step: app.isLetTo.step + 1, act: 0 },
         })),
     ),
     Broke: Fake.control(
@@ -260,7 +269,7 @@ export const session = Fake.make({
       startOver: () => Effect.void,
       link: () => Stream.map(SubscriptionRef.changes(state), (app) => app.link),
       flows: () => Effect.succeed(FLOWS),
-      playFlow: ({ story, speed, from = 0 }) =>
+      playFlow: ({ story, speed, from = 0, fromAct = 0, until }) =>
         Stream.callback((queue) =>
           Queue.into(
             Effect.gen(function* () {
@@ -272,25 +281,39 @@ export const session = Fake.make({
                 return yield* new FlowRefused({ reason: 'No such step' });
               yield* SubscriptionRef.update(state, (app) => ({
                 ...app,
-                stepsLet: from,
+                isLetTo: until ?? { step: from, act: fromAct },
               }));
               const { broken } = yield* SubscriptionRef.get(state);
               const report = reported(story, broken);
               const last = report.failure?.step ?? story.length - 1;
-              for (let step = from; step <= last; step++) {
+              const isLet = (place: FlowPlace) =>
+                speed === 'instant'
+                  ? Effect.void
+                  : Fake.until(state, ({ isLetTo }) =>
+                      hasReached(isLetTo, place),
+                    );
+              const begins = { step: from, act: fromAct };
+              for (const place of placesIn(story.slice(0, last + 1))) {
+                if (!hasReached(place, begins)) continue;
+                yield* isLet(place);
                 yield* Queue.offer(queue, {
                   _tag: 'At',
-                  at: { step, act: null, at: step },
+                  at: { ...place, at: place.step },
                 });
-                if (speed !== 'instant')
-                  yield* Fake.until(state, ({ stepsLet }) => stepsLet > step);
               }
+              yield* isLet({ step: last + 1, act: 0 });
               yield* Queue.offer(queue, { _tag: 'Ended', report });
             }),
             queue,
           ),
         ),
-      setFlowSpeed: () => Effect.void,
+      setFlowSpeed: ({ until }) =>
+        until === undefined
+          ? Effect.void
+          : SubscriptionRef.update(state, (app) => ({
+              ...app,
+              isLetTo: until,
+            })),
       flowSound: () =>
         Effect.map(SubscriptionRef.get(state), ({ hasSound }) => hasSound),
       setFlowSound: ({ isOn }) =>

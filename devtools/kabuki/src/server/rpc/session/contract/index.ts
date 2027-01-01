@@ -44,11 +44,13 @@ export {
   FlowAsked,
   FlowAt,
   FlowNews,
+  FlowPlace,
   FlowRefused,
   FlowReport,
   FlowSpeed,
   FlowSoundAsked,
   FlowSpeedAsked,
+  hasReached,
   ListedFlows,
 } from './flows.ts';
 export {

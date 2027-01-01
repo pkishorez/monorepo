@@ -26,6 +26,7 @@ export const assistantData = Fake.make({
     HadChats: Fake.control(
       State,
       Past.annotate({
+        title: 'Gives it chats from before',
         description:
           'Gives it chats from before, the newest with that many messages. They are read when Connect starts there.',
       }),

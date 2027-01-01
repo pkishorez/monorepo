@@ -19,6 +19,22 @@ type Seen = Pick<InstanceOf<typeof AgentsShape>, 'data'>;
 
 export const agentsHere = (seen: Seen) => agentsSeen(seen) ?? [];
 
+export const isSignedIn = (seen: Seen, agentId: string) =>
+  agentsHere(seen).some(
+    (one) =>
+      one.agentId === agentId &&
+      one.signIn === null &&
+      one.status?._tag === 'Ready',
+  );
+
+export const connectedLine = (
+  seen: Pick<InstanceOf<typeof AgentsShape>, 'data' | 'model'>,
+) => {
+  const { connected } = seen.model;
+  const one = agentsHere(seen).find(({ agentId }) => agentId === connected);
+  return one === undefined ? null : `${one.name} is connected`;
+};
+
 export const claudeCodeWork = ({ data }: Seen) => {
   const read = data.agents.value;
   return read._tag === 'Pending' ? null : (read.value?.claudeCode ?? null);

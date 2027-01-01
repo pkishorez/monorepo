@@ -1,4 +1,4 @@
-import { Effect, Stream, SubscriptionRef } from 'effect';
+import { Effect, SchemaAST, Stream, SubscriptionRef } from 'effect';
 import type { Layer, Schema } from 'effect';
 import type { ControlStep } from './act.ts';
 
@@ -67,6 +67,25 @@ export type ErrorOf<F> =
 export type NeedsOf<F> =
   F extends Fake<any, any, any, any, infer R> ? R : never;
 
+const saidOf = ({ payload }: Control<any>): string | undefined =>
+  SchemaAST.resolveTitle(payload.ast) ??
+  SchemaAST.resolveDescription(payload.ast)?.replace(/\.$/, '');
+
+const stepsFor = (
+  fake: string,
+  name: string,
+  says: string | undefined,
+): ((payload?: unknown) => ControlStep) => {
+  const named = says === undefined ? {} : { says };
+  return (payload = {}) => ({
+    _tag: 'Control',
+    fake,
+    control: name,
+    payload,
+    ...named,
+  });
+};
+
 const make = <
   const Name extends string,
   S,
@@ -85,14 +104,9 @@ const make = <
 }): Fake<Name, S, Out, E, R, C> => ({
   ...fake,
   do: Object.fromEntries(
-    Object.keys(fake.controls).map((name) => [
+    Object.entries(fake.controls).map(([name, one]) => [
       name,
-      (payload: unknown = {}): ControlStep => ({
-        _tag: 'Control',
-        fake: fake.name,
-        control: name,
-        payload,
-      }),
+      stepsFor(fake.name, name, saidOf(one)),
     ]),
   ) as StepsOf<C>,
 });

@@ -1,6 +1,9 @@
 import { Flow } from '@kestack/kabuki/fake';
 import type { InstanceOf } from '@kestack/kabuki/types';
+import { hasReached } from '../../../../server/rpc/session/contract/index.ts';
+import type { FlowPlace } from '../../../../server/rpc/session/contract/index.ts';
 import type {
+  ActRow,
   ChoiceGroup,
   FlowMark,
   FlowRow,
@@ -113,8 +116,28 @@ export const isPlaying = ({ state }: Data): boolean => state._tag === 'Playing';
 export const isPaused = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.isPaused;
 
-export const isStep = (data: Data, at: number): boolean =>
-  Number.isInteger(at) && at >= 0 && at < data.model.story.length;
+const actsIn = (
+  part: Part | undefined,
+): ReadonlyArray<Pick<ActRow, 'act' | 'text'>> => {
+  if (part === undefined || !('about' in part)) return [];
+  return part.do
+    .map((text, act) => ({ text, act }))
+    .filter(({ act }) => part.waits?.includes(act) !== true)
+    .map((one, index) => (index === 0 ? { ...one, act: 0 } : one));
+};
+
+const placesIn = (data: Data): ReadonlyArray<FlowPlace> => {
+  const parts = isComponent(data) ? [] : storyParts(data);
+  return data.model.story.flatMap((_, step) => {
+    const acts = actsIn(parts[step]);
+    return acts.length === 0
+      ? [{ step, act: 0 }]
+      : acts.map(({ act }) => ({ step, act }));
+  });
+};
+
+export const isPlace = (data: Data, { step, act }: FlowPlace): boolean =>
+  placesIn(data).some((one) => one.step === step && one.act === act);
 
 const hasPlayed = (data: Data): boolean =>
   isPlaying(data) || data.model.report !== null;
@@ -130,6 +153,15 @@ export const currentStep = ({ model, state }: Data): number =>
     ? (state.at?.step ?? state.from)
     : (model.report?.failure?.step ?? model.story.length);
 
+const currentPlace = ({
+  model,
+  state,
+}: Data): { readonly step: number; readonly act: number | null } => {
+  if (state._tag === 'Playing')
+    return state.at ?? { step: state.from, act: state.fromAct };
+  return model.report?.failure ?? { step: model.story.length, act: null };
+};
+
 export const isPreparing = ({ state }: Data): boolean =>
   state._tag === 'Playing' &&
   (state.at === null || state.at.isSettingUp === true);
@@ -139,6 +171,30 @@ export const isResting = (data: Data): boolean =>
   !isPlaying(data) &&
   hasPassed(data) &&
   nextFlow(data) !== null;
+
+const actRows = (data: Data, step: number): ReadonlyArray<ActRow> => {
+  const acts = actsIn(storyParts(data)[step]);
+  const at = currentPlace(data);
+  const { state } = data;
+  const isOver =
+    state._tag === 'Playing'
+      ? state.at?.isDone === true
+      : at.step === step && at.act === null;
+  const current = acts.findLastIndex(({ act }) =>
+    hasReached(at, { step, act }),
+  );
+  const markAt = (index: number): PartMark => {
+    if (!hasPlayed(data) || index > current) return 'None';
+    if (index < current || at.step > step || isOver) return 'Done';
+    return state._tag === 'Playing' ? 'Now' : 'Failed';
+  };
+  return acts.map((one, index) => ({ ...one, mark: markAt(index) }));
+};
+
+const countIn = (acts: ReadonlyArray<ActRow>): string => {
+  const at = acts.findIndex(isCurrent);
+  return at === -1 ? `${acts.length}` : `${at + 1} of ${acts.length}`;
+};
 
 const partMark = (data: Data, index: number): PartMark => {
   if (!hasPlayed(data)) return 'None';
@@ -164,7 +220,13 @@ const rowParts = (data: Data): ReadonlyArray<Pick<PartRow, 'name' | 'about'>> =>
 export const partRows = (data: Data): ReadonlyArray<PartRow> =>
   rowParts(data).map(({ name, about }, index) => {
     const mark = partMark(data, index);
+    const acts = isComponent(data) ? [] : actRows(data, index);
+    const id = `step/${data.model.flow ?? ''}/${index}`;
     return {
+      id,
+      acts,
+      count: countIn(acts),
+      isOpen: data.model.folds[id] ?? isCurrent({ mark }),
       name,
       about,
       mark,
@@ -184,10 +246,20 @@ const shareDone = (data: Data): number => {
 export const currentLine = (data: Data): Line => {
   const at = currentStep(data);
   const name = rowParts(data)[at]?.name ?? '';
+  const acts = isComponent(data) ? [] : actRows(data, at);
+  const act = acts.findLast(({ mark }) => mark !== 'None')?.text ?? null;
+  const count = act === null ? null : countIn(acts);
   if (!isPlaying(data))
     return hasPassed(data)
-      ? { key: 'ended', text: 'All done', mark: 'Done', share: 1 }
-      : { key: `${at}`, text: name, mark: 'Failed', share: 1 };
+      ? {
+          key: 'ended',
+          text: 'All done',
+          mark: 'Done',
+          share: 1,
+          act: null,
+          count: null,
+        }
+      : { key: `${at}`, text: name, mark: 'Failed', share: 1, act, count };
   const { state } = data;
   const isDone = state._tag === 'Playing' && state.at?.isDone === true;
   return {
@@ -195,19 +267,29 @@ export const currentLine = (data: Data): Line => {
     text: name,
     mark: isComponent(data) ? 'None' : isDone ? 'Done' : 'Now',
     share: shareDone(data),
+    act,
+    count,
   };
 };
 
-export const partBefore = (data: Data): number | null => {
-  const at = currentStep(data) - 1;
-  if (at >= 0) return at;
-  return isComponent(data) ? data.model.story.length - 1 : null;
+const reachedIn = (
+  data: Data,
+  place: Pick<FlowPlace, 'step'> & { readonly act: number | null },
+) => placesIn(data).findLastIndex((one) => hasReached(place, one));
+
+export const placeBefore = (data: Data): FlowPlace | null => {
+  const places = placesIn(data);
+  const isOver = !isPlaying(data) && data.model.report?.failure == null;
+  const at = isOver ? places.length : reachedIn(data, currentPlace(data));
+  return places[at - 1] ?? (isComponent(data) ? (places.at(-1) ?? null) : null);
 };
 
-export const partAfter = (data: Data): number | null => {
-  const at = currentStep(data) + 1;
-  if (at < data.model.story.length) return at;
-  return isComponent(data) ? 0 : null;
+export const placeAfter = (data: Data): FlowPlace | null => {
+  const { state } = data;
+  const going = state._tag === 'Playing' ? state.until : null;
+  const at = reachedIn(data, going ?? currentPlace(data));
+  const places = placesIn(data);
+  return places[at + 1] ?? (isComponent(data) ? (places[0] ?? null) : null);
 };
 
 export const markPlaying = (data: Data) => {

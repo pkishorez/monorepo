@@ -242,6 +242,25 @@ describe('playing a Flow', () => {
     expect(stage.clock.now()).toBeGreaterThan(at);
   });
 
+  it('gets to an act of a Step at once, with what came before it done, and stands still there', async () => {
+    const stage = Flow.stage(app, world);
+    const told: Array<readonly [number, number | null]> = [];
+    const report = Effect.runPromise(
+      Flow.play(stage, backToTheFirst, {
+        speed: 0,
+        from: 1,
+        fromAct: 2,
+        onProgress: ({ step, act }) =>
+          Effect.sync(() => void told.push([step, act])),
+      }),
+    );
+    await expect.poll(() => told).toEqual([[1, 2]]);
+    expect(element.querySelector('input')?.value).toBe('tea');
+    expect(stage.clock.speed()).toBe(0);
+    stage.clock.setSpeed(20);
+    expect(await report).toMatchObject({ ok: true });
+  });
+
   it('keeps the speed chosen while a Step is being told', async () => {
     const stage = Flow.stage(app, world);
     const report = Effect.runPromise(

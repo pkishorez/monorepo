@@ -1,4 +1,4 @@
-import { Effect, Exit, Option, Stream } from 'effect';
+import { Effect, Exit, Fiber, Option, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { expect, it } from 'vitest';
 import { Flow } from '@kestack/kabuki/fake';
@@ -50,6 +50,32 @@ it('refuses to begin at a step the Flow does not have', () =>
         );
         expect(Exit.isFailure(exit), `from ${from}`).toBe(true);
       }
+    }),
+  ));
+
+it('stands still at the place it is let go to, and goes on from there', () =>
+  run(
+    Effect.gen(function* () {
+      const { card, story } = yield* opened;
+      const told: Array<number | 'Ended'> = [];
+      const until = { step: 2, act: 0 };
+      const played = yield* Effect.forkChild(
+        Stream.runForEach(card.playFlow({ story, speed: 20, until }), (news) =>
+          Effect.sync(() => {
+            if (news._tag === 'At') told.push(news.at.step);
+            if (news._tag === 'Ended') told.push('Ended');
+          }),
+        ),
+      );
+      yield* Effect.promise(() =>
+        expect.poll(() => told.at(-1), { timeout: 4_000 }).toBe(2),
+      );
+      const then = told.length;
+      yield* Effect.sleep('100 millis');
+      expect(told).toHaveLength(then);
+      yield* card.setFlowSpeed({ speed: 20 });
+      yield* Fiber.join(played);
+      expect(told.at(-1)).toBe('Ended');
     }),
   ));
 

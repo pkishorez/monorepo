@@ -39,6 +39,7 @@ export const address = Fake.make({
     OpenLink: Fake.control(
       State,
       Schema.Struct({ address: Schema.String }).annotate({
+        title: 'Follows a link to Connect',
         description:
           'Follows a link to a place in Connect, before Connect is open.',
       }),
@@ -52,6 +53,7 @@ export const address = Fake.make({
     PressBack: Fake.control(
       State,
       Schema.Struct({}).annotate({
+        title: 'Presses Back',
         description:
           'Presses the Back button of the phone or the browser: what was opened last hears it.',
       }),

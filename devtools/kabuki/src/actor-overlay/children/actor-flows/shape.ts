@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import {
   FlowAt,
+  FlowPlace,
   FlowReport,
   FlowSpeed,
   ListedFlows,
@@ -49,6 +50,8 @@ export const FlowsShape = Actor.define('Flows', {
     Playing: {
       run: Schema.Number,
       from: Schema.Number,
+      fromAct: Schema.Number,
+      until: Schema.NullOr(FlowPlace),
       at: Schema.NullOr(FlowAt),
       isPaused: Schema.Boolean,
     },
@@ -100,9 +103,9 @@ export const FlowsShape = Actor.define('Flows', {
         'Says that the person has checked a flow an agent changed, or has not; kept on this device until other flows are flagged',
     }),
     Folded: Schema.Struct({ id: flowId, isOpen: Schema.Boolean }).annotate({
-      title: 'Fold a group',
+      title: 'Fold or unfold',
       description:
-        'Shows or hides the flows of a group, or the steps that may be added from it',
+        'Shows or hides the flows of a group, the steps that may be added from it, or the actions of a step',
     }),
     HappyTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
       title: 'Show only the happy path',
@@ -126,10 +129,21 @@ export const FlowsShape = Actor.define('Flows', {
     }),
     Sought: Schema.Struct({
       to: Schema.Number.annotate({ examples: [0, 1, 2] }),
+      act: Schema.optionalKey(Schema.Number.annotate({ examples: [0, 1, 2] })),
     }).annotate({
       title: 'Go to a step',
       description:
-        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there. Of a component, it shows this state, and stays in it',
+        'Opens the app anew, gets to where this step begins at once, or this action of it, and plays on from there; paused, it stands still there. Of a component, it shows this state, and stays in it',
+    }),
+    WentForward: Schema.Struct({}).annotate({
+      title: 'One action forward',
+      description:
+        'Does the next action of the flow, and pauses after it; of a component, shows its next state',
+    }),
+    WentBack: Schema.Struct({}).annotate({
+      title: 'One action back',
+      description:
+        'Opens the app anew, gets at once to where it was before the last action, and pauses there; of a component, shows the state before',
     }),
     Paused: Schema.Struct({}).annotate({
       title: 'Pause',
@@ -166,13 +180,25 @@ export interface Line {
   readonly text: string;
   readonly mark: PartMark;
   readonly share: number;
+  readonly act: string | null;
+  readonly count: string | null;
+}
+
+export interface ActRow {
+  readonly act: number;
+  readonly text: string;
+  readonly mark: PartMark;
 }
 
 export interface PartRow {
+  readonly id: string;
   readonly name: string;
   readonly about: string | null;
   readonly mark: PartMark;
   readonly why: string | null;
+  readonly acts: ReadonlyArray<ActRow>;
+  readonly count: string;
+  readonly isOpen: boolean;
 }
 
 export interface NextFlow {

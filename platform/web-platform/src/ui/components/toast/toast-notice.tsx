@@ -14,8 +14,8 @@ export type ToastNoticeProps = {
    * same one, new words change the toast in place. It is the title by default.
    */
   readonly about?: unknown;
-  /** `error` marks it in red, and is felt as a `fail`. */
-  readonly type?: 'default' | 'error';
+  /** `error` marks it in red, and is felt as a `fail`; `success` is felt as `done`. */
+  readonly type?: 'default' | 'success' | 'error';
   /** Whose `Toaster` draws it, for one of its own: `toast` by default. */
   readonly toaster?: typeof toast;
   /** Its one button, such as Undo, which gives the toast 3 seconds longer. */

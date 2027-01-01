@@ -36,6 +36,8 @@ export interface ListedStep extends Required<Facts> {
   readonly to: string;
   /** What it does, each act in words. */
   readonly do: ReadonlyArray<string>;
+  /** The places in `do` of the acts that only wait to see something; none when it has none. */
+  readonly waits?: ReadonlyArray<number>;
 }
 
 /** One Flow, a component's states, or a group of them, as plain data: `parent` is the id of the group it is in. */
@@ -137,6 +139,13 @@ const stepSignature = ({
 }: Step) =>
   JSON.stringify([about, to.name, see, needs, unless, gives, ends, acts]);
 
+const waitsIn = (acts: Step['do']): Pick<ListedStep, 'waits'> => {
+  const waits = acts.flatMap(({ _tag }, act) =>
+    _tag === 'WaitFor' ? [act] : [],
+  );
+  return waits.length === 0 ? {} : { waits };
+};
+
 const partsOf = (found: ReadonlyArray<Found>) => {
   const openings = new Map<string, Opening>();
   const steps = new Map<string, Step>();
@@ -181,6 +190,7 @@ export const list = ({ flows }: Holding): Listed => {
         gives,
         ends,
         do: acts.map(labelOf),
+        ...waitsIn(acts),
       }),
     ),
   };

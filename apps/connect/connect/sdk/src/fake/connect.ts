@@ -199,6 +199,7 @@ const connectFake = <Parts extends AppParts, Name extends string>(
       PressBack: Fake.control(
         State,
         Schema.Struct({}).annotate({
+          title: 'Presses Back',
           description:
             'Presses the Back button of the phone or the browser: what is open on top hears it.',
         }),

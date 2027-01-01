@@ -2,10 +2,14 @@ import { Duration, Effect, Queue, Semaphore, Stream } from 'effect';
 import { Flow } from '@kestack/kabuki/fake';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
+import {
+  FlowRefused,
+  hasReached,
+} from '../../../../server/rpc/session/contract/index.ts';
 import type {
   FlowAt,
   FlowNews,
+  FlowPlace,
 } from '../../../../server/rpc/session/contract/index.ts';
 import type { FlowCalls } from './without.ts';
 import { runtimeOf } from '../app/time/running.ts';
@@ -15,6 +19,7 @@ import { hasSound, keepSound, play } from '../acting/sounds.ts';
 const makeStage = (app: AppRuntime, world: FakeWorld) => ({
   stage: Flow.stage(app, world),
   turns: Semaphore.makeUnsafe(1),
+  until: undefined as FlowPlace | undefined,
 });
 
 const stages = new WeakMap<AppRuntime, ReturnType<typeof makeStage>>();
@@ -30,10 +35,11 @@ const OPENING_IS_SEEN = Duration.millis(900);
 const NAME_IS_READ = Duration.millis(500);
 
 export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
-  const { stage, turns } = stageFor(app, world);
+  const held = stageFor(app, world);
+  const { stage, turns } = held;
   return {
     flows: () => Effect.sync(() => Flow.list(world)),
-    playFlow: ({ story, speed, from = 0 }) =>
+    playFlow: ({ story, speed, from = 0, fromAct = 0, until }) =>
       Stream.callback<FlowNews, FlowRefused>((queue) =>
         Queue.into(
           Effect.gen(function* () {
@@ -48,7 +54,12 @@ export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
               return yield* new FlowRefused({
                 reason: `The flow has no step ${from}`,
               });
+            if (!Number.isInteger(fromAct) || fromAct < 0)
+              return yield* new FlowRefused({
+                reason: `The step has no action ${fromAct}`,
+              });
             yield* runtimeOf(app);
+            held.until = until;
             const tell = (at: FlowAt) => Queue.offer(queue, { _tag: 'At', at });
             if ('_tag' in path) {
               const report = yield* Flow.play(stage, path, {
@@ -70,11 +81,19 @@ export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
+              fromAct,
               onTouch: hands.acts,
               onProgress: (at) =>
                 Effect.gen(function* () {
                   const begins = !at.isSettingUp && begun !== at.step;
                   if (begins || at.isSettingUp) yield* hands.rest;
+                  const isThere = () =>
+                    held.until !== undefined && hasReached(at, held.until);
+                  if (isThere() && !begins) yield* hands.sees;
+                  if (isThere()) {
+                    stage.clock.setSpeed(0);
+                    held.until = undefined;
+                  }
                   if (begins && isWatched && begun === 0 && from === 0) {
                     yield* tell({
                       step: 0,
@@ -97,7 +116,11 @@ export const flowCalls = (app: AppRuntime, world: FakeWorld): FlowCalls => {
           queue,
         ),
       ),
-    setFlowSpeed: ({ speed }) => Effect.sync(() => stage.clock.setSpeed(speed)),
+    setFlowSpeed: ({ speed, until }) =>
+      Effect.sync(() => {
+        held.until = until;
+        stage.clock.setSpeed(speed);
+      }),
     flowSound: () => Effect.sync(hasSound),
     setFlowSound: ({ isOn }) => Effect.sync(() => keepSound(isOn)),
   };
