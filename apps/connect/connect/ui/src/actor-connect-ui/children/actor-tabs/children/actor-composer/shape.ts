@@ -54,8 +54,6 @@ const Settings = ChatSettings.annotate({
   ],
 });
 
-export const Form = Schema.Literals(['Voice', 'Typing']);
-
 const Then = Schema.TaggedUnion({
   Keep: {},
   Send: { chatId: ChatId, promptId: PromptId, computerId: ComputerId },
@@ -102,7 +100,6 @@ export const ComposerShape = Actor.define('Composer', {
       UseApp,
     ),
   ],
-  input: { form: Schema.NullOr(Form) },
   props: {
     account: Account,
     connections: Connections,
@@ -113,11 +110,9 @@ export const ComposerShape = Actor.define('Composer', {
     isShown: Schema.Boolean,
     drawer: AssistantPlace.fields.drawer,
     hasMicrophone: Schema.Boolean,
-    isTouch: Schema.Boolean,
   },
   model: {
     text: Schema.String,
-    form: Schema.NullOr(Form),
     picked: Schema.NullOr(Setup),
     without: Schema.Array(AppId),
     unsent: Schema.Array(NotSent),
@@ -156,11 +151,6 @@ export const ComposerShape = Actor.define('Composer', {
       description:
         'Tries once more to write down a recording whose words could not be.',
     }),
-    FormChosen: Schema.Struct({ form: Form }).annotate({
-      title: 'Talk or type',
-      description:
-        'Shows the keyboard’s form or the voice’s. It keeps the text, and never starts to record.',
-    }),
     Typed: Schema.Struct({ text: Text }).annotate({
       title: 'Type',
       description: 'Makes this the text that is not sent yet.',
@@ -168,7 +158,7 @@ export const ComposerShape = Actor.define('Composer', {
     SendAsked: Schema.Struct({ chatId: ChatId, promptId: PromptId }).annotate({
       title: 'Send',
       description:
-        'Sends what was typed or said, and starts a chat with it when this is for a new one. Its ids are new ones; an open chat ignores the first.',
+        'Sends what was typed or said, and starts a chat with it when this is for a new one. While the agent works, it reads this at its next step. Its ids are new ones; an open chat ignores the first.',
     }),
     RetryAsked: Schema.Struct({ promptId: PromptId }).annotate({
       title: 'Try again',
@@ -220,7 +210,7 @@ export const ComposerShape = Actor.define('Composer', {
   },
   emits: {
     Went,
-    Sending: { chatId: ChatId, promptId: PromptId, form: Form },
+    Sending: { chatId: ChatId, promptId: PromptId },
     Settled: { promptId: PromptId },
     ChatGone: { chatId: ChatId },
   },

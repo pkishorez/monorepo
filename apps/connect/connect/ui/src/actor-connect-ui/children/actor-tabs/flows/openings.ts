@@ -3,7 +3,6 @@ import {
   address,
   assistantData,
   macbook,
-  pointer,
   voice,
 } from '../../../../fakes/index.ts';
 import { button, chats, facts, onMacbook } from './places.ts';
@@ -16,7 +15,7 @@ export const noChats = Flow.opens('Opens the Assistant, with no chats yet', {
   starts: 'Ada signed in, no chats',
   at: chats,
   do: [link],
-  see: [text('What can I do for you?')],
+  see: [text('What can I do for you?'), button('Talk')],
 });
 
 export const lisbon = {
@@ -37,25 +36,13 @@ export const manyChats = Flow.opens('Opens the Assistant, with 100 old chats', {
   gives: [facts.chat(lisbon)],
 });
 
-const onPhone = [link, pointer.do.UseFinger()];
-
-export const noChatsOnPhone = Flow.opens(
-  'Opens the Assistant on a phone, with no chats yet',
-  {
-    starts: 'Ada signed in, no chats',
-    at: chats,
-    do: onPhone,
-    see: [button('Talk')],
-    gives: [facts.voice],
-  },
-);
-
 export const noMicrophone = Flow.opens(
-  'Opens the Assistant on a phone that has no microphone',
+  'Opens the Assistant on a device that has no microphone',
   {
     starts: 'Ada signed in, no microphone',
     at: chats,
-    do: [...onPhone, voice.do.UnplugMicrophone()],
+    do: [link, voice.do.UnplugMicrophone()],
     see: [button('Talk').absent(), label('Ask the Assistant')],
+    gives: [facts.noMicrophone],
   },
 );

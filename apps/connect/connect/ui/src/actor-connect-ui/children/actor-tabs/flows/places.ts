@@ -9,6 +9,9 @@ const { role } = Locator;
 
 export const button = (name: string) => role('button', { name });
 
+export const kept = (field: 'Ask the Assistant' | 'Reply', words: string) =>
+  Locator.label(field).hasValue(words);
+
 export const press = (name: string) => Act.click(button(name));
 
 export const onMacbook = (control: Parameters<typeof Act.on>[1]) =>
@@ -75,7 +78,7 @@ const saying = (what: string, face: ReturnType<typeof faceNow>) => ({
 
 export const talking = saying('while you talk', 'Talking');
 
-export const held = saying('with words not sent yet', 'Held');
+export const words = saying('with words not sent yet', 'Words');
 
 export const unwritten = saying('with words not written down', 'Unwritten');
 
@@ -92,7 +95,9 @@ export const facts = {
   codex: 'Codex for new chats',
   antigravity: 'Antigravity for new chats',
   noLine: 'no line to the Computer',
-  voice: 'the voice form',
+  noMicrophone: 'no microphone',
+  words: 'words that are not sent',
+  recording: ({ prompt }: Chat) => `a recording in “${prompt}”`,
   noPower: 'a Computer that is off',
   chat: ({ prompt }: Chat) => `the chat “${prompt}”`,
   busy: ({ prompt }: Chat) => `an answer under way in “${prompt}”`,
@@ -104,4 +109,4 @@ export const facts = {
 
 export const AWAY = [facts.noLine, facts.noPower];
 
-export const CANT_TYPE = [...AWAY, facts.voice];
+export const CANT_TYPE = [...AWAY, facts.words];

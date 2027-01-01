@@ -12,7 +12,6 @@ import { Composer } from '../index.ts';
 import {
   blockedBy,
   canSend,
-  faceNow,
   modelLine,
   nowThere,
   settingsNow,
@@ -115,23 +114,13 @@ const props = (
     isShown,
     drawer: null,
     hasMicrophone,
-    isTouch: true,
   };
 };
 
-const INPUT = { form: null };
-
 const start = (...given: Parameters<typeof props>) =>
-  Story.start(Composer, { input: INPUT, props: props(...given) });
+  Story.start(Composer, { props: props(...given) });
 
 type S = ReturnType<typeof start>;
-
-const faceShown = (s: S, hasMicrophone = true) =>
-  faceNow({
-    props: props(null, { hasMicrophone }),
-    model: s.model,
-    state: s.state,
-  });
 
 const commands = (s: S) => s.running.map(({ name }) => name);
 
@@ -299,20 +288,8 @@ describe('Composer', () => {
     expect(s.model.notice).toEqual({ _tag: 'ThrownAway', text: 'Plan' });
   });
 
-  it('never starts to record by itself when the voice form comes back', () => {
-    const s = start();
-    s.send({ _tag: 'Typed', text: 'Please' });
-    s.send({ _tag: 'FormChosen', form: 'Typing' });
-    expect(faceShown(s)).toBe('Typing');
-    s.send({ _tag: 'FormChosen', form: 'Voice' });
-    expect(faceShown(s)).toBe('Held');
-    expect(s.state).toEqual({ _tag: 'Still' });
-    expect(s.model.text).toBe('Please');
-  });
-
-  it('has only the keyboard’s form, and records nothing, without a microphone', () => {
+  it('records nothing without a microphone', () => {
     const s = start(null, { hasMicrophone: false });
-    expect(faceShown(s, false)).toBe('Typing');
     s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });
     expect(s.state).toEqual({ _tag: 'Still' });
   });
@@ -337,7 +314,6 @@ describe('Composer', () => {
         _tag: 'Sending',
         chatId: 'a-chat',
         promptId: 'first',
-        form: 'Voice',
       })
       .emitted(opens('a-chat'));
     expect(s.model.unsent).toEqual([]);
@@ -408,7 +384,7 @@ describe('Composer', () => {
     Effect.runPromise(
       Story.check(
         Composer,
-        { input: INPUT, props: props() },
+        { props: props() },
         { invariant: recordsInItsStates, runs: 100 },
       ),
     ));
@@ -425,14 +401,13 @@ describe('Composer', () => {
       expect(
         Story.explore(
           Composer,
-          { input: INPUT, props: props() },
+          { props: props() },
           {
             messages: [
               { _tag: 'TalkAsked', talkId: 'a-talk' },
               { _tag: 'AcceptAsked' },
               { _tag: 'SendAsked', chatId: 'a-chat', promptId: 'first' },
               { _tag: 'NotHeard', why: 'It broke' },
-              { _tag: 'FormChosen', form: 'Typing' },
               written(),
               ...ways,
             ],
@@ -495,7 +470,7 @@ describe('what can be sent', () => {
   it.each([
     ['a resting chat', now({}), true],
     ['a new chat', now({ given: props() }), true],
-    ['one that works', now({ chats: [chat({ status: 'Working' })] }), false],
+    ['one that works', now({ chats: [chat({ status: 'Working' })] }), true],
     ['one that asks', now({ chats: [chat({ status: 'Waiting' })] }), false],
     [
       'a Computer that is away',

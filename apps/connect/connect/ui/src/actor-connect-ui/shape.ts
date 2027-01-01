@@ -5,7 +5,6 @@ import { Replica } from '@kestack/replica-toolkit';
 import { ReduceMotion } from '../replica/index.ts';
 import { Address } from '../services/address/contract/index.ts';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
-import { Pointer } from '../services/pointer/contract/index.ts';
 import {
   Connection,
   Connections,
@@ -28,13 +27,7 @@ const OpenedAt = Schema.String.annotate({
 export const ConnectUiShape = Actor.define('ConnectUi', {
   description:
     'Connect’s screens for the account signed in: keeps its Computers connected and its files on this device, shows its tabs, and holds the one microphone they share',
-  requires: [
-    Address,
-    CloudUi,
-    Pointer,
-    Voice,
-    ...Replica.requires(ReduceMotion),
-  ],
+  requires: [Address, CloudUi, Voice, ...Replica.requires(ReduceMotion)],
   state: {
     Opening: {},
     Failed: { why: Why },
@@ -44,7 +37,6 @@ export const ConnectUiShape = Actor.define('ConnectUi', {
       connections: Connections,
       downloads: Downloads,
       hasMicrophone: Schema.Boolean,
-      isTouch: Schema.Boolean,
       talk: Schema.NullOr(TalkNow),
     },
   },
@@ -66,7 +58,6 @@ export const ConnectUiShape = Actor.define('ConnectUi', {
     },
     DownloadsTold: { downloads: Downloads },
     MicrophoneTold: { isThere: Schema.Boolean },
-    PointerTold: { isTouch: Schema.Boolean },
     TalkBegan: { talk: Talk },
     TalkHeard: Heard,
     TalkLeft: { talkId: TalkId },

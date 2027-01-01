@@ -79,16 +79,22 @@ export const howLine = (agent: AgentSeen | null, settings: ChatSettings) => {
   ].join(' · ');
 };
 
-export const setupLine = (
+export const shortSetup = (
   agent: AgentSeen | null,
   settings: ChatSettings | null,
 ) => {
   if (agent === null) return 'No agent';
-  if (settings === null) return agent.name;
-  return [
-    settings.model === null ? agent.name : modelName(agent, settings.model),
-    howLine(agent, settings),
+  const model = settings?.model ?? null;
+  return model === null ? agent.name : modelName(agent, model);
+};
+
+export const setupLine = (
+  agent: AgentSeen | null,
+  settings: ChatSettings | null,
+) =>
+  [
+    shortSetup(agent, settings),
+    agent === null || settings === null ? '' : howLine(agent, settings),
   ]
     .filter((part) => part !== '')
     .join(' · ');
-};

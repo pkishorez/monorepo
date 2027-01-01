@@ -17,7 +17,6 @@ export const OpenedChat = Schema.Struct({
 export const Sending = Schema.Struct({
   chatId: Schema.String.annotate({ examples: ['a-chat'] }),
   promptId: Schema.String.annotate({ examples: ['first'] }),
-  form: Schema.Literals(['Voice', 'Typing']),
 });
 
 export type Sending = typeof Sending.Type;

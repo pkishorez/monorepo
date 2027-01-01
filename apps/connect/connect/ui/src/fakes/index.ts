@@ -45,5 +45,4 @@ export { net } from '@kestack/rpc-toolkit/rpc/fake';
 export { address } from '../services/address/fake/index.ts';
 export { appFrames } from '../services/app-frames/fake/index.ts';
 export { cardFrames } from '../services/card-frames/fake/index.ts';
-export { pointer } from '../services/pointer/fake/index.ts';
 export { screenEdges } from '../services/screen-edges/fake/index.ts';

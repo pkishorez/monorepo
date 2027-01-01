@@ -137,13 +137,24 @@ export const says = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
     see: isRead(ask),
     needs: ask.needs ?? [],
     unless: [
-      ...CANT_TYPE,
+      ...AWAY,
+      facts.recording(chat),
       facts.busy(chat),
       facts.question(chat),
       facts.noModel(chat),
       ...(ask.unless ?? SIGNED_IN),
     ],
     gives: [facts.said(ask, chat), ...asked(ask, chat)],
+  });
+
+export const saysMeanwhile = (more: Chat, chat: Chat) =>
+  whileWriting(chat).step(`Says “${more.prompt}” while it writes`, {
+    about: 'Claude reads it at its next step, and goes on',
+    do: [Act.type(label('Reply'), more.prompt), press('Send reply')],
+    see: [text(more.prompt), button('Stop the Assistant')],
+    needs: [facts.busy(chat)],
+    unless: [...AWAY, facts.recording(chat)],
+    gives: [facts.said(more, chat)],
   });
 
 export const picks = <Choice extends string>(

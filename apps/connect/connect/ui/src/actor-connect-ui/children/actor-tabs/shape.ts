@@ -51,7 +51,6 @@ export const TabsShape = Actor.define('Tabs', {
     connections: Connections,
     downloads: Downloads,
     hasMicrophone: Schema.Boolean,
-    isTouch: Schema.Boolean,
   },
   state: {
     Still: {},

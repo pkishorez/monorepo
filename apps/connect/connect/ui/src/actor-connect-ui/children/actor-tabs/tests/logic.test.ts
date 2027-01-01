@@ -26,7 +26,6 @@ const props = {
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
   hasMicrophone: true,
-  isTouch: false,
 };
 
 const HOME = { address: '/' };
@@ -88,7 +87,6 @@ describe('Tabs', () => {
     const sending = {
       chatId: 'a-chat',
       promptId: 'first',
-      form: 'Voice',
     } as const;
     s.send({ _tag: 'Sending', ...sending });
     s.send({ _tag: 'Settled', promptId: 'second' });
