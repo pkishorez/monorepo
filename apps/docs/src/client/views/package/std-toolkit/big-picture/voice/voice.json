@@ -1,688 +1,1588 @@
 [
   {
-    "says": "std-toolkit looks after your app’s data.",
-    "clip": "std-toolkit-looks-after-your-apps-data.m4a",
-    "seconds": 3,
+    "says": "std-toolkit is a library that sits between your app and your database.",
+    "clip": "std-toolkit-is-a-library-that-sits-between-your-app-and-your.m4a",
+    "seconds": 6.92,
     "at": [
       0,
-      1.18,
-      1.5,
-      1.86,
-      2.06,
-      2.52
-    ]
-  },
-  {
-    "says": "It all starts with a database.",
-    "clip": "it-all-starts-with-a-database.m4a",
-    "seconds": 1.82,
-    "at": [
-      0,
-      0.14,
-      0.32,
-      0.66,
-      1,
-      1.2
-    ]
-  },
-  {
-    "says": "Data is everything your app has to remember.",
-    "clip": "data-is-everything-your-app-has-to-remember.m4a",
-    "seconds": 3.08,
-    "at": [
-      0.8,
-      0.84,
-      1.16,
-      1.68,
-      1.9,
-      2.08,
-      2.3,
-      2.48
-    ]
-  },
-  {
-    "says": "A database looks after it: it saves it, finds it, and keeps it safe.",
-    "clip": "a-database-looks-after-it-it-saves-it-finds-it-and-keeps-it-.m4a",
-    "seconds": 5.04,
-    "at": [
-      0.1,
-      0.24,
-      0.64,
-      1,
-      1.3,
-      2.02,
-      2.26,
-      2.54,
-      3.1,
-      3.42,
-      4.06,
-      4.24,
-      4.42,
-      4.6
-    ]
-  },
-  {
-    "says": "There are two kinds, and they think very differently.",
-    "clip": "there-are-two-kinds-and-they-think-very-differently.m4a",
-    "seconds": 3.26,
-    "at": [
-      0.36,
-      0.56,
-      0.68,
-      0.94,
-      1.34,
-      1.86,
-      2,
-      2.3,
-      2.56
-    ]
-  },
-  {
-    "says": "Databases like SQLite use many tables: one for each kind of thing.",
-    "clip": "databases-like-sqlite-use-many-tables-one-for-each-kind-of-t.m4a",
-    "seconds": 5.54,
-    "at": [
-      0.74,
-      1.06,
-      1.52,
-      2.16,
-      2.6,
-      3.02,
-      3.88,
-      4.14,
-      4.32,
-      4.52,
-      4.88,
-      5.08
-    ]
-  },
-  {
-    "says": "To answer a question, you join them again.",
-    "clip": "to-answer-a-question-you-join-them-again.m4a",
-    "seconds": 2.22,
-    "at": [
-      0,
-      0.14,
-      0.34,
-      0.48,
-      1.2,
-      1.42,
-      1.64,
-      1.8
-    ]
-  },
-  {
-    "says": "But what if it all lived together?",
-    "clip": "but-what-if-it-all-lived-together.m4a",
-    "seconds": 1.52,
-    "at": [
-      0,
-      0.12,
-      0.26,
-      0.38,
-      0.48,
-      0.62,
-      0.84
-    ]
-  },
-  {
-    "says": "Databases like DynamoDB work best with one table that holds everything.",
-    "clip": "databases-like-dynamodb-work-best-with-one-table-that-holds-.m4a",
-    "seconds": 4.6,
-    "at": [
-      0.16,
-      0.46,
-      0.9,
-      1.64,
-      2.12,
-      2.38,
-      2.6,
-      2.94,
-      3.32,
-      3.62,
-      3.84
-    ]
-  },
-  {
-    "says": "What you ask for together is kept together, so there is nothing to join.",
-    "clip": "what-you-ask-for-together-is-kept-together-so-there-is-nothi.m4a",
-    "seconds": 4.04,
-    "at": [
-      0.34,
-      0.44,
-      0.58,
-      0.88,
-      1.08,
-      1.4,
-      1.68,
-      2,
-      2.66,
-      2.86,
-      3,
-      3.12,
-      3.38,
-      3.66
-    ]
-  },
-  {
-    "says": "This is called single table design, and std-toolkit follows it on every database.",
-    "clip": "this-is-called-single-table-design-and-std-toolkit-follows-i.m4a",
-    "seconds": 5.66,
-    "at": [
-      0.34,
-      0.52,
-      0.7,
-      0.98,
-      1.42,
-      1.74,
-      2.74,
-      2.8,
-      3.74,
-      4.16,
-      4.38,
-      4.54,
-      4.98
-    ]
-  },
-  {
-    "says": "This is the way we take, so the map goes on from here.",
-    "clip": "this-is-the-way-we-take-so-the-map-goes-on-from-here.m4a",
-    "seconds": 2.84,
-    "at": [
-      0,
-      0.22,
-      0.44,
-      0.56,
-      0.68,
-      0.84,
-      1.4,
-      1.58,
-      1.7,
-      1.88,
-      2.08,
-      2.28,
-      2.44
-    ]
-  },
-  {
-    "says": "It needs to know three things: what you keep, what you ask, and how it changes.",
-    "clip": "it-needs-to-know-three-things-what-you-keep-what-you-ask-and.m4a",
-    "seconds": 5.56,
-    "at": [
-      0.26,
-      0.56,
-      0.72,
-      0.88,
-      1.02,
-      1.24,
-      2.2,
-      2.48,
-      2.62,
-      3.34,
-      3.62,
-      3.76,
-      4.5,
-      4.7,
-      4.86,
-      5
-    ]
-  },
-  {
-    "says": "An entity is one kind of thing you keep.",
-    "clip": "an-entity-is-one-kind-of-thing-you-keep.m4a",
-    "seconds": 2.95,
-    "at": [
-      0.08,
-      0.56,
-      0.96,
-      1.26,
-      1.6,
-      1.9,
-      2.12,
-      2.3,
-      2.48
-    ]
-  },
-  {
-    "says": "In a to-do app, that is a task, a project, and your settings.",
-    "clip": "in-a-to-do-app-that-is-a-task-a-project-and-your-settings.m4a",
-    "seconds": 5.1,
-    "at": [
-      0,
-      0.22,
-      0.5,
-      0.8,
-      1.46,
-      1.66,
-      1.86,
-      2.12,
-      2.96,
-      3.04,
-      3.98,
-      4.24,
-      4.44
-    ]
-  },
-  {
-    "says": "Each one says what it holds, and every row is checked against that.",
-    "clip": "each-one-says-what-it-holds-and-every-row-is-checked-against.m4a",
-    "seconds": 4.22,
-    "at": [
-      0.24,
-      0.5,
-      0.72,
-      1.02,
-      1.26,
-      1.38,
-      2.4,
-      2.54,
-      2.84,
-      3.06,
-      3.24,
-      3.5,
-      3.78
-    ]
-  },
-  {
-    "says": "Keeping them is only half of it. You also have to find them again.",
-    "clip": "keeping-them-is-only-half-of-it-you-also-have-to-find-them-a.m4a",
-    "seconds": 3.6,
-    "at": [
-      0.12,
-      0.36,
-      0.62,
-      0.78,
-      1.12,
-      1.36,
-      1.5,
-      2.14,
-      2.26,
-      2.46,
-      2.66,
-      2.82,
-      3,
-      3.16
-    ]
-  },
-  {
-    "says": "Some things exist only once, like your settings.",
-    "clip": "some-things-exist-only-once-like-your-settings.m4a",
-    "seconds": 4,
-    "at": [
-      0.58,
-      0.82,
-      1.06,
-      1.42,
       1.8,
-      2.8,
-      2.98,
-      3.28
+      2.7,
+      2.96,
+      3.38,
+      4.08,
+      4.64,
+      5.1,
+      5.32,
+      5.68,
+      6.06,
+      6.18
     ]
   },
   {
-    "says": "So there is nothing to look up. You just ask for it.",
-    "clip": "so-there-is-nothing-to-look-up-you-just-ask-for-it.m4a",
-    "seconds": 3.36,
-    "at": [
-      0.02,
-      0.26,
-      0.62,
-      0.8,
-      1.1,
-      1.34,
-      1.5,
-      2.28,
-      2.46,
-      2.64,
-      2.84,
-      3.08
-    ]
-  },
-  {
-    "says": "But most things are not like that.",
-    "clip": "but-most-things-are-not-like-that.m4a",
-    "seconds": 2.7,
-    "at": [
-      0.54,
-      0.8,
-      1.24,
-      1.58,
-      1.96,
-      2.1,
-      2.34
-    ]
-  },
-  {
-    "says": "Most things come in many, and keep growing, like tasks.",
-    "clip": "most-things-come-in-many-and-keep-growing-like-tasks.m4a",
-    "seconds": 3.74,
+    "says": "You describe your data once, and it talks to the database for you.",
+    "clip": "you-describe-your-data-once-and-it-talks-to-the-database-for.m4a",
+    "seconds": 4.3,
     "at": [
       0,
-      0.32,
+      0.24,
       0.66,
-      0.96,
+      0.9,
       1.12,
-      1.38,
-      1.92,
-      2.14,
-      2.58,
-      3.06
+      1.5,
+      2.22,
+      2.48,
+      2.86,
+      3.12,
+      3.24,
+      3.58,
+      3.94
     ]
   },
   {
-    "says": "Each one has its own id, so you can always tell them apart.",
-    "clip": "each-one-has-its-own-id-so-you-can-always-tell-them-apart.m4a",
-    "seconds": 4.6,
-    "at": [
-      0.48,
-      0.7,
-      0.98,
-      1.24,
-      1.4,
-      1.7,
-      2.24,
-      2.98,
-      3.18,
-      3.34,
-      3.74,
-      3.98,
-      4.14
-    ]
-  },
-  {
-    "says": "An access pattern is a question your app will ask.",
-    "clip": "an-access-pattern-is-a-question-your-app-will-ask.m4a",
-    "seconds": 3.68,
+    "says": "It saves your data, checks its shape, and helps it change as your app grows.",
+    "clip": "it-saves-your-data-checks-its-shape-and-helps-it-change-as-y.m4a",
+    "seconds": 5.56,
     "at": [
       0,
       0.18,
-      0.6,
-      1.06,
+      0.56,
+      0.76,
       1.6,
-      1.92,
-      2.38,
-      2.72,
-      2.94,
-      3.1
+      1.88,
+      2.1,
+      2.66,
+      3.22,
+      3.56,
+      3.78,
+      4.2,
+      4.54,
+      4.7,
+      4.94
     ]
   },
   {
-    "says": "Like: which tasks are in this project?",
-    "clip": "like-which-tasks-are-in-this-project.m4a",
-    "seconds": 3.14,
-    "at": [
-      0.34,
-      0.82,
-      1.2,
-      1.68,
-      1.94,
-      2.18,
-      2.4
-    ]
-  },
-  {
-    "says": "You say it up front, so the rows are already in order when you ask.",
-    "clip": "you-say-it-up-front-so-the-rows-are-already-in-order-when-yo.m4a",
-    "seconds": 4.32,
+    "says": "To see how it does that, let us start with the database.",
+    "clip": "to-see-how-it-does-that-let-us-start-with-the-database.m4a",
+    "seconds": 3.36,
     "at": [
       0,
-      0.22,
-      0.4,
-      0.52,
-      0.66,
-      0.94,
-      1.66,
-      1.8,
+      0.18,
+      0.36,
+      0.56,
+      0.7,
+      0.88,
+      1.58,
+      1.9,
       2.02,
       2.32,
-      2.8,
-      3.04,
-      3.34,
-      3.7,
-      3.82
+      2.52,
+      2.7
     ]
   },
   {
-    "says": "And all of that works, until something changes.",
-    "clip": "and-all-of-that-works-until-something-changes.m4a",
-    "seconds": 3.18,
-    "at": [
-      0,
-      0.26,
-      0.6,
-      0.74,
-      0.86,
-      1.3,
-      2.08,
-      2.4
-    ]
-  },
-  {
-    "says": "A key finds one row at once.",
-    "clip": "a-key-finds-one-row-at-once.m4a",
-    "seconds": 2.54,
-    "at": [
-      0,
-      0.12,
-      0.48,
-      0.9,
-      1.32,
-      1.64,
-      1.96
-    ]
-  },
-  {
-    "says": "But you won’t always know the key.",
-    "clip": "but-you-wont-always-know-the-key.m4a",
-    "seconds": 2.14,
-    "at": [
-      0,
-      0.22,
-      0.6,
-      0.82,
-      1.16,
-      1.46,
-      1.66
-    ]
-  },
-  {
-    "says": "An index keeps the answer to a question ready.",
-    "clip": "an-index-keeps-the-answer-to-a-question-ready.m4a",
-    "seconds": 3.06,
-    "at": [
-      0,
-      0.2,
-      0.58,
-      0.98,
-      1.22,
-      1.48,
-      1.84,
-      1.98,
-      2.44
-    ]
-  },
-  {
-    "says": "When a row changes, its place in the index changes with it.",
-    "clip": "when-a-row-changes-its-place-in-the-index-changes-with-it.m4a",
-    "seconds": 3.86,
-    "at": [
-      0,
-      0.16,
-      0.28,
-      0.44,
-      1.48,
-      1.78,
-      2.08,
-      2.28,
-      2.4,
-      2.88,
-      3.3,
-      3.58
-    ]
-  },
-  {
-    "says": "Your app will change. So every entity has versions.",
-    "clip": "your-app-will-change-so-every-entity-has-versions.m4a",
+    "says": "A database keeps what your app must remember, and finds it again.",
+    "clip": "a-database-keeps-what-your-app-must-remember-and-finds-it-ag.m4a",
     "seconds": 4.06,
     "at": [
       0,
+      0.18,
+      0.48,
+      0.94,
+      1.26,
+      1.42,
+      1.74,
+      2,
+      2.58,
+      3.22,
+      3.5,
+      3.64
+    ]
+  },
+  {
+    "says": "There are two big families: SQL and NoSQL.",
+    "clip": "there-are-two-big-families-sql-and-nosql.m4a",
+    "seconds": 4.18,
+    "at": [
+      0,
       0.22,
-      0.52,
-      0.88,
-      1.92,
+      0.34,
+      0.64,
+      0.92,
       2.18,
-      2.48,
-      2.86,
+      2.52,
       3.26
     ]
   },
   {
-    "says": "To add something, you write a new version, and leave the old one as it is.",
-    "clip": "to-add-something-you-write-a-new-version-and-leave-the-old-o.m4a",
-    "seconds": 4.6,
+    "says": "In SQL, you say what you want, and the database works out how to get it.",
+    "clip": "in-sql-you-say-what-you-want-and-the-database-works-out-how-.m4a",
+    "seconds": 4.62,
     "at": [
       0,
       0.16,
-      0.44,
-      1.24,
-      1.38,
+      0.98,
+      1.3,
       1.54,
       1.7,
+      1.84,
+      2.54,
+      2.64,
+      2.76,
+      3.16,
+      3.52,
+      3.76,
+      3.98,
+      4.14,
+      4.32
+    ]
+  },
+  {
+    "says": "Each kind of thing has its own table, and a query can join them.",
+    "clip": "each-kind-of-thing-has-its-own-table-and-a-query-can-join-th.m4a",
+    "seconds": 4.1,
+    "at": [
+      0,
+      0.24,
+      0.62,
+      0.84,
+      1.12,
+      1.52,
+      1.72,
       1.92,
-      2.66,
-      2.96,
-      3.1,
+      2.48,
+      2.92,
+      3.06,
       3.24,
       3.5,
-      3.68,
-      4.04,
-      4.16
+      3.74
     ]
   },
   {
-    "says": "Old rows stay where they are. When one is read, it comes out in the new shape.",
-    "clip": "old-rows-stay-where-they-are-when-one-is-read-it-comes-out-i.m4a",
-    "seconds": 5.28,
+    "says": "NoSQL works in a different way.",
+    "clip": "nosql-works-in-a-different-way.m4a",
+    "seconds": 2.2,
     "at": [
       0.06,
-      0.4,
-      0.7,
-      1.12,
-      1.3,
-      1.44,
-      2.36,
-      2.58,
-      2.74,
-      2.88,
-      3.6,
-      3.8,
-      4.02,
-      4.24,
-      4.5,
-      4.6,
-      4.8
+      0.66,
+      1.14,
+      1.36,
+      1.5,
+      1.74
     ]
   },
   {
-    "says": "An evolution turns an old row into the new shape.",
-    "clip": "an-evolution-turns-an-old-row-into-the-new-shape.m4a",
-    "seconds": 3.48,
+    "says": "NoSQL comes in many styles, but we only care about one.",
+    "clip": "nosql-comes-in-many-styles-but-we-only-care-about-one.m4a",
+    "seconds": 3.62,
+    "at": [
+      0,
+      0.54,
+      0.84,
+      1.02,
+      1.26,
+      1.98,
+      2.28,
+      2.5,
+      2.68,
+      2.88,
+      3.08
+    ]
+  },
+  {
+    "says": "It was made popular by DynamoDB, and it keeps everything in one table.",
+    "clip": "it-was-made-popular-by-dynamodb-and-it-keeps-everything-in-o.m4a",
+    "seconds": 5,
+    "at": [
+      0,
+      0.14,
+      0.26,
+      0.46,
+      0.9,
+      1.2,
+      2.54,
+      2.82,
+      2.94,
+      3.14,
+      3.66,
+      4.08,
+      4.42
+    ]
+  },
+  {
+    "says": "It is called single table design.",
+    "clip": "it-is-called-single-table-design.m4a",
+    "seconds": 2.18,
+    "at": [
+      0,
+      0.12,
+      0.26,
+      0.56,
+      1.14,
+      1.48
+    ]
+  },
+  {
+    "says": "That is where our name comes from: S, T, D.",
+    "clip": "that-is-where-our-name-comes-from-s-t-d.m4a",
+    "seconds": 2.94,
+    "at": [
+      0.22,
+      0.22,
+      0.34,
+      0.5,
+      0.64,
+      0.8,
+      1.04,
+      1.82,
+      1.82,
+      1.82
+    ]
+  },
+  {
+    "says": "One table is all you need, and everything your app keeps lives in it.",
+    "clip": "one-table-is-all-you-need-and-everything-your-app-keeps-live.m4a",
+    "seconds": 4.74,
+    "at": [
+      0,
+      0.28,
+      0.52,
+      0.98,
+      1.2,
+      1.42,
+      2.28,
+      2.36,
+      2.8,
+      3.06,
+      3.28,
+      3.72,
+      4.22,
+      4.4
+    ]
+  },
+  {
+    "says": "You decide how you will read your data first, and keep it ready for that.",
+    "clip": "you-decide-how-you-will-read-your-data-first-and-keep-it-rea.m4a",
+    "seconds": 4.42,
+    "at": [
+      0,
+      0.16,
+      0.52,
+      0.82,
+      1,
+      1.2,
+      1.54,
+      1.78,
+      2.04,
+      2.42,
+      3.08,
+      3.4,
+      3.6,
+      3.82,
+      4.02
+    ]
+  },
+  {
+    "says": "There are three things to understand: the table, its entities, and how you change them over time.",
+    "clip": "there-are-three-things-to-understand-the-table-its-entities-.m4a",
+    "seconds": 6.24,
+    "at": [
+      0,
+      0.22,
+      0.38,
+      0.64,
+      0.86,
+      1.02,
+      2.08,
+      2.28,
+      3.18,
+      3.34,
+      4.5,
+      4.7,
+      5,
+      5.18,
+      5.44,
+      5.64,
+      5.8
+    ]
+  },
+  {
+    "says": "A table is a list of rows, and every row has a key.",
+    "clip": "a-table-is-a-list-of-rows-and-every-row-has-a-key.m4a",
+    "seconds": 3.7,
     "at": [
       0,
       0.2,
-      0.72,
-      1.44,
-      1.6,
-      1.9,
-      2.14,
-      2.54,
-      2.7,
-      2.98
-    ]
-  },
-  {
-    "says": "It runs as the row is read, so there is nothing to migrate first.",
-    "clip": "it-runs-as-the-row-is-read-so-there-is-nothing-to-migrate-fi.m4a",
-    "seconds": 3.84,
-    "at": [
-      0,
-      0.16,
       0.48,
       0.78,
       0.92,
       1.08,
-      1.24,
-      1.98,
-      2.22,
-      2.36,
-      2.46,
-      2.66,
+      1.28,
+      1.54,
+      2.26,
+      2.64,
       2.9,
-      3.18
+      3.12,
+      3.28
     ]
   },
   {
-    "says": "But what stops a change that would break things?",
-    "clip": "but-what-stops-a-change-that-would-break-things.m4a",
-    "seconds": 2.54,
+    "says": "The key has two parts: a partition key and a sort key.",
+    "clip": "the-key-has-two-parts-a-partition-key-and-a-sort-key.m4a",
+    "seconds": 3.78,
     "at": [
       0,
-      0.16,
+      0.2,
       0.36,
-      0.66,
-      0.88,
-      1.18,
-      1.46,
+      0.6,
+      0.84,
       1.64,
+      1.8,
+      2.14,
+      2.48,
+      3.08,
+      3.18,
+      3.38
+    ]
+  },
+  {
+    "says": "The partition key says which group a row is in.",
+    "clip": "the-partition-key-says-which-group-a-row-is-in.m4a",
+    "seconds": 2.9,
+    "at": [
+      0,
+      0.26,
+      0.64,
+      1,
+      1.32,
+      1.66,
+      2,
+      2.2,
+      2.36,
+      2.52
+    ]
+  },
+  {
+    "says": "The sort key gives it a place in that group.",
+    "clip": "the-sort-key-gives-it-a-place-in-that-group.m4a",
+    "seconds": 2.34,
+    "at": [
+      0,
+      0.14,
+      0.36,
+      0.68,
+      1.1,
+      1.22,
+      1.32,
+      1.58,
+      1.76,
       1.9
     ]
   },
   {
-    "says": "A snapshot remembers what you shipped.",
-    "clip": "a-snapshot-remembers-what-you-shipped.m4a",
-    "seconds": 2.54,
-    "at": [
-      0.02,
-      0.24,
-      0.74,
-      1.44,
-      1.82,
-      2
-    ]
-  },
-  {
-    "says": "Change a shipped version by mistake, and it is refused, before anything is touched.",
-    "clip": "change-a-shipped-version-by-mistake-and-it-is-refused-before.m4a",
-    "seconds": 4.76,
+    "says": "Together, they are the primary key, and it finds rows in one way.",
+    "clip": "together-they-are-the-primary-key-and-it-finds-rows-in-one-w.m4a",
+    "seconds": 4.04,
     "at": [
       0,
-      0.34,
-      0.5,
-      0.7,
-      1,
-      1.28,
-      2.02,
-      2.16,
-      2.3,
-      2.42,
-      2.92,
-      3.62,
-      4.04,
-      4.22
+      0.64,
+      0.84,
+      0.94,
+      1.08,
+      1.42,
+      2.38,
+      2.5,
+      2.62,
+      2.94,
+      3.14,
+      3.36,
+      3.64
     ]
   },
   {
-    "says": "And that is std-toolkit, on one page.",
-    "clip": "and-that-is-std-toolkit-on-one-page.m4a",
+    "says": "To find them in another way, you add an index: the same rows, under another key.",
+    "clip": "to-find-them-in-another-way-you-add-an-index-the-same-rows-u.m4a",
+    "seconds": 5.12,
+    "at": [
+      0,
+      0.16,
+      0.36,
+      0.52,
+      0.72,
+      1,
+      1.54,
+      1.76,
+      1.94,
+      2.1,
+      3.12,
+      3.28,
+      3.5,
+      3.82,
+      4.4,
+      4.66
+    ]
+  },
+  {
+    "says": "You do not name an index after one question. You just call it index one.",
+    "clip": "you-do-not-name-an-index-after-one-question-you-just-call-it.m4a",
+    "seconds": 4.68,
+    "at": [
+      0,
+      0.22,
+      0.4,
+      0.58,
+      0.88,
+      1.06,
+      1.46,
+      1.82,
+      2.16,
+      3.02,
+      3.34,
+      3.52,
+      3.72,
+      3.92,
+      4.2
+    ]
+  },
+  {
+    "says": "That is because all your entities will share it.",
+    "clip": "that-is-because-all-your-entities-will-share-it.m4a",
+    "seconds": 2.1,
+    "at": [
+      0,
+      0.18,
+      0.26,
+      0.58,
+      0.88,
+      1.04,
+      1.34,
+      1.6,
+      1.82
+    ]
+  },
+  {
+    "says": "So the table is ready, but it knows nothing about your app. That is what entities are for.",
+    "clip": "so-the-table-is-ready-but-it-knows-nothing-about-your-app-th.m4a",
+    "seconds": 4.96,
+    "at": [
+      0,
+      0.2,
+      0.32,
+      0.52,
+      0.7,
+      1.26,
+      1.46,
+      1.56,
+      1.76,
+      2.12,
+      2.38,
+      2.58,
+      3.56,
+      3.82,
+      3.94,
+      4.08,
+      4.38,
+      4.6
+    ]
+  },
+  {
+    "says": "A local index keeps the same groups, and only changes the order.",
+    "clip": "a-local-index-keeps-the-same-groups-and-only-changes-the-ord.m4a",
+    "seconds": 3.92,
+    "at": [
+      0,
+      0.14,
+      0.4,
+      0.78,
+      1.14,
+      1.38,
+      1.64,
+      2,
+      2.58,
+      2.94,
+      3.26,
+      3.42
+    ]
+  },
+  {
+    "says": "A global index can change both.",
+    "clip": "a-global-index-can-change-both.m4a",
+    "seconds": 1.78,
+    "at": [
+      0.06,
+      0.14,
+      0.44,
+      0.76,
+      1,
+      1.24
+    ]
+  },
+  {
+    "says": "In DynamoDB, you can add a global index later, but a local one must be there from the start.",
+    "clip": "in-dynamodb-you-can-add-a-global-index-later-but-a-local-one.m4a",
+    "seconds": 5.09,
+    "at": [
+      0,
+      0.18,
+      1,
+      1.18,
+      1.3,
+      1.52,
+      1.66,
+      1.88,
+      2.18,
+      2.88,
+      3.18,
+      3.32,
+      3.54,
+      3.78,
+      4.02,
+      4.24,
+      4.44,
+      4.6,
+      4.74
+    ]
+  },
+  {
+    "says": "An entity is one kind of thing in your app, like a task, a project, or your settings.",
+    "clip": "an-entity-is-one-kind-of-thing-in-your-app-like-a-task-a-pro.m4a",
+    "seconds": 6.86,
+    "at": [
+      0,
+      0.12,
+      0.48,
+      1.1,
+      1.5,
+      1.86,
+      2.04,
+      2.4,
+      2.62,
+      2.76,
+      3.38,
+      3.7,
+      4,
+      4.76,
+      4.9,
+      5.6,
+      6.04,
+      6.26
+    ]
+  },
+  {
+    "says": "Each one has a schema, which says what it looks like.",
+    "clip": "each-one-has-a-schema-which-says-what-it-looks-like.m4a",
+    "seconds": 3.9,
+    "at": [
+      0.42,
+      0.7,
+      0.98,
+      1.32,
+      1.5,
+      2.2,
+      2.46,
+      2.82,
+      3,
+      3.1,
+      3.28
+    ]
+  },
+  {
+    "says": "Every time you save one or read one, std-toolkit checks it against that schema.",
+    "clip": "every-time-you-save-one-or-read-one-std-toolkit-checks-it-ag.m4a",
+    "seconds": 6.2,
+    "at": [
+      0.4,
+      0.74,
+      0.92,
+      1.12,
+      1.42,
+      1.72,
+      2.06,
+      2.34,
+      3.14,
+      4.08,
+      4.52,
+      4.78,
+      5.22,
+      5.56
+    ]
+  },
+  {
+    "says": "Some things exist only once, and others come in many.",
+    "clip": "some-things-exist-only-once-and-others-come-in-many.m4a",
+    "seconds": 3.28,
+    "at": [
+      0.04,
+      0.3,
+      0.58,
+      0.9,
+      1.18,
+      1.54,
+      2.08,
+      2.3,
+      2.72,
+      2.88
+    ]
+  },
+  {
+    "says": "A single entity exists only once, like your settings.",
+    "clip": "a-single-entity-exists-only-once-like-your-settings.m4a",
+    "seconds": 4.2,
+    "at": [
+      0.48,
+      0.62,
+      0.98,
+      1.42,
+      1.96,
+      2.3,
+      3,
+      3.36,
+      3.56
+    ]
+  },
+  {
+    "says": "Its name is its primary key, so there is nothing to search, and no index to think about.",
+    "clip": "its-name-is-its-primary-key-so-there-is-nothing-to-search-an.m4a",
+    "seconds": 5.6,
+    "at": [
+      0.06,
+      0.26,
+      0.6,
+      0.96,
+      1.12,
+      1.5,
+      1.9,
+      2.6,
+      2.84,
+      2.96,
+      3.18,
+      3.4,
+      3.62,
+      4.2,
+      4.44,
+      4.86,
+      5.12,
+      5.26
+    ]
+  },
+  {
+    "says": "You get it, set it, update it, or reset it.",
+    "clip": "you-get-it-set-it-update-it-or-reset-it.m4a",
+    "seconds": 4,
+    "at": [
+      0,
+      0.3,
+      0.56,
+      1.22,
+      1.54,
+      2.36,
+      2.64,
+      3.14,
+      3.38,
+      3.72
+    ]
+  },
+  {
+    "says": "And if that is all your app needs, you are done.",
+    "clip": "and-if-that-is-all-your-app-needs-you-are-done.m4a",
+    "seconds": 2.72,
+    "at": [
+      0,
+      0.16,
+      0.3,
+      0.48,
+      0.58,
+      0.76,
+      0.92,
+      1.1,
+      1.9,
+      2.16,
+      2.32
+    ]
+  },
+  {
+    "says": "But most things come in many.",
+    "clip": "but-most-things-come-in-many.m4a",
+    "seconds": 1.58,
+    "at": [
+      0,
+      0.16,
+      0.38,
+      0.74,
+      1,
+      1.12
+    ]
+  },
+  {
+    "says": "A keyed entity is a collection, like tasks, where each one has its own id.",
+    "clip": "a-keyed-entity-is-a-collection-like-tasks-where-each-one-has.m4a",
+    "seconds": 5.98,
+    "at": [
+      0,
+      0.22,
+      0.62,
+      0.88,
+      1.36,
+      1.52,
+      2.4,
+      2.7,
+      3.68,
+      4.04,
+      4.3,
+      4.62,
+      4.9,
+      5.06,
+      5.34
+    ]
+  },
+  {
+    "says": "You start with the schema: what does a task hold?",
+    "clip": "you-start-with-the-schema-what-does-a-task-hold.m4a",
+    "seconds": 3.06,
+    "at": [
+      0,
+      0.18,
+      0.38,
+      0.56,
+      0.74,
+      1.68,
+      1.9,
+      2.02,
+      2.16,
+      2.46
+    ]
+  },
+  {
+    "says": "Then you think about how you will want to find your tasks.",
+    "clip": "then-you-think-about-how-you-will-want-to-find-your-tasks.m4a",
     "seconds": 2.96,
     "at": [
-      0.16,
-      0.16,
-      0.4,
-      0.72,
+      0,
+      0.28,
+      0.42,
+      0.58,
+      0.78,
+      1.06,
+      1.24,
+      1.38,
+      1.58,
+      1.76,
+      2.1,
+      2.32
+    ]
+  },
+  {
+    "says": "Maybe all tasks in one project, or all tasks that are due today.",
+    "clip": "maybe-all-tasks-in-one-project-or-all-tasks-that-are-due-tod.m4a",
+    "seconds": 4.72,
+    "at": [
+      0,
+      0.28,
+      0.78,
+      1.16,
+      1.44,
       1.72,
+      2.78,
+      3,
+      3.26,
+      3.68,
+      3.9,
+      4.02,
+      4.2
+    ]
+  },
+  {
+    "says": "Each of these is an access pattern.",
+    "clip": "each-of-these-is-an-access-pattern.m4a",
+    "seconds": 1.9,
+    "at": [
+      0.04,
+      0.24,
+      0.4,
+      0.64,
+      0.92,
+      1.08,
+      1.42
+    ]
+  },
+  {
+    "says": "You connect it to the primary key, or to an index.",
+    "clip": "you-connect-it-to-the-primary-key-or-to-an-index.m4a",
+    "seconds": 3.58,
+    "at": [
+      0,
+      0.18,
+      0.52,
+      0.74,
+      0.92,
+      1.08,
+      1.46,
+      1.92,
+      2.6,
+      2.86,
+      2.96
+    ]
+  },
+  {
+    "says": "So when you ask, the right rows are already together.",
+    "clip": "so-when-you-ask-the-right-rows-are-already-together.m4a",
+    "seconds": 3.46,
+    "at": [
+      0.02,
+      0.26,
+      0.44,
+      0.6,
+      1.3,
+      1.48,
+      1.7,
+      2.02,
+      2.3,
+      2.82
+    ]
+  },
+  {
+    "says": "Sometimes, two changes must happen together.",
+    "clip": "sometimes-two-changes-must-happen-together.m4a",
+    "seconds": 3.24,
+    "at": [
+      0.08,
+      0.54,
+      1.06,
+      1.6,
+      2.06,
+      2.56
+    ]
+  },
+  {
+    "says": "Say that a task must show the name of its project.",
+    "clip": "say-that-a-task-must-show-the-name-of-its-project.m4a",
+    "seconds": 2.98,
+    "at": [
+      0,
+      0.3,
+      0.54,
+      0.76,
+      1.06,
+      1.28,
+      1.52,
+      1.7,
+      1.9,
+      2.1,
+      2.26
+    ]
+  },
+  {
+    "says": "You can ask a second question, or keep a copy of the name on the task.",
+    "clip": "you-can-ask-a-second-question-or-keep-a-copy-of-the-name-on-.m4a",
+    "seconds": 4.38,
+    "at": [
+      0,
+      0.16,
+      0.32,
+      0.64,
+      0.82,
+      1.08,
+      1.5,
+      2.2,
+      2.44,
+      2.6,
+      2.82,
+      3.02,
+      3.14,
+      3.4,
+      3.7,
+      3.84
+    ]
+  },
+  {
+    "says": "You can add an access pattern later, with a new index.",
+    "clip": "you-can-add-an-access-pattern-later-with-a-new-index.m4a",
+    "seconds": 3.12,
+    "at": [
+      0,
+      0.18,
+      0.32,
+      0.58,
+      0.7,
+      1.12,
+      1.5,
+      1.84,
+      2.26,
+      2.38,
+      2.5
+    ]
+  },
+  {
+    "says": "std-toolkit puts the old rows in it for you.",
+    "clip": "std-toolkit-puts-the-old-rows-in-it-for-you.m4a",
+    "seconds": 2.9,
+    "at": [
+      0.16,
+      1,
+      1.28,
+      1.46,
+      1.7,
+      1.96,
+      2.12,
+      2.24,
+      2.5
+    ]
+  },
+  {
+    "says": "You finish a task, and its project must count it.",
+    "clip": "you-finish-a-task-and-its-project-must-count-it.m4a",
+    "seconds": 2.86,
+    "at": [
+      0,
+      0.14,
+      0.42,
+      0.66,
+      0.9,
+      1.26,
+      1.4,
+      1.8,
+      2.08,
+      2.38
+    ]
+  },
+  {
+    "says": "A transaction saves both changes as one: either both are saved, or neither is.",
+    "clip": "a-transaction-saves-both-changes-as-one-either-both-are-save.m4a",
+    "seconds": 5.68,
+    "at": [
+      0,
+      0.16,
+      0.7,
+      1.24,
+      1.58,
+      2.06,
+      2.38,
+      3.46,
+      3.66,
+      3.9,
+      4.08,
+      4.38,
+      4.88,
+      5.22
+    ]
+  },
+  {
+    "says": "It works for all your entities, because they live in the same table.",
+    "clip": "it-works-for-all-your-entities-because-they-live-in-the-same.m4a",
+    "seconds": 3.72,
+    "at": [
+      0,
+      0.16,
+      0.36,
+      0.6,
+      0.92,
+      1.1,
+      1.46,
+      2.12,
+      2.32,
+      2.5,
+      2.7,
+      2.82,
+      3.1
+    ]
+  },
+  {
+    "says": "That is how you model your app. But your app will not stay the same.",
+    "clip": "that-is-how-you-model-your-app-but-your-app-will-not-stay-th.m4a",
+    "seconds": 4.36,
+    "at": [
+      0,
+      0.3,
+      0.5,
+      0.68,
+      0.82,
+      1.06,
+      1.28,
+      2.04,
+      2.42,
+      2.72,
+      3,
+      3.18,
+      3.32,
+      3.62,
+      3.8
+    ]
+  },
+  {
+    "says": "Your app grows, but the rows that you saved are still old.",
+    "clip": "your-app-grows-but-the-rows-that-you-saved-are-still-old.m4a",
+    "seconds": 3.8,
+    "at": [
+      0,
+      0.22,
+      0.46,
+      1.12,
+      1.44,
+      1.62,
+      1.84,
+      2.02,
       2.18,
-      2.42
+      2.52,
+      2.84,
+      3.1
+    ]
+  },
+  {
+    "says": "There are two ways to bring them along: an implicit one, and an explicit one.",
+    "clip": "there-are-two-ways-to-bring-them-along-an-implicit-one-and-a.m4a",
+    "seconds": 4.62,
+    "at": [
+      0.02,
+      0.2,
+      0.34,
+      0.54,
+      0.76,
+      0.96,
+      1.12,
+      1.26,
+      1.98,
+      2.2,
+      2.56,
+      2.9,
+      3.48,
+      3.66,
+      4.12
+    ]
+  },
+  {
+    "says": "The implicit way is called evolution.",
+    "clip": "the-implicit-way-is-called-evolution.m4a",
+    "seconds": 2.3,
+    "at": [
+      0,
+      0.16,
+      0.52,
+      0.88,
+      1.12,
+      1.38
+    ]
+  },
+  {
+    "says": "You do not edit a schema that you shipped. You add a new version of it.",
+    "clip": "you-do-not-edit-a-schema-that-you-shipped-you-add-a-new-vers.m4a",
+    "seconds": 4.84,
+    "at": [
+      0,
+      0.2,
+      0.36,
+      0.68,
+      1.06,
+      1.3,
+      1.6,
+      1.88,
+      2.1,
+      3.12,
+      3.34,
+      3.68,
+      3.88,
+      4.08,
+      4.38,
+      4.6
+    ]
+  },
+  {
+    "says": "And you say how to get from the old one to the new one.",
+    "clip": "and-you-say-how-to-get-from-the-old-one-to-the-new-one.m4a",
+    "seconds": 3.12,
+    "at": [
+      0,
+      0.24,
+      0.4,
+      0.66,
+      0.92,
+      1.08,
+      1.26,
+      1.54,
+      1.68,
+      1.92,
+      2.16,
+      2.52,
+      2.62,
+      2.78
+    ]
+  },
+  {
+    "says": "The old rows stay as they are.",
+    "clip": "the-old-rows-stay-as-they-are.m4a",
+    "seconds": 2.48,
+    "at": [
+      0.12,
+      0.44,
+      0.64,
+      1.02,
+      1.54,
+      1.84,
+      2.02
+    ]
+  },
+  {
+    "says": "When you read one, it comes out in the new shape.",
+    "clip": "when-you-read-one-it-comes-out-in-the-new-shape.m4a",
+    "seconds": 2.7,
+    "at": [
+      0,
+      0.18,
+      0.34,
+      0.5,
+      1,
+      1.28,
+      1.48,
+      1.72,
+      1.9,
+      2.02,
+      2.22
+    ]
+  },
+  {
+    "says": "But what if someone edits an old version by mistake?",
+    "clip": "but-what-if-someone-edits-an-old-version-by-mistake.m4a",
+    "seconds": 3.5,
+    "at": [
+      0,
+      0.18,
+      0.4,
+      0.54,
+      0.9,
+      1.44,
+      1.76,
+      2.04,
+      2.46,
+      2.84
+    ]
+  },
+  {
+    "says": "The table keeps a snapshot: a record of every version that you shipped.",
+    "clip": "the-table-keeps-a-snapshot-a-record-of-every-version-that-yo.m4a",
+    "seconds": 4.74,
+    "at": [
+      0,
+      0.16,
+      0.44,
+      0.82,
+      1.1,
+      2.22,
+      2.48,
+      2.72,
+      3.08,
+      3.46,
+      3.86,
+      4.06,
+      4.24
+    ]
+  },
+  {
+    "says": "Each time the table is set up, std-toolkit compares it with your code.",
+    "clip": "each-time-the-table-is-set-up-std-toolkit-compares-it-with-y.m4a",
+    "seconds": 4.94,
+    "at": [
+      0,
+      0.26,
+      0.56,
+      0.76,
+      1.04,
+      1.2,
+      1.44,
+      2.26,
+      3.2,
+      3.72,
+      3.94,
+      4.12,
+      4.38
+    ]
+  },
+  {
+    "says": "If the old rows would no longer fit, it stops, and nothing is changed.",
+    "clip": "if-the-old-rows-would-no-longer-fit-it-stops-and-nothing-is-.m4a",
+    "seconds": 4.96,
+    "at": [
+      0,
+      0.2,
+      0.38,
+      0.64,
+      0.96,
+      1.2,
+      1.4,
+      1.68,
+      2.4,
+      2.74,
+      3,
+      3.68,
+      4,
+      4.28
+    ]
+  },
+  {
+    "says": "And for the really big changes, there is the explicit way: a migration.",
+    "clip": "and-for-the-really-big-changes-there-is-the-explicit-way-a-m.m4a",
+    "seconds": 4.62,
+    "at": [
+      0.02,
+      0.26,
+      0.46,
+      0.6,
+      0.8,
+      1.06,
+      1.94,
+      2.14,
+      2.3,
+      2.52,
+      2.98,
+      3.94,
+      3.98
+    ]
+  },
+  {
+    "says": "A persistent table holds the only copy, so a change that breaks it is refused.",
+    "clip": "a-persistent-table-holds-the-only-copy-so-a-change-that-brea.m4a",
+    "seconds": 5.5,
+    "at": [
+      0,
+      0.16,
+      0.6,
+      1.12,
+      1.5,
+      1.72,
+      2.14,
+      3.06,
+      3.36,
+      3.5,
+      3.72,
+      3.94,
+      4.2,
+      4.46,
+      4.7
+    ]
+  },
+  {
+    "says": "A disposable table can be filled again, so it may be emptied instead.",
+    "clip": "a-disposable-table-can-be-filled-again-so-it-may-be-emptied-.m4a",
+    "seconds": 4.46,
+    "at": [
+      0,
+      0.16,
+      0.54,
+      1,
+      1.44,
+      1.58,
+      1.8,
+      2.48,
+      2.78,
+      2.9,
+      3.06,
+      3.26,
+      3.66
+    ]
+  },
+  {
+    "says": "Maybe you rename an entity, split it in two, or give it a new key.",
+    "clip": "maybe-you-rename-an-entity-split-it-in-two-or-give-it-a-new-.m4a",
+    "seconds": 4.84,
+    "at": [
+      0.02,
+      0.36,
+      0.52,
+      0.96,
+      1.12,
+      1.94,
+      2.24,
+      2.4,
+      2.6,
+      3.24,
+      3.54,
+      3.94,
+      4.04,
+      4.14,
+      4.32
+    ]
+  },
+  {
+    "says": "You make a new version of the whole table, and say what each old row becomes.",
+    "clip": "you-make-a-new-version-of-the-whole-table-and-say-what-each-.m4a",
+    "seconds": 4.72,
+    "at": [
+      0,
+      0.16,
+      0.3,
+      0.46,
+      0.64,
+      0.94,
+      1.22,
+      1.36,
+      1.66,
+      2,
+      2.58,
+      2.78,
+      2.96,
+      3.24,
+      3.6,
+      3.88
+    ]
+  },
+  {
+    "says": "std-toolkit writes all the new rows beside the old ones, and then it switches.",
+    "clip": "std-toolkit-writes-all-the-new-rows-beside-the-old-ones-and-.m4a",
+    "seconds": 5.64,
+    "at": [
+      0.16,
+      1,
+      1.38,
+      1.76,
+      1.94,
+      2.14,
+      2.42,
+      2.88,
+      3.06,
+      3.38,
+      4.16,
+      4.34,
+      4.58,
+      5.04
+    ]
+  },
+  {
+    "says": "The old rows stay until your next migration, so the version before is still there.",
+    "clip": "the-old-rows-stay-until-your-next-migration-so-the-version-b.m4a",
+    "seconds": 4.98,
+    "at": [
+      0,
+      0.18,
+      0.34,
+      0.68,
+      1.08,
+      1.38,
+      1.52,
+      1.74,
+      2.84,
+      2.88,
+      3.24,
+      3.52,
+      3.94,
+      4.28,
+      4.48
+    ]
+  },
+  {
+    "says": "That is the whole design. So how does it reach a real database?",
+    "clip": "that-is-the-whole-design-so-how-does-it-reach-a-real-databas.m4a",
+    "seconds": 4.58,
+    "at": [
+      0,
+      0.24,
+      0.4,
+      0.64,
+      0.8,
+      2.12,
+      2.16,
+      2.6,
+      2.74,
+      2.88,
+      3.16,
+      3.48,
+      3.82
+    ]
+  },
+  {
+    "says": "An adapter connects your table to a real database.",
+    "clip": "an-adapter-connects-your-table-to-a-real-database.m4a",
+    "seconds": 2.86,
+    "at": [
+      0,
+      0.18,
+      0.58,
+      1.04,
+      1.3,
+      1.56,
+      1.82,
+      1.94,
+      2.16
+    ]
+  },
+  {
+    "says": "There is one for DynamoDB, SQLite, D1, and IndexedDB in the browser.",
+    "clip": "there-is-one-for-dynamodb-sqlite-d1-and-indexeddb-in-the-bro.m4a",
+    "seconds": 6.5,
+    "at": [
+      0.04,
+      0.22,
+      0.34,
+      0.56,
+      0.96,
+      2.6,
+      3.5,
+      4.68,
+      4.86,
+      5.66,
+      5.92,
+      6.02
+    ]
+  },
+  {
+    "says": "SQL databases can do more, but we only use what single table design needs.",
+    "clip": "sql-databases-can-do-more-but-we-only-use-what-single-table-.m4a",
+    "seconds": 5.38,
+    "at": [
+      0.18,
+      0.34,
+      0.7,
+      1.14,
+      1.32,
+      2.12,
+      2.44,
+      2.82,
+      3.04,
+      3.4,
+      3.64,
+      4,
+      4.26,
+      4.62
+    ]
+  },
+  {
+    "says": "So you write your app once, and it works the same on all of them.",
+    "clip": "so-you-write-your-app-once-and-it-works-the-same-on-all-of-t.m4a",
+    "seconds": 3.24,
+    "at": [
+      0,
+      0.22,
+      0.52,
+      0.7,
+      0.84,
+      0.98,
+      1.26,
+      1.86,
+      1.94,
+      2.08,
+      2.26,
+      2.44,
+      2.66,
+      2.84,
+      2.96
+    ]
+  },
+  {
+    "says": "And what do you give up?",
+    "clip": "and-what-do-you-give-up.m4a",
+    "seconds": 1.06,
+    "at": [
+      0,
+      0.14,
+      0.28,
+      0.4,
+      0.48,
+      0.66
+    ]
+  },
+  {
+    "says": "There are no foreign keys, so the database does not check that the project of a task exists.",
+    "clip": "there-are-no-foreign-keys-so-the-database-does-not-check-tha.m4a",
+    "seconds": 6.22,
+    "at": [
+      0,
+      0.16,
+      0.3,
+      0.46,
+      0.78,
+      1.76,
+      1.96,
+      2.3,
+      2.68,
+      3.06,
+      3.22,
+      3.64,
+      3.88,
+      4.06,
+      4.5,
+      4.8,
+      5.02,
+      5.38
+    ]
+  },
+  {
+    "says": "There are no joins, so your app puts things together.",
+    "clip": "there-are-no-joins-so-your-app-puts-things-together.m4a",
+    "seconds": 3.2,
+    "at": [
+      0,
+      0.24,
+      0.36,
+      0.48,
+      1.32,
+      1.56,
+      1.86,
+      2.12,
+      2.42,
+      2.64
+    ]
+  },
+  {
+    "says": "And it is not made for analytics, like adding up millions of rows.",
+    "clip": "and-it-is-not-made-for-analytics-like-adding-up-millions-of-.m4a",
+    "seconds": 3.68,
+    "at": [
+      0,
+      0.2,
+      0.38,
+      0.48,
+      0.6,
+      0.76,
+      0.96,
+      1.82,
+      2,
+      2.3,
+      2.46,
+      2.82,
+      3.14
+    ]
+  },
+  {
+    "says": "It is made for apps, with many small reads and writes, and it is a good base for sync.",
+    "clip": "it-is-made-for-apps-with-many-small-reads-and-writes-and-it-.m4a",
+    "seconds": 5.28,
+    "at": [
+      0,
+      0.1,
+      0.2,
+      0.32,
+      0.5,
+      0.84,
+      1.38,
+      1.6,
+      2.2,
+      2.64,
+      2.88,
+      3.78,
+      4.04,
+      4.18,
+      4.28,
+      4.36,
+      4.48,
+      4.68,
+      4.86
+    ]
+  },
+  {
+    "says": "So whenever your app has data to keep, you can start with one table.",
+    "clip": "so-whenever-your-app-has-data-to-keep-you-can-start-with-one.m4a",
+    "seconds": 4,
+    "at": [
+      0,
+      0.2,
+      0.58,
+      0.8,
+      1.08,
+      1.3,
+      1.56,
+      1.74,
+      1.98,
+      2.44,
+      2.58,
+      2.9,
+      3.2,
+      3.52
     ]
   }
 ]

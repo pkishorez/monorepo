@@ -51,7 +51,7 @@ export function Landing({
       </p>
       <h2 className="pb-4 text-screen">Start here</h2>
       <ul className="grid gap-4 @2xl/page:grid-cols-3">
-        <Part name="Big picture" about="What it is, in about two minutes.">
+        <Part name="Big picture" about="The whole idea, told in pictures.">
           {hasBigPicture(name) ? (
             <Button
               render={<Router.Link to={routes.Package.BigPicture({ name })} />}

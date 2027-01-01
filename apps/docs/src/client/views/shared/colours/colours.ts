@@ -2,7 +2,8 @@ export type Colour =
   | 'clay'
   | 'honey'
   | 'leaf'
-  | 'sky'
+  | 'ice'
+  | 'sand'
   | 'plum'
   | 'rose'
   | 'stone';

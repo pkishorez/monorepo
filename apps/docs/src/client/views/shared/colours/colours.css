@@ -1,49 +1,55 @@
 [data-ui-theme='light'] {
-  --background: #f7f4ef;
+  --background: #eef3f6;
   --foreground: #2b211f;
   --card: #ffffff;
   --popover: #ffffff;
-  --muted-foreground: #6b5a52;
-  --line: #c9bfb2;
+  --muted-foreground: #5d5552;
+  --line: #b9c4cd;
+  --panel: #e6edf1;
 
-  --clay: #f07f4a;
-  --clay-soft: #fbdccd;
-  --honey: #f5bb6b;
-  --honey-soft: #fae6c0;
-  --leaf: #93c282;
-  --leaf-soft: #d8eacf;
-  --sky: #8db9d8;
-  --sky-soft: #d7e6f1;
-  --plum: #c19fce;
-  --plum-soft: #ecdff1;
+  --clay: #ee7c45;
+  --clay-soft: #fbe3d6;
+  --honey: #f8be85;
+  --honey-soft: #fdeddc;
+  --leaf: #9ccb97;
+  --leaf-soft: #d3e9d0;
+  --ice: #a6cbe2;
+  --ice-soft: #dcebf4;
+  --sand: #e6cfae;
+  --sand-soft: #f6ebda;
+  --plum: #d3b9dc;
+  --plum-soft: #efe4f3;
   --rose: #b01f35;
   --rose-soft: #fbdfe3;
-  --stone: #cfc8bf;
-  --stone-soft: #ece6dd;
+  --stone: #cdd6dd;
+  --stone-soft: #edf2f5;
 }
 
 [data-ui-theme='dark'] {
-  --background: #211c18;
+  --background: #1a1613;
   --foreground: #fdf7f0;
-  --card: #2b2521;
+  --card: #2a2420;
   --popover: #2f2824;
-  --muted-foreground: #bdb3ab;
-  --line: #655a51;
+  --muted-foreground: #beb3ab;
+  --line: #5f554d;
+  --panel: #3b342e;
 
-  --clay: #e87a45;
-  --clay-soft: #5a3322;
-  --honey: #efb163;
-  --honey-soft: #4e3f20;
-  --leaf: #8bb97b;
-  --leaf-soft: #33452d;
-  --sky: #7faecd;
-  --sky-soft: #293e4d;
-  --plum: #b392c0;
-  --plum-soft: #44334c;
+  --clay: #ea7a45;
+  --clay-soft: #4f2e20;
+  --honey: #efb47b;
+  --honey-soft: #4a3826;
+  --leaf: #93c08d;
+  --leaf-soft: #30482d;
+  --ice: #93bcd6;
+  --ice-soft: #2c4152;
+  --sand: #d3c1ab;
+  --sand-soft: #433a31;
+  --plum: #bfa2ca;
+  --plum-soft: #44364a;
   --rose: #ff8496;
   --rose-soft: #4f262d;
-  --stone: #968d84;
-  --stone-soft: #3b332d;
+  --stone: #93999d;
+  --stone-soft: #353330;
 }
 
 [data-ui-theme] {

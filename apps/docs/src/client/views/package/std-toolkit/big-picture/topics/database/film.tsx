@@ -1,46 +1,36 @@
 import type { FilmProps } from '../../../../../shared/big-picture/index.ts';
-import { Film, Part, Slab, Words } from '../../../../../shared/film/index.ts';
+import {
+  Film,
+  Part,
+  Slab,
+  Spotlight,
+} from '../../../../../shared/film/index.ts';
 
-const COLOURS = { data: 'honey', database: 'leaf-soft' } as const;
-const APP = 74;
-const DATABASE = 246;
-const DATA = ['Tasks', 'Projects', 'Settings'].map((name, i) => ({
-  name,
-  y: 72 + i * 38,
-}));
+const THINGS = [
+  { name: 'Buy milk', fill: 'honey' },
+  { name: 'Summer trip', fill: 'leaf' },
+  { name: 'Dark theme', fill: 'sand' },
+] as const;
+const FOUND = 'Summer trip';
 
 export function DatabaseFilm({ reached }: FilmProps) {
-  const isSaved = reached('saves');
   return (
     <Film>
-      <Part at={[APP, 90]}>
-        <Slab size={[124, 168]} fill="card" />
-        <Words at={[0, -62]}>Your app</Words>
+      <Part at={[160, 110]}>
+        <Slab size={[248, 196]} fill="panel" />
       </Part>
-      <Part at={[DATABASE, 90]} isShown={reached('database')}>
-        <Slab
-          size={[124, 168]}
-          fill={COLOURS.database}
-          edge={reached('safe') ? 'var(--foreground)' : 'transparent'}
-        />
-        <Words at={[0, -62]}>Database</Words>
-      </Part>
-      {DATA.map(({ name, y }, i) => (
+      {THINGS.map(({ name, fill }, i) => (
         <Part
           key={name}
-          at={[isSaved ? DATABASE : APP, y]}
+          at={[160, reached('remember') ? 52 + i * 58 : 72 + i * 58]}
           isShown={reached('remember')}
-          after={i * 0.12}
+          isQuiet={reached('finds') && name !== FOUND}
+          after={i * 0.14}
         >
-          <Slab size={[100, 30]} fill={COLOURS.data} says={name} />
+          <Slab size={[216, 46]} fill={fill} says={name} textSize={18} />
         </Part>
       ))}
-      <Part
-        at={[reached('finds') ? APP : DATABASE, 110]}
-        isShown={reached('finds')}
-      >
-        <Slab size={[100, 30]} fill={COLOURS.data} says="Projects" />
-      </Part>
+      <Spotlight at={[160, 110]} size={[216, 46]} isShown={reached('finds')} />
     </Film>
   );
 }

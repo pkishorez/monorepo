@@ -18,10 +18,9 @@ What a package's pages say is in its own plan, such as
 holds only what is the same for all of them. How the site is built is in its
 [README](../../../apps/docs/README.md).
 
-**What is made.** The big picture, with std-toolkit as the model to copy. Its
-code still goes in and out with a camera, and is being rebuilt to grow in place
-as written here. The landing page is still a title and three cards, and the
-workflow and the explainers are not designed yet.
+**What is made.** The big picture, with std-toolkit as the model to copy. The
+landing page is still a title and three cards, and the workflow and the
+explainers are not designed yet.
 
 ## A package's pages
 
@@ -66,8 +65,9 @@ without it?**
 
 There is one level of nesting. A nested topic that needs its own is a child.
 
-Where there are two answers to one problem, each is a topic. Both look alike
-until both are told. Then the one not taken turns hollow, and nothing leaves it.
+Where there are two answers to one problem, each is a topic, and both look
+alike. Say how they **differ**, never which one is better, easier or more
+powerful: that is an opinion, and the reader has their own.
 
 ### How the map moves
 
@@ -85,7 +85,10 @@ The camera never zooms. A block grows, and the map makes room.
   the word that names it. Nothing further down is shown.
 - A nested topic lifts out of its name, over the open block, and goes back into
   it. The map does not move.
-- The tree grows down, on a phone and on a desktop.
+- The tree grows down, on a phone and on a desktop. Each set of siblings has a
+  row of its own, in the order they are told, so no row is wider than three. A
+  line to a row further down goes around the rows between.
+- Only the last sentence makes the map smaller, so all of it fits.
 
 The story is the tree, read from top to bottom. A sentence is said in one of
 three places: **inside** the open block, which says what it is; **back** on the
@@ -108,8 +111,8 @@ The line between them is the most important rule of the code.
   words have been said, and never looks inside.
 - Something only one topic needs stays in that topic. Never add a setting to
   the shared part for one film.
-- `shared/film/` is a small box of pieces a film may use: a sheet, a part that
-  glides and fades, a slab, words, a line. A film that needs something else
+- `shared/film/` is a small box of pieces a film may use: a part that
+  glides and fades, a slab, words, a line, a spotlight, an arrow, a tick. A film that needs something else
   draws it itself.
 
 ### How it plays
@@ -154,7 +157,11 @@ designed yet.
   look the same in every picture.
 - Start a topic straight with its substance. Only its last sentence may lead
   on. No "hey", no "next we will look at".
-- Each sentence builds on the one before. If one can go, it goes.
+- Each sentence builds on the one before. If one can go, it goes. Read two
+  neighbours aloud: when the second could stand anywhere, it is not joined yet.
+  Words such as "so", "that is because" and "to find them in another way" join.
+- Ask the question before the answer: what a task holds, then how you will want
+  to find it, and only then the word "access pattern".
 - The same word for the same thing everywhere.
 - No code on the screen in a big picture.
 - Everything said is true. Check it against the package's code first, and
@@ -214,13 +221,13 @@ and each has one job.
 
 - Two themes, light and dark, both warm. Never pure black or pure white behind
   a page. A theme changes the shades and never which colour something has.
-- There are seven: `clay`, `honey`, `leaf`, `sky`, `plum`, `rose` and `stone`,
-  each strong and soft, in `shared/colours/`. Use only these, by name, never a
+- There are eight: `clay`, `honey`, `leaf`, `ice`, `sand`, `plum`, `rose` and
+  `stone`, each strong and soft, in `shared/colours/`. Use only these, by name, never a
   value of your own. `rose` is only for what is refused or lost.
 - **On the map** a topic has one colour, the same in the sidebar and around its
   film. Topics side by side differ.
 - **In a film** colours have their own meaning, its vocabulary. Write it at the
-  top of the film, such as `{ tasks: 'clay', projects: 'sky' }`, and use each
+  top of the film, such as `{ task: 'honey', project: 'leaf' }`, and use each
   colour for that thing only, from the first word to the last. Three or four
   are enough. The next film may start again.
 - Words: 4.5:1 against what is behind them, or 3:1 when large.
@@ -232,7 +239,7 @@ and each has one job.
 ```
 apps/docs/src/client/views/
 ├── shared/
-│   ├── colours/        the seven colours, in both themes
+│   ├── colours/        the eight colours, in both themes
 │   ├── film/           pieces a film may use
 │   └── big-picture/    what every big picture shares
 │       ├── story/        the order things are said in, and what is in sight
@@ -242,11 +249,11 @@ apps/docs/src/client/views/
     ├── big-pictures.ts   which packages have one
     └── std-toolkit/big-picture/
         ├── topics/       one folder a topic, nested as the map is
-        │   └── database/
-        │       ├── index.ts        name, colour, sentences, topics under it
-        │       ├── film.tsx        what happens inside
-        │       ├── many-tables/
-        │       └── one-table/      entities/, access-patterns/, versions/
+        │   ├── index.ts          name, colour, sentences, topics under it
+        │   ├── film.tsx          what happens inside
+        │   ├── database/         sql/, nosql/ and what is under them
+        │   ├── adapters/
+        │   └── limits/
         ├── end.ts        the last sentence
         └── voice/        one clip a sentence, and voice.json: made, never typed
 ```
@@ -257,13 +264,15 @@ in the topic above.
 ### Add a topic
 
 1. Make its folder under the topic it belongs to, with an `index.ts`, and add
-   it there: to `topics` when it is a child, to `deeper` when it is nested.
+   it there: to `topics` when it is a child, to `nested` when it is nested.
 2. Write its sentences: `inside`, and `back` and `open` when they are needed.
    Mark the words that move something, as in
    `'To answer a question, you [join] them again.'`. Where the mark needs
-   another name, write `[many tables|kinds]`.
+   another name, write `[many tables|kinds]`. In `back` and `open`, a mark
+   with a topic's id, such as `[NoSQL|nosql]`, gives that topic its colour.
 3. Make `film.tsx`. `reached('join')` is true from that word on. Something is
-   in the picture from the first words, never an empty card.
+   in the picture from the first words, never an empty card. It is drawn on
+   320 by 220, with text of 14 or larger.
 4. Record what is new, in `apps/docs`:
    `OPENROUTER_API_KEY=… WHISPER_PYTHON=… pnpm generate:voice std-toolkit`. It
    records only sentences that changed, and deletes clips no longer said. It

@@ -2,12 +2,13 @@ import { expect, it } from 'vitest';
 import {
   cuesReached,
   everyTopic,
-  isSettled,
+  isLit,
+  isSeen,
   mainStory,
   placeTopics,
   readLine,
+  rowsUnder,
   sightOn,
-  stopBetween,
   storyStartingAt,
   type Topic,
 } from '../story/index.ts';
@@ -22,9 +23,9 @@ const topic = (name: string, more: Partial<Topic> = {}): Topic => ({
 
 const root = placeTopics(
   topic('Home', {
-    open: 'Two ways.',
+    open: 'Go [left] or [right].',
     topics: [
-      topic('Left', { back: 'Or else?', isNotTaken: true }),
+      topic('Left', { back: 'Or else?' }),
       topic('Right', {
         back: 'We go right.',
         open: 'It has parts.',
@@ -32,7 +33,7 @@ const root = placeTopics(
           topic('One', {
             inside: ['A [red] thing.', 'And a [blue one|blue].'],
             back: 'And then?',
-            deeper: [topic('Small', { back: 'But.' }), topic('Large')],
+            nested: [topic('Small', { back: 'But.' }), topic('Large')],
           }),
           topic('Two'),
         ],
@@ -50,10 +51,10 @@ const find = (id: string) => {
 const says = (story: ReturnType<typeof mainStory>) =>
   story.map(({ line }) => line.says);
 
-it('tells the tree from top to bottom, without the deeper topics', () => {
+it('tells the tree from top to bottom, without the nested topics', () => {
   expect(says(mainStory(root, END))).toEqual([
     'Home.',
-    'Two ways.',
+    'Go left or right.',
     'Left.',
     'Or else?',
     'Right.',
@@ -67,7 +68,7 @@ it('tells the tree from top to bottom, without the deeper topics', () => {
   ]);
 });
 
-it('goes on with the main story after a deeper topic', () => {
+it('goes on with the main story after a nested topic', () => {
   const rest = ['And then?', 'Two.', 'That is all.'];
   expect(says(storyStartingAt(root, END, find('small')))).toEqual([
     'Small.',
@@ -107,25 +108,41 @@ it('gives a film its cues as they are said, and all of them once it is left', ()
   expect(reached(first + 2, -1)).toEqual(['red', 'blue']);
 });
 
-it('gives up the way not taken once the other one is told', () => {
-  const hollow = mainStory(root, END)
-    .filter((moment) => isSettled(moment, find('left')))
-    .map(({ line }) => line.says);
-  expect(hollow[0]).toBe('We go right.');
-  expect(hollow).toHaveLength(7);
+const inStory = (id: string, place: 'inside' | 'back' | 'open' | 'whole') => {
+  const moment = mainStory(root, END)
+    .concat(storyStartingAt(root, END, find('small')))
+    .find((one) => one.topic.id === id && one.place === place);
+  if (!moment) throw new Error(`Nothing said ${place} ${id}`);
+  return moment;
+};
+
+it('puts each set of topics in a row of its own, in the order of the story', () => {
+  expect(
+    rowsUnder(root).map((row) => row.map(({ id }) => id).join(' ')),
+  ).toEqual(['home', 'left right', 'one two']);
 });
 
-it('backs out between two topics that are not in sight of each other', () => {
-  const at = (id: string, place: 'inside' | 'back' | 'open') => {
-    const moment = mainStory(root, END)
-      .concat(storyStartingAt(root, END, find('small')))
-      .find((one) => one.topic.id === id && one.place === place);
-    if (!moment) throw new Error(`Nothing said ${place} ${id}`);
-    return sightOn(moment);
-  };
-  expect(stopBetween(at('one', 'back'), at('two', 'inside'))).toBeUndefined();
-  expect(stopBetween(at('home', 'open'), at('left', 'inside'))).toBeUndefined();
-  expect(stopBetween(at('large', 'inside'), at('two', 'inside'))?.at.id).toBe(
-    'right',
-  );
+it('shows the topics under one once it is told, and keeps them', () => {
+  const seen = (id: string, place: 'inside' | 'open' | 'back' | 'whole') =>
+    all
+      .filter((one) => !one.isNested && isSeen(root, inStory(id, place), one))
+      .map((one) => one.id);
+  expect(seen('home', 'inside')).toEqual(['home']);
+  expect(seen('home', 'open')).toEqual(['home', 'left', 'right']);
+  expect(seen('right', 'inside')).toEqual(['home', 'left', 'right']);
+  expect(seen('small', 'inside')).toHaveLength(5);
+});
+
+it('gives a topic its colour on the word that names it', () => {
+  const open = inStory('home', 'open');
+  const lit = (word: number) =>
+    all.filter((one) => isLit(root, open, word, one)).map(({ id }) => id);
+  expect(lit(0)).toEqual(['home']);
+  expect(lit(1)).toEqual(['home', 'left']);
+  expect(lit(3)).toEqual(['home', 'left', 'right']);
+});
+
+it('lifts a nested topic over the open one it belongs to', () => {
+  const { open, lifted } = sightOn(inStory('small', 'inside'));
+  expect([open?.id, lifted?.id]).toEqual(['one', 'small']);
 });

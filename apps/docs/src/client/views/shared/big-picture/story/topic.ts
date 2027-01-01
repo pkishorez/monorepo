@@ -8,13 +8,12 @@ export interface FilmProps {
 export interface Topic {
   readonly name: string;
   readonly colour: Colour;
-  readonly film?: ComponentType<FilmProps>;
+  readonly film: ComponentType<FilmProps>;
   readonly inside: readonly string[];
   readonly back?: string;
   readonly open?: string;
   readonly topics?: readonly Topic[];
-  readonly deeper?: readonly Topic[];
-  readonly isNotTaken?: boolean;
+  readonly nested?: readonly Topic[];
 }
 
 export interface Placed {
@@ -22,9 +21,9 @@ export interface Placed {
   readonly topic: Topic;
   readonly above: Placed | undefined;
   readonly depth: number;
-  readonly isDeeper: boolean;
+  readonly isNested: boolean;
   readonly topics: readonly Placed[];
-  readonly deeper: readonly Placed[];
+  readonly nested: readonly Placed[];
 }
 
 const idFor = (name: string) => name.toLowerCase().replaceAll(' ', '-');
@@ -32,32 +31,44 @@ const idFor = (name: string) => name.toLowerCase().replaceAll(' ', '-');
 export const placeTopics = (
   topic: Topic,
   above?: Placed,
-  isDeeper = false,
+  isNested = false,
 ): Placed => {
   const topics: Placed[] = [];
-  const deeper: Placed[] = [];
+  const nested: Placed[] = [];
   const placed: Placed = {
     id: idFor(topic.name),
     topic,
     above,
     depth: above ? above.depth + 1 : 0,
-    isDeeper,
+    isNested,
     topics,
-    deeper,
+    nested,
   };
   for (const one of topic.topics ?? []) topics.push(placeTopics(one, placed));
-  for (const one of topic.deeper ?? [])
-    deeper.push(placeTopics(one, placed, true));
+  for (const one of topic.nested ?? [])
+    nested.push(placeTopics(one, placed, true));
   return placed;
 };
 
 export const everyTopic = (root: Placed): readonly Placed[] => [
   root,
-  ...[...root.deeper, ...root.topics].flatMap(everyTopic),
+  ...[...root.nested, ...root.topics].flatMap(everyTopic),
 ];
 
 export const pathTo = (one: Placed | undefined): readonly Placed[] =>
   one ? [one, ...pathTo(one.above)] : [];
 
-export const besides = (one: Placed): readonly Placed[] =>
-  (one.isDeeper ? one.above?.deeper : one.above?.topics) ?? [];
+export const toldTopics = (root: Placed): readonly Placed[] =>
+  everyTopic(root).filter((one) => !one.isNested);
+
+export const rowsUnder = (
+  root: Placed,
+): readonly (readonly [Placed, ...Placed[]])[] => {
+  const below = (one: Placed): readonly (readonly Placed[])[] => [
+    one.topics,
+    ...one.topics.flatMap(below),
+  ];
+  return [[root], ...below(root)].flatMap(([first, ...rest]) =>
+    first ? [[first, ...rest] as const] : [],
+  );
+};

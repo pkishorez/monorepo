@@ -1,16 +1,15 @@
 import type { Topic } from '../../../../../shared/big-picture/index.ts';
-import { manyTables } from './many-tables/index.ts';
-import { oneTable } from './one-table/index.ts';
+import { sql } from './sql/index.ts';
+import { nosql } from './nosql/index.ts';
 import { DatabaseFilm } from './film.tsx';
 
 export const database: Topic = {
   name: 'Database',
-  colour: 'leaf',
+  colour: 'clay',
   film: DatabaseFilm,
   inside: [
-    'Data is everything your app has to [remember].',
-    'A [database] looks after it: it [saves] it, [finds] it, and keeps it [safe].',
+    'A database keeps what your app must [remember], and [finds] it again.',
   ],
-  open: 'There are two kinds, and they think very differently.',
-  topics: [manyTables, oneTable],
+  open: 'There are two big families: [SQL|sql] and [NoSQL|nosql].',
+  topics: [sql, nosql],
 };

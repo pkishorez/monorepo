@@ -1,1 +1,2 @@
-export const END = 'And that is std-toolkit, on one page.';
+export const END =
+  'So whenever your app has data to keep, you can start with one table.';

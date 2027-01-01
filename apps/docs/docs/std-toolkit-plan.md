@@ -17,18 +17,45 @@ go back as you scroll back.
 
 ## Big picture
 
-The topics, with the deeper ones in brackets:
-
-- std-toolkit
-  - Database: what your app keeps, and what looks after it
-    - Many tables: as in SQLite. Not taken, and told only briefly.
-    - One table: taken, as in DynamoDB. Single table design.
-      - Entities (just one, many)
-      - Access patterns (keys, index)
-      - Versions (evolution, snapshot)
-
 It is made, in
-[big-picture/](../src/client/views/package/std-toolkit/big-picture/topics/index.ts).
+[big-picture/](../src/client/views/package/std-toolkit/big-picture/topics/index.ts),
+which holds every sentence. It is for technical people, in simple words. The
+topics, with the nested ones in brackets:
+
+- std-toolkit: a library between your app and your database
+  - Database
+    - SQL: you say what you want; tables, and joins
+    - NoSQL: many styles, and we care about one
+      - Single table design: where the name comes from
+        - Table: partition key, sort key, primary key, index (global and local)
+        - Entities
+          - Single entity: no index to think about
+          - Keyed entity: schema first, then access patterns (joins, new question)
+          - Transaction
+        - Change
+          - Evolution: the implicit way
+          - Snapshot: what stops a mistake (persistent or disposable)
+          - Migration: the explicit way
+  - Adapters: the same on every database
+  - Limits: no foreign keys, no joins, not for analytics
+
+One example runs through it: a to-do app. A task is honey, a project leaf, and
+the settings sand.
+
+What was checked against the code, and what the sentences are careful about:
+
+- **Every entity has its own groups.** Its name is part of the partition key, so
+  one query never gives back a project with its tasks. Two questions, or a copy.
+- **Indexes can be added later.** Setup puts the old rows in a new global index.
+  A local one cannot be added to a table in DynamoDB.
+- **A single entity has no delete.** It has get, set, update and reset.
+- **After a migration the old rows stay** until the next one. That is not an undo:
+  setup refuses older code, and what was saved since is not in them. So the voice
+  says only that the version before is still there.
+- **A snapshot stops a change** to a persistent table. A disposable one is emptied.
+- **Scale is not mentioned.** It has not been measured.
+- **Only ids are unique.** Nothing stops two rows with the same email. It is not
+  in the big picture, and belongs in an explainer.
 
 ## The workflow
 

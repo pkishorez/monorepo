@@ -17,7 +17,6 @@ const twice = (names: readonly string[]) =>
 
 const unheard = ({ id, topic }: Placed): readonly string[] => {
   const { film } = topic;
-  if (!film) return [];
   const said = new Set(
     topic.inside.flatMap((line) => [...readLine(line).cues.keys()]),
   );

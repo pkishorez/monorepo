@@ -1,5 +1,5 @@
 import { type Line, readLine } from './line.ts';
-import { besides, pathTo, type Placed } from './topic.ts';
+import { type Placed, toldTopics } from './topic.ts';
 
 export type Place = 'inside' | 'back' | 'open' | 'whole';
 
@@ -39,13 +39,13 @@ export const storyStartingAt = (
 ): readonly Moment[] => {
   const main = mainStory(root, end);
   const { above } = topic;
-  if (!topic.isDeeper || !above)
+  if (!topic.isNested || !above)
     return main.slice(main.findIndex((moment) => moment.topic === topic));
   const told = main.findLastIndex(
     ({ topic: one, place }) => one === above && place === 'inside',
   );
   return [
-    ...above.deeper.slice(above.deeper.indexOf(topic)).flatMap(about),
+    ...above.nested.slice(above.nested.indexOf(topic)).flatMap(about),
     ...main.slice(told + 1),
   ];
 };
@@ -89,12 +89,28 @@ export const shareTold = (
   return all ? told / all : 1;
 };
 
-export const isSettled = (now: Moment, topic: Placed): boolean => {
-  if (!topic.topic.isNotTaken) return false;
+export const isSeen = (root: Placed, now: Moment, topic: Placed): boolean => {
+  const { above } = topic;
+  if (!above || now.place === 'whole') return true;
+  const order = toldTopics(root);
+  const here = now.topic.isNested ? now.topic.above : now.topic;
+  if (!here) return false;
+  return above === here && !now.topic.isNested
+    ? now.place !== 'inside'
+    : order.indexOf(above) < order.indexOf(here);
+};
+
+export const isLit = (
+  root: Placed,
+  now: Moment,
+  word: number,
+  topic: Placed,
+): boolean => {
+  if (topic.isNested) return false;
   if (now.place === 'whole') return true;
-  const taken = besides(topic).filter((one) => !one.topic.isNotTaken);
-  return pathTo(now.topic).some(
-    (one) =>
-      taken.includes(one) && !(one === now.topic && now.place === 'inside'),
-  );
+  const order = toldTopics(root);
+  const here = now.topic.isNested ? now.topic.above : now.topic;
+  if (here && order.indexOf(topic) <= order.indexOf(here)) return true;
+  const named = now.line.cues.get(topic.id);
+  return now.place !== 'inside' && named !== undefined && named <= word;
 };

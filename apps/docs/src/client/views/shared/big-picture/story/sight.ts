@@ -1,48 +1,27 @@
 import type { Moment } from './story.ts';
-import { besides, pathTo, type Placed } from './topic.ts';
+import type { Placed } from './topic.ts';
 
 export interface Sight {
-  readonly at: Placed;
+  readonly open: Placed | undefined;
+  readonly lifted: Placed | undefined;
   readonly around: readonly Placed[];
-  readonly kind: 'alone' | 'inside' | 'around' | 'whole';
+  readonly isWhole: boolean;
 }
 
 export const sightOn = ({ topic, place }: Moment): Sight => {
-  if (place === 'whole') return { at: topic, around: [], kind: 'whole' };
+  const onMap = { open: undefined, lifted: undefined, isWhole: false };
+  if (place === 'whole') return { ...onMap, around: [], isWhole: true };
   if (place === 'inside')
-    return {
-      at: topic,
-      around: [],
-      kind: topic.topic.film ? 'inside' : 'alone',
-    };
+    return topic.isNested && topic.above
+      ? { ...onMap, open: topic.above, lifted: topic, around: [topic.above] }
+      : { ...onMap, open: topic, around: [topic] };
   if (place === 'back' && topic.above)
-    return { at: topic.above, around: besides(topic), kind: 'around' };
-  return { at: topic, around: topic.topics, kind: 'around' };
+    return { ...onMap, around: [topic.above, ...topic.above.topics] };
+  return { ...onMap, around: [topic, ...topic.topics] };
 };
 
 export const isSameSight = (a: Sight, b: Sight) =>
-  a.at === b.at && a.kind === b.kind;
-
-const wayOut = ({ at, kind }: Sight): readonly Placed[] =>
-  pathTo(kind === 'inside' ? at.above : at);
-
-const around = (at: Placed, next: Sight): Sight => ({
-  at,
-  around: pathTo(next.at).some((one) => at.deeper.includes(one))
-    ? at.deeper
-    : at.topics,
-  kind: 'around',
-});
-
-export const stopBetween = (from: Sight, to: Sight): Sight | undefined => {
-  if (from.at === to.at || from.kind === 'whole' || to.kind === 'whole')
-    return undefined;
-  if (from.kind === 'alone' || to.kind === 'alone') return undefined;
-  const out = wayOut(from);
-  const into = wayOut(to);
-  const shared = out.find((one) => into.includes(one));
-  const isOnTheWay =
-    (from.kind === 'around' && shared === from.at) ||
-    (to.kind === 'around' && shared === to.at);
-  return shared && !isOnTheWay ? around(shared, to) : undefined;
-};
+  a.open === b.open &&
+  a.lifted === b.lifted &&
+  a.isWhole === b.isWhole &&
+  a.around[0] === b.around[0];

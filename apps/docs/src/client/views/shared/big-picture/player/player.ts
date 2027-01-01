@@ -4,7 +4,6 @@ import {
   type Moment,
   type Placed,
   sightOn,
-  stopBetween,
   storyStartingAt,
 } from '../story/index.ts';
 import type { Voice } from './voice.ts';
@@ -22,17 +21,17 @@ export interface Telling {
 
 type Phase = 'before' | 'during' | 'after';
 
-const REST = 350;
-const REST_AFTER_TOPIC = 900;
-const TO_SETTLE = { still: 250, picked: 750, move: 1200, twoMoves: 2800 };
+const STILL = 500;
+const BETWEEN_SENTENCES = 400;
+const TO_SETTLE = { still: 400, picked: 750, move: 850 };
 const TICK = 50;
-const A_LITTLE_EARLY = 0.05;
+const A_LITTLE_EARLY = 0.15;
 
+const isMove = (from: Moment, to: Moment) =>
+  !isSameSight(sightOn(from), sightOn(to));
 const quietBefore = (from: Moment | undefined, to: Moment) => {
   if (!from) return TO_SETTLE.picked;
-  const [was, next] = [sightOn(from), sightOn(to)];
-  if (isSameSight(was, next)) return TO_SETTLE.still;
-  return stopBetween(was, next) ? TO_SETTLE.twoMoves : TO_SETTLE.move;
+  return isMove(from, to) ? TO_SETTLE.move : TO_SETTLE.still;
 };
 
 export const createPlayer = (root: Placed, end: string, voice: Voice) => {
@@ -109,8 +108,9 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     arrive(from);
   };
   const rest = () => {
-    const isLast = now.story[now.at + 1]?.topic !== moment()?.topic;
-    later(goOn, isLast ? REST_AFTER_TOPIC : REST);
+    const from = moment();
+    const to = now.story[now.at + 1];
+    later(goOn, from && to && !isMove(from, to) ? BETWEEN_SENTENCES : STILL);
   };
   const finish = () => {
     clearInterval(listening);
