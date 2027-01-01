@@ -5,7 +5,7 @@ words come later. Every other package follows the same form.
 
 Three parts, each with its own shape.
 
-- **Big picture**: what is this? A building, from the ground up.
+- **Big picture**: what is this? A tree, from one root to every part.
 - **The workflow**: how do I work with it? A timeline of five steps.
 - **Explainers**: how does this one thing work? One question, three minutes.
 
@@ -30,33 +30,39 @@ being read still shows that one entry: you are here.
 
 ## Big picture
 
-A building, never broken down further: a database as the foundation, one table
-on it, then entities, access patterns and versions side by side, and your app
-on top.
+A tree that reads from left to right, and from top to bottom on a phone. It
+replaces an earlier idea, a building of blocks: a building can't show a choice.
 
-- The same building is on the library's page, is the first frame of the
-  explanation, and is where a reader picks what to learn: press a block to step
-  inside. After a block the building comes back, with the next one marked. It
-  never goes on by itself.
-- It is not a video. Each moment is a state of the page, and the blocks move
-  from one state to the next. There is no bar to drag, only 5 seconds back or
-  forward.
-- One voice, two stagings. On a desktop the building steps aside and the idea
-  opens beside it. On a phone the block becomes the ground, and the idea stands
-  on it.
+- It opens on the whole tree, folds into its root, and grows from there. One
+  idea breaks into the next.
+- The camera tells where to look: in on one part, out to see where it sits, in
+  on the next. What is not being talked about is dimmed.
+- A thing breaks down in one of two ways, and they look different. **Parts**
+  belong together, and every one is explained. A **choice** has "or" between
+  its branches: one is explained to compare, then dimmed with a dashed line,
+  and we go on along the other.
+- A part opens where it stands and shows its picture inside; the tree makes
+  room.
+- Press any part, in the tree or in the sidebar, to go there. The sidebar has
+  the same tree.
+- It is not a video. Each moment is a state of the page, and the parts move from
+  one state to the next. There is no bar to drag, only 5 seconds back or
+  forward. After each part it pulls out, marks the next and waits.
+- One recording, two stagings: across on a desktop, down on a phone.
 
-What the blocks say:
+The tree:
 
-1. **Database.** What it is, and what we do with it. A database system looks
-   after it. Two ways to arrange it: many tables, the usual SQL way, only
-   briefly, or one table, by Rick Houlihan, from the principles of DynamoDB.
-   This is the way we go.
-2. **One table.** Everything in one place, each row with a key.
-3. **Entities.** Many of a thing, or just one.
-4. **Access patterns.** The questions, and the index behind each.
-5. **Versions.** Evolutions, and the snapshot that refuses a wrong change.
+- Database
+  - Database system
+    - _or_ Many tables: as in most of SQL. To compare, and only briefly.
+    - _or_ One table: by Rick Houlihan, from the principles of DynamoDB. Our
+      road, and the part std-toolkit does.
+      - Entities: just one, or many
+      - Keys
+      - Access patterns: index
+      - Versions: evolution, snapshot
 
-Still to work out: how each block looks inside, and how one turns into the next.
+Still to work out: the words, and the picture inside each part.
 
 ## The workflow
 
