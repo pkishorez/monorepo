@@ -45,12 +45,16 @@ own: [chat.md](./chat.md), [code.md](./code.md),
 ## Settle
 
 - `Settle` holds things in a column that come, go and change places while someone
-  looks: a new one falls into its place, one taken out fades, and the others slide to
-  where they now belong. Give every child a `key`. `List` does the same for its rows
-  with `settles`.
-- It moves only in answer to a press, for a second after one. What loads, or changes by
-  itself, is simply there. A screen of a `Trail` that lies behind another is held still:
-  nothing pressed on the one in front moves it.
+  looks: a new one fades into its place, one taken out goes at once, and the others
+  slide to where they now belong. Give every child a `key`. `List` does the same for
+  its rows with `settles`, and its card grows and shrinks with them.
+- Every change moves the same way, whether someone pressed or it came from outside.
+  Only what it is first drawn with is simply there. So what stands in while something
+  loads, such as a `Skeleton`, and what replaces it have a `Settle` or `List` each:
+  give it another `key` once it has loaded.
+- A row whose words change, such as Stop that becomes Start, keeps its `key`, so it
+  stays where it is.
+- A screen of a `Trail` that lies behind another is held still.
 - Under reduced motion it only fades. That is the device's setting, until the app calls
   `setReduceMotion('on' | 'off')`; `useReduceMotion()` reads which it is.
 

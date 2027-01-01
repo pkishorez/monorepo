@@ -1,8 +1,8 @@
 import { CheckIcon, ChevronRightIcon } from 'lucide-react';
-import { Children, createContext, useContext, useId } from 'react';
+import { createContext, useContext, useId } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
-import { Settle, SettlingGround } from '../settle/index.ts';
+import { Settle, SettlingCard } from '../settle/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
 import type { StatusDotProps } from '../status-dot/index.ts';
 import {
@@ -14,7 +14,6 @@ import {
   DIVIDER_CLASS,
   FIRST_CLASS,
   GLYPH_CLASS,
-  GROUND_CLASS,
   ITEM_CLASS,
   LEAD_CLASS,
   LEAD_LINE_CLASS,
@@ -25,7 +24,6 @@ import {
   SECTION_CLASS,
   SECTION_HEADER_CLASS,
   SECTION_TITLE_CLASS,
-  SETTLING_CARD_CLASS,
   TEXT_CLASS,
   TITLE_CLASS,
 } from './styles.ts';
@@ -138,32 +136,24 @@ export function List({
   readonly className?: string;
   readonly children: ReactNode;
 }) {
-  const hasGround = card && settles;
-  const list = (
-    <ul
-      aria-label={props['aria-label']}
-      data-list-card={card || undefined}
-      data-list-navigable={navigable || undefined}
-      onKeyDown={navigable ? moveFocusAmongRows : undefined}
-      className={cn(
-        hasGround ? SETTLING_CARD_CLASS : card ? CARD_CLASS : LIST_CLASS,
-        !hasGround && className,
-      )}
-    >
-      <Settling value={settles}>
-        {settles ? <Settle as="li">{children}</Settle> : children}
-      </Settling>
-    </ul>
-  );
-  if (!hasGround) return list;
+  const list = {
+    'aria-label': props['aria-label'],
+    'data-list-navigable': navigable || undefined,
+    onKeyDown: navigable ? moveFocusAmongRows : undefined,
+    className: cn(card ? CARD_CLASS : LIST_CLASS, className),
+  } as const;
   return (
-    <div className={cn('relative', className)}>
-      <SettlingGround
-        rows={Children.toArray(children).length}
-        className={GROUND_CLASS}
-      />
-      {list}
-    </div>
+    <Settling value={settles}>
+      {card && settles ? (
+        <SettlingCard {...list} data-list-card>
+          {children}
+        </SettlingCard>
+      ) : (
+        <ul {...list} data-list-card={card || undefined}>
+          {settles ? <Settle as="li">{children}</Settle> : children}
+        </ul>
+      )}
+    </Settling>
   );
 }
 

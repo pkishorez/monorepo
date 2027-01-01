@@ -1,38 +1,29 @@
-import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  PresenceContext,
-} from 'motion/react';
+import { LayoutGroup, motion } from 'motion/react';
 import {
   Children,
   createContext,
   isValidElement,
   useContext,
+  useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react';
-import type { ReactNode, Ref } from 'react';
+import type { KeyboardEventHandler, ReactNode } from 'react';
 import {
   DURATIONS,
   EASINGS,
   SPRING,
   useReduceMotion,
 } from '../../foundations/index.ts';
-import { useAnswering } from './use-answering.ts';
 
-const OUT = EASINGS.find(({ name }) => name === 'out')!.curve;
-
-const FADES = {
-  duration: DURATIONS.find(({ title }) => title === 'Press')!.ms / 1000,
-  ease: OUT,
+const MOVES = {
+  ...SPRING,
+  opacity: {
+    duration: DURATIONS.find(({ title }) => title === 'Press')!.ms / 1000,
+    ease: EASINGS.find(({ name }) => name === 'out')!.curve,
+  },
 } as const;
-
-const COMES = { ...SPRING, opacity: FADES } as const;
-
-const AT_ONCE = { type: false } as const;
 
 const FALL = -4;
 
@@ -49,47 +40,25 @@ export function HeldStill({
   return <Held value={when}>{children}</Held>;
 }
 
-function Settled({
-  ref,
-  as,
-  isAnswering,
-  places,
-  children,
-}: {
-  readonly ref?: Ref<HTMLElement>;
-  readonly as: 'div' | 'li';
-  readonly isAnswering: boolean;
-  readonly places: string;
-  readonly children: ReactNode;
-}) {
-  const isReduced = useReduceMotion();
-  const isStill = useContext(Held) || isReduced;
-  const Element = as === 'li' ? motion.li : motion.div;
-  return (
-    <Element
-      ref={ref as Ref<HTMLLIElement & HTMLDivElement>}
-      layout={isStill ? false : 'position'}
-      layoutDependency={places}
-      className="w-full"
-      initial={isAnswering && { opacity: 0, y: isStill ? 0 : FALL }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, transition: isAnswering ? FADES : AT_ONCE }}
-      transition={isAnswering ? COMES : AT_ONCE}
-    >
-      <PresenceContext value={null}>{children}</PresenceContext>
-    </Element>
-  );
-}
+const keyed = (children: ReactNode) =>
+  Children.toArray(children).map((child, at) => ({
+    child,
+    key: String(isValidElement(child) ? child.key : at),
+  }));
+
+const placesOf = (children: ReactNode) =>
+  keyed(children)
+    .map(({ key }) => key)
+    .join();
 
 /**
  * Things in a column that come, go and change places in view.
  *
- * Each child needs a `key` of its own. A new one falls into place, one
- * taken out fades, and the others slide to where they now belong. It moves
- * only in answer to a press, and never on a `Trail`'s screen behind another.
- *
- * Put what may change its height above, such as a `List` that `settles`, in
- * one `Settle` with what lies under it, so all of it moves as one.
+ * Each child needs a `key` of its own. A new one fades into place, one taken
+ * out goes at once, and the others slide to where they now belong, whatever
+ * changed them. What is there as it is first drawn is simply there: give it
+ * another `key` when what it waited for has loaded. On a `Trail`'s screen
+ * behind another nothing moves.
  */
 export function Settle({
   as = 'div',
@@ -99,59 +68,69 @@ export function Settle({
   readonly as?: 'div' | 'li';
   readonly children: ReactNode;
 }) {
+  const isReduced = useReduceMotion();
   const isHeld = useContext(Held);
-  const isAnswering = useAnswering() && !isHeld;
-  const settled = useMemo(
-    () =>
-      Children.toArray(children).map((child, at) => ({
-        child,
-        key: String(isValidElement(child) ? child.key : at),
-      })),
-    [children],
-  );
-  const places = settled.map(({ key }) => key).join();
+  const isDrawn = useRef(false);
+  useEffect(() => {
+    isDrawn.current = true;
+  }, []);
+  const Element = as === 'li' ? motion.li : motion.div;
+  const places = placesOf(children);
   return (
     <LayoutGroup>
-      <AnimatePresence initial={false} mode="popLayout">
-        {settled.map(({ child, key }) => (
-          <Settled key={key} as={as} isAnswering={isAnswering} places={places}>
-            {child}
-          </Settled>
-        ))}
-      </AnimatePresence>
+      {keyed(children).map(({ child, key }) => (
+        <Element
+          key={key}
+          layout={isHeld || isReduced ? false : 'position'}
+          layoutDependency={places}
+          className="w-full"
+          initial={
+            isDrawn.current &&
+            !isHeld && { opacity: 0, y: isReduced ? 0 : FALL }
+          }
+          animate={{ opacity: 1, y: 0 }}
+          transition={MOVES}
+        >
+          {child}
+        </Element>
+      ))}
     </LayoutGroup>
   );
 }
 
-/** The surface behind things that settle: it grows and shrinks with them. */
-export function SettlingGround({
-  rows,
-  className,
+/** A `ul` on a surface that grows and shrinks with what settles in it, and never shows a row past its edge. */
+export function SettlingCard({
+  children,
+  ...props
 }: {
-  /** How many things settle on it. */
-  readonly rows: number;
+  readonly 'aria-label'?: string | undefined;
+  readonly 'data-list-card'?: true;
+  readonly 'data-list-navigable'?: true | undefined;
+  readonly onKeyDown?: KeyboardEventHandler<HTMLUListElement> | undefined;
   readonly className: string;
+  readonly children: ReactNode;
 }) {
   const isReduced = useReduceMotion();
   const isHeld = useContext(Held);
-  const isStill = isHeld || isReduced;
-  const isAnswering = useAnswering() && !isHeld;
-  const ground = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLUListElement>(null);
   const [borderRadius, setBorderRadius] = useState<number>();
   useLayoutEffect(() => {
-    if (ground.current === null) return;
-    const corner = getComputedStyle(ground.current).borderTopLeftRadius;
+    if (card.current === null) return;
+    const corner = getComputedStyle(card.current).borderTopLeftRadius;
     setBorderRadius(Number.parseFloat(corner) || 0);
   }, []);
   return (
-    <motion.div
-      ref={ground}
-      aria-hidden
-      layout={!isStill}
-      layoutDependency={rows}
-      transition={isAnswering ? SPRING : AT_ONCE}
-      className={className}
-      style={borderRadius === undefined ? {} : { borderRadius }}
-    />
+    <LayoutGroup>
+      <motion.ul
+        {...props}
+        ref={card}
+        layout={!isHeld && !isReduced}
+        layoutDependency={placesOf(children)}
+        transition={SPRING}
+        style={borderRadius === undefined ? {} : { borderRadius }}
+      >
+        <Settle as="li">{children}</Settle>
+      </motion.ul>
+    </LayoutGroup>
   );
 }

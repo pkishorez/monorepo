@@ -74,21 +74,16 @@ export function ThisComputer({
               })}
             />
           ))}
-          {isStopped ? (
-            <Action
-              key="start"
-              name="Start this Computer"
-              line="Its Apps run again"
-              onPress={onStart}
-            />
-          ) : (
-            <Action
-              key="stop"
-              name="Stop this Computer"
-              line="Its Apps rest until you start it"
-              onPress={onStop}
-            />
-          )}
+          <Action
+            key="power"
+            name={isStopped ? 'Start this Computer' : 'Stop this Computer'}
+            line={
+              isStopped
+                ? 'Its Apps run again'
+                : 'Its Apps rest until you start it'
+            }
+            onPress={isStopped ? onStart : onStop}
+          />
           {isStopped && (
             <Action
               key="remove"

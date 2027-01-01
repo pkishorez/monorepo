@@ -71,7 +71,13 @@ export function Body({
   return (
     <div {...root} className="contents">
       <ListSection title="Agents">
-        <List card settles navigable aria-label={`Agents on ${name}`}>
+        <List
+          key={seen === null && isComing ? 'loading' : 'loaded'}
+          card
+          settles
+          navigable
+          aria-label={`Agents on ${name}`}
+        >
           {seen === null && !isComing && (
             <ListItem key="away">
               <p className="p-(--gutter) text-label text-pretty text-muted-foreground">
