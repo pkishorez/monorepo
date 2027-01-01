@@ -1,0 +1,4 @@
+.swiftpm/
+.build/
+Package.resolved
+android/build/

@@ -157,6 +157,19 @@ own: [chat.md](./chat.md), [code.md](./code.md),
   `--status-ready`, `--status-busy`, `--status-waiting`, `--status-failed` and
   `--status-idle`.
 
+## Voice Field
+
+- Dots that follow a voice while the app listens, and lie still when it does
+  not.
+- It is given how loud the last two seconds were about twelve times a second,
+  and draws the frames in between, 180ms behind, so that the next update is
+  there before it is needed.
+- The loudest moment it was given fills it, so a quiet voice moves it as much
+  as a loud one.
+- It draws only while something moves, in the color of the text around it, and
+  is hidden from screen readers.
+- Under reduced motion it follows the voice and no longer turns by itself.
+
 ## List
 
 - A list runs out past the content's gutter to the screen's edges, so a

@@ -28,6 +28,7 @@
 - `ui/blocks/title-drawer` gives `TitleDrawer`: a place's large title over a line on how it is, opening a drawer with more about it. `TitleDrawerUpdate` is its row that says whether the place is up to date, and `TitleDrawerLoading` the same title while its place still loads.
 - `ui/blocks/build-report` gives `BuildReport`: how something's builds went, with the button to build again or stop, and the error to copy.
 - `ui/blocks/folder-picker` gives `FolderPicker`: a computer's folders, with the way down to one and a search.
+- `ui/blocks/voice-field` gives `VoiceField`: dots that move with a voice while the app listens.
 - `ui/components/progress` gives `Progress`: a thin bar that fills smoothly as work goes on, read out as a progress bar.
 - A `Stack` given `open` keeps a closed screen with its scroll and all it holds, and on a phone a swipe left draws it back in. `useStackOpen` and `useTrailOpen` say whether the screen they are called in is open.
 - `StackOver` lets the next screen of a Stack or Trail cover more than its own Stack on a phone, such as the app's tab bar too, so the bar never has to move away and back.

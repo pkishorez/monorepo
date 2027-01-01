@@ -77,6 +77,9 @@ import swipeRow, {
   headings as swipeRowHeadings,
 } from './blocks/swipe-row/swipe-row.mdx';
 import trail, { headings as trailHeadings } from './blocks/trail/trail.mdx';
+import voiceField, {
+  headings as voiceFieldHeadings,
+} from './blocks/voice-field/voice-field.mdx';
 import watch, { headings as watchHeadings } from './blocks/watch/watch.mdx';
 import toast, { headings as toastHeadings } from './components/toast/toast.mdx';
 import spinner, {
@@ -209,6 +212,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   trail: page(trail, trailHeadings),
   watch: page(watch, watchHeadings),
   'status-dot': page(statusDot, statusDotHeadings),
+  'voice-field': page(voiceField, voiceFieldHeadings),
   freshness: page(freshness, freshnessHeadings),
   'page-message': page(pageMessage, pageMessageHeadings),
   'stale-banner': page(staleBanner, staleBannerHeadings),
