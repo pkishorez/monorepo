@@ -140,6 +140,11 @@ export const FlowsShape = Actor.define('Flows', {
       description:
         'Lets the time of the app go on; of a component, goes on to its next state',
     }),
+    Stopped: Schema.Struct({}).annotate({
+      title: 'Stop',
+      description:
+        'Stops what plays where it is, and lets the person use the app; the flow stays open, to play again',
+    }),
     ListTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
       title: 'List the steps in the small player',
       description:

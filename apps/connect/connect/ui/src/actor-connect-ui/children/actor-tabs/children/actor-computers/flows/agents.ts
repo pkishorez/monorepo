@@ -96,11 +96,8 @@ export const renames = accountPage.step(`Calls it ${WORK}`, {
     press('Name, Claude'),
     Act.type(label('Name'), WORK),
     press('Save name'),
-    Act.waitFor(button(`Name, ${WORK}`)),
-    goesBack,
   ],
-  to: computers,
-  see: [text(WORK)],
+  see: [button(`Name, ${WORK}`)],
   needs: [facts.onClaude],
   unless: [facts.signedOut, ...NOT_READY],
 });
@@ -183,6 +180,31 @@ export const signsOut = accountPage.step('Signs out of it', {
   unless: [facts.signedOut, ...NOT_READY],
 });
 
+export const goesBackRenamed = accountPage.step('Goes back, to its new name', {
+  do: [goesBack],
+  to: computers,
+  see: [text(WORK)],
+  needs: [facts.onClaude],
+  unless: [facts.signedOut, ...NOT_READY],
+});
+
+export const goesBackToChatGpt = accountPage.step(
+  'Goes back, and ChatGPT is there',
+  {
+    do: [goesBack],
+    to: computers,
+    see: [text('ChatGPT'), text('Plus · 85% left this week')],
+    needs: [facts.chatGpt],
+  },
+);
+
+export const goesBackToOpus = modelsPage.step('Goes back to the Computer', {
+  do: [goesBack],
+  to: computers,
+  see: [text('New chats use Opus')],
+  needs: [facts.favourites],
+});
+
 export const startsChatGpt = computers.step('Adds ChatGPT, and signs in', {
   about: 'Its page wants the code that Connect shows',
   do: [press('Add an account'), press('ChatGPT'), press('Sign in')],
@@ -215,11 +237,8 @@ export const approves = accountPage.step('Says yes on ChatGPT’s page', {
         plan: 'Plus',
       }),
     ),
-    Act.waitFor(text('Usage')),
-    goesBack,
   ],
-  to: computers,
-  see: [text('ChatGPT'), text('Plus · 85% left this week')],
+  see: [text('ada@kestack.dev'), text('Usage'), button('Sign out')],
   needs: [facts.signingIn],
   ends: [facts.signingIn],
   gives: [facts.chatGpt],
@@ -342,13 +361,7 @@ export const starsTwo = computers.step('Stars Sonnet and Opus', {
 });
 
 export const makesOpusFirst = modelsPage.step('Lets Opus start new chats', {
-  do: [
-    press('Opus, Claude · Automatic'),
-    press('Start new chats with it'),
-    Act.waitFor(button('Start new chats with it').absent()),
-    goesBack,
-  ],
-  to: computers,
-  see: [text('New chats use Opus')],
+  do: [press('Opus, Claude · Automatic'), press('Start new chats with it')],
+  see: [button('Start new chats with it').absent()],
   needs: [facts.favourites],
 });

@@ -14,6 +14,7 @@ import {
   showsAllAgain,
   showsItAll,
   stepsThroughStates,
+  stopsIt,
   leavesToTicked,
   looksAtNext,
   opensChanged,
@@ -57,6 +58,12 @@ export const flows = {
       hidesPlayer,
       showsItAll,
       goesToNext,
+    ]),
+    stops: Flow.make('Opens one, plays it, and stops it', [
+      opensNotes,
+      opensOne,
+      playsIt,
+      stopsIt,
     ]),
     'happy-path': Flow.make('Shows only the happy path, and then all', [
       opensNotes,

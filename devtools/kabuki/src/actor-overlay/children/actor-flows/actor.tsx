@@ -161,6 +161,13 @@ const ending = (self: Data, report: FlowReport) => {
   };
 };
 
+const stopping = <Model extends object>(self: Data, model: Model) => ({
+  state: { _tag: 'Idle' as const },
+  model,
+  emit: unmarked,
+  ...(isComponent(self) && { command: startOver() }),
+});
+
 const shownAgain = (self: Playing, report: FlowReport) => {
   const again = startPlaying(self, 0, upNext(self));
   const kept = self.state.from === 0 ? remembered(self, report) : { model: {} };
@@ -305,12 +312,8 @@ export const Flows = FlowsShape.build({
             : { ...paced(self, speed, false), emit: started };
         },
         NextPlayed: (_, self) => nextByPerson(self, 1 - self.state.run),
-        Left: (_, self) => ({
-          state: { _tag: 'Idle' },
-          model: NO_STORY,
-          emit: unmarked,
-          ...(isComponent(self) && { command: startOver() }),
-        }),
+        Left: (_, self) => stopping(self, NO_STORY),
+        Stopped: (_, self) => stopping(self, FRESH),
         Ended: ({ report }, self) =>
           isComponent(self) && report.ok
             ? shownAgain(self, report)

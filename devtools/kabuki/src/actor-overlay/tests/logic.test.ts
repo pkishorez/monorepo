@@ -43,12 +43,19 @@ it('shows on its button how far a flow is, while it is closed too', () =>
       at: 1,
       total: 3,
       done: 0.5,
+      isLocked: true,
     } as const;
     s.childEmit('flows', { _tag: 'Marked', mark });
     expect(s.model.mark).toEqual(mark);
   }));
 
-const mark = { _tag: 'Playing', at: 0, total: 3, done: 0 } as const;
+const mark = {
+  _tag: 'Playing',
+  at: 0,
+  total: 3,
+  done: 0,
+  isLocked: true,
+} as const;
 
 it('shrinks to the small player the moment a flow plays, and its button hides and shows that', () =>
   story('Open', (s) => {
