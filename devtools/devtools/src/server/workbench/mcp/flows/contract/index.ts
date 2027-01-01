@@ -66,7 +66,7 @@ export const FlowsTools = Toolkit.make(
   }),
   Tool.make('flows_record', {
     description:
-      'Records flows as videos to show the user, one file for each: what a person does, with a cursor and nothing of DevTools. Takes about 5 seconds for each second of video, one after another. Answers the files, and which are still recording: then ask again, the same.',
+      'Records flows as videos to show the user, one file for each: what a person does, with a cursor, each step’s name and nothing else of DevTools. Takes about 5 seconds for each second of video, one after another. Answers the files, and which are still recording: then ask again, the same.',
     parameters: Schema.Struct({
       ...app,
       flows: Schema.optionalKey(

@@ -2,7 +2,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { createServer } from 'node:net';
-import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { Effect, Layer } from 'effect';
 import { expect, it } from 'vitest';
@@ -11,20 +10,20 @@ import { makeShop } from '../workbench/services/instances/tests/shop.js';
 
 const PATH = '/flows/shop/main/web/';
 
+const isFree = (port: number) =>
+  new Promise<boolean>((resolve) => {
+    const server = createServer()
+      .once('error', () => resolve(false))
+      .listen(port, () => server.close(() => resolve(true)));
+  });
+
+const NEVER_HANDED_OUT = { first: 20_000, many: 10_000 };
+
 const freePorts = async () => {
   for (;;) {
-    const port = await new Promise<number>((resolve) => {
-      const server = createServer().listen(0, () => {
-        const { port: found } = server.address() as AddressInfo;
-        server.close(() => resolve(found));
-      });
-    });
-    const isNextFree = await new Promise<boolean>((resolve) => {
-      const server = createServer()
-        .once('error', () => resolve(false))
-        .listen(port + 1, () => server.close(() => resolve(true)));
-    });
-    if (isNextFree) return port;
+    const { first, many } = NEVER_HANDED_OUT;
+    const port = first + Math.floor(Math.random() * many);
+    if ((await isFree(port)) && (await isFree(port + 1))) return port;
   }
 };
 

@@ -11,7 +11,7 @@ const SIZES = {
 } satisfies Record<VideoSize, unknown>;
 
 const ONLY_THE_APP = `
-  [data-outside-app]:not([data-slot='devtools-pointer']) { display: none !important; }
+  [data-outside-app]:not([data-slot='devtools-pointer'], [data-slot='devtools-caption']) { display: none !important; }
   [data-slot='devtools-pointer'], [data-slot='devtools-pointer'] > * { will-change: transform, opacity; }
   * { caret-color: transparent !important; }
 `;
