@@ -48,49 +48,46 @@ one?**
 - No: it is a **main topic**. It is always told, in two or three lines.
 - Yes: it goes **deeper**. It is never told unasked.
 
-So each main topic ends with a choice: **Go deeper**, or **Next**. Someone who
-knows it already goes on. After going deeper, people come back to the same place.
-In the sidebar the main topics are in sight and the deeper ones are folded.
+So it plays by itself from the first main topic to the last, with a short rest
+between them. A deeper topic is told only when someone picks it on the map. After
+it, the picture zooms out and goes on with the next main topic. In the sidebar the
+main topics are in sight and the deeper ones are folded.
 
 How one topic is told:
 
 1. Go in. Say what it is.
 2. Back out. What comes from it unfolds, or the next topic is marked.
-3. Go into the next one. Never sideways: always back out first, a press in the
-   sidebar included.
+3. Go into the next one. Never sideways: always back out first. Only a topic
+   picked by hand, on the map or in the sidebar, fades straight in.
 
 Also:
 
 - Where there are two answers, both look alike until both are told. Then the one
   not taken turns hollow, and no line leaves it.
 - A topic always has the same place, so people learn where things are.
-- The camera takes 0.5 to 0.8 seconds, ease in and out.
+- The movement is as slow and soft as the voice. The camera takes about 1.2 to
+  1.6 seconds, ease in and out, and moves in the quiet between two sentences.
+- A topic starts straight with its substance. Only its last line may lead on to
+  the next one.
 - One recording for a desktop, where the map goes across, and a phone, where it
   goes down.
 
-### Listening, or going step by step
+### Two controls
 
-It is one story with two paces, not a video and a text. A **step** is one
-sentence. Either the voice moves it on, or the person does. People choose when it
-opens, and can switch at any step without losing their place.
+The voice is the only way through it. There are no steps, no arrows and no text to
+read instead, and the picture itself is not pressed.
 
-- **Listen**: the voice speaks, each word darkens as it is said, and the parts of
-  the picture come in on their own words. It stops at the end of each topic.
-- **Step by step**: the whole sentence is there at once, and the same parts come
-  in by themselves, one after the other. Nothing moves on until Next.
+- **Play or pause.**
+- **The map button**, at the top: a miniature of the map beside the name of the
+  topic. The block being told fills as it goes, and a told one stays filled.
 
-There is no page to read beside it: text that scrolls away from its picture loses
-the parts that come in on a word.
+The map button pauses the voice, and the miniature grows into the place of the
+picture. Topics there open and fold as in the sidebar, as large blocks with small
+pictures. Picking one fades the map out and the topic in, and the voice starts on
+it. Closing the map goes on from the same place. At the end, the map opens by
+itself.
 
-Two kinds of control, kept apart:
-
-- **On the picture, where to go**: any block in sight, the topic above at the top
-  left, and the one after at the top right, for someone who knows this one.
-- **Below it, how it goes on**: back, play or pause, and on, one sentence at a
-  time; the voice, on or off; and a small live map, which shows what is told and
-  where you are, and opens the whole map.
-
-Keys: left and right for a step, up for the topic above, space to pause.
+Keys: space to pause, Esc to close the map.
 
 The map, with what goes deeper in brackets:
 
