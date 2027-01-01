@@ -49,6 +49,8 @@ export interface ListedFlow {
   readonly story: ReadonlyArray<string>;
   /** Of a component's states only: their names, in order. */
   readonly states?: ReadonlyArray<string>;
+  /** Of a Flow on the happy path only, made with `Flow.happy`. */
+  readonly isHappy?: boolean;
 }
 
 /** Everything a world's flows hold: the named ones, and what others can be made of. */
@@ -99,6 +101,7 @@ const walk = (flows: Flows, parent: ListedFlow | null): ReadonlyArray<Found> =>
       ...(one._tag === 'States' && {
         states: one.states.map(({ name }) => name),
       }),
+      ...(one._tag === 'Flow' && one.isHappy && { isHappy: true }),
     };
     return one._tag === 'Group'
       ? [{ listed, flow: null }, ...walk(one.flows, listed)]

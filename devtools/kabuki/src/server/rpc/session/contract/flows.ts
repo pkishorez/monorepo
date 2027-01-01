@@ -13,6 +13,7 @@ export const ListedFlows = Schema.Struct({
       parent: Schema.NullOr(Schema.String),
       story: Words,
       states: Schema.optionalKey(Words),
+      isHappy: Schema.optionalKey(Schema.Boolean),
     }),
   ),
   openings: Schema.Array(

@@ -102,6 +102,11 @@ export const flows = Flow.group('Assistant', {
 - Its id is the Place and its name, `the-chats-assistant/opens-dinner`. A Flow's
   is its groups' keys and its own, `assistant/chats/talking/first-chat`.
 
+- **`Flow.happy`** in place of `Flow.make` marks a Flow as the happy path: one journey
+  through one screen, in which all goes well. It goes on from step to step, so whoever
+  watches sees nothing twice. DevTools can list these alone. What is refused, lost or
+  tried again is a Flow of its own, and a Flow the journey covers in full is not needed.
+
 ### Acts
 
 | Act                        | What it does                                                    |

@@ -70,8 +70,12 @@ export const instantWalk: Ask = {
   ends: 'That is all 60 of them.',
 };
 
+export const firstHalf = 'What can I cook';
+
+export const secondHalf = 'tonight?';
+
 export const dinner: Ask = {
-  prompt: 'What can I cook tonight?',
+  prompt: `${firstHalf} ${secondHalf}`,
   about: 'It thinks first, then answers',
   answer: [
     { thinks: 'Something quick, with what is there.' },

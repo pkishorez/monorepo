@@ -188,6 +188,7 @@ export const Flows = FlowsShape.build({
       hasSound: false,
       tab: 'flows',
       isListed: false,
+      isHappyOnly: false,
       folds: {},
       results: {},
       ...NO_STORY,
@@ -202,6 +203,7 @@ export const Flows = FlowsShape.build({
     NotesRead: ({ notes, seen }) => ({ model: { notes, seen } }),
     Ticked: ({ id, isSeen }, self) => ticking(self, flowOfRow(id), isSeen),
     AutoplayTurned: ({ isOn }) => ({ model: { isAutoplay: isOn } }),
+    HappyTurned: ({ isOn }) => ({ model: { isHappyOnly: isOn } }),
     ListTurned: ({ isOn }) => ({ model: { isListed: isOn } }),
     SoundKnown: ({ isOn }) => ({ model: { hasSound: isOn } }),
     SoundTurned: ({ isOn }) => ({

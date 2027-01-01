@@ -55,6 +55,16 @@ describe('Flow', () => {
     expect(Flow.pathThrough(world, desk.story)).toBe(flows['the-desk']);
   });
 
+  it('lists which Flows are on the happy path', () => {
+    const { flows } = Flow.list({
+      flows: {
+        well: Flow.happy('All goes well', [start]),
+        other: Flow.make('Something else', [start]),
+      },
+    });
+    expect(flows.map(({ isHappy }) => isHappy)).toEqual([true, undefined]);
+  });
+
   it('refuses two states of one name, as an id must stand for one', () => {
     const twice = [{ name: 'Empty' }, { name: 'Empty' }];
     expect(() =>

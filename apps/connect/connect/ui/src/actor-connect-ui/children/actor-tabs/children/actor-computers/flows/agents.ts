@@ -59,6 +59,17 @@ export const opensClaude = opensClaudeWhen(
   NOT_READY,
 );
 
+export const signsInAtOnce = accountPage.step('Signs in with the right code', {
+  do: [
+    onMacbook(accounts.do.AcceptCodes()),
+    press('Sign in'),
+    ...givesCode('right'),
+  ],
+  see: [text('Usage'), button('Sign out')],
+  needs: [facts.signedOut, facts.onClaude],
+  ends: [facts.signedOut],
+});
+
 export const codeIsRefused = accountPage.step('Signs in with a wrong code', {
   do: [
     onMacbook(accounts.do.RefuseCodes()),
@@ -214,15 +225,43 @@ export const approves = accountPage.step('Says yes on ChatGPT’s page', {
   gives: [facts.chatGpt],
 });
 
+const findsDeepSeek = [
+  press('Add an account'),
+  Act.click(text('Another provider')),
+  Act.type(label('Search providers'), 'deep'),
+  press(DEEPSEEK),
+];
+
+const keyIsTaken = [text('Signed in'), button('See its models, 1')];
+
+export const addsWithRightKey = computers.step(
+  `Finds ${DEEPSEEK}, and gives its key`,
+  {
+    do: [
+      onMacbook(accounts.do.AcceptCodes()),
+      ...findsDeepSeek,
+      ...givesKey('right'),
+    ],
+    to: accountPage,
+    see: keyIsTaken,
+    unless: [...AWAY, facts.several, facts.withKey],
+    gives: [facts.withKey],
+  },
+);
+
+export const goesBackToAll = accountPage.step('Goes back to all three', {
+  do: [goesBack],
+  to: computers,
+  see: [text(WORK), text('ChatGPT'), text(DEEPSEEK)],
+  needs: [facts.chatGpt, facts.withKey],
+});
+
 export const addsWithKey = computers.step(
   `Finds ${DEEPSEEK}, and gives a wrong key`,
   {
     do: [
       onMacbook(accounts.do.RefuseCodes()),
-      press('Add an account'),
-      Act.click(text('Another provider')),
-      Act.type(label('Search providers'), 'deep'),
-      press(DEEPSEEK),
+      ...findsDeepSeek,
       ...givesKey('wrong'),
     ],
     to: accountPage,
@@ -239,7 +278,7 @@ export const addsWithKey = computers.step(
 
 export const givesRightKey = accountPage.step('Gives the right key', {
   do: [onMacbook(accounts.do.AcceptCodes()), ...givesKey('right')],
-  see: [text('Signed in'), button('See its models, 1')],
+  see: keyIsTaken,
   needs: [facts.withKey],
 });
 

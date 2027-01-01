@@ -267,6 +267,40 @@ describe('The list', () => {
     }));
 });
 
+describe('The happy path alone', () => {
+  const happy = {
+    ...LISTED,
+    flows: LISTED.flows.map((one) =>
+      one.id === 'notes/drops' ? { ...one, isHappy: true } : one,
+    ),
+  };
+
+  it('is listed unfolded, counted and played, and the rest is left out', () =>
+    story((s) => {
+      s.resolve('notes', noted).send({ _tag: 'HappyTurned', isOn: true });
+      expect(flowRows(seen(s))).toMatchObject([
+        { id: 'notes', count: 1 },
+        { id: 'notes/drops' },
+      ]);
+      expect(changedRows(seen(s))).toMatchObject([{ id: 'changed:' }]);
+      plays(s, 'notes');
+      expect(s.model.flow).toBe('notes/drops');
+      expect(nextFlow(seen(s))).toBeNull();
+    }, happy));
+
+  it('leaves the states of components as they are', () =>
+    story((s) => {
+      s.send({ _tag: 'HappyTurned', isOn: true }).send({
+        _tag: 'TabPicked',
+        tab: 'states',
+      });
+      expect(flowRows(seen(s)).map(({ id }) => id)).toEqual([
+        'notes',
+        'notes/page',
+      ]);
+    }, happy));
+});
+
 describe('What an agent changed', () => {
   it('says how each went, and how many are left to check', () =>
     story((s) => {

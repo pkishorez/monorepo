@@ -40,6 +40,7 @@ export const FlowsShape = Actor.define('Flows', {
     report: Schema.NullOr(FlowReport),
     isAdding: Schema.Boolean,
     isListed: Schema.Boolean,
+    isHappyOnly: Schema.Boolean,
     folds: Schema.Record(Schema.String, Schema.Boolean),
     results: Schema.Record(Schema.String, FlowReport),
   },
@@ -102,6 +103,11 @@ export const FlowsShape = Actor.define('Flows', {
       title: 'Fold a group',
       description:
         'Shows or hides the flows of a group, or the steps that may be added from it',
+    }),
+    HappyTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'Show only the happy path',
+      description:
+        'Whether the list holds only the flows on the happy path, unfolded, or all of them',
     }),
     SpeedPicked: Schema.Struct({ speed: FlowSpeed }).annotate({
       title: 'Pick a speed',

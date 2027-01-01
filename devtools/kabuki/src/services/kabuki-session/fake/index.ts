@@ -87,6 +87,7 @@ const FLOWS: ListedFlows = {
       depth: 1,
       parent: 'notes',
       story: ['opens', 'notes/writes', 'writing/saves'],
+      isHappy: true,
     },
     {
       id: 'notes/loses-one',

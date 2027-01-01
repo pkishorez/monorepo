@@ -23,6 +23,7 @@ const facts = {
   own: 'a flow of their own',
   going: 'changed flows playing one after another',
   failed: 'a flow that failed',
+  happy: 'only the happy path',
   states: 'the states of a component',
 };
 
@@ -119,7 +120,7 @@ export const opensOne = list.step('Opens one', {
   do: [press('Notes'), press('Keeps a note')],
   to: opened,
   see: [button('Play'), button('Writes a note')],
-  unless: [facts.changed],
+  unless: [facts.changed, facts.happy],
 });
 
 export const playsIt = opened.step('Plays it', {
@@ -184,13 +185,28 @@ export const breaksOnTheWay = list.step('Plays one, and its last step fails', {
   to: opened,
   see: [button('Hide the player, it failed'), isHidden],
   gives: [facts.failed],
-  unless: [facts.changed],
+  unless: [facts.changed, facts.happy],
 });
 
 export const readsWhy = opened.step('Shows the flows, and reads why', {
   do: [press('Show it all')],
   see: [text(NO_ROOM), text('Failed at step 3')],
   needs: [facts.failed],
+});
+
+export const keepsToHappy = list.step('Shows only the happy path', {
+  about: 'Its groups are open, and the other flows are gone',
+  do: [press('Happy path')],
+  see: [button('Keeps a note'), button('Loses a note').absent()],
+  unless: [facts.changed],
+  gives: [facts.happy],
+});
+
+export const showsAllAgain = list.step('Shows all the flows again', {
+  do: [press('Happy path'), press('Notes')],
+  see: [button('Keeps a note'), button('Loses a note')],
+  needs: [facts.happy],
+  ends: [facts.happy],
 });
 
 export const beginsNew = list.step('Begins a flow of their own', {
