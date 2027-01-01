@@ -86,6 +86,8 @@ two screens, the list and one Flow, and nothing on either moves by itself.
   at most and within 1.5 seconds, with the field lit around its edge, and is back when
   they are done. What a Fake does, such
   as the phone's back, has none. It stands still while paused, and Instant has none.
+  It is drawn on a layer of its own, so that an iPhone's Safari has no old pieces of it to
+  leave behind as it moves.
 - **Sounds**, the speaker, makes its clicks and typing heard. It is off
   until turned on, and kept on this device. An iPhone set to silent stays silent.
   Turned on from another page, they are heard once the app's own page was tapped.

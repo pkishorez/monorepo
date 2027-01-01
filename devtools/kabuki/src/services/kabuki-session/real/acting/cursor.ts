@@ -23,6 +23,7 @@ const CURSOR: Styles = {
   left: `${-TIP}px`,
   top: `${-TIP}px`,
   transformOrigin: `${TIP}px ${TIP}px`,
+  willChange: 'transform',
 };
 
 const aimAt = (element: Element, act: Touch['act']): Point => {
