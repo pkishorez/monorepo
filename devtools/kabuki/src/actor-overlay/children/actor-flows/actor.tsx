@@ -14,18 +14,26 @@ import {
 import { FlowsShape } from './shape.ts';
 import {
   canGoOnWith,
+  currentStep,
   firstIn,
-  hasPassed,
+  goingOn,
+  hasNextState,
   flowOfRow,
   flowStory,
+  isComponent,
   isFlagged,
   isGroup,
+  isResting,
+  isSeenThrough,
   isStep,
+  isStill,
   listOfRow,
   markPlaying,
   nextFlow,
+  playedFrom,
+  tabOf,
 } from './shared/index.ts';
-import { Body } from './view/index.ts';
+import { Body, Strip } from './view/index.ts';
 
 type Data = InstanceOf<typeof FlowsShape>;
 
@@ -50,17 +58,27 @@ interface Going {
 
 const START: Going = { run: 0, isPaused: false };
 
-const startPlaying = (self: Data, from: number, going: Going) => {
-  const state = { _tag: 'Playing' as const, ...going, from, at: null };
+const startPlaying = (self: Data, at: number, going: Going, isSeen = true) => {
+  const state = {
+    _tag: 'Playing' as const,
+    ...going,
+    ...playedFrom(self, at, isSeen),
+    at: null,
+  };
   return { state, model: FRESH, emit: markPlaying({ ...self, state }) };
 };
 
 const byPerson = <Playing extends ReturnType<typeof startPlaying>>(
   playing: Playing,
-) => ({ ...playing, emit: [playing.emit, started] });
+) => ({
+  ...playing,
+  emit:
+    playing.state.stops.length > 0 ? [playing.emit] : [playing.emit, started],
+});
 
 const goTo = (self: Data, to: number, going: Going) => {
   if (!isStep(self, to)) return {};
+  if (isComponent(self)) return startPlaying(self, to, going, false);
   const { speed } = self.model;
   return byPerson({
     ...startPlaying(self, to, going),
@@ -81,6 +99,7 @@ const playFlow = (
     ...self.model,
     ...FRESH,
     ...opened,
+    tab: tabOf(self, opened.flow),
     story: flowStory(self, opened.flow),
   };
   return {
@@ -95,6 +114,19 @@ const playNext = (self: Data, run: number) => {
   return next === null
     ? null
     : playFlow(self, { flow: next.id, within, isAutoplay }, run);
+};
+
+const goOn = (self: InstanceOf<typeof FlowsShape, 'Playing'>) => {
+  const run = 1 - self.state.run;
+  if (!hasNextState(self)) return playNext(self, run);
+  if (!isStill(self))
+    return startPlaying(self, currentStep(self) + 1, { run, isPaused: false });
+  const state = goingOn(self);
+  return {
+    state,
+    emit: markPlaying({ ...self, state }),
+    command: setSpeed({ speed: 1 }),
+  };
 };
 
 const ticking = (self: Data, id: string, isSeen: boolean) => {
@@ -128,6 +160,18 @@ const ending = (self: Data, report: FlowReport) => {
   };
 };
 
+const seenThrough = (self: Data, flow: string) => {
+  const ticked = isFlagged(self, flow) ? ticking(self, flow, true) : {};
+  const passed: FlowReport = { ok: true, steps: [], failure: null };
+  return {
+    ...ticked,
+    model: {
+      ...ticked.model,
+      results: { ...self.model.results, [flow]: passed },
+    },
+  };
+};
+
 const paced = (
   { state }: Pick<InstanceOf<typeof FlowsShape, 'Playing'>, 'state'>,
   speed: number,
@@ -151,6 +195,7 @@ export const Flows = FlowsShape.build({
       seen: [],
       speed: 1,
       hasSound: false,
+      tab: 'flows',
       folds: {},
       results: {},
       ...NO_STORY,
@@ -175,6 +220,11 @@ export const Flows = FlowsShape.build({
     listed: { run: listFlows },
     notes: { run: readNotes },
     sound: { each: () => ['kept'], run: readSound },
+    rest: {
+      each: (self) =>
+        isResting(self) ? [`${self.model.flow}/${currentStep(self)}`] : [],
+      run: rest,
+    },
   },
   states: {
     Idle: {
@@ -193,6 +243,7 @@ export const Flows = FlowsShape.build({
               }
             : {},
         AddingTurned: ({ isAdding }) => ({ model: { isAdding } }),
+        TabPicked: ({ tab }) => ({ model: { ...NO_STORY, tab } }),
         Left: () => ({ model: NO_STORY }),
         FlowOpened: ({ id }, self) => {
           const flow = flowOfRow(id);
@@ -202,6 +253,7 @@ export const Flows = FlowsShape.build({
             : {
                 model: {
                   ...NO_STORY,
+                  tab: tabOf(self, flow),
                   flow,
                   story,
                   within: listOfRow(id),
@@ -212,8 +264,9 @@ export const Flows = FlowsShape.build({
         PickPlayed: ({ id }, self) => {
           const flow = firstIn(self, id);
           if (flow === undefined) return {};
-          const isAutoplay = isGroup(self, id);
-          const within = isAutoplay ? id : listOfRow(id);
+          const isAll = isGroup(self, id);
+          const isAutoplay = isAll || tabOf(self, flow) === 'states';
+          const within = isAll ? id : listOfRow(id);
           return byPerson(playFlow(self, { flow, within, isAutoplay }, 0));
         },
         NextPlayed: (_, self) => {
@@ -222,49 +275,68 @@ export const Flows = FlowsShape.build({
         },
         Rested: (_, self) => playNext(self, 0) ?? {},
         SpeedPicked: ({ speed }) => ({ model: { speed } }),
-        Played: (_, self) => goTo(self, 0, START),
+        Played: (_, self) =>
+          isComponent(self)
+            ? {
+                ...startPlaying(self, 0, START),
+                model: { ...FRESH, isAutoplay: true },
+              }
+            : goTo(self, 0, START),
         Sought: ({ to }, self) => goTo(self, to, START),
-      },
-      workers: {
-        rest: {
-          each: (self) =>
-            self.model.isAutoplay && hasPassed(self) && nextFlow(self) !== null
-              ? [`${self.model.flow}`]
-              : [],
-          run: rest,
-        },
       },
     },
     Playing: {
       on: {
         Reached: ({ at }, self) => {
           const state = { ...self.state, at };
-          return { state, emit: markPlaying({ ...self, state }) };
+          const now = { ...self, state };
+          const { flow } = self.model;
+          return {
+            ...(flow !== null && isSeenThrough(now) && seenThrough(now, flow)),
+            state,
+            emit: markPlaying(now),
+          };
         },
         Sought: ({ to }, self) =>
           goTo(self, to, {
             run: 1 - self.state.run,
             isPaused: self.state.isPaused,
           }),
+        Played: (_, self) =>
+          isComponent(self)
+            ? startPlaying(self, currentStep(self), {
+                run: 1 - self.state.run,
+                isPaused: false,
+              })
+            : {},
         SpeedPicked: ({ speed }, self) =>
-          speed === 'instant' || self.model.speed === 'instant'
+          isComponent(self) ||
+          speed === 'instant' ||
+          self.model.speed === 'instant'
             ? {}
             : {
                 model: { speed },
                 ...(!self.state.isPaused && paced(self, speed, false)),
               },
         Paused: (_, self) =>
-          self.model.speed === 'instant'
+          isComponent(self) || self.model.speed === 'instant'
             ? {}
             : paced(self, self.model.speed, true),
         Resumed: (_, self) =>
-          self.model.speed === 'instant'
+          isComponent(self) || self.model.speed === 'instant'
             ? {}
             : { ...paced(self, self.model.speed, false), emit: started },
         NextPlayed: (_, self) => {
+          if (isComponent(self)) return goOn(self) ?? {};
           const playing = playNext(self, 1 - self.state.run);
           return playing === null ? {} : byPerson(playing);
         },
+        Rested: (_, self) => (isComponent(self) ? (goOn(self) ?? {}) : {}),
+        Stopped: () => ({
+          state: { _tag: 'Idle' },
+          model: { isAutoplay: false },
+          emit: unmarked,
+        }),
         Left: () => ({
           state: { _tag: 'Idle' },
           model: NO_STORY,
@@ -290,3 +362,5 @@ export const Flows = FlowsShape.build({
 });
 
 export const FlowsView = View.make(Flows, (self) => <Body {...self} />);
+
+export const StripView = View.make(Flows, (self) => <Strip {...self} />);

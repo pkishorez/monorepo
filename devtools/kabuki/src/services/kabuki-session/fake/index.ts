@@ -19,6 +19,7 @@ const App = Schema.Struct({
   broken: Schema.Record(Schema.String, Schema.String),
   link: Link,
   stepsLet: Schema.Number,
+  isStill: Schema.Boolean,
   hasSound: Schema.Boolean,
 });
 
@@ -95,6 +96,20 @@ const FLOWS: ListedFlows = {
       depth: 1,
       parent: 'notes',
       story: ['opens', 'notes/writes', 'writing/throws-it-away'],
+    },
+    {
+      id: 'notes/the-page',
+      kind: 'states',
+      name: 'The page',
+      depth: 1,
+      parent: 'notes',
+      story: ['opens', 'notes/writes', 'writing/saves'],
+      states: [
+        { id: 'empty', name: 'Empty', about: null, step: 0 },
+        { id: 'written', name: 'Written', about: 'Not saved yet', step: 1 },
+        { id: 'saved', name: 'Saved', about: null, step: 2 },
+      ],
+      of: [{ by: 'role', value: 'article' }],
     },
   ],
   openings: [
@@ -195,6 +210,7 @@ export const session = Fake.make({
     broken: {},
     link: named('notes'),
     stepsLet: 0,
+    isStill: false,
     hasSound: false,
   },
   controls: {
@@ -250,7 +266,7 @@ export const session = Fake.make({
       startOver: () => Effect.void,
       link: () => Stream.map(SubscriptionRef.changes(state), (app) => app.link),
       flows: () => Effect.succeed(FLOWS),
-      playFlow: ({ story, speed, from = 0 }) =>
+      playFlow: ({ story, speed, from = 0, stops = [] }) =>
         Stream.callback((queue) =>
           Queue.into(
             Effect.gen(function* () {
@@ -260,24 +276,44 @@ export const session = Fake.make({
               yield* SubscriptionRef.update(state, (app) => ({
                 ...app,
                 stepsLet: from,
+                isStill: false,
               }));
+              const stand = (step: number) =>
+                Effect.gen(function* () {
+                  if (!stops.includes(step)) return;
+                  yield* SubscriptionRef.update(state, (app) => ({
+                    ...app,
+                    isStill: true,
+                  }));
+                  yield* Queue.offer(queue, {
+                    _tag: 'At',
+                    at: { step, act: null, at: step, isStill: true },
+                  });
+                  yield* Fake.until(state, ({ isStill }) => !isStill);
+                });
               const { broken } = yield* SubscriptionRef.get(state);
               const report = reported(story, broken);
               const last = report.failure?.step ?? story.length - 1;
+              yield* stand(from - 1);
               for (let step = from; step <= last; step++) {
                 yield* Queue.offer(queue, {
                   _tag: 'At',
                   at: { step, act: null, at: step },
                 });
-                if (speed !== 'instant')
+                if (speed !== 'instant' && stops.length === 0)
                   yield* Fake.until(state, ({ stepsLet }) => stepsLet > step);
+                if (step !== report.failure?.step) yield* stand(step);
               }
               yield* Queue.offer(queue, { _tag: 'Ended', report });
             }),
             queue,
           ),
         ),
-      setFlowSpeed: () => Effect.void,
+      setFlowSpeed: ({ speed }) =>
+        SubscriptionRef.update(state, (app) => ({
+          ...app,
+          isStill: app.isStill && speed === 0,
+        })),
       flowSound: () =>
         Effect.map(SubscriptionRef.get(state), ({ hasSound }) => hasSound),
       setFlowSound: ({ isOn }) =>

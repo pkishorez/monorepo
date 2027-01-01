@@ -40,10 +40,16 @@ export const playStory = (self: Self) => {
     const { model, state } = yield* self.get;
     if (state._tag !== 'Playing') return;
     const { story, speed } = model;
-    const { from, isPaused } = state;
+    const { from, stops, isPaused } = state;
+    const pace = stops.length > 0 ? 1 : speed;
     const session = yield* KabukiSession;
     yield* Stream.runForEach(
-      session.playFlow({ story, speed: isPaused ? 0 : speed, from }),
+      session.playFlow({
+        story,
+        speed: isPaused ? 0 : pace,
+        from,
+        stops,
+      }),
       (news) => {
         switch (news._tag) {
           case 'At':

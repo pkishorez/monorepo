@@ -27,6 +27,7 @@ const FRAME: Styles = {
   overflow: 'hidden',
   pointerEvents: 'none',
   zIndex: '2147483647',
+  transition: 'opacity 180ms',
 };
 
 const uneven = (at: number) => {
@@ -98,6 +99,7 @@ const drawn = (clock: FlowStage['clock']) => {
   return {
     shows: (next: Touch) => {
       touch = next;
+      frame.style.opacity = '1';
       since = clock.now();
       if (next.phase === 'Presses') {
         const pressed = { ...next, element: pressedBy(next.element) };
@@ -107,6 +109,10 @@ const drawn = (clock: FlowStage['clock']) => {
       if (next.phase !== 'Goes') return;
       cursor.leaves();
       raise();
+    },
+    rests: () => {
+      press.lifted();
+      frame.style.opacity = '0';
     },
     letsGo: () => press.goesUp(clock.now()),
     stop: () => {
@@ -162,16 +168,26 @@ const acted =
     }
   };
 
+interface Hands {
+  readonly acts: (touch: Touch) => Effect.Effect<void>;
+  readonly rest: Effect.Effect<void>;
+}
+
+export const NO_HANDS: Hands = { acts: () => Effect.void, rest: Effect.void };
+
 export const acting = (
   clock: FlowStage['clock'],
   onSound: OnSound,
-): Effect.Effect<(touch: Touch) => Effect.Effect<void>, never, Scope.Scope> =>
+): Effect.Effect<Hands, never, Scope.Scope> =>
   typeof document === 'undefined'
-    ? Effect.succeed(() => Effect.void)
+    ? Effect.succeed(NO_HANDS)
     : Effect.map(
         Effect.acquireRelease(
           Effect.sync(() => drawn(clock)),
           ({ stop }) => Effect.sync(stop),
         ),
-        (page) => acted(clock, page, onSound),
+        (page) => ({
+          acts: acted(clock, page, onSound),
+          rest: Effect.sync(page.rests),
+        }),
       );

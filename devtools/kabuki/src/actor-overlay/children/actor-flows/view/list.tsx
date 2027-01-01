@@ -1,4 +1,4 @@
-import { PlayIcon } from 'lucide-react';
+import { PlayIcon, SquareDashedIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import {
   List,
@@ -71,7 +71,7 @@ function One({
   onOpen,
   onTick,
 }: { readonly row: FlowRow } & Pick<Presses, 'onOpen' | 'onTick'>) {
-  const { id, name, why, mark, isSeen } = row;
+  const { id, name, why, mark, isSeen, states } = row;
   return (
     <>
       {isSeen !== null && (
@@ -97,7 +97,14 @@ function One({
       >
         {isSeen === null && (
           <ListCheck>
-            <Mark mark={mark} />
+            {states > 0 && mark === 'None' ? (
+              <SquareDashedIcon
+                aria-hidden
+                className="size-4 text-muted-foreground"
+              />
+            ) : (
+              <Mark mark={mark} />
+            )}
           </ListCheck>
         )}
         <ListText>
@@ -112,6 +119,11 @@ function One({
             </span>
           )}
         </ListText>
+        {states > 0 && (
+          <span className="text-caption text-muted-foreground tabular-nums">
+            {states === 1 ? '1 state' : `${states} states`}
+          </span>
+        )}
       </button>
     </>
   );

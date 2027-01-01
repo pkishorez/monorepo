@@ -7,6 +7,10 @@ import {
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '@kestack/web-platform/ui/components/segmented-control';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import {
   changedRows,
@@ -15,11 +19,14 @@ import {
   flowRows,
   flowSaid,
   hasFlows,
+  hasStates,
+  isComponent,
   isInFlow,
   isListed,
+  leftIn,
   partRows,
 } from '../shared/index.ts';
-import type { FlowsShape } from '../shape.ts';
+import type { FlowsShape, Tab } from '../shape.ts';
 import { Choices } from './choices.tsx';
 import { Header } from './header.tsx';
 import { FlowRows } from './list.tsx';
@@ -46,6 +53,40 @@ function Sound({ model, send }: Self) {
   );
 }
 
+const TABS: ReadonlyArray<{ readonly tab: Tab; readonly name: string }> = [
+  { tab: 'flows', name: 'Flows' },
+  { tab: 'states', name: 'States' },
+];
+
+function Tabs(self: Self) {
+  return (
+    <SegmentedControl<Tab>
+      aria-label="What to show"
+      value={self.model.tab}
+      onValueChange={(tab) => {
+        if (tab !== null) self.send({ _tag: 'TabPicked', tab });
+      }}
+    >
+      {TABS.map(({ tab, name }) => {
+        const left = leftIn(self, tab);
+        return (
+          <SegmentedControlItem key={tab} value={tab} aria-label={name}>
+            {name}
+            {left > 0 && (
+              <span
+                aria-hidden
+                className="text-caption text-muted-foreground tabular-nums"
+              >
+                {left}
+              </span>
+            )}
+          </SegmentedControlItem>
+        );
+      })}
+    </SegmentedControl>
+  );
+}
+
 function FlowList(self: Self) {
   const { send } = self;
   if (!isListed(self))
@@ -69,25 +110,32 @@ function FlowList(self: Self) {
       send({ _tag: 'Ticked', id, isSeen }),
   };
   const changed = changedRows(self);
+  const isOfFlows = self.model.tab === 'flows';
   return (
     <>
-      <Header title="Flows">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground"
-          aria-label="New flow"
-          title="New flow"
-          onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
-        >
-          <PlusIcon aria-hidden />
-        </Button>
+      <Header title={hasStates(self) ? <Tabs {...self} /> : 'Flows'}>
+        {isOfFlows && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground"
+            aria-label="New flow"
+            title="New flow"
+            onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
+          >
+            <PlusIcon aria-hidden />
+          </Button>
+        )}
       </Header>
       <Scroll>
         {changed.length > 0 && (
           <FlowRows label="Changed" rows={changed} {...presses} />
         )}
-        <FlowRows label="Flows" rows={flowRows(self)} {...presses} />
+        <FlowRows
+          label={isOfFlows ? 'Flows' : 'States'}
+          rows={flowRows(self)}
+          {...presses}
+        />
       </Scroll>
     </>
   );
@@ -103,6 +151,7 @@ function OneFlow({
   const { model, send } = self;
   const { isAdding, story, flow } = model;
   const next = flow === null ? choices(self) : [];
+  const isOfStates = isComponent(self);
   return (
     <>
       <Header
@@ -112,18 +161,20 @@ function OneFlow({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Back to the flows"
+            aria-label={isOfStates ? 'Back to the states' : 'Back to the flows'}
             onClick={onBack}
           >
             <ChevronLeftIcon aria-hidden />
           </Button>
         }
       >
-        <Sound {...self} />
+        {!isOfStates && <Sound {...self} />}
       </Header>
       <Scroll key={flow}>
         {story.length > 0 && (
           <Steps
+            label={isOfStates ? 'States' : 'Steps'}
+            title={isOfStates ? 'Show this state' : 'Play from here'}
             rows={partRows(self)}
             onPlayFrom={(to) => send({ _tag: 'Sought', to })}
           />

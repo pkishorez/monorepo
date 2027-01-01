@@ -7,7 +7,7 @@ export function Header({
   back,
   children,
 }: {
-  readonly title: string;
+  readonly title: ReactNode;
   readonly said?: string | null;
   readonly back?: ReactNode;
   readonly children: ReactNode;
