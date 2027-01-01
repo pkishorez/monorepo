@@ -207,6 +207,8 @@ of its parts:
 - One clip for each sentence, with a time for every word, so changing one
   sentence means recording one sentence.
 - Listen to both ends of every new clip: no word cut off, no stray sound.
+- No breaths. The voice breathes in before it speaks, and the recorder makes each
+  one silent, so nothing but words is heard.
 - Never put a key for the voice service in the repo, in a log or in a reply.
 
 ## Pictures and movement

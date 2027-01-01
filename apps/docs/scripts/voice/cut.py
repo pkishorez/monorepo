@@ -9,6 +9,8 @@ import wave
 import numpy as np
 import whisper
 
+from breath import without_breaths
+
 FRAME = 0.02
 LONGEST_TAIL = 0.6
 
@@ -81,7 +83,13 @@ def main(path, lines_path, folder):
     sound = wave.open(path)
     rate = sound.getframerate()
     samples = np.frombuffer(sound.readframes(sound.getnframes()), np.int16)
-    samples = samples.astype(float)
+    samples = without_breaths(samples.astype(float), rate)
+    clean = f"{path}.clean.wav"
+    with wave.open(clean, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(samples.astype(np.int16).tobytes())
     step = int(rate * FRAME)
     loud = np.array(
         [
@@ -112,7 +120,7 @@ def main(path, lines_path, folder):
             known = max(0, round(heard[at[k]]["start"] - start, 2)) if k in at else known
             times.append(known)
         to = os.path.join(folder, line["clip"])
-        save(path, start, end - start, to)
+        save(clean, start, end - start, to)
         if not is_whole(model, to, words[n]):
             print("Listen to this one:", line["clip"], file=sys.stderr)
         told.append({**line, "seconds": round(end - start, 2), "at": times})
