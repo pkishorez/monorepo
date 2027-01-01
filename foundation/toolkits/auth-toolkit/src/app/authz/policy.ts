@@ -33,7 +33,7 @@ type RpcPolicy<Self> = RpcMiddleware.ServiceClass<
 >;
 
 interface NeedsLabel {
-  readonly 'a policy goes on a call after Authz.required or Authz.shared': never;
+  readonly 'a policy goes on a call after Authz.ownApps or Authz.thirdParty': never;
 }
 
 type OnRpc<R, Self> = R extends Rpc.Any
@@ -155,7 +155,7 @@ export const Policy =
         for (const [call, marked] of callsOf(target)) {
           if (!knowsCaller(marked as Rpc.AnyWithProps)) {
             throw new Error(
-              `Authz: "${name}" is on "${call}", which has no Authz.required or Authz.shared yet. The label goes first.`,
+              `Authz: "${name}" is on "${call}", which has no Authz.ownApps or Authz.thirdParty yet. The label goes first.`,
             );
           }
         }

@@ -16,7 +16,7 @@ credential is the Auth Worker's cookie, which page code never reads. A
 **OAuth** caller is someone else's program, such as an MCP client, holding an
 Access Token after consent; the toolkit ships nothing for that side. The
 root door is the contract both sides import: `Authz`, which labels every call
-`public`, `required` or `shared(permission)`, the same for RPC, HttpApi and
+`public`, `ownApps` or `thirdParty(permission)`, the same for RPC, HttpApi and
 MCP tools. `server` is its other half: `Guard.make` lists who may call an API,
 and one `serve` per protocol answers with it. Who may call what, end to end, is
 in [docs/access.md](./docs/access.md).
@@ -60,6 +60,8 @@ and Test Users gone, one Sign-in fake
 [ADR 0024](./docs/adr/0024-test-users-go-one-sign-in-fake.md),
 every call labelled and every caller listed
 [ADR 0033](./docs/adr/0033-every-call-is-labelled-and-every-caller-listed.md),
+the names of its labels
+[ADR 0035](./docs/adr/0035-labels-say-own-apps-and-third-party.md),
 a native app's web view signing in through the system's sheet
 [ADR 0025](./docs/adr/0025-a-native-app-signs-its-web-view-in-through-the-system-sheet-and-a-pkce-bound-code.md),
 and a native app that serves its own pages being a Device
@@ -93,8 +95,8 @@ Peer dependencies, all optional; install the ones your doors need:
 | Export                                                                  | What it does                                                                                                                                                                                                                  |
 | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Authz.public`                                                          | Labels one call open to anyone, signed in or not.                                                                                                                                                                             |
-| `Authz.required`                                                        | Labels a call, an endpoint or a group of them open to people in your own websites and apps, never to someone else's app.                                                                                                      |
-| `Authz.shared`                                                          | `Authz.shared(permission)`: as `required`, and also open to someone else's app that the person gave that permission. The one label an MCP tool takes.                                                                         |
+| `Authz.ownApps`                                                         | Labels a call, an endpoint or a group of them open to people in your own websites and apps, never to someone else's app.                                                                                                      |
+| `Authz.thirdParty`                                                      | `Authz.thirdParty(permission)`: as `ownApps`, and also open to someone else's app that the person gave that permission. The one label an MCP tool takes.                                                                      |
 | `Authz.Permissions`                                                     | Declares what someone else's app may ever be allowed, by area, with the words a person reads.                                                                                                                                 |
 | `Authz.Policy`                                                          | Declares a rule about people, such as admins only: `check` puts it on a labelled call, `layer` decides it on the server.                                                                                                      |
 | `Authz.User`                                                            | The Service a handler reads the caller's Principal from: the person, and the app they use.                                                                                                                                    |
@@ -171,15 +173,15 @@ server it runs. All answer CORS and, with `thirdParties`, the API's Protected
 Resource Metadata; the two WebSocket ones do neither. Both check a call the same
 way, and close a socket whose person signed out or changed.
 
-| Export                                             | What it does                                                                                                                                                                                                 |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                                                                                |
-| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`.                                                                |
-| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                                                                                        |
-| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                                                                                       |
-| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                                                                                   |
-| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                                                                                         |
-| `serveTools` from `mcp`                            | Answers tools that are read anew on each request, for the caller asking, such as another server's: each a `SharedTool`, with its `permission` and its `call`. `resources` adds what may be read beside them. |
+| Export                                             | What it does                                                                                                                                                                                                     |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `serve` from `rpc/http`                            | Answers an RpcGroup over HTTP: `serve(guard, group, handlers, { services })`.                                                                                                                                    |
+| `serve` from `rpc/websocket/long-running`          | Answers an RpcGroup over WebSockets in a program that keeps running: `serve(guard, group, handlers, { path })`, a route for its `HttpRouter`.                                                                    |
+| `serve` from `rpc/websocket/durable-object`        | Answers an RpcGroup over the hibernating WebSockets of the Durable Object it runs in.                                                                                                                            |
+| `SIGN_IN_CHANGED` from either `rpc/websocket` door | The close code of such a socket, 4001; rpc-toolkit's client opens a new one by itself.                                                                                                                           |
+| `serve` from `http-api`                            | Answers an Effect HttpApi.                                                                                                                                                                                       |
+| `serve` from `mcp`                                 | Answers a Toolkit as an MCP server at the Guard's `address`; a caller sees only the tools it has the permission for.                                                                                             |
+| `serveTools` from `mcp`                            | Answers tools that are read anew on each request, for the caller asking, such as another server's: each a `ThirdPartyTool`, with its `permission` and its `call`. `resources` adds what may be read beside them. |
 
 ### `@kestack/auth-toolkit/client`
 
@@ -246,7 +248,7 @@ and calls it. Lifted from `src/app/server/tests/rpc-http.test.ts` and
 // api.ts, imported by both sides
 import { Authz } from '@kestack/auth-toolkit';
 const WhoAmI = Rpc.make('WhoAmI', { success: Schema.String }).pipe(
-  Authz.required,
+  Authz.ownApps,
 );
 export const Api = RpcGroup.make(WhoAmI);
 export const Handlers = Api.toLayer({
@@ -360,7 +362,7 @@ its address. Lifted from `src/app/server/tests/mcp.test.ts`.
 
 ```ts
 // the Auth Worker
-authWorker({ ...config, sharedApis: ['https://mcp.example.com/mcp'] });
+authWorker({ ...config, thirdPartyApis: ['https://mcp.example.com/mcp'] });
 
 // the MCP server
 import { Authz } from '@kestack/auth-toolkit';
@@ -370,7 +372,7 @@ import { serve } from '@kestack/auth-toolkit/server/mcp';
 const Can = Authz.Permissions({ Notes: { read: 'Read your notes' } });
 
 const Tools = Toolkit.make(
-  Authz.shared(Can.Notes.read)(
+  Authz.thirdParty(Can.Notes.read)(
     Tool.make('read_notes', { success: Schema.String }),
   ),
 );

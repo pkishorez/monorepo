@@ -8,18 +8,18 @@ import {
 } from '../../../shared/index.js';
 import { OPENID_SCOPES } from './config.js';
 
-export interface SharedApi {
+export interface ThirdPartyApi {
   readonly address: string;
   readonly name: string;
   readonly permissions: Readonly<Record<string, string>>;
 }
 
-export interface SharedApis {
+export interface ThirdPartyApis {
   readonly scopes: ReadonlyArray<string>;
   readonly outdated: OAuthResourceInput[];
 }
 
-export const NO_SHARED_APIS: SharedApis = { scopes: [], outdated: [] };
+export const NO_THIRD_PARTY_APIS: ThirdPartyApis = { scopes: [], outdated: [] };
 
 interface Row {
   readonly identifier: string;
@@ -37,7 +37,7 @@ interface Rows {
 }
 
 type Read =
-  | { readonly _tag: 'Shared'; readonly api: SharedApi }
+  | { readonly _tag: 'Shared'; readonly api: ThirdPartyApi }
   | { readonly _tag: 'NotShared' }
   | { readonly _tag: 'Unanswered' };
 
@@ -47,7 +47,10 @@ const RETRY_MS = { deployed: 30_000, local: 1000 };
 const LONGEST_PAGE = 64 * 1024;
 const PERMISSION = /^[\x21\x23-\x5b\x5d-\x7e]+$/;
 
-const describedBy = (address: string, page: unknown): SharedApi | undefined => {
+const describedBy = (
+  address: string,
+  page: unknown,
+): ThirdPartyApi | undefined => {
   if (page === null || typeof page !== 'object') return undefined;
   const {
     resource,
@@ -113,7 +116,7 @@ const read = async (
   return answer;
 };
 
-const copyIn = (row: Row | undefined): SharedApi | undefined =>
+const copyIn = (row: Row | undefined): ThirdPartyApi | undefined =>
   row && !row.disabled && row.metadata?.permissions
     ? {
         address: row.identifier,
@@ -122,7 +125,7 @@ const copyIn = (row: Row | undefined): SharedApi | undefined =>
       }
     : undefined;
 
-const isSame = (api: SharedApi, row: Row | undefined) => {
+const isSame = (api: ThirdPartyApi, row: Row | undefined) => {
   const copy = copyIn(row);
   return (
     copy !== undefined &&
@@ -138,9 +141,9 @@ const everShared = (row: Row | undefined) => [
 
 const MODEL = 'oauthResource';
 
-export const keptSharedApis = async (
+export const keptThirdPartyApis = async (
   rows: Rows,
-): Promise<ReadonlyMap<string, SharedApi>> =>
+): Promise<ReadonlyMap<string, ThirdPartyApi>> =>
   new Map(
     (await rows.findMany<Row>({ model: MODEL })).flatMap((row) => {
       const api = copyIn(row);
@@ -148,11 +151,11 @@ export const keptSharedApis = async (
     }),
   );
 
-export const readSharedApis = async (
+export const readThirdPartyApis = async (
   addresses: ReadonlyArray<string>,
   rows: Rows,
   host: keyof typeof RETRY_MS,
-): Promise<SharedApis> => {
+): Promise<ThirdPartyApis> => {
   const [reads, found] = await Promise.all([
     Promise.all(addresses.map((address) => read(address, host))),
     rows.findMany<Row>({ model: MODEL }),

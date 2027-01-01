@@ -35,7 +35,7 @@ const Computer = RpcGroup.make(
     payload: CheckIn,
     success: Answer,
     error: Refused,
-  }).pipe(Authz.required),
+  }).pipe(Authz.ownApps),
 ).prefix('Computer.');
 
 export const CloudServerForLauncher = RpcGroup.make(

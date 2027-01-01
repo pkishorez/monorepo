@@ -13,14 +13,14 @@ import {
 } from './browser/index.js';
 import {
   isFakeGoogle,
-  NO_SHARED_APIS,
+  NO_THIRD_PARTY_APIS,
   OPENID_SCOPES,
-  readSharedApis,
+  readThirdPartyApis,
   resolveConfig,
   trustedOriginPatterns,
   type AuthWorkerConfig,
   type Resolved,
-  type SharedApis,
+  type ThirdPartyApis,
   type SignInConfig,
 } from './shared/index.js';
 import { AUTH_API_PATH, PAGES_API_PATH } from '../../shared/index.js';
@@ -145,10 +145,10 @@ export const makeAuthWorker = (
     apps: resolved.apps,
     maxAccounts: resolved.maxAccounts,
   });
-  const isShared = resolved.sharedApis.length > 0;
+  const isShared = resolved.thirdPartyApis.length > 0;
   const dashApiKey = config.dashApiKey?.trim();
 
-  const authKnowing = (apis: SharedApis) => {
+  const authKnowing = (apis: ThirdPartyApis) => {
     const authorizationServer = isShared
       ? authorizationServerOptions(apis)
       : undefined;
@@ -178,12 +178,12 @@ export const makeAuthWorker = (
     }) as Auth<BetterAuthOptions>;
   };
 
-  const auth = authKnowing(NO_SHARED_APIS);
+  const auth = authKnowing(NO_THIRD_PARTY_APIS);
 
   const answerOAuth = async (request: Request) => {
     const { adapter } = await auth.$context;
-    const apis = await readSharedApis(
-      resolved.sharedApis,
+    const apis = await readThirdPartyApis(
+      resolved.thirdPartyApis,
       adapter,
       isFakeGoogle(signIn.google) ? 'local' : 'deployed',
     );

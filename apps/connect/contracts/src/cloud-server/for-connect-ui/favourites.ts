@@ -23,10 +23,10 @@ export const Favourites = Schema.Struct({
 });
 
 export const FavouritesCalls = RpcGroup.make(
-  Rpc.make('Get', { success: Favourites, error: Refused }).pipe(Authz.required),
-  Rpc.make('Add', { payload: Favourite, error: Refused }).pipe(Authz.required),
+  Rpc.make('Get', { success: Favourites, error: Refused }).pipe(Authz.ownApps),
+  Rpc.make('Add', { payload: Favourite, error: Refused }).pipe(Authz.ownApps),
   Rpc.make('Remove', { payload: Favourite, error: Refused }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
 ).prefix('Favourites.');
 

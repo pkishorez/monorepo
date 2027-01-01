@@ -89,7 +89,7 @@ const worker = authWorker({
       origins: ['capacitor://localhost'],
     }),
   },
-  sharedApis: [NOTES, CALENDAR],
+  thirdPartyApis: [NOTES, CALENDAR],
 });
 
 const CHROME_MAC =

@@ -50,18 +50,18 @@ export const ComputersCalls = RpcGroup.make(
   Rpc.make('Get', {
     success: Schema.Struct({ computers: Schema.Array(Computer) }),
     error: Refused,
-  }).pipe(Authz.required),
+  }).pipe(Authz.ownApps),
   Rpc.make('Start', { payload: OneComputer, error: Refused }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
   Rpc.make('Stop', { payload: OneComputer, error: Refused }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
   Rpc.make('Remove', { payload: OneComputer, error: Refused }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
   Rpc.make('MakePrimary', { payload: OneComputer, error: Refused }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
 ).prefix('Computers.');
 

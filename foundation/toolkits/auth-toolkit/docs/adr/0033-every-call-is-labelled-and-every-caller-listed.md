@@ -4,7 +4,7 @@ Date: 2026-12-28
 
 ## Status
 
-Accepted. How it works is in [Who may call what](../access.md). Replaces [ADR 0023](./0023-one-server-door-guards-per-protocol.md)'s `auth.rpc` and `auth.http`, and dynamic registration in [ADR 0009](./0009-mcp-clients-register-themselves.md). Changes `Authz.scope` and `Authz.policy` of [ADR 0020](./0020-one-guard-for-both-protocols-as-authz.md). Keeps [ADR 0010](./0010-device-login-is-a-first-party-session.md).
+Accepted. How it works is in [Who may call what](../access.md). Replaces [ADR 0023](./0023-one-server-door-guards-per-protocol.md)'s `auth.rpc` and `auth.http`, and dynamic registration in [ADR 0009](./0009-mcp-clients-register-themselves.md). Changes `Authz.scope` and `Authz.policy` of [ADR 0020](./0020-one-guard-for-both-protocols-as-authz.md). Keeps [ADR 0010](./0010-device-login-is-a-first-party-session.md). [ADR 0035](./0035-labels-say-own-apps-and-third-party.md) renames `Authz.required`, `Authz.shared` and `sharedApis`.
 
 ## Context
 

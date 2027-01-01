@@ -29,7 +29,7 @@ const workerFor = (env: FakeWorkerEnv): AuthWorker => {
       database: d1(env.DB),
       signIn: { google: fakeGoogle() },
       cookieDomain: env.COOKIE_DOMAIN,
-      sharedApis: [env.CONNECT_API],
+      thirdPartyApis: [env.CONNECT_API],
     },
     { assets },
   );

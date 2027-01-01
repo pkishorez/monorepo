@@ -17,6 +17,6 @@ export const CallsForConnectUi = HttpApi.make('CallsForConnectUi').add(
     HttpApiEndpoint.post('ask', PATH, {
       payload: Calls,
       success: Calls,
-    }).pipe(Authz.required),
+    }).pipe(Authz.ownApps),
   ),
 );

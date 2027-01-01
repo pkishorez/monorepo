@@ -54,9 +54,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const ada = async (sharedApis: ReadonlyArray<string> = [API, PHOTOS]) => {
+const ada = async (thirdPartyApis: ReadonlyArray<string> = [API, PHOTOS]) => {
   const database = memory();
-  const worker = makeWith(() => database)({ sharedApis });
+  const worker = makeWith(() => database)({ thirdPartyApis });
   const { user, active, account } = await signIn(worker, 'ada@example.com');
   const cookie = cookies(active, account);
   return { worker, user, cookie, database };
@@ -297,7 +297,7 @@ describe('APIs that are shared', () => {
       const api = `https://${host}.example.com`;
       const worker = makeWith(memory)({
         signIn: { google },
-        sharedApis: [api],
+        thirdPartyApis: [api],
       });
       const { active, account } = await signIn(worker, 'ada@example.com');
       const isAsked = async () =>
@@ -348,7 +348,7 @@ describe('APIs that are shared', () => {
     });
     notesApi.gone();
     later(6);
-    const listed = makeWith(() => database)({ sharedApis: [API] });
+    const listed = makeWith(() => database)({ thirdPartyApis: [API] });
     expect(await renew(listed, notes.refresh_token!)).toMatchObject({
       error: 'invalid_target',
     });
@@ -479,7 +479,7 @@ describe('two copies of one app', () => {
           return table.create(input);
         },
       } as typeof table;
-    })({ sharedApis: [API] });
+    })({ thirdPartyApis: [API] });
     const { user, active, account } = await signIn(worker, 'ada@example.com');
     const cookie = cookies(active, account);
     const whileRemoving = () => {

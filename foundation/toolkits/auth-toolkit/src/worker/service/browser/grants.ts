@@ -1,8 +1,8 @@
 import {
-  keptSharedApis,
+  keptThirdPartyApis,
   notesIn,
   OPENID_SCOPES,
-  type SharedApi,
+  type ThirdPartyApi,
 } from '../shared/index.js';
 
 export interface ScopeView {
@@ -78,7 +78,7 @@ const iso = (value: Date | string | number) => new Date(value).toISOString();
 
 export const describeScopes = (
   names: ReadonlyArray<string>,
-  api: SharedApi | undefined,
+  api: ThirdPartyApi | undefined,
 ): ScopeView[] =>
   names.map((name) => ({
     name,
@@ -195,7 +195,7 @@ export const listGrants = async (
     )
   ).sort((a, b) => b.allowedAt - a.allowedAt);
   if (connections.length === 0) return [];
-  const apis = await keptSharedApis(table);
+  const apis = await keptThirdPartyApis(table);
   const clientIds = [...new Set(connections.map(({ live }) => live.clientId))];
   return Promise.all(
     clientIds.map(async (clientId): Promise<GrantView> => {

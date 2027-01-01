@@ -24,7 +24,7 @@ const { handler } = authWorker({
       origins: ['capacitor://localhost', 'https://localhost'],
     }),
   },
-  sharedApis: ['https://mcp.example.com/mcp'],
+  thirdPartyApis: ['https://mcp.example.com/mcp'],
 });
 ```
 
@@ -41,12 +41,12 @@ const { handler } = authWorker({
 | `signIn.admit`       | The User Admission Policy: `(user: { email, name }) => boolean`, sync or async. See below.                                                                                                                |
 | `signIn.maxAccounts` | Accounts one browser may hold. Defaults to 5. Must be a positive integer.                                                                                                                                 |
 | `apps`               | Your own apps that are not websites, by id: `App.Cli` or `App.Native`. No other program can sign in. See "Your own apps".                                                                                 |
-| `sharedApis`         | The addresses of the APIs someone else's app may ask for. Turns on the Authorization Server Role; absent or empty, it is off. See below.                                                                  |
+| `thirdPartyApis`     | The addresses of the APIs someone else's app may ask for. Turns on the Authorization Server Role; absent or empty, it is off. See below.                                                                  |
 | `dashApiKey`         | Connects the Worker to better-auth's hosted dashboard. Absent or blank leaves it off.                                                                                                                     |
 
 `authWorker` throws at startup on a missing `secret` or `brand.name`, a `url`
 that is not absolute or not under `cookieDomain`, a `cookieDomain` that is
-not a bare domain, a bad `signIn.maxAccounts`, a `sharedApis` address that is
+not a bare domain, a bad `signIn.maxAccounts`, a `thirdPartyApis` address that is
 not a URL, an app id with anything but lowercase letters, digits, `.`, `_` and
 `-`, an app without a name, a scheme that is not a custom one (`http`, `https`,
 `javascript`, `data`, `file` and `blob` are refused) or that two apps share, or
@@ -63,7 +63,7 @@ assets.
 - **Accounts.** better-auth's `multiSession` plugin runs on every deployment, capped at `signIn.maxAccounts`.
 - **Device Login.** The `deviceAuthorization` and `bearer` plugins run on every deployment. A Device's token is a Sign-in sent as a bearer, not an Access Token. A Device should send a User-Agent of `<app>/<version> (<hostname>)` so the Home Page can name it "<app> on <hostname>". See "Your own apps".
 - **Cookie Cache.** Fixed at five minutes. See "Revocation lag".
-- **Pages.** The handler serves `/`, `/login`, `/device`, `/consent` and `/error` from the prebuilt Kabuki pages app with embedded assets; no assets binding and no build step in the consumer. Any other path draws a not-found page with a 404. Without `sharedApis` nothing sends a User to `/consent`, and its endpoints answer 404. With them the handler also serves `/.well-known/*`.
+- **Pages.** The handler serves `/`, `/login`, `/device`, `/consent` and `/error` from the prebuilt Kabuki pages app with embedded assets; no assets binding and no build step in the consumer. Any other path draws a not-found page with a 404. Without `thirdPartyApis` nothing sends a User to `/consent`, and its endpoints answer 404. With them the handler also serves `/.well-known/*`.
 - **No tokens to pages.** No response a browser can get carries a Sign-in token: `token` fields are removed from better-auth's JSON (`get-session`, `list-sessions`, `multi-session/list-device-sessions`, `multi-session/set-active`, sign-in answers) and the bearer plugin's `set-auth-token` header is dropped. The exceptions issue a credential on purpose to a program that is not a page: `/device/token` (Device Login), `/oauth2/*` (OAuth Clients) and `/dash/*` (the hosted dashboard). See [ADR 0019](./adr/0019-browser-callers-are-same-site-and-never-hold-tokens.md).
 
 ## Trust
@@ -103,7 +103,7 @@ Database. There is no secondary storage; see
 
 ## Authorization Server Role
 
-`sharedApis` lists addresses, each exactly the `address` of a Guard with
+`thirdPartyApis` lists addresses, each exactly the `address` of a Guard with
 `thirdParties`. The API says the rest itself.
 
 - The Worker reads each API's name, permissions and words from its `/.well-known/oauth-protected-resource`, and keeps them five minutes, with a copy in the Primary Database for when the API is away. Following a redirect, a page of another address, or one it cannot read, is refused.
@@ -123,22 +123,22 @@ never return a token. Every `POST` needs a trusted `Origin` and
 `content-type: application/json`. Failures answer
 `{ error, message }` with a 4xx status.
 
-| Endpoint                       | Does                                                                                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /accounts`                | This browser's Accounts and the Active Account.                                                                                                       |
-| `POST /accounts/switch`        | Account Switch to `userId`.                                                                                                                           |
-| `POST /accounts/sign-out`      | Signs `userId` out of this browser; when it was active, the next Account becomes active.                                                              |
-| `GET /sign-ins`                | The Active Account's Sign-ins, named ("Chrome on macOS", "acme-cli on laptop"), this browser's marked.                                                |
-| `POST /sign-ins/revoke`        | Ends one of the Active Account's Sign-ins by `id`. This browser's own is the same as `/accounts/sign-out`.                                            |
-| `POST /sign-ins/revoke-others` | Ends every Sign-in of the Active Account except this browser's.                                                                                       |
-| `GET /grants`                  | The Active Account's Grants, with the OAuth Client and each connection it holds: its API, its Scopes in words, its note. Empty without `sharedApis`.  |
-| `POST /grants/revoke`          | Removes one Grant by `id`.                                                                                                                            |
-| `POST /sign-ins/note`          | Writes the Active Account's note on one of its Sign-ins, or takes it away when empty.                                                                 |
-| `POST /grants/note`            | The same for one connection of a Third-Party app.                                                                                                     |
-| `GET /device/request`          | What a Device Login code asks for, read without claiming it.                                                                                          |
-| `POST /device/answer`          | Approves or denies a code as the Approving Account `userId`, with an optional `note`.                                                                 |
-| `GET /consent/request`         | What an authorization asks for, from the Consent Screen's signed query.                                                                               |
-| `POST /consent/answer`         | Grants or refuses it as the Approving Account `userId`, with the `scopes` left ticked and an optional `note`; answers the URL to send the browser to. |
+| Endpoint                       | Does                                                                                                                                                     |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /accounts`                | This browser's Accounts and the Active Account.                                                                                                          |
+| `POST /accounts/switch`        | Account Switch to `userId`.                                                                                                                              |
+| `POST /accounts/sign-out`      | Signs `userId` out of this browser; when it was active, the next Account becomes active.                                                                 |
+| `GET /sign-ins`                | The Active Account's Sign-ins, named ("Chrome on macOS", "acme-cli on laptop"), this browser's marked.                                                   |
+| `POST /sign-ins/revoke`        | Ends one of the Active Account's Sign-ins by `id`. This browser's own is the same as `/accounts/sign-out`.                                               |
+| `POST /sign-ins/revoke-others` | Ends every Sign-in of the Active Account except this browser's.                                                                                          |
+| `GET /grants`                  | The Active Account's Grants, with the OAuth Client and each connection it holds: its API, its Scopes in words, its note. Empty without `thirdPartyApis`. |
+| `POST /grants/revoke`          | Removes one Grant by `id`.                                                                                                                               |
+| `POST /sign-ins/note`          | Writes the Active Account's note on one of its Sign-ins, or takes it away when empty.                                                                    |
+| `POST /grants/note`            | The same for one connection of a Third-Party app.                                                                                                        |
+| `GET /device/request`          | What a Device Login code asks for, read without claiming it.                                                                                             |
+| `POST /device/answer`          | Approves or denies a code as the Approving Account `userId`, with an optional `note`.                                                                    |
+| `GET /consent/request`         | What an authorization asks for, from the Consent Screen's signed query.                                                                                  |
+| `POST /consent/answer`         | Grants or refuses it as the Approving Account `userId`, with the `scopes` left ticked and an optional `note`; answers the URL to send the browser to.    |
 
 The Approving Account endpoints act as an Account other than the Active
 Account without switching: the Worker picks that User's session out of this

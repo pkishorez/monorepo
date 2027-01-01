@@ -13,7 +13,7 @@ export const LocalAppsCalls = RpcGroup.make(
     },
     success: Schema.Struct({ appId: Schema.String }),
     error: Refused,
-  }).pipe(Authz.required),
+  }).pipe(Authz.ownApps),
 ).prefix('LocalApps.');
 
 export type { AppAbout };

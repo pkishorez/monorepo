@@ -25,4 +25,4 @@
 
 - What must survive a Durable Object's sleep is kept in the object's own SQLite, so a long cookie or token no longer overflows the 2 KB a socket can carry.
 - MessagePort requests and responses in a queue are processed without an extra scheduler yield for each, on the client, server and relay.
-- A package whose RPCs use auth-toolkit's `Authz.required` builds its type declarations: `rpc` exports `MiddlewareTag`.
+- A package whose RPCs use auth-toolkit's `Authz.ownApps` builds its type declarations: `rpc` exports `MiddlewareTag`.

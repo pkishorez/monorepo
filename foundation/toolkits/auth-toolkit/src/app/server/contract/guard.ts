@@ -22,7 +22,7 @@ export interface Callers {
    * What someone else's app may ever be allowed here, from
    * `Authz.Permissions`.
    *
-   * With `'none'`, a `shared` call is as closed as a `required` one.
+   * With `'none'`, a `thirdParty` call is as closed as an `ownApps` one.
    */
   readonly thirdParties: Permissions | 'none';
 }

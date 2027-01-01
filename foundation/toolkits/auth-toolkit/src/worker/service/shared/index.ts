@@ -9,10 +9,10 @@ export {
 export { App, resolveApps } from './apps.js';
 export { codeHash, randomCode } from './code-hash.js';
 export {
-  keptSharedApis,
-  NO_SHARED_APIS,
-  readSharedApis,
-} from './shared-apis.js';
+  keptThirdPartyApis,
+  NO_THIRD_PARTY_APIS,
+  readThirdPartyApis,
+} from './third-party-apis.js';
 export { NOTE_LENGTH, notesIn, notesPlugin } from './notes.js';
 
 export type {
@@ -23,5 +23,5 @@ export type {
   Resolved,
   SignInConfig,
 } from './config.js';
-export type { SharedApi, SharedApis } from './shared-apis.js';
+export type { ThirdPartyApi, ThirdPartyApis } from './third-party-apis.js';
 export type { Apps, CliApp, KnownApp, NativeApp } from './apps.js';

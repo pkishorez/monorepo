@@ -166,7 +166,7 @@ describe('authWorker', () => {
   });
 
   it('turns the Authorization Server Role on with an API to share', () => {
-    authWorker({ ...config, sharedApis: ['https://api.example.com'] });
+    authWorker({ ...config, thirdPartyApis: ['https://api.example.com'] });
     expect(pluginIds()).toEqual(
       expect.arrayContaining(['jwt', 'oauth-provider', 'cimd']),
     );
@@ -231,7 +231,7 @@ describe('authWorker', () => {
       [{ brand: { name: ' ' } }, /brand.name/],
       [{ signIn: { ...config.signIn, maxAccounts: 0 } }, /maxAccounts/],
       [{ signIn: { ...config.signIn, maxAccounts: 1.5 } }, /maxAccounts/],
-      [{ sharedApis: ['not a url'] }, /absolute URL/],
+      [{ thirdPartyApis: ['not a url'] }, /absolute URL/],
       [{ apps: { 'Acme CLI': App.Cli({ name: 'Acme' }) } }, /app id/],
       [{ apps: { acme: App.Cli({ name: ' ' }) } }, /needs a name/],
       [

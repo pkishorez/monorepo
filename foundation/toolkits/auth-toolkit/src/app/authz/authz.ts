@@ -14,12 +14,12 @@ import {
   isTool,
   labelled,
   openToAll,
-  sharedTool,
+  thirdPartyTool,
   type HttpTarget,
   type Labelled,
   type Public,
   type RpcTarget,
-  type SharedTool,
+  type ThirdPartyTool,
 } from './label.js';
 import { Permissions } from './permissions.js';
 import { Policy } from './policy.js';
@@ -39,39 +39,39 @@ const open = <T extends Rpc.Any | HttpApiEndpoint.Constraint>(
  *
  * On a group, it is for each call without a label of its own.
  */
-const required = <T extends RpcTarget | HttpTarget>(target: T): Labelled<T> =>
-  labelled({ kind: 'required' })(target) as Labelled<T>;
+const ownApps = <T extends RpcTarget | HttpTarget>(target: T): Labelled<T> =>
+  labelled({ kind: 'ownApps' })(target) as Labelled<T>;
 
-/** What `Authz.shared(permission)` labels: a call, a group, or an MCP tool. */
-export type Shared = <T extends Tool.Any | RpcTarget | HttpTarget>(
+/** What `Authz.thirdParty(permission)` labels: a call, a group, or an MCP tool. */
+export type ThirdParty = <T extends Tool.Any | RpcTarget | HttpTarget>(
   target: T,
-) => T extends Tool.Any ? SharedTool<T> : Labelled<T>;
+) => T extends Tool.Any ? ThirdPartyTool<T> : Labelled<T>;
 
 /**
- * As `Authz.required`, and also open to someone else's app that the person
+ * As `Authz.ownApps`, and also open to someone else's app that the person
  * gave `permission`, on an API whose Guard lets such apps in.
  *
  * It is the only label an MCP tool takes.
  */
-const shared = (permission: Permission): Shared =>
+const thirdParty = (permission: Permission): ThirdParty =>
   ((target: Tool.Any | RpcTarget | HttpTarget) =>
     isTool(target)
-      ? sharedTool(permission, target)
-      : labelled({ kind: 'shared', permission })(target)) as Shared;
+      ? thirdPartyTool(permission, target)
+      : labelled({ kind: 'thirdParty', permission })(target)) as ThirdParty;
 
 const Errors = { Unauthenticated, Forbidden, Unavailable, AccountChanged };
 
 /**
  * Who may make each call, in the contract both sides import.
  *
- * Every call has one label, `public`, `required` or `shared(permission)`, and a
+ * Every call has one label, `public`, `ownApps` or `thirdParty(permission)`, and a
  * policy adds to it. `User` is who called, and `Errors` are what a refused call
  * fails with. `serve` from `server/...` checks it all.
  */
 export const Authz = {
   public: open,
-  required,
-  shared,
+  ownApps,
+  thirdParty,
   Permissions,
   Policy,
   User,

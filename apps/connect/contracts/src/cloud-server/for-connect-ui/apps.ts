@@ -28,15 +28,15 @@ export const Apps = Schema.Struct({
 const OneApp = { computerId: Schema.String, appId: Schema.String };
 
 export const AppsCalls = RpcGroup.make(
-  Rpc.make('Get', { success: Apps, error: Refused }).pipe(Authz.required),
-  Rpc.make('Add', { payload: OneApp, error: Refused }).pipe(Authz.required),
+  Rpc.make('Get', { success: Apps, error: Refused }).pipe(Authz.ownApps),
+  Rpc.make('Add', { payload: OneApp, error: Refused }).pipe(Authz.ownApps),
   Rpc.make('Update', {
     payload: { appId: Schema.String },
     error: Refused,
-  }).pipe(Authz.required),
-  Rpc.make('Start', { payload: OneApp, error: Refused }).pipe(Authz.required),
-  Rpc.make('Stop', { payload: OneApp, error: Refused }).pipe(Authz.required),
-  Rpc.make('Remove', { payload: OneApp, error: Refused }).pipe(Authz.required),
+  }).pipe(Authz.ownApps),
+  Rpc.make('Start', { payload: OneApp, error: Refused }).pipe(Authz.ownApps),
+  Rpc.make('Stop', { payload: OneApp, error: Refused }).pipe(Authz.ownApps),
+  Rpc.make('Remove', { payload: OneApp, error: Refused }).pipe(Authz.ownApps),
 ).prefix('Apps.');
 
 export type App = typeof App.Type;

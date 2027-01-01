@@ -11,7 +11,7 @@ export interface GuardOptions {
   /**
    * This API's own URL, which an Access Token for it names.
    *
-   * With `thirdParties`, exactly as in the Auth Worker's `sharedApis`.
+   * With `thirdParties`, exactly as in the Auth Worker's `thirdPartyApis`.
    */
   readonly address: string;
   /**

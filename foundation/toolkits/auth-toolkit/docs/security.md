@@ -147,8 +147,8 @@ character that could end the rule.
   was allowed once connect again without asking. `always-ask.ts` asks for
   consent each time, so a copy in someone else's hands is seen.
 - **An API decides what may be asked of it.** The worker reads the permissions
-  from the API's own page (`shared/shared-apis.ts`), only for the addresses in
-  `sharedApis`, without following a redirect, and never takes OpenID's names
+  from the API's own page (`shared/third-party-apis.ts`), only for the addresses in
+  `thirdPartyApis`, without following a redirect, and never takes OpenID's names
   from one. A permission of one API is refused in a request for another.
 - **Reading an app's own description never follows a redirect.** The plugin
   asks for `redirect: 'error'`, which Cloudflare refuses. With `'manual'` the
@@ -183,7 +183,7 @@ In `app/server`, which asks the Auth Worker who each caller is:
    the one the page named in `expect-user`. Nothing runs as the wrong person.
    A caller with a token names its Account by the token, so for it the header
    is ignored.
-5. **The label**: an Access Token gets in only on a `shared` call, with that
+5. **The label**: an Access Token gets in only on a `thirdParty` call, with that
    permission, and only when the Guard's `thirdParties` lists it. A 403.
 6. **The policies** last, with a 403.
 

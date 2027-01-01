@@ -25,10 +25,10 @@ const MINUTE = 60_000;
 const Can = Authz.Permissions({ Todos: { read: 'See your todos' } });
 
 const Api = RpcGroup.make(
-  Rpc.make('Who', { success: Schema.String }).pipe(Authz.required),
+  Rpc.make('Who', { success: Schema.String }).pipe(Authz.ownApps),
   Rpc.make('About', { success: Schema.String }).pipe(Authz.public),
   Rpc.make('Watch', { success: Schema.String, stream: true }).pipe(
-    Authz.required,
+    Authz.ownApps,
   ),
 );
 

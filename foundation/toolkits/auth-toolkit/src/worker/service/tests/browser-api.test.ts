@@ -486,7 +486,7 @@ describe('the Device Screen', () => {
 const withOAuth = () => {
   onlineWorld();
   putApi(API, 'Notes API', { 'notes:read': 'Read your notes' });
-  return make({ sharedApis: [API] });
+  return make({ thirdPartyApis: [API] });
 };
 
 afterEach(() => vi.unstubAllGlobals());

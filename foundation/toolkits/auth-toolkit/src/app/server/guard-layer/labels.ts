@@ -29,10 +29,10 @@ const checkCalls = (
   for (const { name, middlewares, label } of calls) {
     if (!Array.from(middlewares).some(({ key }) => keys.has(key))) {
       throw new Error(
-        `"${name}" has no label. Say who may call it: Authz.public, Authz.required or Authz.shared.`,
+        `"${name}" has no label. Say who may call it: Authz.public, Authz.ownApps or Authz.thirdParty.`,
       );
     }
-    if (!open || Option.isNone(label) || label.value.kind !== 'shared') {
+    if (!open || Option.isNone(label) || label.value.kind !== 'thirdParty') {
       continue;
     }
     const permission = label.value.permission.name;

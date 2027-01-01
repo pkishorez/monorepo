@@ -12,8 +12,8 @@ export class User
 
 /** Which kind of caller a call is open to, once someone is signed in. */
 export type Label =
-  | { readonly kind: 'required' }
-  | { readonly kind: 'shared'; readonly permission: Permission };
+  | { readonly kind: 'ownApps' }
+  | { readonly kind: 'thirdParty'; readonly permission: Permission };
 
 export type Check = (principal: Principal) => Effect.Effect<void, Forbidden>;
 

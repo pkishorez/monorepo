@@ -3,7 +3,11 @@ import { jwt } from 'better-auth/plugins';
 import { cimd } from '@better-auth/cimd';
 import { oauthProvider } from '@better-auth/oauth-provider';
 import { AUTH_PAGES, accessTokenUserClaims } from '../../../shared/index.js';
-import { codeHash, OPENID_SCOPES, type SharedApis } from '../shared/index.js';
+import {
+  codeHash,
+  OPENID_SCOPES,
+  type ThirdPartyApis,
+} from '../shared/index.js';
 import { alwaysAsk } from './always-ask.js';
 import { stillAllowed } from './still-allowed.js';
 import { workerClientMetadataFetch } from './client-metadata-fetch.js';
@@ -13,7 +17,7 @@ const ACCESS_TOKEN_SECONDS = 10 * 60;
 export const authorizationServerOptions = ({
   scopes,
   outdated,
-}: SharedApis): Pick<BetterAuthOptions, 'plugins' | 'disabledPaths'> => ({
+}: ThirdPartyApis): Pick<BetterAuthOptions, 'plugins' | 'disabledPaths'> => ({
   plugins: [
     jwt({ disableSettingJwtHeader: true }),
     oauthProvider({

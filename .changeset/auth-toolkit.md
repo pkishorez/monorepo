@@ -7,11 +7,11 @@
 - **Breaking:** install `effect` `^4.2.2`, from `^4.1.5`.
 - **Breaking:** `alchemy` and `@alchemy.run/cloudflare` must be `2.0.0-beta.88`. The first deploy upgrades the Cloudflare state store of the whole account, and an older Alchemy then refuses it: update every project that shares the store together.
 - **Breaking:** `better-sqlite3` must be `13.2.0`, and `@tanstack/db` `^1.0.0-rc.1.10`.
-- **Breaking:** a call without a label no longer compiles. Every call and endpoint takes `Authz.public`, `Authz.required` or `Authz.shared(permission)`. `Authz.required` no longer lets in someone else's app.
-- **Breaking:** `Authz.scope`, `Authz.policy` and the errors on `Authz` itself are gone. Use `Authz.shared(Can.Todos.read)` with `Authz.Permissions`, a class from `Authz.Policy`, and `Authz.Errors.Forbidden`.
+- **Breaking:** a call without a label no longer compiles. Every call and endpoint takes `Authz.public`, `Authz.ownApps` or `Authz.thirdParty(permission)`. `Authz.ownApps` is the new name of `Authz.required`, and does not let in someone else's app.
+- **Breaking:** `Authz.scope`, `Authz.policy` and the errors on `Authz` itself are gone. Use `Authz.thirdParty(Can.Todos.read)` with `Authz.Permissions`, a class from `Authz.Policy`, and `Authz.Errors.Forbidden`.
 - **Breaking:** `auth.rpc`, `auth.http`, `authAs` and `verify` are gone from `server`. A backend says who may call it with `Guard.make({ name, authWorker, address, callers })`, and answers with the `serve` from `server/rpc/http`, `server/rpc/websocket/long-running`, `server/rpc/websocket/durable-object`, `server/http-api` or `server/mcp`. `serve` answers CORS too, so take out your own.
 - **Breaking:** `fakeGuard.rpc` and `fakeGuard.http` are one `fakeGuard({ callers, as })`, given to the same `serve`.
-- **Breaking:** `authWorker` takes `signIn: { google, admit, maxAccounts }` in place of the three options, `apps` in place of `nativeSchemes` and `deviceOrigins`, and `sharedApis` in place of `oauth.resources`. A CLI whose `app` is not in `apps` can no longer sign in, so list each one before you deploy.
+- **Breaking:** `authWorker` takes `signIn: { google, admit, maxAccounts }` in place of the three options, `apps` in place of `nativeSchemes` and `deviceOrigins`, and `thirdPartyApis` in place of `oauth.resources`. A CLI whose `app` is not in `apps` can no longer sign in, so list each one before you deploy.
 - **Breaking:** someone else's app can no longer register itself with the Auth Worker. It is known by the web address of a document about it.
 - **Breaking:** an Access Token lasts ten minutes, not an hour.
 - **Breaking:** the Auth Worker's database gains a table and a column, by the migration that ships with the package: run it when you deploy. Nothing is removed, and everyone signed in today stays signed in.
@@ -44,5 +44,5 @@
 - A request the Auth Worker has not answered in 15 seconds fails `AuthWorkerUnavailable`. Before, one that hung held up every check, switch and sign-out after it.
 - When a device sign-in is approved and denied at once, the first answer holds.
 - A request that brings an authorization is never known by its cookie, a web socket's opening included, and never gets a cookie back.
-- A package whose RPCs use `Authz.required` builds its type declarations: `User` is exported.
+- A package whose RPCs use `Authz.ownApps` builds its type declarations: `User` is exported.
 - Local development with `fakeGoogle()` polls device sign-in codes every second instead of every five seconds, and asks an API that was still starting to describe itself again after one second instead of 30.

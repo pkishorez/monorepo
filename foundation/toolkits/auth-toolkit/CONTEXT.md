@@ -209,7 +209,7 @@ The three lists of a Guard: the websites whose pages may call with the cookie, t
 _Avoid_: trusted origins, allow list
 
 **Label**:
-What every call says about who it may be open to: `Authz.public` (anyone), `Authz.required` (people in First-Party programs) or `Authz.shared` (those, and a Third-Party app with that Permission). A call's own wins over its group's.
+What every call says about who it may be open to: `Authz.public` (anyone), `Authz.ownApps` (people in First-Party programs) or `Authz.thirdParty` (those, and a Third-Party app with that Permission). A call's own wins over its group's.
 _Avoid_: guard (the backend's side), scope, access level
 
 **Permission**:
@@ -229,7 +229,7 @@ What a person writes on a Sign-in or a Connection to know it by, such as "Work l
 _Avoid_: label (what a call has), name, description
 
 **Authentication Requirement**:
-What `Authz.required` and `Authz.shared` have in common: the call runs only for a known person. It imposes no rule about which one.
+What `Authz.ownApps` and `Authz.thirdParty` have in common: the call runs only for a known person. It imposes no rule about which one.
 _Avoid_: auth policy (reserved for authorization)
 
 **Authorization Policy**:

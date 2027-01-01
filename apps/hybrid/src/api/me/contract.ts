@@ -9,7 +9,7 @@ export const Person = Schema.Struct({
 
 const whoami = HttpApiEndpoint.get('whoami', '/api/me', {
   success: Person,
-}).pipe(Authz.required);
+}).pipe(Authz.ownApps);
 
 export class MeApi extends HttpApi.make('hybrid-me').add(
   HttpApiGroup.make('me').add(whoami),

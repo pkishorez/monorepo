@@ -76,7 +76,7 @@ export type Public<T> = LabelledWith<
 >;
 
 /** An MCP tool shared under a permission: its handler may read `Authz.User`. */
-export type SharedTool<T> =
+export type ThirdPartyTool<T> =
   T extends Tool.Tool<
     infer Name,
     infer Config,
@@ -160,7 +160,10 @@ export const openToAll = (
   return publicRpc.with()(target as Rpc.Any);
 };
 
-export const sharedTool = (permission: Permission, tool: Tool.Any): unknown => {
+export const thirdPartyTool = (
+  permission: Permission,
+  tool: Tool.Any,
+): unknown => {
   if (Option.isSome(Context.getOption(tool.annotations, ToolPermission)))
     throw labelledTwice(tool.name);
   return (tool as Tool.Tool<string, any>)

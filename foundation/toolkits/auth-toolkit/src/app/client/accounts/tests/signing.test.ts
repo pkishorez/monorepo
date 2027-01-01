@@ -8,7 +8,7 @@ import { bearer } from '../../../guard/index.js';
 import { signedElsewhere, signing } from '../signing.js';
 
 const Api = RpcGroup.make(
-  Rpc.make('WhoAmI', { success: Schema.String }).pipe(Authz.required),
+  Rpc.make('WhoAmI', { success: Schema.String }).pipe(Authz.ownApps),
 );
 
 const messagesSent = (

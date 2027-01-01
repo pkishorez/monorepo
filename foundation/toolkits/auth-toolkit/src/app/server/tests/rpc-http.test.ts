@@ -29,8 +29,8 @@ const guard = Guard.make({
 });
 
 const Api = RpcGroup.make(
-  Rpc.make('Who', { success: Schema.String }).pipe(Authz.required),
-  Rpc.make('Which', { success: Schema.String }).pipe(Authz.required),
+  Rpc.make('Who', { success: Schema.String }).pipe(Authz.ownApps),
+  Rpc.make('Which', { success: Schema.String }).pipe(Authz.ownApps),
   Rpc.make('About', { success: Schema.String }).pipe(Authz.public),
 );
 let ran = 0;

@@ -73,7 +73,7 @@ export const permissionRefusal = (
   label: Label,
 ): string | null => {
   if (principal.kind === 'session') return null;
-  if (label.kind === 'required') {
+  if (label.kind === 'ownApps') {
     return "This call is not open to someone else's app";
   }
   const { name } = label.permission;
@@ -83,7 +83,7 @@ export const permissionRefusal = (
 };
 
 export const labelOf = (label: Option.Option<Label>): Label =>
-  Option.getOrElse(label, () => ({ kind: 'required' as const }));
+  Option.getOrElse(label, () => ({ kind: 'ownApps' as const }));
 
 export const callerOf = (
   resolved: Resolution | null,

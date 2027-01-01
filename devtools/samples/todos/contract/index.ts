@@ -30,26 +30,26 @@ export const LIVE_PATH = '/live';
 export const TodosRpcs = RpcGroup.make(
   Rpc.make('About', { success: Schema.String }).pipe(Authz.public),
   Rpc.make('Watch', { success: Schema.Array(Todo), stream: true }).pipe(
-    Authz.shared(Can.Todos.read),
+    Authz.thirdParty(Can.Todos.read),
   ),
   Rpc.make('Add', { payload: NewTodo, success: Todo }).pipe(
-    Authz.shared(Can.Todos.write),
+    Authz.thirdParty(Can.Todos.write),
   ),
-  Rpc.make('RemoveAll').pipe(Authz.required),
+  Rpc.make('RemoveAll').pipe(Authz.ownApps),
 );
 
 export const TodosHttp = HttpApi.make('Todos').add(
   HttpApiGroup.make('todos').add(
     HttpApiEndpoint.get('list', '/todos', {
       success: Schema.Array(Todo),
-    }).pipe(Authz.shared(Can.Todos.read)),
+    }).pipe(Authz.thirdParty(Can.Todos.read)),
     HttpApiEndpoint.post('add', '/todos', {
       payload: NewTodo,
       success: Todo,
-    }).pipe(Authz.shared(Can.Todos.write)),
+    }).pipe(Authz.thirdParty(Can.Todos.write)),
     HttpApiEndpoint.delete('removeAll', '/todos', {
       success: HttpApiSchema.NoContent,
-    }).pipe(Authz.required),
+    }).pipe(Authz.ownApps),
   ),
 );
 

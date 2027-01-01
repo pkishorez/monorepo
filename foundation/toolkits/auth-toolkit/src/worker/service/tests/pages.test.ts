@@ -16,7 +16,7 @@ const make = (overrides: Partial<Parameters<typeof makeAuthWorker>[0]> = {}) =>
   makeAuthWorker({
     ...config,
     database: memory(),
-    sharedApis: [API],
+    thirdPartyApis: [API],
     ...overrides,
   });
 
@@ -335,7 +335,7 @@ describe('the Consent Screen', () => {
 
 describe('with no API shared, as a deployment starts', () => {
   it('shows a person their sign-ins, and no other apps', async () => {
-    const worker = make({ sharedApis: undefined });
+    const worker = make({ thirdPartyApis: undefined });
     const ada = await signIn(worker, 'ada@example.com');
     const { answer } = await ask(
       worker,
@@ -350,7 +350,7 @@ describe('with no API shared, as a deployment starts', () => {
   });
 
   it('has no connection to write about or to remove', async () => {
-    const worker = make({ sharedApis: undefined });
+    const worker = make({ thirdPartyApis: undefined });
     const ada = await signIn(worker, 'ada@example.com');
     for (const path of ['/grants/note', '/grants/revoke']) {
       const response = await post(

@@ -14,8 +14,8 @@ export const Release = Schema.Struct({
 });
 
 export const ReleaseCalls = RpcGroup.make(
-  Rpc.make('Get', { success: Release, error: Refused }).pipe(Authz.required),
-  Rpc.make('Update', { error: Refused }).pipe(Authz.required),
+  Rpc.make('Get', { success: Release, error: Refused }).pipe(Authz.ownApps),
+  Rpc.make('Update', { error: Refused }).pipe(Authz.ownApps),
 ).prefix('Release.');
 
 export type Release = typeof Release.Type;

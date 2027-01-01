@@ -96,8 +96,8 @@ const mayAsk = (
   guard: Guard,
   resolved: Resolution | null,
   label: Label,
-): label is Extract<Label, { kind: 'shared' }> =>
-  label.kind === 'shared' &&
+): label is Extract<Label, { kind: 'thirdParty' }> =>
+  label.kind === 'thirdParty' &&
   sharedNames(guard).has(label.permission.name) &&
   (resolved === null ||
     permissionRefusal(sharedNames(guard), resolved.principal, label) !== null);

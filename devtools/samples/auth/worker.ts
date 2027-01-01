@@ -15,7 +15,7 @@ export default {
         brand: { name: 'Samples' },
         signIn: { google: fakeGoogle() },
         apps: { 'todos-cli': App.Cli({ name: 'Todos CLI' }) },
-        sharedApis: [env.TODOS_API, env.NOTES_API],
+        thirdPartyApis: [env.TODOS_API, env.NOTES_API],
       },
       { assets },
     );

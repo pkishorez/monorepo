@@ -93,5 +93,5 @@ const client = yield * HttpApiClient.make(MeApi, { baseUrl });
 const me = yield * client.me.whoami();
 ```
 
-The endpoint is `Authz.required` and its server lists the app in its Guard's `callers.apps`;
+The endpoint is `Authz.ownApps` and its server lists the app in its Guard's `callers.apps`;
 nothing in the call names a token.

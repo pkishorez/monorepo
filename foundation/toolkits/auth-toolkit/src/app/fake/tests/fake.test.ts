@@ -218,7 +218,7 @@ describe('fakeAccounts', () => {
 
 describe('fakeGuard', () => {
   const WhoAmI = Rpc.make('WhoAmI', { success: Schema.String }).pipe(
-    Authz.required,
+    Authz.ownApps,
   );
   const Api = RpcGroup.make(WhoAmI);
   const Handlers = Api.toLayer({
@@ -286,7 +286,7 @@ describe('fakeGuard', () => {
 
   it('makes the User from the email again, whatever id the token names', async () => {
     const WhoById = Rpc.make('WhoById', { success: Schema.String }).pipe(
-      Authz.required,
+      Authz.ownApps,
     );
     const ById = RpcGroup.make(WhoById);
     const result = await Effect.runPromise(
@@ -329,7 +329,7 @@ describe('fakeGuard', () => {
   it('puts a fake User on a Sign-in of its own behind every call, as a device holds one', async () => {
     const WhoSignedIn = Rpc.make('WhoSignedIn', {
       success: Schema.String,
-    }).pipe(Authz.required);
+    }).pipe(Authz.ownApps);
     const Signed = RpcGroup.make(WhoSignedIn);
     const as = fakeSignIn('Ada@kestack.test', 'laptop');
     const result = await Effect.runPromise(
@@ -420,7 +420,7 @@ describe('fakeGuard', () => {
 
   it('guards HttpApi the same way', async () => {
     const Me = HttpApiEndpoint.get('me', '/me', { success: Schema.String });
-    const Group = Authz.required(HttpApiGroup.make('fake').add(Me));
+    const Group = Authz.ownApps(HttpApiGroup.make('fake').add(Me));
     class HttpApiFake extends HttpApi.make('fake-api').add(Group) {}
     const HttpHandlers = HttpApiBuilder.group(HttpApiFake, 'fake', (handlers) =>
       handlers.handle('me', () =>

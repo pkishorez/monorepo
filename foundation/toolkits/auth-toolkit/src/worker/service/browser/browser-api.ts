@@ -3,7 +3,7 @@ import { makeSignature } from 'better-auth/crypto';
 import { AUTH_API_PATH } from '../../../shared/index.js';
 import {
   codeHash,
-  keptSharedApis,
+  keptThirdPartyApis,
   NOTE_LENGTH,
   notesIn,
   OPENID_SCOPES,
@@ -308,7 +308,7 @@ export const browserApi = (
   resolved: Resolved,
   answerOAuth: (request: Request) => Promise<Response>,
 ) => {
-  const isShared = resolved.sharedApis.length > 0;
+  const isShared = resolved.thirdPartyApis.length > 0;
   const appView = (id: string | null | undefined): AppView | null => {
     const app = resolved.apps.named(id);
     return id && app ? { id, name: app.name, kind: app.kind } : null;
@@ -497,7 +497,7 @@ export const browserApi = (
           'An app may ask for one API at a time.',
         );
       }
-      const api = (await keptSharedApis(adapter)).get(addresses[0] ?? '');
+      const api = (await keptThirdPartyApis(adapter)).get(addresses[0] ?? '');
       if (addresses.length === 1 && !api) {
         throw new Failure(
           400,

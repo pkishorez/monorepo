@@ -85,7 +85,7 @@ then three `Section`s 40px apart: **This browser**, **Your apps and
 browsers** and **Third-party apps**. Each has a 17px title with its count, an
 optional action beside the title, a one-line lead and its rows. The two kinds
 of app are never in one list: yours act fully as the person, someone else's
-only as allowed, and the leads say so. With nothing in `sharedApis` the third
+only as allowed, and the leads say so. With nothing in `thirdPartyApis` the third
 Section isn't there.
 
 ## Lists

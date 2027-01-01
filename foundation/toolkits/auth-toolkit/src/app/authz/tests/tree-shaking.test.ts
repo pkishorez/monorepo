@@ -110,9 +110,9 @@ describe('what the Guard leaves out', () => {
        class AdminOnly extends Authz.Policy()('AdminOnly', { reason: 'Admins only' }) {}
        export const Group = RpcGroup.make(
          Rpc.make('Hello').pipe(Authz.public),
-         Rpc.make('Write').pipe(Authz.shared(Can.Notes.write), AdminOnly.check),
+         Rpc.make('Write').pipe(Authz.thirdParty(Can.Notes.write), AdminOnly.check),
        );
-       export const Hello = HttpApiEndpoint.get('hello', '/hello').pipe(Authz.required);
+       export const Hello = HttpApiEndpoint.get('hello', '/hello').pipe(Authz.ownApps);
        export const used = [Authz.User, Authz.Errors];`,
     );
     expect(code).toContain('@kestack/auth-toolkit/rpc/Auth');
@@ -142,7 +142,7 @@ describe('what the Guard leaves out', () => {
        import { serve } from '@kestack/auth-toolkit/server/rpc/http';
        import { Effect } from 'effect';
        import { Rpc, RpcGroup } from 'effect/rpc';
-       const Api = RpcGroup.make(Rpc.make('Hello').pipe(Authz.required));
+       const Api = RpcGroup.make(Rpc.make('Hello').pipe(Authz.ownApps));
        export default serve(${GUARD}, Api, Api.toLayer({ Hello: () => Effect.void }));`,
     );
     expect(has('/rpc-toolkit/dist/rpc/transport/http/')).toBe(true);
@@ -160,7 +160,7 @@ describe('what the Guard leaves out', () => {
        import { Effect } from 'effect';
        import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup } from 'effect/http-api';
        class Api extends HttpApi.make('api').add(
-         HttpApiGroup.make('hello').add(HttpApiEndpoint.get('hello', '/hello')).pipe(Authz.required),
+         HttpApiGroup.make('hello').add(HttpApiEndpoint.get('hello', '/hello')).pipe(Authz.ownApps),
        ) {}
        const Hello = HttpApiBuilder.group(Api, 'hello', (handlers) =>
          handlers.handle('hello', () => Effect.void),

@@ -31,10 +31,10 @@ const Can = Authz.Permissions({
 });
 
 const Tools = Toolkit.make(
-  Authz.shared(Can.Todos.read)(
+  Authz.thirdParty(Can.Todos.read)(
     Tool.make('read_todos', { success: Schema.String }),
   ),
-  Authz.shared(Can.Todos.write)(
+  Authz.thirdParty(Can.Todos.write)(
     Tool.make('add_todo', { success: Schema.String }),
   ),
 );
@@ -243,7 +243,7 @@ describe('MCP', () => {
     const Bare = Toolkit.make(Tool.make('bare', { success: Schema.String }));
     const handlers = Bare.toLayer({ bare: () => Effect.succeed('') });
     expect(() =>
-      // @ts-expect-error "bare" needs Authz.shared
+      // @ts-expect-error "bare" needs Authz.thirdParty
       serve(guard, Bare, handlers, { version: '1' }),
     ).toThrow(/"bare" has no label/);
   });

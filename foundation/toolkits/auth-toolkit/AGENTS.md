@@ -26,8 +26,8 @@ one of these three, or the change is a new ADR here.
 
 ## Rules
 
-- Every call has a label, `Authz.public`, `Authz.required` or
-  `Authz.shared(permission)`, and every API one `Guard.make` that lists its
+- Every call has a label, `Authz.public`, `Authz.ownApps` or
+  `Authz.thirdParty(permission)`, and every API one `Guard.make` that lists its
   callers. `serve` checks both and answers CORS; a backend never writes its
   own. Who may call what is in [docs/access.md](docs/access.md).
 - A new CLI or native app goes in the Auth Worker's `apps`, and its id in

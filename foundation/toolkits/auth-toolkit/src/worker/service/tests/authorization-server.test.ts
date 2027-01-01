@@ -37,7 +37,7 @@ describe('Authorization Server Role', () => {
     const { handler } = createAuthWorker({
       ...config,
       database: memory(),
-      sharedApis: [API],
+      thirdPartyApis: [API],
     });
 
     const metadata = await get(
@@ -72,7 +72,7 @@ describe('Authorization Server Role', () => {
     const { handler } = createAuthWorker({
       ...config,
       database: memory(),
-      sharedApis: [API],
+      thirdPartyApis: [API],
     });
     const inserted = await handler(
       new Request(`${baseURL}/.well-known/oauth-authorization-server/api/auth`),
@@ -99,7 +99,7 @@ describe('the pages app', () => {
     {
       ...config,
       database: memory(),
-      sharedApis: [API],
+      thirdPartyApis: [API],
     },
     pages,
   );

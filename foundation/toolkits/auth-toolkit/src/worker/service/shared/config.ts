@@ -82,7 +82,7 @@ export interface AuthWorkerConfig {
    * What each may give, and the words for it, come from the API itself. Absent
    * or empty, the Authorization Server Role is off.
    */
-  sharedApis?: ReadonlyArray<string> | undefined;
+  thirdPartyApis?: ReadonlyArray<string> | undefined;
   /**
    * Connects better-auth's hosted dashboard.
    *
@@ -123,7 +123,7 @@ export interface Resolved {
   domain: string;
   maxAccounts: number;
   apps: Apps;
-  sharedApis: ReadonlyArray<string>;
+  thirdPartyApis: ReadonlyArray<string>;
   isTrustedOrigin: (origin: string | null) => boolean;
 }
 
@@ -145,8 +145,8 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     fail('signIn.maxAccounts must be a positive integer.');
   }
 
-  const sharedApis = [...new Set(config.sharedApis ?? [])];
-  for (const address of sharedApis) parseUrl(address, 'sharedApis');
+  const thirdPartyApis = [...new Set(config.thirdPartyApis ?? [])];
+  for (const address of thirdPartyApis) parseUrl(address, 'thirdPartyApis');
 
   const protocols = new Set(['https:', url.protocol]);
   const isTrustedOrigin = (origin: string | null) => {
@@ -169,7 +169,7 @@ export const resolveConfig = (config: AuthWorkerConfig): Resolved => {
     domain: domain!,
     maxAccounts,
     apps: resolveApps(config.apps),
-    sharedApis,
+    thirdPartyApis,
     isTrustedOrigin,
   };
 };

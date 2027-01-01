@@ -39,9 +39,9 @@ export class AdminOnly extends Authz.Policy<AdminOnly>()('AdminOnly', {
 }) {}
 
 const TodosCalls = RpcGroup.make(
-  Rpc.make('Get', { success: Todos }).pipe(Authz.shared(Can.Todos.read)),
-  Rpc.make('Add', { payload: NewTodo }).pipe(Authz.shared(Can.Todos.write)),
-  Rpc.make('RemoveAll').pipe(Authz.required, AdminOnly.check),
+  Rpc.make('Get', { success: Todos }).pipe(Authz.thirdParty(Can.Todos.read)),
+  Rpc.make('Add', { payload: NewTodo }).pipe(Authz.thirdParty(Can.Todos.write)),
+  Rpc.make('RemoveAll').pipe(Authz.ownApps, AdminOnly.check),
 ).prefix('Todos.');
 
 export const TodosServer = RpcGroup.make(
@@ -49,17 +49,17 @@ export const TodosServer = RpcGroup.make(
 ).merge(TodosCalls);
 ```
 
-| Label                          | Nobody signed in | Your apps | Someone else's app   |
-| ------------------------------ | ---------------- | --------- | -------------------- |
-| `Authz.public`                 | Yes              | Yes       | Yes                  |
-| `Authz.required`               | No               | Yes       | Never                |
-| `Authz.shared(Can.Todos.read)` | No               | Yes       | With that permission |
+| Label                              | Nobody signed in | Your apps | Someone else's app   |
+| ---------------------------------- | ---------------- | --------- | -------------------- |
+| `Authz.public`                     | Yes              | Yes       | Yes                  |
+| `Authz.ownApps`                    | No               | Yes       | Never                |
+| `Authz.thirdParty(Can.Todos.read)` | No               | Yes       | With that permission |
 
 - Every call has a label, or the server does not compile. A label on a group
   is for each of its calls, and a call's own label wins. `Authz.public` goes on
   a single call only.
 - An HttpApi endpoint takes the same labels. An MCP tool takes only
-  `Authz.shared`, written around it: `Authz.shared(Can.Todos.read)(Tool.make(…))`.
+  `Authz.thirdParty`, written around it: `Authz.thirdParty(Can.Todos.read)(Tool.make(…))`.
 - A policy adds to the label and never replaces it. The contract holds its name
   and its reason; the server gives the check with `AdminOnly.layer(...)`.
 - A check that needs the data goes in the handler, and fails with
@@ -108,7 +108,7 @@ TodosObject.make(Effect.succeed(serve(guard, TodosServer, Handlers)));
   `https://*.example.com`, which trust every site under them. `*` alone is
   refused. With `[]`, only pages the API serves itself may call.
 - `thirdParties` is the one switch that opens an API. With `'none'`, a
-  `shared` call is as closed as a `required` one.
+  `thirdParty` call is as closed as an `ownApps` one.
 
 | `serve` from                          | Serves                                                  |
 | ------------------------------------- | ------------------------------------------------------- |
@@ -144,7 +144,7 @@ authWorker({
       origins: MOBILE_ORIGINS,
     }),
   },
-  sharedApis: [TODOS_URL],
+  thirdPartyApis: [TODOS_URL],
 });
 ```
 
@@ -195,7 +195,7 @@ app still lets it in, so nobody was signed out.
    `address` and the permissions of `thirdParties`.
 2. It goes to the Auth Worker, naming itself by the web address of a document
    about it. There is no other registration.
-3. The Auth Worker refuses an API that is not in `sharedApis`. For one that is,
+3. The Auth Worker refuses an API that is not in `thirdPartyApis`. For one that is,
    it reads the page for the permissions and their words, and keeps a copy for
    when the API is down.
 4. The person sees the app, its web address, the API and a tick box per
@@ -204,7 +204,7 @@ app still lets it in, so nobody was signed out.
    already allowed.
 5. The app gets a token for this person, this API and what was ticked. The API
    checks it by itself.
-6. A `required` call refuses it always. An MCP tool it has no permission for is
+6. An `ownApps` call refuses it always. An MCP tool it has no permission for is
    not in the list it gets.
 
 RPC over HTTP does not point at the page: its answers carry the refusal inside,

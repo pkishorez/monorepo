@@ -15,13 +15,13 @@ export const Note = Schema.Struct({
 });
 
 export const NotesTools = Toolkit.make(
-  Authz.shared(Can.Notes.read)(
+  Authz.thirdParty(Can.Notes.read)(
     Tool.make('read_notes', {
       description: 'Every note, the oldest first',
       success: Schema.Struct({ notes: Schema.Array(Note) }),
     }),
   ),
-  Authz.shared(Can.Notes.write)(
+  Authz.thirdParty(Can.Notes.write)(
     Tool.make('write_note', {
       description: 'Writes one new note',
       parameters: Schema.Struct({ text: Schema.NonEmptyString }),

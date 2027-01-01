@@ -34,10 +34,10 @@ const linear = (...scopes: string[]): Principal => ({
 });
 
 const Calls = RpcGroup.make(
-  Rpc.make('Read').pipe(Authz.shared(Can.Todos.read)),
+  Rpc.make('Read').pipe(Authz.thirdParty(Can.Todos.read)),
   Rpc.make('Private'),
-  Rpc.make('Purge').pipe(Authz.required, AdaOnly.check),
-).pipe(Authz.required);
+  Rpc.make('Purge').pipe(Authz.ownApps, AdaOnly.check),
+).pipe(Authz.ownApps);
 
 const Server = RpcGroup.make(Rpc.make('About').pipe(Authz.public)).merge(
   Calls.prefix('Todos.'),
@@ -118,7 +118,7 @@ describe('labels', () => {
 
   it('runs every policy put on a call', async () => {
     const Group = RpcGroup.make(
-      Rpc.make('Both').pipe(Authz.required, AdaOnly.check, Never.check),
+      Rpc.make('Both').pipe(Authz.ownApps, AdaOnly.check, Never.check),
     );
     const with_ = (never: boolean) =>
       ask(
@@ -141,11 +141,11 @@ describe('labels', () => {
   });
 
   it('takes one label a call, and none for a whole group to be public', () => {
-    expect(() => Rpc.make('Twice').pipe(Authz.public, Authz.required)).toThrow(
+    expect(() => Rpc.make('Twice').pipe(Authz.public, Authz.ownApps)).toThrow(
       /already has a label/,
     );
     expect(() =>
-      HttpApiEndpoint.get('twice', '/twice').pipe(Authz.required, Authz.public),
+      HttpApiEndpoint.get('twice', '/twice').pipe(Authz.ownApps, Authz.public),
     ).toThrow(/already has a label/);
     expect(() =>
       // @ts-expect-error a group is never public
@@ -164,18 +164,18 @@ describe('labels', () => {
       HttpApiGroup.make('mixed')
         .add(
           HttpApiEndpoint.get('open', '/open').pipe(Authz.public),
-          HttpApiEndpoint.get('closed', '/closed').pipe(Authz.required),
+          HttpApiEndpoint.get('closed', '/closed').pipe(Authz.ownApps),
         )
         .pipe(AdaOnly.check),
     ).toThrow(/label goes first/);
   });
 
   it('shares an MCP tool, once', () => {
-    const tool = Authz.shared(Can.Todos.read)(
+    const tool = Authz.thirdParty(Can.Todos.read)(
       Tool.make('Read', { success: Schema.String }),
     );
     expect(tool.name).toBe('Read');
-    expect(() => Authz.shared(Can.Todos.write)(tool)).toThrow(
+    expect(() => Authz.thirdParty(Can.Todos.write)(tool)).toThrow(
       /already has a label/,
     );
   });
@@ -189,7 +189,7 @@ describe('what does not compile', () => {
   it('a server with a call that has no label', () => {
     const Bare = RpcGroup.make(
       Rpc.make('Bare'),
-      Rpc.make('Fine').pipe(Authz.required),
+      Rpc.make('Fine').pipe(Authz.ownApps),
     );
     const handlers = Bare.toLayer({
       Bare: () => Effect.void,
@@ -201,7 +201,7 @@ describe('what does not compile', () => {
 
   it('a server without the layer of a policy', () => {
     const Ruled = RpcGroup.make(
-      Rpc.make('Ruled').pipe(Authz.required, AdaOnly.check),
+      Rpc.make('Ruled').pipe(Authz.ownApps, AdaOnly.check),
     );
     const handlers = Ruled.toLayer({ Ruled: () => Effect.void });
     // @ts-expect-error AdaOnly has no layer
@@ -211,7 +211,7 @@ describe('what does not compile', () => {
   it('a permission the Guard does not list stops the server', () => {
     const Other = Authz.Permissions({ Notes: { read: 'See your notes' } });
     const Notes = RpcGroup.make(
-      Rpc.make('Notes').pipe(Authz.shared(Other.Notes.read)),
+      Rpc.make('Notes').pipe(Authz.thirdParty(Other.Notes.read)),
     );
     expect(() =>
       serve(

@@ -13,14 +13,14 @@ import { answerMcp } from './transport.js';
 
 type Tools = Record<string, Tool.Any>;
 
-type Unshared<T extends Tools> = {
+type Unlabelled<T extends Tools> = {
   [Name in keyof T]: User extends Tool.Requirements<T[Name]> ? never : Name;
 }[keyof T];
 
 /** Holds for tools that all say under which permission they are shared; else it names those that do not. */
-export type EveryToolShared<T extends Tools> = [Unshared<T>] extends [never]
+export type EveryToolLabelled<T extends Tools> = [Unlabelled<T>] extends [never]
   ? unknown
-  : { readonly 'needs Authz.shared': Unshared<T> };
+  : { readonly 'needs Authz.thirdParty': Unlabelled<T> };
 
 /** What an MCP server says of itself. */
 export interface ServeOptions {
@@ -36,7 +36,7 @@ const permissionsOf = (guard: Guard, tools: Tools) => {
       const permission = Context.getOption(tool.annotations, ToolPermission);
       if (Option.isNone(permission)) {
         throw new Error(
-          `The tool "${tool.name}" has no label. Share it under a permission with Authz.shared.`,
+          `The tool "${tool.name}" has no label. Share it under a permission with Authz.thirdParty.`,
         );
       }
       const { name } = permission.value;
@@ -57,7 +57,7 @@ const withoutOrigin = (request: Request) => {
 };
 
 /** One tool of a list that changes, the permission it is shared under, and what it does. */
-export interface SharedTool {
+export interface ThirdPartyTool {
   readonly tool: McpSchema.Tool;
   readonly permission: Permission;
   readonly call: (
@@ -70,7 +70,8 @@ const maySee = (
   principal: Principal,
   permission: Permission,
 ) =>
-  permissionRefusal(known, principal, { kind: 'shared', permission }) === null;
+  permissionRefusal(known, principal, { kind: 'thirdParty', permission }) ===
+  null;
 
 const answering = (
   guard: Guard,
@@ -139,14 +140,14 @@ const answering = (
  * Answers `toolkit` as an MCP server at the Guard's `address`, to the callers
  * it lists.
  *
- * Every tool needs `Authz.shared(permission)`, and a caller sees only the
+ * Every tool needs `Authz.thirdParty(permission)`, and a caller sees only the
  * tools it has the permission for. It keeps no sessions: each request stands
  * alone, as on Cloudflare Workers, also for a client that speaks an older
  * version of MCP.
  */
 export const serve = <T extends Tools>(
   guard: Guard,
-  toolkit: Toolkit.Toolkit<T> & EveryToolShared<T>,
+  toolkit: Toolkit.Toolkit<T> & EveryToolLabelled<T>,
   handlers: Layer.Layer<Tool.HandlersFor<T>, unknown>,
   options: ServeOptions,
 ): Answer => {
@@ -187,7 +188,7 @@ export const serve = <T extends Tools>(
  */
 export const serveTools = (
   guard: Guard,
-  tools: Effect.Effect<ReadonlyArray<SharedTool>, never, User>,
+  tools: Effect.Effect<ReadonlyArray<ThirdPartyTool>, never, User>,
   options: ServeOptions & {
     /**
      * What a caller may read beside the tools, such as the pages of MCP Apps.

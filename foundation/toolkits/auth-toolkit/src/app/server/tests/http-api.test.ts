@@ -53,15 +53,15 @@ class Api extends HttpApi.make('notes-api').add(
     .add(
       HttpApiEndpoint.get('about', '/about').pipe(Authz.public),
       HttpApiEndpoint.get('read', '/notes', { success: Schema.String }).pipe(
-        Authz.shared(Can.Notes.read),
+        Authz.thirdParty(Can.Notes.read),
       ),
       HttpApiEndpoint.post('write', '/notes').pipe(
-        Authz.shared(Can.Notes.write),
+        Authz.thirdParty(Can.Notes.write),
         AdminOnly.check,
       ),
       HttpApiEndpoint.delete('purge', '/notes'),
     )
-    .pipe(Authz.required),
+    .pipe(Authz.ownApps),
 ) {}
 
 const Notes = HttpApiBuilder.group(Api, 'notes', (handlers) =>
