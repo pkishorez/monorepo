@@ -94,3 +94,4 @@
 - A page made by a tool that runs on `tsx` starts on its theme. It had no colors, and thick borders.
 - A menu, select or popover that is closed no longer keeps a full-screen layer. In Chrome, a list of about 100 rows with a `ContextMenu` each left parts of the page unpainted.
 - A `Stack` no longer slides its next screen past its place on iPhone when code focuses a button and then presses it.
+- A toast is felt and heard once, as it comes. One that waited behind others played again each time closing another made room for it.

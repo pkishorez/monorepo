@@ -1,4 +1,5 @@
 import {
+  toast as shared,
   Toast as ToastPrimitive,
   ToastAction as ToastActionPrimitive,
   ToastClose as ToastClosePrimitive,
@@ -14,7 +15,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ComponentProps, JSXElementConstructor, ReactNode } from 'react';
 import { cn, feedback } from '../../foundations/index.ts';
 import type { Moment } from '../../foundations/index.ts';
@@ -182,12 +183,22 @@ const SAID_AS: Partial<Record<ToastType, Moment>> = {
   error: 'fail',
 };
 
-function TypeIcon({ type }: { readonly type: ToastType | undefined }) {
+function useAnnounced(toaster: NonNullable<ToastRegionProps['toaster']>) {
+  const said = useRef(new Map<string, ToastType | undefined>());
   useEffect(() => {
-    if (type !== 'loading')
-      feedback(type === undefined ? 'notice' : (SAID_AS[type] ?? 'notice'));
-  }, [type]);
-  return type === undefined ? null : ICONS[type];
+    const announce = () => {
+      const before = said.current;
+      said.current = new Map();
+      for (const { id, type } of toaster.toasts().toReversed()) {
+        said.current.set(id, type);
+        const isTold = before.has(id) && before.get(id) === type;
+        if (isTold || type === 'loading') continue;
+        feedback(type === undefined ? 'notice' : (SAID_AS[type] ?? 'notice'));
+      }
+    };
+    announce();
+    return toaster.subscribe(announce);
+  }, [toaster]);
 }
 
 export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
@@ -202,12 +213,17 @@ export type ToasterProps = Omit<ToastRegionProps, 'children'> & {
  * description, its action, and its cancel button, or an × when it has none and
  * can be dismissed.
  */
-export function Toaster({ closeLabel = 'Close', ...props }: ToasterProps) {
+export function Toaster({
+  closeLabel = 'Close',
+  toaster = shared,
+  ...props
+}: ToasterProps) {
+  useAnnounced(toaster);
   return (
-    <ToastRegion {...props}>
+    <ToastRegion toaster={toaster} {...props}>
       {(item) => (
         <Toast>
-          <TypeIcon type={item.type} />
+          {item.type && ICONS[item.type]}
           <div className={TEXT_CLASS}>
             <ToastTitle />
             <ToastDescription />
