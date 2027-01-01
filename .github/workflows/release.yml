@@ -1,8 +1,8 @@
 name: Verify and ship
 
 # A pull request: checks and previews.
-# A push to main: checks, then staging, then the pull request "Deploy to production".
-# Merging that pull request: checks, packages to npm, every production app.
+# A push to main: checks and staging at once, then the pull request "Deploy to production".
+# Merging that pull request: the same, then packages to npm, every production app.
 #
 # Keep this filename for npm trusted publishing and the Checks job for branch protection.
 on:
@@ -252,7 +252,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
 
     env:
       TEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -354,13 +354,11 @@ jobs:
             *) echo "::error::A preview did not pass." >&2; exit 1 ;;
           esac
 
-  # Each job below asks for the one before it by its result: without a status
-  # function in its `if`, GitHub also skips a job when a job before `checks`
-  # was skipped, as a deploy of an unchanged app is.
+  # Beside the checks, to be online as soon as possible.
   staging:
     name: Staging
-    needs: [scope, checks]
-    if: ${{ !cancelled() && needs.checks.result == 'success' && github.event_name == 'push' && needs.scope.outputs.deploys != '[]' }}
+    needs: scope
+    if: github.event_name == 'push' && needs.scope.outputs.deploys != '[]'
     strategy:
       fail-fast: false
       matrix:
@@ -374,6 +372,10 @@ jobs:
       stage: ${{ matrix.stage }}
     secrets: inherit
 
+  # Nothing reaches npm or production before every check has passed and staging
+  # is deployed. Each job below asks for the one before it by its result: without
+  # a status function in its `if`, GitHub also skips a job when a job before
+  # `checks` was skipped, as a deploy of an unchanged app is.
   release:
     needs: [scope, checks, staging]
     if: ${{ !cancelled() && needs.checks.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.staging.result) && needs.scope.outputs.packages == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}

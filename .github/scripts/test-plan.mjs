@@ -3,23 +3,30 @@ import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SECONDS = {
-  'devtools/devtools': 35,
-  'foundation/toolkits/std-toolkit': 25,
-  'platform/web-platform': 31,
-  'apps/connect/connect/sdk': 12,
-  'foundation/kabuki': 21,
-  'apps/connect/connect/server': 14,
-  'foundation/toolkits/auth-toolkit': 15,
-  'apps/connect/connect/ui': 18,
-  'devtools/kabuki': 15,
-  'apps/connect/apps/library': 10,
-  'apps/connect/cloud/ui': 36,
-  'foundation/toolkits/rpc-toolkit': 8,
-  'apps/connect/apps/todos': 5,
-  'apps/connect/launcher': 3,
-  'platform/cli-platform': 3,
-  'foundation/toolkits/replica-toolkit': 7,
-  'foundation/toolkits/ai-toolkit': 4,
+  'devtools/devtools': 77,
+  'platform/web-platform': 60,
+  'apps/connect/cloud/ui': 33,
+  'devtools/kabuki': 33,
+  'apps/connect/apps/library': 31,
+  'foundation/toolkits/std-toolkit': 28,
+  'foundation/kabuki': 24,
+  'foundation/toolkits/auth-toolkit': 24,
+  'apps/connect/connect/sdk': 21,
+  'apps/connect/connect/server': 17,
+  'apps/connect/apps/todos': 15,
+  'foundation/toolkits/rpc-toolkit': 14,
+  'foundation/toolkits/replica-toolkit': 13,
+  'apps/slides': 6,
+  'apps/connect/launcher': 5,
+  'foundation/toolkits/ai-toolkit': 5,
+  'foundation/web/use-gesture': 5,
+  'platform/cli-platform': 5,
+};
+const SPLIT_BY_TEST_NAME = {
+  'apps/connect/connect/ui': {
+    fits: 'on a phone$',
+    seconds: { fits: 140, others: 170 },
+  },
 };
 const DEFAULT_SECONDS = 2;
 
@@ -77,27 +84,41 @@ export function affected(root, names, base) {
   return names.filter((name) => reached.has(name));
 }
 
+function runsOf(name) {
+  const halves = SPLIT_BY_TEST_NAME[name];
+  if (!halves) return [{ name, seconds: SECONDS[name] ?? DEFAULT_SECONDS }];
+  const { fits, seconds } = halves;
+  return [
+    { name, seconds: seconds.fits, only: fits },
+    { name, seconds: seconds.others, only: `^(?!.*${fits})` },
+  ];
+}
+
 export function shard(names, count) {
   const shards = Array.from({ length: count }, () => ({
     seconds: 0,
-    names: [],
+    runs: [],
   }));
-  const seconds = (name) => SECONDS[name] ?? DEFAULT_SECONDS;
-  const slowest = [...names].sort(
-    (a, b) => seconds(b) - seconds(a) || a.localeCompare(b),
-  );
-  for (const name of slowest) {
+  const slowest = names
+    .flatMap(runsOf)
+    .sort((a, b) => b.seconds - a.seconds || a.name.localeCompare(b.name));
+  for (const run of slowest) {
     const least = shards.reduce((a, b) => (b.seconds < a.seconds ? b : a));
-    least.seconds += seconds(name);
-    least.names.push(name);
+    least.seconds += run.seconds;
+    least.runs.push(run);
   }
-  return shards.map(({ names }) => names.sort());
+  return shards.map(({ runs }) =>
+    runs.sort((a, b) => a.name.localeCompare(b.name)),
+  );
 }
+
+export const isOutdated = ({ seconds }, took) =>
+  took > seconds * 2 && took > seconds + 30;
 
 export function plan(root, env = process.env) {
   let names = workspaces(root);
   if (env.TEST_BASE) names = affected(root, names, env.TEST_BASE);
-  if (!env.TEST_SHARD) return names;
+  if (!env.TEST_SHARD) return shard(names, 1)[0];
   const [index, count] = env.TEST_SHARD.split('/').map(Number);
   if (!(index >= 1 && index <= count))
     throw new Error(`TEST_SHARD '${env.TEST_SHARD}' is not index/count.`);

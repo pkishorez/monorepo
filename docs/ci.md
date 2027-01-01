@@ -9,26 +9,29 @@ Two workflows do everything:
 
 `release.yml` runs at three moments, and does more at each:
 
-| You                            | It runs                                                                     |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| Open or change a pull request  | Checks, previews                                                            |
-| Merge it to `main`             | Checks, then staging, then opens or updates the PR **Deploy to production** |
-| Merge **Deploy to production** | Checks, packages to npm, then Docs, Auth and Connect to production          |
+| You                            | It runs                                                                           |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| Open or change a pull request  | Checks, previews                                                                  |
+| Merge it to `main`             | Checks and staging at once, then opens or updates the PR **Deploy to production** |
+| Merge **Deploy to production** | Checks and staging, packages to npm, then Docs, Auth and Connect to production    |
 
 ```text
 Plan ─┬─ Lint ──────────┐
       ├─ Test ──────────┤
-      ├─ Contracts ─────┼─ Checks ─── Staging ─── Release ─── Production
-      ├─ Upgrade ───────┤             (on main)   (on main)   (on a release)
-      ├─ Preview ───────┘
+      ├─ Contracts ─────┼─ Checks ──┐
+      ├─ Upgrade ───────┤           ├─ Release ─── Production
+      ├─ Preview ───────┘           │  (on main)   (on a release)
+      ├─ Staging (on main) ─────────┘
       ├─ Test packages
       └─ Release summary (on a pull request)
 ```
 
 **Plan** is the first job, not a file: it looks at which files changed, and
 chooses the tests and deploys. **Preview** runs beside the checks, on a pull
-request only, so an app is online first. On `main` nothing deploys before every
-check has passed. Auth has no previews: a pull request only plans its staging. The jobs beside each other run at once. A failed one fails
+request only, so an app is online first. **Staging** does the same on `main`, so it is
+live about three minutes after a merge, and may hold a change whose checks then
+fail. **Production never does:** npm and production wait for every check and
+for staging. Auth has no previews: a pull request only plans its staging. The jobs beside each other run at once. A failed one fails
 `Checks`, which stops the merge and the release, but for **Test
 packages** and **Release summary**.
 
@@ -77,7 +80,7 @@ secret fails before it changes anything. Why it works this way is in
 
 ## Tests, previews and manual runs
 
-Tests run in four groups: of the affected workspaces on a PR, and of
+Tests run in six groups: of the affected workspaces on a PR, and of
 all workspaces on main. Each group runs its workspaces in sequence.
 The runner for each job gets its own checkout and uses the common pnpm
 store cache. Jobs wait through GitHub dependencies without polling.
@@ -149,9 +152,11 @@ How workflows are named and written is in
   them and what they depend on.
 - **`test-plan.mjs`** splits the workspaces with tests into shards of near
   equal time, slowest first, each to the shard with the least time so far.
-  The seconds it weighs them by were measured in CI in December 2026; they
+  The seconds it weighs them by were measured in CI in January 2027; they
   only balance the shards, and a workspace missing from them still runs, at
-  a default weight. With `TEST_BASE` it keeps only the workspaces a change
+  a default weight. One that takes more than twice its seconds gets a warning on
+  the run: write the new ones down. A workspace too slow for one shard is run
+  in two parts, by the names of its tests, as Connect UI's Flows on a phone are. With `TEST_BASE` it keeps only the workspaces a change
   since then can affect: the ones it touches and those depending on them. A
   change outside every workspace (the lockfile, a root config, these
   scripts) tests them all, except a root Markdown file or a changeset.
