@@ -30,6 +30,11 @@ export const pulse = 'Pulse';
 
 const row = (app: string) => button(`${app} on ${macbook.name}`);
 
+const isOpen = (app: string) => [
+  text(`${app} opens here`),
+  role('status', { name: `Opening ${app}` }).absent(),
+];
+
 const ALONE = [...AWAY, facts.several];
 
 export const addsTodos = computers.step('Adds Todos', {
@@ -67,7 +72,7 @@ export const opens = (app: string) =>
   appPage(app).step('Opens it', {
     do: [press('Open')],
     to: openApp(app),
-    see: [text(`${app} opens here`)],
+    see: isOpen(app),
     unless: [facts.crashing, facts.noScreen],
   });
 
@@ -171,7 +176,7 @@ export const crashes = (app: string) =>
 export const opensAgain = (app: string, name: string) =>
   openApp(app).step('Opens it again', {
     do: [appFrames.do.MendApps(), press(name)],
-    see: [text(`${app} opens here`)],
+    see: isOpen(app),
     needs: [facts.crashing],
     ends: [facts.crashing],
   });
@@ -204,7 +209,7 @@ export const downloadsScreen = openApp(todos).step(
   'Tries again, and it opens',
   {
     do: [downloads.do.MendDownloads(), press('Try again')],
-    see: [text(`${todos} opens here`)],
+    see: isOpen(todos),
     needs: [facts.noScreen],
     ends: [facts.noScreen],
   },
