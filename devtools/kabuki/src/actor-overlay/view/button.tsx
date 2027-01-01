@@ -52,7 +52,7 @@ export function FloatingButton({
 }: {
   readonly mark: Mark;
   readonly isSmall: boolean;
-  readonly beside: ReactNode;
+  readonly beside: (at: Place) => ReactNode;
   readonly place: Place;
   readonly shortcut: string;
   readonly onPress: () => void;
@@ -80,7 +80,7 @@ export function FloatingButton({
         className="absolute flex w-88 max-w-full flex-col"
         style={besideAt(at)}
       >
-        {beside}
+        {beside(at)}
       </div>
       <button
         type="button"

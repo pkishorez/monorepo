@@ -2,11 +2,16 @@ import { Maximize2Icon } from 'lucide-react';
 import { motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import { SPRING, useReduceMotion } from '@kestack/web-platform/ui/foundations';
+import {
+  cn,
+  SPRING,
+  useReduceMotion,
+} from '@kestack/web-platform/ui/foundations';
+import { isBelow } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
 
 export function Small({
-  place: { x, y },
+  place,
   onExpand,
   children,
 }: {
@@ -14,19 +19,21 @@ export function Small({
   readonly onExpand: () => void;
   readonly children: ReactNode;
 }) {
+  const below = isBelow(place);
   const away = { opacity: 0, scale: useReduceMotion() ? 1 : 0.92 };
   return (
     <motion.div
       role="region"
       aria-label="Player"
       data-slot="small-player"
+      data-opens={below ? 'down' : 'up'}
       initial={away}
       animate={{ opacity: 1, scale: 1 }}
       exit={away}
       transition={SPRING}
-      style={{ transformOrigin: `${x * 100}% ${y < 0.5 ? 0 : 100}%` }}
+      style={{ transformOrigin: `${place.x * 100}% ${below ? 0 : 100}%` }}
       onMouseDown={(event) => event.preventDefault()}
-      className="pointer-events-auto relative flex min-h-0 flex-col overflow-hidden rounded-sheet border border-border bg-popover text-popover-foreground shadow-popup [--expand-room:3rem]"
+      className="group/player pointer-events-auto relative flex min-h-0 flex-col text-popover-foreground [--expand-room:3rem]"
     >
       {children}
       <Button
@@ -34,7 +41,7 @@ export function Small({
         size="icon"
         aria-label="Show it all"
         title="Show it all"
-        className="absolute right-1 bottom-1"
+        className={cn('absolute right-1', below ? 'top-1' : 'bottom-1')}
         onClick={onExpand}
       >
         <Maximize2Icon aria-hidden />

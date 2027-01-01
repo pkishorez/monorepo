@@ -31,8 +31,9 @@ with the `kabuki_*` MCP tools. Why is in
   sight.
   - **One line says the step** or the state. A ring beside it fills as the step goes on, and turns
     into a green tick as it ends. Then the next one slides in, and after the last, **All done**.
-  - **Tap the line** for all the steps. That list stays open while it plays and ticks each off,
-    until the line is tapped again. Tap a step to go there.
+  - **Tap the line** for all the steps. That list opens next to the line, away from the button: up over
+    a player above it, down under one below it, whose two rows then change places. The line never moves. The list
+    stays open while it plays and ticks each off, until the line is tapped again. Tap a step to go there.
   - **Back, Pause, Forward and the speed**, each tap the next one of 0.5 to 3. After the last step
     Forward is the next Flow.
   - **Show it all** opens the card, where it was left: at what plays. The same corner of the card
