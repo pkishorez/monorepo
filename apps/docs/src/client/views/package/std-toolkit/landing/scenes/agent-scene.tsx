@@ -1,6 +1,6 @@
 import { BotIcon, CheckIcon, XIcon } from 'lucide-react';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
-import { useSteps } from '../../../shared/landing/index.ts';
+import { useSteps } from '../../../../shared/landing/index.ts';
 import { Panel, Swap } from './pieces.tsx';
 
 const SECONDS = [1.6, 2.8, 1.6, 3.4];

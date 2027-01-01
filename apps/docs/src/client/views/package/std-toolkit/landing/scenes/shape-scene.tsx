@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useSteps } from '../../../shared/landing/index.ts';
+import { useSteps } from '../../../../shared/landing/index.ts';
 import { Chip, Panel, Swap } from './pieces.tsx';
 
 const ROWS = [

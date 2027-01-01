@@ -25,23 +25,31 @@ has a landing page too. The workflow and the explainers are not designed yet.
 
 | Part             | Answers                       | Shape                                  |
 | ---------------- | ----------------------------- | -------------------------------------- |
-| **Landing page** | Why would I want it?          | One claim a section, each shown moving |
-| **Big picture**  | What is it?                   | A map you travel through, with a voice |
+| **Landing page** | What is it, in words?         | An article to read from start to end   |
+| **Big picture**  | What is it, in pictures?      | A map you travel through, with a voice |
 | **The workflow** | How do I work with it?        | A timeline of a few steps              |
 | **Explainers**   | How does this one thing work? | One question each, about three minutes |
 
-- The landing page sells. Its title says what you gain, never a slogan that
-  needs explaining. Then one claim a section, each with a small scene that shows
-  it: what is smaller but also true, who it is for and who not, and **Start
-  here**, a row for each of the other three.
-- A scene is drawn for the landing page, as a piece of a real app, never a picture
-  from the big picture. It plays slowly while it is in sight (`useSteps`), one
-  thing moves at a time, and under reduced motion it stands at its last step.
-  What a page says is in the package's `landing/pitch.ts`.
+- The landing page is an article, for someone who would rather read than watch. It
+  explains the whole package from start to end in about five minutes, so it needs
+  nothing from the other parts. Its title asks what the package is, and the first
+  sentence answers.
+- Every section is one question, in the order a reader would ask them: why you
+  need it, how it works, one idea at a time, what stops mistakes, and what it does
+  not do. Two to four short paragraphs each. A new word is bold once, where it
+  is explained. It follows the rules in [Words](#words), and has no code.
+- Between the words is a small moving scene, when it shows something the words
+  cannot. It is a piece of a real app, drawn for this page, never a picture from the
+  big picture. It plays slowly while it is in sight (`useSteps`), one thing moves
+  at a time, and under reduced motion it stands at its last step. One line under it
+  says what to see. The words never depend on it, and never move.
+- What a page says is in the package's `landing/story.tsx`, made of `Section`,
+  `Figure` and `Fits` from `shared/landing/`. It ends with where to go next: a row for
+  each of the other three.
 - The header has only the package's logo and name, and leads to the landing page.
 - The sidebar has the kestack logo, which leads to the homepage, then the
-  library to read about, then three entries: Big picture, The workflow and
-  Explainers. Nothing unfolds there. What is inside a part is in the list on its
+  library to read about, then four entries: Home, which is the landing page, Big
+  picture, The workflow and Explainers. Nothing unfolds there. What is inside a part is in the list on its
   bar, and every part with a voice plays on that same bar.
 - One font, web-platform's Inter, for the pages, the pictures and the sentence.
   Only the homepage has a headline font of its own.

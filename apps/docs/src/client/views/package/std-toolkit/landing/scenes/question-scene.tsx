@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { SearchIcon } from 'lucide-react';
-import { useSteps } from '../../../shared/landing/index.ts';
+import { useSteps } from '../../../../shared/landing/index.ts';
 import { Chip, MOVE, Panel, Swap } from './pieces.tsx';
 
 const ROWS = [

@@ -6,7 +6,6 @@ import {
   ListText,
   rowClass,
 } from '@kestack/web-platform/ui/blocks/list';
-import type { Pitch } from './pitch.ts';
 import { Rise } from './rise.tsx';
 
 function Side({
@@ -39,14 +38,17 @@ function Side({
   );
 }
 
-export function Fits({ goodFor, notFor }: Pick<Pitch, 'goodFor' | 'notFor'>) {
+export function Fits({
+  goodFor,
+  notFor,
+}: {
+  readonly goodFor: readonly string[];
+  readonly notFor: readonly string[];
+}) {
   return (
-    <section className="flex flex-col gap-8">
-      <h3 className="text-screen">Is it for you?</h3>
-      <Rise className="grid gap-8 @2xl/page:grid-cols-2 @2xl/page:gap-4">
-        <Side title="A good fit" Icon={CheckIcon} all={goodFor} />
-        <Side title="Not a fit" Icon={XIcon} all={notFor} />
-      </Rise>
-    </section>
+    <Rise className="grid gap-8 pt-3 text-foreground @2xl/page:grid-cols-2 @2xl/page:gap-4">
+      <Side title="A good fit" Icon={CheckIcon} all={goodFor} />
+      <Side title="Not a fit" Icon={XIcon} all={notFor} />
+    </Rise>
   );
 }

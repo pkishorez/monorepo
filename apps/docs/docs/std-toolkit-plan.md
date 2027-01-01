@@ -6,8 +6,10 @@ words come later.
 
 ## The page for the library
 
-It is made, in [pitch.ts](../src/client/views/package/std-toolkit/landing/pitch.ts), which
-holds every sentence.
+It is made, in [story.tsx](../src/client/views/package/std-toolkit/landing/story.tsx), which
+holds every sentence. It tells the same as the big picture, to read: why, one
+table, entities, access patterns, operations, versions, the snapshot, and what it
+does not do.
 
 ## Big picture
 

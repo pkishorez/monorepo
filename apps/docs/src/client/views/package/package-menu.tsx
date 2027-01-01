@@ -1,4 +1,4 @@
-import { ChevronsUpDownIcon } from 'lucide-react';
+import { ChevronsUpDownIcon, HouseIcon } from 'lucide-react';
 import { Mark } from '@kestack/brand/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { SidebarLink } from '@kestack/web-platform/ui/blocks/sidebar';
@@ -64,7 +64,15 @@ export function PackageMenu({ name }: { readonly name: string }) {
     route?._tag === 'Package' && route.child?._tag === 'BigPicture';
   return (
     <MenuPanel isBeside label={name} top={<PackageSwitcher name={name} />}>
-      <ul className="flex flex-col gap-0.5">
+      <ul className="flex flex-col gap-0.5 [&>li]:flex">
+        <SidebarLink
+          current={route?._tag === 'Package' && !isInBigPicture}
+          render={<Router.Link to={routes.Package({ name })} />}
+          className="flex flex-1 items-center gap-2.5"
+        >
+          <HouseIcon aria-hidden className="size-4 shrink-0" />
+          Home
+        </SidebarLink>
         {PARTS.map(({ id, name: part, Icon }) => {
           const isMade = id === 'big-picture' && hasBigPicture(name);
           return (
@@ -78,7 +86,7 @@ export function PackageMenu({ name }: { readonly name: string }) {
                   <button type="button" disabled />
                 )
               }
-              className={`flex w-full items-center gap-2.5 ${isMade ? '' : 'pointer-events-none'}`}
+              className={`flex flex-1 items-center gap-2.5 ${isMade ? '' : 'pointer-events-none'}`}
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               {part}

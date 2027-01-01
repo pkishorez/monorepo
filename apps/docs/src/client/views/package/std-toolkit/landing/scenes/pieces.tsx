@@ -4,7 +4,7 @@ import {
   type Colour,
   ON_COLOUR,
   strong,
-} from '../../../shared/colours/index.ts';
+} from '../../../../shared/colours/index.ts';
 
 export const MOVE = { duration: 0.7, ease: [0.65, 0, 0.35, 1] } as const;
 

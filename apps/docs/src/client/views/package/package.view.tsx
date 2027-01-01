@@ -10,11 +10,11 @@ import {
 import { BigPictureRoom } from '../shared/big-picture/index.ts';
 import { PACKAGES } from '../shared/packages/index.ts';
 import { PackagePage } from './actor.ts';
+import { articleFor } from './articles.ts';
 import { bigPictureFor, hasBigPicture } from './big-pictures.ts';
 import { Landing } from '../shared/landing/index.ts';
 import { PackageHeader } from './package-header.tsx';
 import { PackageMenu } from './package-menu.tsx';
-import { pitchFor } from './pitches.ts';
 
 function Room({
   name,
@@ -44,12 +44,12 @@ export default View.make(PackagePage, ({ props: { name } }) => {
                 <Router.Outlet
                   fallback={
                     <Page
-                      contentClassName="max-w-5xl"
+                      contentClassName="max-w-3xl"
                       header={<PackageHeader name={name} />}
                     >
                       <Landing
                         shown={shown}
-                        pitch={pitchFor(name)}
+                        article={articleFor(name)}
                         hasBigPicture={hasBigPicture(name)}
                       />
                     </Page>
