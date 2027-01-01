@@ -16,9 +16,8 @@ watching it. Everything else was read by agents, which have the `kabuki_*` tools
   knows which ones its work touched, so a person never looks for them.
 - **Two screens, the list and one Flow.** A tap opens a Flow with its steps; ▶ plays it.
   Back is the list, where it was.
-- **The card closes the moment something plays**, so the whole app is in sight, and only the
-  button stays. It opens again at the same Flow. A small strip over the app was tried: it
-  hid part of what was to be watched, and was a third screen to learn.
+- **The card makes way the moment something plays**, for a small player, so the whole app is in sight:
+  see [ADR 0017](./0017-a-small-player-over-the-app.md). It opens again at the same Flow.
 - **The card has one size**, and a Flow that goes on changes no row's height, so nothing
   under a finger ever moves.
 - **Watching is what is made quick.** Changed plays through by itself, and a Flow that was

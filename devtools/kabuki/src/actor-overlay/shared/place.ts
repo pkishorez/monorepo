@@ -32,7 +32,13 @@ export const besideAt = ({ x, y }: Place) => {
     left: `${x * 100}%`,
     transform: `translateX(${-x * 100}%)`,
     ...(y < 0.5
-      ? { top: `calc(${top} + ${BUTTON + GAP}px)` }
-      : { bottom: `calc(100% - ${top} + ${GAP}px)` }),
+      ? {
+          top: `calc(${top} + ${BUTTON + GAP}px)`,
+          maxHeight: `calc(100% - ${top} - ${BUTTON + GAP}px)`,
+        }
+      : {
+          bottom: `calc(100% - ${top} + ${GAP}px)`,
+          maxHeight: `calc(${top} - ${GAP}px)`,
+        }),
   };
 };

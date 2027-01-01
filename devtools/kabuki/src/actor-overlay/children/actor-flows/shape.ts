@@ -39,6 +39,7 @@ export const FlowsShape = Actor.define('Flows', {
     hasSound: Schema.Boolean,
     report: Schema.NullOr(FlowReport),
     isAdding: Schema.Boolean,
+    isListed: Schema.Boolean,
     folds: Schema.Record(Schema.String, Schema.Boolean),
     results: Schema.Record(Schema.String, FlowReport),
   },
@@ -133,9 +134,10 @@ export const FlowsShape = Actor.define('Flows', {
       description:
         'Lets the time of the app go on; of a component, goes on to its next state',
     }),
-    Stopped: Schema.Struct({}).annotate({
-      title: 'Stop',
-      description: 'Stops playing, and shows its steps or states',
+    ListTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+      title: 'List the steps in the small player',
+      description:
+        'Shows or hides all the steps or states in the small player over the app; it goes on playing',
     }),
     SoundKnown: { isOn: Schema.Boolean },
     Reached: { at: FlowAt },
@@ -147,6 +149,13 @@ export const FlowsShape = Actor.define('Flows', {
 });
 
 export type PartMark = 'None' | 'Done' | 'Now' | 'Failed';
+
+export interface Line {
+  readonly key: string;
+  readonly text: string;
+  readonly mark: PartMark;
+  readonly share: number;
+}
 
 export interface PartRow {
   readonly name: string;

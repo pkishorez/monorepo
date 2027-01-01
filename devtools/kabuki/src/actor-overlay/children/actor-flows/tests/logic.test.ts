@@ -10,10 +10,13 @@ import { Flows } from '../index.ts';
 import {
   changedRows,
   choices,
+  currentLine,
   flowName,
   flowRows,
   flowSaid,
   nextFlow,
+  partAfter,
+  partBefore,
   partRows,
   placeInList,
 } from '../shared/index.ts';
@@ -494,6 +497,60 @@ describe('Playing', () => {
     }));
 });
 
+describe('The small player', () => {
+  const ticks = (step: number) =>
+    ({
+      _tag: 'Reached',
+      at: { step, act: null, at: step, isDone: true },
+    }) as const;
+
+  const line = (s: Steps<typeof Flows>) => currentLine(seen(s));
+
+  it('says the step it is at, ticks it as it ends, then says the next, and how it all went', () =>
+    story((s) => {
+      plays(s).send(at(1, 1)).emitted(marked(1, 1.5));
+      expect(line(s)).toMatchObject({
+        text: 'Writes',
+        mark: 'Now',
+        share: 0.5,
+      });
+      s.send(ticks(1)).emitted(marked(1, 2));
+      expect(line(s)).toMatchObject({ text: 'Writes', mark: 'Done', share: 1 });
+      s.send(at(2)).emitted(marked(2));
+      expect(line(s)).toMatchObject({ text: 'Saves', mark: 'Now' });
+      s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
+      expect(line(s)).toMatchObject({ text: 'All done', mark: 'Done' });
+      plays(s)
+        .send({ _tag: 'Ended', report: report(1) })
+        .emitted(ended(false));
+      expect(line(s)).toMatchObject({ text: 'Writes', mark: 'Failed' });
+    }));
+
+  it('goes back and forth between the steps to either end, and round and round between states', () =>
+    story((s) => {
+      const around = () => [partBefore(seen(s)), partAfter(seen(s))];
+      plays(s);
+      expect(around()).toEqual([null, 1]);
+      s.send(at(2)).emitted(marked(2));
+      expect(around()).toEqual([1, null]);
+      s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
+      expect(around()).toEqual([2, null]);
+      s.send({ _tag: 'PickPlayed', id: 'notes/page' })
+        .emitted(marked(0, 1))
+        .emitted(started);
+      expect(around()).toEqual([2, 1]);
+    }));
+
+  it('keeps its list open while it plays on, also into the next flow', () =>
+    story((s) => {
+      plays(s).send({ _tag: 'ListTurned', isOn: true });
+      s.send(at(1)).emitted(marked(1, 2));
+      s.send({ _tag: 'NextPlayed' }).emitted(marked(0)).emitted(started);
+      expect(s.model.isListed).toBe(true);
+      s.expectRunning('story');
+    }));
+});
+
 describe('The states of a component', () => {
   const PAGE = 'notes/page';
 
@@ -532,15 +589,28 @@ describe('The states of a component', () => {
       s.send({ _tag: 'FlowOpened', id: PAGE })
         .send(goes(1))
         .emitted(isIn(1))
+        .emitted(started)
         .expectRunning('story');
       expect(s.state).toMatchObject({ from: 1, isPaused: true });
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
-      s.send(at(1)).emitted(isIn(1)).send({ _tag: 'Resumed' }).emitted(isIn(2));
+      s.send(at(1))
+        .emitted(isIn(1))
+        .send({ _tag: 'Resumed' })
+        .emitted(isIn(2))
+        .emitted(started);
       expect(s.state).toMatchObject({ from: 2, isPaused: false });
-      s.send(at(2)).emitted(isIn(2)).send(goes(0)).emitted(isIn(0));
+      s.send(at(2))
+        .emitted(isIn(2))
+        .send(goes(0))
+        .emitted(isIn(0))
+        .emitted(started);
       expect(s.state).toMatchObject({ from: 0, isPaused: true });
-      s.send(at(0)).emitted(isIn(0)).send(goes(2)).emitted(isIn(2));
-      s.send({ _tag: 'Resumed' }).emitted(isIn(0));
+      s.send(at(0))
+        .emitted(isIn(0))
+        .send(goes(2))
+        .emitted(isIn(2))
+        .emitted(started);
+      s.send({ _tag: 'Resumed' }).emitted(isIn(0)).emitted(started);
       expect(s.state).toMatchObject({ from: 0, isPaused: false });
       s.expectRunning('story');
     }));
@@ -551,8 +621,10 @@ describe('The states of a component', () => {
       s.send({ _tag: 'FlowOpened', id: PAGE })
         .send(goes(1))
         .emitted(isIn(1))
+        .emitted(started)
         .send({ _tag: 'Resumed' })
         .emitted(isIn(2))
+        .emitted(started)
         .send({ _tag: 'Ended', report: report() })
         .emitted(isIn(0));
       expect(s.model.seen).toEqual([]);
@@ -568,7 +640,8 @@ describe('The states of a component', () => {
     story((s) => {
       s.send({ _tag: 'SpeedPicked', speed: 'instant' })
         .send({ _tag: 'PickPlayed', id: PAGE })
-        .emitted(isIn(0));
+        .emitted(isIn(0))
+        .emitted(started);
       expect(s.model.speed).toBe(1);
       s.send(at(0)).emitted(isIn(0)).send({ _tag: 'SpeedPicked', speed: 2 });
       sets(s, 2);
@@ -581,13 +654,10 @@ describe('The states of a component', () => {
   it('leave the app as it opens once they stop, and when one can’t be shown', () =>
     story((s) => {
       const begins = () =>
-        s.send({ _tag: 'PickPlayed', id: PAGE }).emitted(isIn(0));
-      begins()
-        .send({ _tag: 'Stopped' })
-        .emitted(unmarked)
-        .expectRunning('startOver')
-        .resolve('startOver', undefined);
-      expect(s.model.flow).toBe(PAGE);
+        s
+          .send({ _tag: 'PickPlayed', id: PAGE })
+          .emitted(isIn(0))
+          .emitted(started);
       begins()
         .send({ _tag: 'Left' })
         .emitted(unmarked)

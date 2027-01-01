@@ -46,7 +46,7 @@ function Play(self: Self) {
       onClick={() => send({ _tag: 'Played' })}
     >
       {isAgain ? <RotateCcwIcon aria-hidden /> : <PlayIcon aria-hidden />}
-      {isAgain ? 'Again' : 'Play'}
+      {isAgain ? 'Again' : isComponent(self) ? 'Play all' : 'Play'}
     </Button>
   );
 }
@@ -68,26 +68,11 @@ function Next(self: Self) {
   );
 }
 
-function PlayAll({ send }: Self) {
-  return (
-    <Button onClick={() => send({ _tag: 'Played' })}>
-      <PlayIcon aria-hidden />
-      Play all
-    </Button>
-  );
-}
-
 const FOOT_CLASS =
   'flex shrink-0 flex-col gap-2 border-t-(length:--hairline) border-border px-4 pt-3 pb-[max(1rem,var(--safe-bottom,0px))]';
 
 export function Player(self: Self) {
-  const isReady = !isOwn(self);
-  if (isComponent(self))
-    return (
-      <div className={FOOT_CLASS}>
-        <PlayAll {...self} />
-      </div>
-    );
+  const isReady = !isOwn(self) && !isComponent(self);
   return (
     <div className={FOOT_CLASS}>
       <div className="flex gap-2">
@@ -97,7 +82,7 @@ export function Player(self: Self) {
       <div className="flex items-center gap-4">
         <Speed {...self} className="w-26" />
         <span className="flex-1 text-caption text-muted-foreground tabular-nums">
-          {placeInList(self)}
+          {isReady && placeInList(self)}
         </span>
         {isReady && <Autoplay {...self} />}
       </div>

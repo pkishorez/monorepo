@@ -67,10 +67,10 @@ export const opensChanged = Flow.opens('Opens the flows an agent changed', {
 });
 
 export const playsChanged = list.step('Plays all that changed', {
-  about: 'The flows hide at once, and only the button stays',
+  about: 'The flows shrink at once, and the small player says the step',
   do: [press('Play Changed'), session.do.Stepped({})],
   to: underWay,
-  see: [button('Show the flows, step 2 of 3'), isHidden],
+  see: [button('Hide the player, step 2 of 3'), isHidden],
   needs: [facts.changed],
   gives: [facts.going],
 });
@@ -80,7 +80,7 @@ export const watchesFirst = underWay.step('Watches the first one', {
   do: [
     session.do.Stepped({}),
     session.do.Stepped({}),
-    Act.waitFor(button('Show the flows, step 1 of 3')),
+    Act.waitFor(button('Hide the player, step 1 of 3')),
   ],
   see: [isHidden],
   needs: [facts.going],
@@ -88,7 +88,7 @@ export const watchesFirst = underWay.step('Watches the first one', {
 
 export const looksAtNext = underWay.step('Shows the flows again', {
   about: 'They are where they were: at the flow that plays',
-  do: [press('Show the flows, step 1 of 3')],
+  do: [press('Show it all')],
   see: [button('Pause'), text('2 of 2')],
   needs: [facts.going],
 });
@@ -123,28 +123,53 @@ export const opensOne = list.step('Opens one', {
 });
 
 export const playsIt = opened.step('Plays it', {
-  about: 'The flows hide at once, and only the button stays',
+  about: 'The flows shrink at once, and the small player says the step',
   do: [press('Play'), session.do.Stepped({})],
   to: underWay,
-  see: [button('Show the flows, step 2 of 3'), isHidden],
+  see: [
+    button('Writes a note, all steps'),
+    button('Hide the player, step 2 of 3'),
+    isHidden,
+  ],
   unless: [facts.own],
 });
 
-export const pausesIt = underWay.step('Shows the flows, and pauses', {
-  about: 'They are where they were: at the flow that plays',
-  do: [press('Show the flows, step 2 of 3'), press('Pause')],
-  see: [button('Resume'), button('Writes a note')],
+export const listsSteps = underWay.step('Lists its steps, and pauses', {
+  about: 'The list stays open over the app, and ticks each step off',
+  do: [press('Writes a note, all steps'), press('Pause')],
+  see: [button('Play'), button('Saves it')],
 });
 
 export const playsFromLast = underWay.step('Plays from its last step', {
-  do: [press('Saves it'), press('Show the flows, step 3 of 3')],
-  see: [button('Resume')],
+  do: [press('Saves it')],
+  see: [button('Saves it, all steps'), button('Play')],
+});
+
+export const goesBackOne = underWay.step('Goes one step back', {
+  do: [press('Back')],
+  see: [button('Writes a note, all steps')],
+});
+
+export const hidesPlayer = underWay.step('Hides the player, and shows it', {
+  about: 'It is where it was, and the flow goes on meanwhile',
+  do: [
+    press('Hide the player, step 2 of 3'),
+    Act.waitFor(button('Pause').absent()),
+    press('Show the player, step 2 of 3'),
+  ],
+  see: [button('Writes a note, all steps')],
+});
+
+export const showsItAll = underWay.step('Shows it all', {
+  about: 'The flows are where they were: at the flow that plays',
+  do: [press('Show it all')],
+  see: [button('Resume'), button('Show the small player')],
 });
 
 export const goesToNext = underWay.step('Goes on to the next flow', {
-  about: 'It plays at once, with the flows hidden',
+  about: 'It plays at once, in the small player',
   do: [press('Next: Loses a note')],
-  see: [button('Show the flows, step 1 of 3'), isHidden],
+  see: [button('Hide the player, step 1 of 3'), isHidden],
 });
 
 export const breaksOnTheWay = list.step('Plays one, and its last step fails', {
@@ -157,13 +182,13 @@ export const breaksOnTheWay = list.step('Plays one, and its last step fails', {
     session.do.Stepped({}),
   ],
   to: opened,
-  see: [button('Show the flows, it failed'), isHidden],
+  see: [button('Hide the player, it failed'), isHidden],
   gives: [facts.failed],
   unless: [facts.changed],
 });
 
 export const readsWhy = opened.step('Shows the flows, and reads why', {
-  do: [press('Show the flows, it failed')],
+  do: [press('Show it all')],
   see: [text(NO_ROOM), text('Failed at step 3')],
   needs: [facts.failed],
 });
@@ -188,7 +213,8 @@ export const playsOwn = opened.step('Plays it to its end', {
     session.do.Stepped({}),
     session.do.Stepped({}),
     session.do.Stepped({}),
-    press('Show the flows, it passed'),
+    Act.waitFor(button('All done, all steps')),
+    press('Show it all'),
   ],
   see: [text('Passed · 3 s'), button('Again')],
   needs: [facts.own],
@@ -211,10 +237,15 @@ export const opensStates = list.step('Opens the states of a component', {
 });
 
 export const picksState = opened.step('Picks one', {
-  about: 'The component is in it at once and stays, and a strip has them all',
+  about: 'The component is in it at once and stays, and the player says which',
   do: [press('Written')],
   to: inState,
-  see: [text('2 of 3'), button('Play'), isHidden],
+  see: [
+    button('Written, all states'),
+    text('2 of 3'),
+    button('Play'),
+    isHidden,
+  ],
   needs: [facts.states],
 });
 
@@ -224,18 +255,15 @@ export const playsStates = inState.step('Plays on from there', {
   see: [text('1 of 3'), button('Pause')],
 });
 
-export const hidesStrip = inState.step('Hides the strip, and shows it again', {
-  about: 'It is where it was: in the same state',
-  do: [
-    press('Hide the states'),
-    Act.waitFor(text('1 of 3').absent()),
-    press('Show the flows, step 1 of 3'),
-  ],
-  see: [text('1 of 3')],
+export const stepsThroughStates = inState.step('Goes back, and forward', {
+  about: 'From the first, back is the last, and each stays',
+  do: [press('Back'), Act.waitFor(text('3 of 3')), press('Forward')],
+  see: [text('1 of 3'), button('Play')],
 });
 
 export const goesBackToStates = inState.step('Goes back to all its states', {
-  do: [press('Back to all its states')],
-  to: opened,
-  see: [button('Play all')],
+  about: 'The app opens afresh, as it was',
+  do: [press('Show it all'), press('Back to the states')],
+  to: list,
+  see: [button('The page')],
 });

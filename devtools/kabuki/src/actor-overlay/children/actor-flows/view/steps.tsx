@@ -102,15 +102,17 @@ export function Steps({
   label,
   title,
   rows,
+  card = true,
   onPlayFrom,
 }: {
   readonly label: string;
   readonly title: string;
   readonly rows: ReadonlyArray<PartRow>;
+  readonly card?: boolean;
   readonly onPlayFrom: (step: number) => void;
 }) {
   return (
-    <List card navigable aria-label={label}>
+    <List card={card} navigable aria-label={label}>
       {rows.map((row, index) => (
         <Step
           key={index}
