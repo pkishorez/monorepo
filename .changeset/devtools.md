@@ -21,6 +21,6 @@
 - DevTools can be reached from your own production pages: `--token` guards every dial, `--host` names a tunnel it is reached at, and `--no-evaluate` refuses to run code in a page.
 - `flows_build` shows you the Flows a change touched: an agent flags them, DevTools builds the app on its fakes and answers a link for this Mac and one for a phone on the same Wi-Fi, over https. It keeps serving each build until its worktree is deleted. `flows_list` lists an app's Flows, and `flows_test` plays them on a phone and a desktop, with nothing running.
 - The `flows_*` tools list, test, flag and build component states with the Flows.
-- `flows_record` makes videos of Flows: what a person does in the app, with a cursor and nothing of DevTools, for a phone or a desktop, with sounds when asked. It needs `ffmpeg`.
+- `flows_record` makes videos of Flows: what a person does in the app, with a cursor and nothing of DevTools, for a phone or a desktop, with sounds when asked. It begins once the app is ready. It needs `ffmpeg`.
 - `devtools_tunnel` puts all of DevTools behind one public link with a key, only when asked, and closes it after two hours unused. MCP is never reached through it. It needs `cloudflared`.
 - The MCP tools gain `js_eval` and `kabuki_instance`.
