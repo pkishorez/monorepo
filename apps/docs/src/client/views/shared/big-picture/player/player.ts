@@ -5,7 +5,7 @@ import {
   type Placed,
   sightOn,
   stopBetween,
-  storyFrom,
+  storyStartingAt,
 } from '../story/index.ts';
 import type { Voice } from './voice.ts';
 
@@ -126,7 +126,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
   const startAt = (topic: Placed) => {
     hush();
     set({
-      story: storyFrom(root, end, topic),
+      story: storyStartingAt(root, end, topic),
       at: 0,
       word: -1,
       isPlaying: true,

@@ -31,7 +31,7 @@ const inSight = ({ at, around, kind }: Sight): readonly Placed[] => {
   return [at, ...around];
 };
 
-const lookOf = (one: Placed, sight: Sight): Look => {
+const lookAt = (one: Placed, sight: Sight): Look => {
   const { at, around, kind } = sight;
   const path = pathTo(at);
   const isOnPath = path.includes(one);
@@ -72,7 +72,7 @@ const MARGINS = {
 } as const;
 const MOST_TALL = 1.35;
 
-export const shotOf = (
+export const shotOn = (
   sight: Sight,
   spots: Spots,
   size: Size,
@@ -95,7 +95,7 @@ export const shotOf = (
     x: (left + right) / 2,
     y: (top + bottom) / 2,
     width: size.width / scale,
-    looks: new Map([...spots.keys()].map((one) => [one, lookOf(one, sight)])),
+    looks: new Map([...spots.keys()].map((one) => [one, lookAt(one, sight)])),
   };
 };
 

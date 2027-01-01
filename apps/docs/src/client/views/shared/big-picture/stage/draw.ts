@@ -24,7 +24,7 @@ const within = (value: number) => Math.min(1, Math.max(0, value));
 const ramp = (value: number, from: number, to: number) =>
   eased(within((value - from) / (to - from)));
 
-const middleOf = (spot: Spot, like: Spot): Spot => ({
+const centredOn = (spot: Spot, like: Spot): Spot => ({
   ...like,
   x: spot.x + (spot.width - like.width) / 2,
   y: spot.y + (spot.height - like.height) / 2,
@@ -75,7 +75,7 @@ export const draw = (
     const look = shot.looks.get(one);
     if (!spot || !look) continue;
     const above = one.above && places.get(one.above);
-    const folded = above ? middleOf(above, spot) : spot;
+    const folded = above ? centredOn(above, spot) : spot;
     const size = Math.max(0.02, look.unfolded);
     const place = {
       ...spot,

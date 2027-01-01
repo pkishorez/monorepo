@@ -32,7 +32,7 @@ export const mainStory = (root: Placed, end: string): readonly Moment[] => [
   ...said(root, 'whole', end),
 ];
 
-export const storyFrom = (
+export const storyStartingAt = (
   root: Placed,
   end: string,
   topic: Placed,

@@ -8,7 +8,7 @@ import {
   readLine,
   sightOn,
   stopBetween,
-  storyFrom,
+  storyStartingAt,
   type Topic,
 } from '../story/index.ts';
 
@@ -69,17 +69,17 @@ it('tells the tree from top to bottom, without the deeper topics', () => {
 
 it('goes on with the main story after a deeper topic', () => {
   const rest = ['And then?', 'Two.', 'That is all.'];
-  expect(says(storyFrom(root, END, find('small')))).toEqual([
+  expect(says(storyStartingAt(root, END, find('small')))).toEqual([
     'Small.',
     'But.',
     'Large.',
     ...rest,
   ]);
-  expect(says(storyFrom(root, END, find('large')))).toEqual([
+  expect(says(storyStartingAt(root, END, find('large')))).toEqual([
     'Large.',
     ...rest,
   ]);
-  expect(says(storyFrom(root, END, find('two')))).toEqual(rest.slice(1));
+  expect(says(storyStartingAt(root, END, find('two')))).toEqual(rest.slice(1));
 });
 
 it('marks the word a cue starts on', () => {
@@ -118,7 +118,7 @@ it('gives up the way not taken once the other one is told', () => {
 it('backs out between two topics that are not in sight of each other', () => {
   const at = (id: string, place: 'inside' | 'back' | 'open') => {
     const moment = mainStory(root, END)
-      .concat(storyFrom(root, END, find('small')))
+      .concat(storyStartingAt(root, END, find('small')))
       .find((one) => one.topic.id === id && one.place === place);
     if (!moment) throw new Error(`Nothing said ${place} ${id}`);
     return sightOn(moment);

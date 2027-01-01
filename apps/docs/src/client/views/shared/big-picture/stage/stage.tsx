@@ -10,7 +10,7 @@ import {
 } from '../story/index.ts';
 import { createCamera } from './camera.ts';
 import { type Block, draw, type Walk } from './draw.ts';
-import { type Shot, shotOf, type Size, type Spots } from './shot.ts';
+import { type Shot, shotOn, type Size, type Spots } from './shot.ts';
 import { spotsFor } from './spots.ts';
 import { TopicBlock } from './topic-block.tsx';
 
@@ -136,7 +136,7 @@ export function Stage({
       if (world.current)
         draw(world.current, blocks.current, spots, shot, size, isTall);
     };
-    const frame = (sight: Sight) => shotOf(sight, spots, size, isTall);
+    const frame = (sight: Sight) => shotOn(sight, spots, size, isTall);
     const isNewFrame =
       framed.current?.spots !== spots || framed.current.size !== size;
     framed.current = { spots, size };

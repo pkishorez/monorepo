@@ -5,7 +5,7 @@ export {
   isSettled,
   mainStory,
   shareTold,
-  storyFrom,
+  storyStartingAt,
 } from './story.ts';
 export { everyTopic, pathTo, placeTopics } from './topic.ts';
 export type { Line } from './line.ts';
