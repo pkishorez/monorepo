@@ -40,6 +40,6 @@ export const sessionsWithin = (
               status === 'Connected'
                 ? upperFirst(said)
                 : `${upperFirst(said)} · Reconnecting…`,
-            label: `Inspect ${title}, ${said}, ${status.toLowerCase()}`,
+            label: `Flows of ${title}, ${said}, ${status.toLowerCase()}`,
           };
         });

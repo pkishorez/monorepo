@@ -79,7 +79,14 @@ const FLOWS: ListedFlows = {
     },
   ],
   openings: [
-    { id: 'opens', name: 'Opens the shop', at: 'Shop', gives: [], do: [] },
+    {
+      id: 'opens',
+      name: 'Opens the shop',
+      at: 'Shop',
+      starts: 'an empty cart',
+      gives: [],
+      do: [],
+    },
   ],
   steps: [
     {
@@ -97,7 +104,7 @@ const FLOWS: ListedFlows = {
   ],
 };
 
-export const shopSession = (isOnFakes: boolean) =>
+export const shopSession = (onFakes: Effect.Effect<boolean>) =>
   Layer.effect(KabukiSession)(
     Effect.map(SubscriptionRef.make('Empty'), (cart) => ({
       history: () => Stream.never,
@@ -115,11 +122,17 @@ export const shopSession = (isOnFakes: boolean) =>
           Schema.is(Added)(message) ? 'Filled' : 'Empty',
         ).pipe(Effect.as('handled' as const)),
       world: () =>
-        Stream.concat(Stream.make(isOnFakes ? [STOCK] : []), Stream.never),
+        Stream.concat(
+          Stream.fromEffect(
+            Effect.map(onFakes, (isOnFakes) => (isOnFakes ? [STOCK] : [])),
+          ),
+          Stream.never,
+        ),
       control: () => Effect.succeed('done' as const),
       startOver: () => Effect.void,
       link: () => Stream.never,
-      flows: () => Effect.succeed(isOnFakes ? FLOWS : NO_FLOWS),
+      flows: () =>
+        Effect.map(onFakes, (isOnFakes) => (isOnFakes ? FLOWS : NO_FLOWS)),
       playFlow: ({ story }) =>
         Stream.unwrap(
           Effect.as(

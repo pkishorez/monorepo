@@ -9,7 +9,7 @@ import { Recorder } from './pages/index.ts';
 import { Api } from './api/index.ts';
 import { App } from './client/views/index.ts';
 import { hapticsOn } from './pages/index.ts';
-import { Devtools, Loading, Theme } from './client/views/shared/index.ts';
+import { Loading, Theme } from './client/views/shared/index.ts';
 import './styles.css';
 
 const layer = Layer.mergeAll(
@@ -35,7 +35,6 @@ export default Start.app({
         data-theme-href="/favicon-{theme}.svg"
       />
     ),
-    around: (app) => <Devtools>{app}</Devtools>,
   }),
   loading: <Loading />,
   layer,

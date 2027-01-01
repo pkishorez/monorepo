@@ -1,6 +1,6 @@
 import { Act, Flow, Locator } from '@kestack/kabuki/fake';
 import type { AnyActor } from '@kestack/kabuki/types';
-import { SessionInspector } from '../children/shared/actor-session-inspector/index.js';
+import { SessionFlows } from '../children/shared/actor-session-flows/index.js';
 import { App } from '../index.js';
 import { AppBrowser } from '../../workbench/actor-project/children/actor-worktree/children/actor-app-browser/index.js';
 import { AppInstance } from '../../workbench/actor-project/children/actor-worktree/children/actor-app-instance/index.js';
@@ -45,7 +45,9 @@ const page = (actor: AnyActor, name: string) =>
 
 export const home = page(App, 'Home');
 
-export const inspector = page(SessionInspector, 'the page of a Kabuki app');
+export const flowsPage = page(SessionFlows, 'the flows of an app');
+
+export const cartFlow = button('Fills the cart');
 
 export const project = page(Project, 'the page of a project');
 

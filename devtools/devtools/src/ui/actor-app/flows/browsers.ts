@@ -4,8 +4,9 @@ import { workbenchServer } from '../../workbench/services/workbench-server/fake/
 import {
   browser,
   button,
+  cartFlow,
   follow,
-  inspector,
+  flowsPage,
   instance,
   link,
   press,
@@ -62,18 +63,19 @@ export const stopsIt = browser.step('Stops it', {
   unless: ['the browser full screen'],
 });
 
-export const inspectsPage = browser.step(
-  'Its app connects, and is looked into',
+export const opensItsFlows = browser.step(
+  'Its app connects, and its flows are opened',
   {
     do: [
-      devtoolsServer.do.OpenSession({ name: ID, app: 'connect' }),
-      follow('Inspect'),
+      devtoolsServer.do.OpenSession({
+        name: ID,
+        app: 'connect',
+        isOnFakes: true,
+      }),
+      follow('Flows'),
     ],
-    to: inspector,
-    see: [
-      role('heading', { name: 'Kabuki Session' }),
-      role('tab', { name: 'Console' }),
-    ],
+    to: flowsPage,
+    see: [cartFlow],
   },
 );
 

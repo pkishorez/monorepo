@@ -12,30 +12,30 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
-import type { BrowserInspectorShape } from '../shape.js';
+import type { BrowserFlowsShape } from '../shape.js';
 
 export function Body({
   root,
   props,
-  inspector,
-}: ViewPropsOf<typeof BrowserInspectorShape> & {
-  readonly inspector: ReactNode;
+  flows,
+}: ViewPropsOf<typeof BrowserFlowsShape> & {
+  readonly flows: ReactNode;
 }) {
   const browser = `Browser ${props.browser}`;
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail>
-        <TrailScreen name="Kabuki Session">
+        <TrailScreen name="Flows">
           <Page
             scroll={false}
             header={
               <Header>
                 <TrailBack label={`Back to ${browser}`} />
-                <HeaderTitle subtitle={browser}>Kabuki Session</HeaderTitle>
+                <HeaderTitle>{browser}</HeaderTitle>
               </Header>
             }
           >
-            {inspector ?? (
+            {flows ?? (
               <Empty>
                 <EmptyTitle>This browser is closed</EmptyTitle>
                 <EmptyDescription>

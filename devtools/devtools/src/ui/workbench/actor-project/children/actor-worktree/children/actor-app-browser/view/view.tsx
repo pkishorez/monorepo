@@ -39,7 +39,7 @@ import {
   RefusedToast,
   widthWithin,
 } from '../../../view/shared/index.js';
-import { isSessionConnected, watchedBrowser } from '../shared/index.js';
+import { hasFlows, watchedBrowser } from '../shared/index.js';
 import type { AppBrowserShape } from '../shape.js';
 import { Picture } from './picture.js';
 
@@ -83,11 +83,11 @@ function Controls({
 
 function Watched({
   browser,
-  isConnected,
+  hasFlows,
   send,
 }: {
   readonly browser: WorkbenchBrowser;
-  readonly isConnected: boolean;
+  readonly hasFlows: boolean;
   readonly send: Self['send'];
 }) {
   const { project, worktree, instance, kind, status, url, picture } = browser;
@@ -124,7 +124,7 @@ function Watched({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-end gap-2">
-        {isConnected && (
+        {hasFlows && (
           <Button
             variant="secondary"
             size="sm"
@@ -139,7 +139,7 @@ function Watched({
               />
             }
           >
-            Inspect
+            Flows
           </Button>
         )}
         <Button variant="secondary" size="sm" onClick={() => setIsFull(true)}>
@@ -178,7 +178,7 @@ export function Body(self: Self) {
   const { root, props, model, send } = self;
   const { route } = Router.useRouter<typeof routes>();
   const opened = route?._tag === 'Workbench' ? route.child?.child : null;
-  const isInspecting = opened?._tag === 'Browser' && opened.child !== null;
+  const isOnFlows = opened?._tag === 'Browser' && opened.child !== null;
   const browser = watchedBrowser(self);
   const title =
     browser === null ? `Browser ${props.browser}` : browserTitle(browser);
@@ -237,7 +237,7 @@ export function Body(self: Self) {
               ) : (
                 <Watched
                   browser={browser}
-                  isConnected={isSessionConnected(self, browser.id)}
+                  hasFlows={hasFlows(self, browser.id)}
                   send={send}
                 />
               )}
@@ -245,7 +245,7 @@ export function Body(self: Self) {
           </Page>
         </TrailScreen>
         <TrailNext onOpenChange={() => send({ _tag: 'Returned' })}>
-          {isInspecting && <Router.Outlet />}
+          {isOnFlows && <Router.Outlet />}
         </TrailNext>
       </Trail>
       <RefusedToast

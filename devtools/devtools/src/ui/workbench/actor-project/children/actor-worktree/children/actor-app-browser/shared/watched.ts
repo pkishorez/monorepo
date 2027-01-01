@@ -30,7 +30,7 @@ export const watchedBrowser = ({
       `${number}` === props.browser,
   ) ?? null;
 
-export const isSessionConnected = (
+export const hasFlows = (
   {
     data,
   }: {
@@ -39,5 +39,8 @@ export const isSessionConnected = (
   name: string,
 ) =>
   sessionsIn(data.sessions.value).some(
-    (session) => session.name === name && session.status === 'Connected',
+    (session) =>
+      session.name === name &&
+      session.status === 'Connected' &&
+      session.isOnFakes,
   );

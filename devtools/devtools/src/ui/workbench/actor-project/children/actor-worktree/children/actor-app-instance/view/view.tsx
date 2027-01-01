@@ -176,7 +176,7 @@ function Actions({
   );
 }
 
-function Inspecting({
+function SessionPage({
   title,
   app,
 }: {
@@ -191,7 +191,7 @@ function Inspecting({
           header={
             <Header>
               <TrailBack label={`Back to ${app}`} />
-              <HeaderTitle subtitle="Kabuki Session">{title}</HeaderTitle>
+              <HeaderTitle>{title}</HeaderTitle>
             </Header>
           }
         >
@@ -206,7 +206,7 @@ export function Body(self: Self) {
   const { root, props, model, data, send } = self;
   const { route } = Router.useRouter<typeof routes>();
   const opened = route?._tag === 'Workbench' ? route.child?.child : null;
-  const inspected =
+  const looked =
     opened?._tag === 'Instance' ? (opened.child?.params.session ?? null) : null;
   const shown = shownInstance(self);
   if (shown === null)
@@ -267,11 +267,7 @@ export function Body(self: Self) {
                 )}
                 <Facts shown={shown} send={send} />
               </div>
-              <Sessions
-                sessions={sessions}
-                instance={props}
-                shown={inspected}
-              />
+              <Sessions sessions={sessions} instance={props} shown={looked} />
               <Log
                 key={instance.name}
                 text={
@@ -284,11 +280,10 @@ export function Body(self: Self) {
           </Page>
         </TrailScreen>
         <TrailNext onOpenChange={() => send({ _tag: 'Returned' })}>
-          {inspected !== null && (
-            <Inspecting
+          {looked !== null && (
+            <SessionPage
               title={
-                sessions.find(({ name }) => name === inspected)?.title ??
-                inspected
+                sessions.find(({ name }) => name === looked)?.title ?? looked
               }
               app={title}
             />
