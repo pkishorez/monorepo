@@ -7,11 +7,14 @@ import {
 } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '@kestack/web-platform/ui/components/segmented-control';
 import { Spinner } from '@kestack/web-platform/ui/components/spinner';
+import {
+  Tabs,
+  TabsList,
+  TabsPanel,
+  TabsPanels,
+  TabsTab,
+} from '@kestack/web-platform/ui/components/tabs';
 import {
   changedRows,
   choices,
@@ -20,6 +23,7 @@ import {
   flowSaid,
   hasFlows,
   hasStates,
+  inTab,
   isComponent,
   isInFlow,
   isListed,
@@ -32,7 +36,7 @@ import { Header } from './header.tsx';
 import { FlowRows } from './list.tsx';
 import { Pages } from './pages.tsx';
 import { Player } from './player.tsx';
-import { Scroll } from './scroll.tsx';
+import { COLUMN_CLASS, Scroll } from './scroll.tsx';
 import { Steps } from './steps.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
@@ -58,19 +62,13 @@ const TABS: ReadonlyArray<{ readonly tab: Tab; readonly name: string }> = [
   { tab: 'states', name: 'States' },
 ];
 
-function Tabs(self: Self) {
+function Names(self: Self) {
   return (
-    <SegmentedControl<Tab>
-      aria-label="What to show"
-      value={self.model.tab}
-      onValueChange={(tab) => {
-        if (tab !== null) self.send({ _tag: 'TabPicked', tab });
-      }}
-    >
+    <TabsList aria-label="What to show">
       {TABS.map(({ tab, name }) => {
-        const left = leftIn(self, tab);
+        const left = leftIn(inTab(self, tab));
         return (
-          <SegmentedControlItem key={tab} value={tab} aria-label={name}>
+          <TabsTab key={tab} value={tab} aria-label={name}>
             {name}
             {left > 0 && (
               <span
@@ -80,10 +78,35 @@ function Tabs(self: Self) {
                 {left}
               </span>
             )}
-          </SegmentedControlItem>
+          </TabsTab>
         );
       })}
-    </SegmentedControl>
+    </TabsList>
+  );
+}
+
+function Rows(self: Self) {
+  const { model, send } = self;
+  const presses = {
+    onOpen: (id: string) => send({ _tag: 'FlowOpened', id }),
+    onFold: (id: string, isOpen: boolean) =>
+      send({ _tag: 'Folded', id, isOpen }),
+    onPlay: (id: string) => send({ _tag: 'PickPlayed', id }),
+    onTick: (id: string, isSeen: boolean) =>
+      send({ _tag: 'Ticked', id, isSeen }),
+  };
+  const changed = changedRows(self);
+  return (
+    <>
+      {changed.length > 0 && (
+        <FlowRows label="Changed" rows={changed} {...presses} />
+      )}
+      <FlowRows
+        label={model.tab === 'flows' ? 'Flows' : 'States'}
+        rows={flowRows(self)}
+        {...presses}
+      />
+    </>
   );
 }
 
@@ -101,43 +124,47 @@ function FlowList(self: Self) {
         No flows here. Only an app that runs on its fakes has them.
       </p>
     );
-  const presses = {
-    onOpen: (id: string) => send({ _tag: 'FlowOpened', id }),
-    onFold: (id: string, isOpen: boolean) =>
-      send({ _tag: 'Folded', id, isOpen }),
-    onPlay: (id: string) => send({ _tag: 'PickPlayed', id }),
-    onTick: (id: string, isSeen: boolean) =>
-      send({ _tag: 'Ticked', id, isSeen }),
-  };
-  const changed = changedRows(self);
-  const isOfFlows = self.model.tab === 'flows';
+  const newFlow = (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="text-muted-foreground"
+      aria-label="New flow"
+      title="New flow"
+      onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
+    >
+      <PlusIcon aria-hidden />
+    </Button>
+  );
+  if (!hasStates(self))
+    return (
+      <>
+        <Header title="Flows">{newFlow}</Header>
+        <Scroll>
+          <Rows {...self} />
+        </Scroll>
+      </>
+    );
+  const { tab } = self.model;
   return (
-    <>
-      <Header title={hasStates(self) ? <Tabs {...self} /> : 'Flows'}>
-        {isOfFlows && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground"
-            aria-label="New flow"
-            title="New flow"
-            onClick={() => send({ _tag: 'AddingTurned', isAdding: true })}
-          >
-            <PlusIcon aria-hidden />
-          </Button>
-        )}
-      </Header>
-      <Scroll>
-        {changed.length > 0 && (
-          <FlowRows label="Changed" rows={changed} {...presses} />
-        )}
-        <FlowRows
-          label={isOfFlows ? 'Flows' : 'States'}
-          rows={flowRows(self)}
-          {...presses}
-        />
-      </Scroll>
-    </>
+    <Tabs
+      fill
+      value={tab}
+      onValueChange={(next) => {
+        if (next !== null && next !== tab)
+          send({ _tag: 'TabPicked', tab: next as Tab });
+      }}
+      className="gap-0"
+    >
+      <Header title={<Names {...self} />}>{tab === 'flows' && newFlow}</Header>
+      <TabsPanels>
+        {TABS.map((one) => (
+          <TabsPanel key={one.tab} value={one.tab} className={COLUMN_CLASS}>
+            <Rows {...inTab(self, one.tab)} />
+          </TabsPanel>
+        ))}
+      </TabsPanels>
+    </Tabs>
   );
 }
 

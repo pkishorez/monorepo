@@ -317,13 +317,16 @@ export const firstIn = (data: Data, row: string): string | undefined => {
     : ids[0];
 };
 
+export const inTab = <Shown extends Data>(data: Shown, tab: Tab): Shown => ({
+  ...data,
+  model: { ...data.model, tab },
+});
+
 export const hasStates = (data: Data): boolean =>
   listedFlows(data).flows.some(({ kind }) => kind === 'states');
 
-export const leftIn = (data: Data, tab: Tab): number =>
-  flowsIn({ ...data, model: { ...data.model, tab } }, CHANGED).filter(
-    (id) => !isSeen(data, id),
-  ).length;
+export const leftIn = (data: Data): number =>
+  flowsIn(data, CHANGED).filter((id) => !isSeen(data, id)).length;
 
 export const isGroup = (data: Data, row: string): boolean =>
   flowStory(data, flowOfRow(row)).length === 0;

@@ -39,6 +39,8 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 
 ### The list
 
+- **Flows and States** are two tabs, in an app that has component states. On a phone a
+  swipe goes between them.
 - **Changed** is on top when an agent flagged flows with `flows_build`: the ones
   its work touched, in the same groups as all others, with how many are left to check.
   A flow is ticked off once it was watched to its end and passed, at any speed but
