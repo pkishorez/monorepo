@@ -39,7 +39,8 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
   const isOpen = state._tag === 'Open';
   const isStrip = isOpen && component !== null;
   const shown = isOpen && !isStrip;
-  const hole = useLit(isStrip ? component : null);
+  const isPreparing = model.mark._tag === 'Playing' && model.mark.isPreparing;
+  const hole = useLit(isStrip ? component : null, !isPreparing);
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -76,7 +77,6 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
   }, [shown]);
 
   const close = () => send({ _tag: 'Closed' });
-  const isPreparing = model.mark._tag === 'Playing' && model.mark.isPreparing;
   const beside = isStrip ? (
     <Strip onClose={close}>{strip}</Strip>
   ) : (

@@ -157,16 +157,9 @@ export const currentStep = (data: Data): number => {
   return index === -1 ? rowCount(data) : index;
 };
 
-export const isPreparing = (data: Data): boolean => {
-  if (data.state._tag !== 'Playing') return false;
-  const { at } = data.state;
-  if (at === null) return true;
-  const part = data.model.story[at.step];
-  return (
-    at.isStill !== true &&
-    listedFlows(data).openings.some(({ id }) => id === part)
-  );
-};
+export const isPreparing = ({ state }: Data): boolean =>
+  state._tag === 'Playing' &&
+  (state.at === null || state.at.isSettingUp === true);
 
 export const isStill = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.at?.isStill === true;
@@ -260,10 +253,10 @@ export const flowSaid = (data: Data): string | null => {
   const total = rowCount(data);
   const one = isComponent(data) ? 'state' : 'step';
   if (isPreparing(data)) return 'Preparing';
+  if (isPlaying(data) && !isComponent(data))
+    return `Step ${currentStep(data) + 1} of ${total}`;
   if (isPlaying(data))
-    return isComponent(data)
-      ? `${currentStep(data) + 1} of ${total}`
-      : `Step ${currentStep(data) + 1} of ${total}`;
+    return isStill(data) ? `${currentStep(data) + 1} of ${total}` : 'Playing';
   if (report === null) return total === 0 ? null : `${total} ${one}s`;
   if (!report.ok) return `Failed at ${one} ${currentStep(data) + 1}`;
   const seconds = report.steps.findLast(({ to }) => to !== null)?.to ?? 0;

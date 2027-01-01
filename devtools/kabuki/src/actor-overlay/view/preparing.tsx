@@ -4,7 +4,7 @@ import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 
 const TICK = 100;
 
-const LEAVES = { delay: 0.3, duration: 0.2 };
+const LEAVES = { duration: 0.2 };
 
 const useSeconds = () => {
   const [seconds, setSeconds] = useState(0);

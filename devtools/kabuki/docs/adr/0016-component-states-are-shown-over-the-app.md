@@ -18,6 +18,9 @@ there, a person had to play a Flow at half speed and look at the right moment.
   be in reach to go back and forth between two. The strip lies just above the button and moves
   with it. It never moves by itself: one that went to the side with more room jumped as the
   component changed.
+- **A title is between two states that don't follow from each other.** The app opens anew there,
+  and seen without one it looked like a broken transition. What only leads up to the state is
+  done under the title, so that what plays after it is the change itself.
 - **The button hides the strip and the dimming**, and brings them back. The app stays in that
   state, to be seen plain and used.
 
