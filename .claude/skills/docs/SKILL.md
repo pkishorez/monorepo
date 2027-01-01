@@ -25,15 +25,19 @@ has a landing page too. The workflow and the explainers are not designed yet.
 
 | Part             | Answers                       | Shape                                  |
 | ---------------- | ----------------------------- | -------------------------------------- |
-| **Landing page** | Why would I want it?          | A short, still page                    |
+| **Landing page** | Why would I want it?          | One claim a section, each shown moving |
 | **Big picture**  | What is it?                   | A map you travel through, with a voice |
 | **The workflow** | How do I work with it?        | A timeline of a few steps              |
 | **Explainers**   | How does this one thing work? | One question each, about three minutes |
 
-- The landing page is simple and stands still: what it is and a picture of it,
-  what you get, what it is good for and what not, and **Start here**, a row for
-  each of the other three. Its pictures are stills of the big picture's films
-  (`Still`), never new drawings. What it says is in the package's `pitch.ts`.
+- The landing page sells. Its title says what you gain, never a slogan that
+  needs explaining. Then one claim a section, each with a small scene that shows
+  it: what is smaller but also true, who it is for and who not, and **Start
+  here**, a row for each of the other three.
+- A scene is drawn for the landing page, as a piece of a real app, never a picture
+  from the big picture. It plays slowly while it is in sight (`useSteps`), one
+  thing moves at a time, and under reduced motion it stands at its last step.
+  What a page says is in the package's `landing/pitch.ts`.
 - The header has only the package's logo and name, and leads to the landing page.
 - The sidebar has the kestack logo, which leads to the homepage, then the
   library to read about, then three entries: Big picture, The workflow and

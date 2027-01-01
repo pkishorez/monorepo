@@ -17,7 +17,7 @@ import { routes } from '../../../routes.ts';
 import { MenuPanel } from '../shared/menu/index.ts';
 import { GROUPS } from '../shared/packages/index.ts';
 import { hasBigPicture } from './big-pictures.ts';
-import { PARTS } from './landing/index.ts';
+import { PARTS } from '../shared/landing/index.ts';
 import { PackageName } from './package-name.tsx';
 
 function PackageSwitcher({ name }: { readonly name: string }) {

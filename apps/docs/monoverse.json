@@ -4,7 +4,7 @@
   "folders": {
     "src/client/views/shared": {
       "for": "*",
-      "why": "The page frame, the menu, the list of packages, the colours, the big picture and the parts of a film, used by every view."
+      "why": "The page frame, the menu, the landing page, the list of packages, the colours, the big picture and the parts of a film, used by every view."
     },
     "src/routes.ts": {
       "for": "*",

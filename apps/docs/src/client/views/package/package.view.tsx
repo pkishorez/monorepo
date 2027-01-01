@@ -11,7 +11,7 @@ import { BigPictureRoom } from '../shared/big-picture/index.ts';
 import { PACKAGES } from '../shared/packages/index.ts';
 import { PackagePage } from './actor.ts';
 import { bigPictureFor, hasBigPicture } from './big-pictures.ts';
-import { Landing } from './landing/index.ts';
+import { Landing } from '../shared/landing/index.ts';
 import { PackageHeader } from './package-header.tsx';
 import { PackageMenu } from './package-menu.tsx';
 import { pitchFor } from './pitches.ts';

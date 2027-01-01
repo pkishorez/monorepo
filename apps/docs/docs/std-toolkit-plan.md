@@ -6,7 +6,7 @@ words come later.
 
 ## The page for the library
 
-It is made, in [pitch.ts](../src/client/views/package/std-toolkit/pitch.ts), which
+It is made, in [pitch.ts](../src/client/views/package/std-toolkit/landing/pitch.ts), which
 holds every sentence.
 
 ## Big picture
