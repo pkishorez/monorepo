@@ -39,5 +39,6 @@ export {
   partRows,
   placeInList,
   playedFrom,
+  statesPace,
   tabOf,
 } from './selectors.ts';

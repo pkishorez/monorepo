@@ -3,9 +3,9 @@ import type { Scope } from 'effect';
 import { madeOf } from '../page/mark.ts';
 import type { Styles } from './motion.ts';
 
-const COMES = 160;
-const READ = 600;
-const GOES = 240;
+const COMES = 300;
+const READ = 1_500;
+const GOES = 300;
 
 const FRAME: Styles = {
   position: 'fixed',
@@ -16,8 +16,8 @@ const FRAME: Styles = {
   padding: '0',
   border: '0',
   boxSizing: 'border-box',
-  background: 'var(--background, Canvas)',
-  color: 'var(--foreground, CanvasText)',
+  background: 'rgb(0 0 0 / 0.9)',
+  color: 'white',
   fontFamily: 'var(--font-sans, system-ui, sans-serif)',
   pointerEvents: 'none',
   opacity: '0',
@@ -27,20 +27,20 @@ const WORDS: Styles = {
   position: 'absolute',
   left: '0',
   right: '0',
+  top: 'calc(env(safe-area-inset-top, 0px) + 56px)',
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  justifyContent: 'center',
   gap: '4px',
-  padding: '24px',
+  padding: '0 24px',
   textAlign: 'center',
   textWrap: 'balance',
 };
 
-const OF: Styles = { fontSize: '15px', lineHeight: '1.4', opacity: '0.6' };
+const OF: Styles = { fontSize: '15px', lineHeight: '1.4', opacity: '0.7' };
 
 const NAME: Styles = {
-  fontSize: '24px',
+  fontSize: '28px',
   lineHeight: '1.25',
   fontWeight: '600',
 };
@@ -52,31 +52,10 @@ export interface Title {
   readonly name: string;
 }
 
-const TITLE = 320;
-
-const roomBeside = (): Styles => {
-  const strip = document
-    .querySelector('[data-slot="states-strip"]')
-    ?.getBoundingClientRect();
-  const middle = innerWidth / 2;
-  const isClear =
-    strip === undefined ||
-    strip.left > middle + TITLE / 2 ||
-    strip.right < middle - TITLE / 2;
-  if (isClear) return { top: '0', bottom: '0' };
-  const below = innerHeight - strip.bottom;
-  return strip.top > below
-    ? { top: '0', bottom: `${innerHeight - strip.top}px` }
-    : { top: `${strip.bottom}px`, bottom: '0' };
-};
-
 const nextFrame = Effect.callback<void>((resume) => {
   const asked = requestAnimationFrame(() => resume(Effect.void));
   return Effect.sync(() => cancelAnimationFrame(asked));
 });
-
-const isOverlay = (element: Element) =>
-  element.querySelector('[data-slot="devtools-overlay"]') !== null;
 
 const drawn = () => {
   const frame = madeOf(FRAME);
@@ -84,6 +63,7 @@ const drawn = () => {
   const name = madeOf(NAME);
   frame.ariaHidden = 'true';
   frame.popover = 'manual';
+  frame.dataset['outsideApp'] = '';
   frame.dataset['slot'] = 'devtools-curtain';
   const words = madeOf(WORDS);
   words.appendChild(of);
@@ -101,22 +81,21 @@ const drawn = () => {
   };
   const opened = ({ target, newState }: ToggleEvent) => {
     if (upSince === null || newState !== 'open' || target === frame) return;
-    if (!(target instanceof Element) || isOverlay(target)) return;
-    if (target.closest('[data-outside-app]') === null) raise();
+    if (!(target instanceof Element)) return;
+    if (target.closest('[data-slot="devtools-pointer"]') === null) raise();
   };
   const listener = (event: Event) => opened(event as ToggleEvent);
   addEventListener('toggle', listener, true);
   return {
     falls: (title: Title) =>
       Effect.suspend(() => {
-        of.textContent = title.of;
+        of.textContent = ['Preparing', title.of].filter(Boolean).join(' · ');
         name.textContent = title.name;
         if (upSince !== null) return Effect.void;
         upSince = performance.now();
         raise();
         return Effect.gen(function* () {
           yield* nextFrame;
-          Object.assign(words.style, roomBeside());
           fade(1, COMES);
           yield* sleep(COMES);
         });
@@ -124,7 +103,7 @@ const drawn = () => {
     isRead: Effect.suspend(() =>
       upSince === null
         ? Effect.void
-        : sleep(Math.max(0, READ - (performance.now() - upSince))),
+        : sleep(Math.max(0, COMES + READ - (performance.now() - upSince))),
     ),
     lifts: Effect.suspend(() => {
       if (upSince === null) return Effect.void;

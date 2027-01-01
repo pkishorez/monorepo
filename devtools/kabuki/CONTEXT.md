@@ -88,7 +88,7 @@ The Flows in place of the Button, on a phone as a sheet from the bottom, always 
 _Avoid_: popup, mini mode, widget
 
 **Strip**:
-The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next and Autoplay. It lies just above the Button, or below it near the top of the screen, and moves with it. The component alone is lit. The Button hides and shows it.
+The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next, Autoplay and the Speed. It lies just above the Button, or below it near the top of the screen, and moves with it. The component alone is lit. The Button hides and shows it.
 _Avoid_: toolbar, player, panel
 
 **Preparing**:
@@ -96,7 +96,7 @@ The app being opened for a Flow, before its first Step. A pill just above the Bu
 _Avoid_: loading, setup, opening
 
 **Title**:
-The name of what comes next, over the whole app while it is prepared. No title between two states means the one went on into the other.
+The name of what comes next, at the top of the screen while the app is prepared, with everything else dimmed. No title between two states means the one went on into the other.
 _Avoid_: splash, loading screen, curtain (that is its code)
 
 **Flagged**, **Changed**:

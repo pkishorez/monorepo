@@ -4,6 +4,7 @@ import type { SelfOf } from '@kestack/kabuki/types';
 import { AGAIN } from '../../../server/rpc/contract/index.ts';
 import { FlowNotes } from '../../../services/flow-notes/contract/index.ts';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
+import { statesPace } from './shared/index.ts';
 import type { FlowsShape } from './shape.ts';
 
 type Self = SelfOf<typeof FlowsShape>;
@@ -41,7 +42,7 @@ export const playStory = (self: Self) => {
     if (state._tag !== 'Playing') return;
     const { story, speed } = model;
     const { from, stops, isPaused } = state;
-    const pace = stops.length > 0 ? 1 : speed;
+    const pace = stops.length > 0 ? statesPace({ model }) : speed;
     const session = yield* KabukiSession;
     yield* Stream.runForEach(
       session.playFlow({

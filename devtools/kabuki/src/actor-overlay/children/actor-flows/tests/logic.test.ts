@@ -569,6 +569,29 @@ describe('The states of a component', () => {
       expect(s.model.flow).toBe(PAGE);
     }));
 
+  it('play at the speed picked, which never wakes one that stands still', () =>
+    story((s) => {
+      picks(s, 0);
+      const { run } = s.state as { run: number };
+      s.send({ _tag: 'SpeedPicked', speed: 2 }).emitted(isIn(0, 0, true));
+      expect(s.state).toMatchObject({ run: 1 - run, from: 0, stops: [0, 2] });
+      s.send(still(0))
+        .emitted(isIn(0, 1))
+        .send({ _tag: 'SpeedPicked', speed: 0.5 });
+      expect(s.running.map(({ name }) => name)).not.toContain('setSpeed');
+      s.send({ _tag: 'NextPlayed' }).emitted(isIn(1, 1));
+      const sets = (speed: number) =>
+        expect(s.running).toContainEqual({
+          kind: 'command',
+          name: 'setSpeed',
+          args: { speed },
+        });
+      sets(0.5);
+      s.resolve('setSpeed', undefined).send({ _tag: 'SpeedPicked', speed: 3 });
+      sets(3);
+      s.resolve('setSpeed', undefined);
+    }));
+
   it('go through them all by themselves, and then are ticked off', () =>
     story((s) => {
       s.resolve('notes', {

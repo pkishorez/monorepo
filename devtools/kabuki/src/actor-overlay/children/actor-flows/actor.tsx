@@ -32,6 +32,7 @@ import {
   markPlaying,
   nextFlow,
   playedFrom,
+  statesPace,
   tabOf,
 } from './shared/index.ts';
 import { Body, Strip } from './view/index.ts';
@@ -126,7 +127,7 @@ const goOn = (self: InstanceOf<typeof FlowsShape, 'Playing'>) => {
   return {
     state,
     emit: markPlaying({ ...self, state }),
-    command: setSpeed({ speed: 1 }),
+    command: setSpeed({ speed: statesPace(self) }),
   };
 };
 
@@ -187,6 +188,26 @@ const paced = (
     command: setSpeed({ speed: isPaused ? 0 : speed }),
   }),
 });
+
+const replayed = (self: InstanceOf<typeof FlowsShape, 'Playing'>) =>
+  startPlaying(self, currentStep(self), {
+    run: 1 - self.state.run,
+    isPaused: false,
+  });
+
+const statesAtSpeed = (
+  self: InstanceOf<typeof FlowsShape, 'Playing'>,
+  speed: number,
+) => {
+  if (isPreparing(self)) {
+    const again = replayed(self);
+    return { ...again, model: { ...again.model, speed } };
+  }
+  return {
+    model: { speed },
+    ...(!isStill(self) && { command: setSpeed({ speed }) }),
+  };
+};
 
 export const Flows = FlowsShape.build({
   init: () => ({
@@ -303,22 +324,16 @@ export const Flows = FlowsShape.build({
             run: 1 - self.state.run,
             isPaused: self.state.isPaused,
           }),
-        Played: (_, self) =>
-          isComponent(self)
-            ? startPlaying(self, currentStep(self), {
-                run: 1 - self.state.run,
-                isPaused: false,
-              })
-            : {},
-        SpeedPicked: ({ speed }, self) =>
-          isComponent(self) ||
-          speed === 'instant' ||
-          self.model.speed === 'instant'
-            ? {}
-            : {
-                model: { speed },
-                ...(!self.state.isPaused && paced(self, speed, false)),
-              },
+        Played: (_, self) => (isComponent(self) ? replayed(self) : {}),
+        SpeedPicked: ({ speed }, self) => {
+          if (speed === 'instant') return {};
+          if (isComponent(self)) return statesAtSpeed(self, speed);
+          if (self.model.speed === 'instant') return {};
+          return {
+            model: { speed },
+            ...(!self.state.isPaused && paced(self, speed, false)),
+          };
+        },
         Paused: (_, self) =>
           isComponent(self) || self.model.speed === 'instant'
             ? {}

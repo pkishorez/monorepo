@@ -17,6 +17,7 @@ import {
   partRows,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
+import { Speed } from './speed.tsx';
 import { StatesPlayer } from './states-player.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
@@ -80,6 +81,7 @@ export function Strip(self: Self) {
           )}
           {flowSaid(self)}
         </span>
+        <Speed {...self} className="ms-auto w-24" />
       </div>
       <States {...self} />
       <StatesPlayer {...self} />
