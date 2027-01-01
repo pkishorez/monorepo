@@ -29,14 +29,20 @@ export const whenLine = (at: number, now: number) => {
   return `${day}, ${time}`;
 };
 
-const isUsedUp = ({ left, fullAt }: Window, now: number) =>
-  left <= 0 && (fullAt === null || fullAt > now);
+const isUsedUp = ({ left }: Window) => left <= 0;
 
 const isForAll = ({ about }: Window) => about === null;
 
+const windowsNow = (usage: Usage, now: number): ReadonlyArray<Window> =>
+  (usage?.windows ?? []).map((window) =>
+    window.fullAt !== null && window.fullAt <= now
+      ? { ...window, left: 100, fullAt: null }
+      : window,
+  );
+
 export const usedUpLine = (usage: Usage, now: number) => {
-  const usedUp = (usage?.windows ?? []).filter(
-    (window) => isForAll(window) && isUsedUp(window, now),
+  const usedUp = windowsNow(usage, now).filter(
+    (window) => isForAll(window) && isUsedUp(window),
   );
   if (usedUp.length === 0) return null;
   const until = Math.max(...usedUp.map(({ fullAt }) => fullAt ?? 0));
@@ -45,8 +51,8 @@ export const usedUpLine = (usage: Usage, now: number) => {
 
 const percentLeft = ({ left }: Window) => `${Math.round(left)}% left`;
 
-const leastLeft = (usage: Usage) =>
-  (usage?.windows ?? [])
+const leastLeft = (usage: Usage, now: number) =>
+  windowsNow(usage, now)
     .filter(isForAll)
     .reduce<Window | null>(
       (least, window) =>
@@ -54,8 +60,8 @@ const leastLeft = (usage: Usage) =>
       null,
     );
 
-export const leftLine = (usage: Usage) => {
-  const least = leastLeft(usage);
+export const leftLine = (usage: Usage, now: number) => {
+  const least = leastLeft(usage, now);
   if (least === null) return null;
   const left = percentLeft(least);
   return least.span === 'now' ? left : `${left} ${SPANS[least.span]}`;
@@ -63,7 +69,7 @@ export const leftLine = (usage: Usage) => {
 
 export const shortLeft = (usage: Usage, now: number) => {
   if (usedUpLine(usage, now) !== null) return 'Used up';
-  const least = leastLeft(usage);
+  const least = leastLeft(usage, now);
   return least === null ? null : percentLeft(least);
 };
 
@@ -75,12 +81,12 @@ const windowName = ({ span, about }: Window) => {
 };
 
 export const usageRows = (usage: Usage, now: number) =>
-  (usage?.windows ?? []).map((window) => ({
+  windowsNow(usage, now).map((window) => ({
     name: windowName(window),
     left: Math.round(window.left),
-    line: isUsedUp(window, now) ? 'Used up' : percentLeft(window),
+    line: isUsedUp(window) ? 'Used up' : percentLeft(window),
     full:
-      window.fullAt === null || window.fullAt <= now
+      window.fullAt === null
         ? null
         : `Full again ${isSameDay(window.fullAt, now) ? 'at' : 'on'} ${whenLine(window.fullAt, now)}`,
   }));

@@ -40,6 +40,9 @@ import {
   sendsAndSwitches,
   sendsThere,
   signsWorkOut,
+  picksAcross,
+  starsOnStudio,
+  keepsOpus,
 } from './favourites.ts';
 import {
   bringsBack,
@@ -446,6 +449,13 @@ export const flows = Flow.group('Assistant', {
           picksClaudeInstead(dinner),
         ],
       ),
+      'both-computers': Flow.make('Picks a Favourite of another Computer', [
+        noChats,
+        connectsStudio,
+        keepsOpus,
+        starsOnStudio,
+        picksAcross,
+      ]),
       'other-computer': Flow.make(
         'Picks another Computer, and keeps the words',
         [

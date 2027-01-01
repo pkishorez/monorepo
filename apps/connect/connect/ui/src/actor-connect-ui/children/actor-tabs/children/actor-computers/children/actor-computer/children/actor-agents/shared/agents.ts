@@ -70,7 +70,7 @@ const saidOfReady = (
 ) => {
   const usedUp = usedUpLine(usage, now);
   if (usedUp !== null) return usedUp;
-  const left = leftLine(usage);
+  const left = leftLine(usage, now);
   const said = [left === null ? account : null, plan, left].filter(
     (one) => one !== null,
   );

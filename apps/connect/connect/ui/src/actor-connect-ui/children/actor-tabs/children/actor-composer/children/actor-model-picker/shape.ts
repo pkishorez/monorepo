@@ -11,7 +11,6 @@ import {
 } from '../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
-import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went } from '../../../../shared/index.ts';
 import { Setup } from '../../shape.ts';
@@ -22,11 +21,10 @@ const Tab = Schema.String.annotate({ examples: ['favourites', 'claude'] });
 
 export const ModelPickerShape = Actor.define('ModelPicker', {
   description:
-    'The drawer to choose which account, model and Computer a message goes to, with the models the User keeps as Favourites first',
+    'The drawer to choose which account, model and Computer a message goes to, with the Favourites of every Computer first',
   requires: [
     Cloud,
     CloudUi,
-    ConnectServer,
     ...Replica.requires(KnownFavourites, SaveFavourite, RemoveFavourite),
   ],
   props: {

@@ -8,9 +8,10 @@ import {
   models as modelsIn,
 } from '../../../../../shared/index.ts';
 import type { FavouriteShown } from '../../../../../shared/index.ts';
-import { SavingMark, Star } from '../../../../../view/shared/index.ts';
+import { SavingMark } from '../../../../../view/shared/index.ts';
 import { Left } from './left.tsx';
-import { OptionRow } from './rows.tsx';
+import { Star } from './star.tsx';
+import { OptionRow } from './shared/index.ts';
 
 export function AccountModels({
   computerId,

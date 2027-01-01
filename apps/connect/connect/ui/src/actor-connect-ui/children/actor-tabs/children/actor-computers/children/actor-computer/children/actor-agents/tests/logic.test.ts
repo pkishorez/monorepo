@@ -237,10 +237,11 @@ describe('how much of its plan is left', () => {
       ],
       extra: null,
     });
-    expect(leftLine(usage(85, 62))).toBe('62% left this week');
-    expect(leftLine(usage(9, 62))).toBe('9% left');
+    expect(leftLine(usage(85, 62), NOW)).toBe('62% left this week');
+    expect(leftLine(usage(9, 62), NOW)).toBe('9% left');
     expect(shortLeft(usage(85, 62), NOW)).toBe('62% left');
     expect(shortLeft(usage(0, 62), NOW)).toBe('Used up');
+    expect(shortLeft(usage(0, 62), FULL)).toBe('62% left');
     expect(shortLeft(null, NOW)).toBeNull();
   });
 

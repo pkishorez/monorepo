@@ -3,7 +3,8 @@ import type { AgentSeen } from '../../../../../../../../replica/index.ts';
 import { FAVOURITES, favouriteFor } from '../../../../../shared/index.ts';
 import {
   agentsShown,
-  favouriteChosen,
+  chosenOn,
+  computersShown,
   favouritesShown,
   modelChosen,
   tabNow,
@@ -37,6 +38,10 @@ const CLAUDE = agent('claude', 'Claude');
 
 const WORK = agent('claude-work', 'Claude Work');
 
+const MINI = { computerId: 'ada-mini', name: 'Ada-Mini' };
+
+const STUDIO = { computerId: 'ada-studio', name: 'Ada-Studio' };
+
 const KEPT = [
   favouriteFor('ada-mini', CLAUDE, 'opus'),
   favouriteFor('ada-mini', WORK, 'opus'),
@@ -62,7 +67,8 @@ const picker = ({
       agent: now,
       agents: [CLAUDE, WORK],
       settings: { model: null, effort: null, speed: null },
-      computer: { computerId: 'ada-mini', name: 'Ada-Mini' },
+      computer: MINI,
+      computers: [MINI, STUDIO],
     },
     model: { tab, refused: null },
     data: { favourites: { value: { _tag: 'Success', value: { favourites } } } },
@@ -105,21 +111,24 @@ describe('the model', () => {
   });
 });
 
-describe('the Favourite in use', () => {
-  it('is the one with the account and the model of the chat', () => {
-    const { data, props } = picker();
-    const chosen = (model: string) =>
-      favouriteChosen({
-        data,
-        props: { ...props, settings: { model, effort: null, speed: null } },
-      });
-    expect(chosen('opus')).toBe(
-      favouritesShown(picker()).find(
-        ({ agent: { agentId }, model }) =>
-          agentId === 'claude' && model === 'opus',
-      )?.key,
+describe('the Computers of the Favourites', () => {
+  it('are all of them for a new chat, and its own for an open one', () => {
+    const names = (isNew: boolean) =>
+      computersShown(picker({ isNew }).props).map(({ name }) => name);
+    expect(names(true)).toEqual(['Ada-Mini', 'Ada-Studio']);
+    expect(names(false)).toEqual(['Ada-Mini']);
+    expect(computersShown(picker({ isNew: false, now: null }).props)).toEqual(
+      [],
     );
-    expect(chosen('sonnet')).toBe('');
+  });
+
+  it('show what is in use only on the one the chat is on', () => {
+    const { props } = picker();
+    expect(chosenOn(props, MINI)).toEqual({
+      agentId: 'claude',
+      model: 'sonnet',
+    });
+    expect(chosenOn(props, STUDIO)).toBeNull();
   });
 });
 
@@ -128,6 +137,16 @@ describe('the tab', () => {
     expect(tabNow(picker())).toBe(FAVOURITES);
     expect(tabNow(picker({ favourites: [] }))).toBe('claude');
     expect(tabNow(picker({ favourites: [], now: null }))).toBe(FAVOURITES);
+  });
+
+  it('stays with the accounts when the new Computer has no such one', () => {
+    expect(tabNow(picker({ tab: 'chatgpt-elsewhere' }))).toBe('claude');
+  });
+
+  it('opens at the Favourites when only another Computer has any, but not for an open chat', () => {
+    const favourites = [favouriteFor('ada-studio', CLAUDE, 'sonnet')];
+    expect(tabNow(picker({ favourites }))).toBe(FAVOURITES);
+    expect(tabNow(picker({ favourites, isNew: false }))).toBe('claude');
   });
 
   it('stays at the one picked, unless that one is not offered', () => {

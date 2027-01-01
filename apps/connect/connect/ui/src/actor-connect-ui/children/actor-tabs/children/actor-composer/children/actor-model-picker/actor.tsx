@@ -1,14 +1,17 @@
+import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import {
   KnownFavourites,
   RemoveFavourite,
   SaveFavourite,
 } from '../../../../../../../replica/index.ts';
-import { reachOf } from '../../../../../../shared/index.ts';
 import { favouriteFor } from '../../../../shared/index.ts';
-import { askWhatIsLeft } from './effects.ts';
+import {
+  ComputerFavourites,
+  ComputerFavouritesView,
+} from './children/actor-computer-favourites/index.ts';
 import { ModelPickerShape } from './shape.ts';
-import { agentsShown, tabNow } from './shared/index.ts';
+import { chosenOn, computersShown, tabNow } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const KEPT = {
@@ -23,13 +26,6 @@ export const ModelPicker = ModelPickerShape.build({
     opened: {
       while: ({ props }) => props.isOpen,
       run: ({ send }) => send({ _tag: 'Opened' }),
-    },
-    askWhatIsLeft: {
-      each: ({ props }) =>
-        props.isOpen && reachOf(props) !== null
-          ? agentsShown(props).map(({ agentId }) => agentId)
-          : [],
-      run: askWhatIsLeft,
     },
   },
   data: {
@@ -70,8 +66,37 @@ export const ModelPicker = ModelPickerShape.build({
     NotKept: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: () => ({ model: { refused: null } }),
   },
+  children: {
+    favourites: Actor.child(ComputerFavourites, {
+      each: ({ props }) => computersShown(props),
+      key: ({ computerId }) => computerId,
+      props: ({ props, row }) => ({
+        account: props.account,
+        connections: props.connections,
+        computer: row,
+        onlyAgent: props.isNew ? null : (props.agent?.agentId ?? null),
+        chosen: chosenOn(props, row),
+        isOpen: props.isOpen,
+        isHere: row.computerId === props.computer.computerId,
+        isNamed: computersShown(props).length > 1,
+      }),
+      emits: {
+        Picked: ({ computerId, agentId, settings }) => ({
+          _tag: 'SetupPicked',
+          computerId,
+          agentId,
+          settings,
+        }),
+      },
+    }),
+  },
 });
 
 export const ModelPickerView = View.make(ModelPicker, (self) => (
-  <Body {...self} />
+  <Body
+    {...self}
+    favourites={self.children.favourites.map((one) => (
+      <ComputerFavouritesView key={one.key} instance={one} />
+    ))}
+  />
 ));
