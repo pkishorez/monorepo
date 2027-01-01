@@ -93,7 +93,7 @@ export const handlers = ({ devtools }: { readonly devtools: string }) =>
             const onWifi = yield* wifi.address;
             const open = yield* tunnel.now;
             return [
-              `${site.app}: ${counted(flagged.length)} flagged as changed, of ${listed.flows.filter(({ kind }) => kind === 'flow').length}`,
+              `${site.app}: ${counted(flagged.length)} flagged as changed, of ${listed.flows.filter(({ kind }) => kind !== 'group').length}`,
               `This Mac: ${address}`,
               onWifi === null
                 ? 'Wi-Fi: not reachable, as this Mac is on no network'

@@ -26,12 +26,12 @@ const story = Schema.optionalKey(
 );
 
 const ids =
-  'Flows by their id, its last part, or the id of a group for all in it';
+  'Flows, or components with their states, by their id, its last part, or the id of a group for all in it';
 
 export const FlowsTools = Toolkit.make(
   Tool.make('flows_build', {
     description:
-      'Shows the user the flows: builds an app on its fakes from the code as it is now, with the flows you changed first in its list, and answers the links to open. Use it whenever the user asks to see or try the flows. First read your changes and what the user asked for, find the flows they touch with flows_list, and pass those ids as changed. Play them with flows_test before you show them. Then tell the user how many changed and give every link it answers. DevTools serves the build until the worktree is deleted: a new build replaces it at the same links, and nothing has to be started or stopped.',
+      'Shows the user the flows and the component states: builds an app on its fakes from the code as it is now, with the flows you changed first in its list, and answers the links to open. Use it whenever the user asks to see or try either. First read your changes and what the user asked for, find the flows and the components they touch with flows_list, and pass those ids as changed. Play them with flows_test before you show them. Then tell the user how many changed and give every link it answers. DevTools serves the build until the worktree is deleted: a new build replaces it at the same links, and nothing has to be started or stopped.',
     parameters: Schema.Struct({
       ...app,
       changed: Schema.Array(Schema.String).annotate({
@@ -43,7 +43,7 @@ export const FlowsTools = Toolkit.make(
   }),
   Tool.make('flows_list', {
     description:
-      'The flows of an app, in their groups: what a person does in it, each with how it last went, those flagged as changed first. Nothing has to run. With story, what may come next in one of your own instead: [] for how it opens.',
+      'The flows of an app, in their groups: what a person does in it, and its components, each with the states it can be in and how it last went, those flagged as changed first. Nothing has to run. With story, what may come next in one of your own instead: [] for how it opens.',
     parameters: Schema.Struct({
       ...app,
       story: Schema.optionalKey(Schema.Array(Schema.String)),
@@ -53,7 +53,7 @@ export const FlowsTools = Toolkit.make(
   }),
   Tool.make('flows_test', {
     description:
-      'Plays flows at once, on a phone and on a desktop, from the code as it is now, and answers ✓ or ✗ with why. The user sees the same marks beside each flow. Without flows, all of them, which can take minutes.',
+      'Plays flows, and components through each of their states, at once, on a phone and on a desktop, from the code as it is now, and answers ✓ or ✗ with why. The user sees the same marks beside each flow. Without flows, all of them, which can take minutes.',
     parameters: Schema.Struct({
       ...app,
       flows: Schema.optionalKey(
