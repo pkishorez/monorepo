@@ -34,7 +34,7 @@ What the app can play: its [Flows](../../../foundation/kabuki/docs/flows.md).
 - **Changed** is on top when an agent flagged flows with `flows_build`: the ones
   its work touched, under the group each is in. Tick one off once it is checked;
   the ticks are kept on this device until other flows are flagged.
-- **Flows** are in groups, as deep as the app has them, each fold closed at first.
+- **Flows** are in groups, as deep as the app has them.
   Under a name, **Starts with** says how the app is as it opens: who is signed in,
   and what is there.
 - **Tap a flow and it plays**: the app opens anew on fresh Fakes, at **Instant** or

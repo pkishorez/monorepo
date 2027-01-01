@@ -92,7 +92,7 @@ Flows an agent said its work touched, as it built the app with `flows_build`. Th
 _Avoid_: new, unread, modified
 
 **Starts with**:
-How the app is as a Flow opens it, in a few words: "signed in as Ada, one Computer". An opening says it as `starts`.
+How the app is as a Flow opens it, in a few words: "Ada signed in, one Computer". An opening says it as `starts`.
 _Avoid_: setup, precondition
 
 **Tab**:
