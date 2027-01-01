@@ -13,6 +13,9 @@
       "Computers.Remove",
       "Computers.Start",
       "Computers.Stop",
+      "Favourites.Add",
+      "Favourites.Get",
+      "Favourites.Remove",
       "LocalApps.Add",
       "Release.Get",
       "Release.Update"
@@ -31,6 +34,9 @@
         "Computers.Remove",
         "Computers.Start",
         "Computers.Stop",
+        "Favourites.Add",
+        "Favourites.Get",
+        "Favourites.Remove",
         "LocalApps.Add",
         "Release.Get",
         "Release.Update"

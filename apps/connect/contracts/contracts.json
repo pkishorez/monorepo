@@ -1270,6 +1270,380 @@
           ]
         }
       },
+      "Favourites.Add": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "agentId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "effort",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "kind",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "seenAs",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "agent",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "model",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "speed",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "webSearch",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Favourites.Get": {
+        "kind": "unary",
+        "payload": null,
+        "success": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "favourites",
+              "type": {
+                "type": "array",
+                "element": {
+                  "type": "struct",
+                  "fields": [
+                    {
+                      "name": "agentId",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "computerId",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "effort",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "kind",
+                      "type": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "model",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "seenAs",
+                      "type": {
+                        "type": "struct",
+                        "fields": [
+                          {
+                            "name": "agent",
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          {
+                            "name": "model",
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "speed",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "name": "webSearch",
+                      "type": {
+                        "type": "union",
+                        "members": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "Favourites.Remove": {
+        "kind": "unary",
+        "payload": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "agentId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "computerId",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "effort",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "kind",
+              "type": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "model",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "seenAs",
+              "type": {
+                "type": "struct",
+                "fields": [
+                  {
+                    "name": "agent",
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "model",
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "name": "speed",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "webSearch",
+              "type": {
+                "type": "union",
+                "members": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "success": null,
+        "error": {
+          "type": "struct",
+          "fields": [
+            {
+              "name": "_tag",
+              "type": {
+                "type": "literal",
+                "value": "Refused"
+              }
+            },
+            {
+              "name": "why",
+              "type": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
       "LocalApps.Add": {
         "kind": "unary",
         "payload": {

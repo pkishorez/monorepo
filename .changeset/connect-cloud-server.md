@@ -11,3 +11,4 @@
 - Cloud lists who may call each part of it, and lets in no one else.
 - Of a Local App, Cloud keeps its id, name, icon, description and folder. Its code never comes to Cloud.
 - Cloud says when a Computer is starting, for as long as three minutes after it was last heard.
+- Cloud keeps your favourite setups for the Assistant, so they are on every device: a Computer, its agent, the model and how it thinks.

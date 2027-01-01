@@ -23,3 +23,17 @@ it('an account kept before Apps were updated one by one stays on its release', a
     ),
   ).toMatchObject({ userId: 'ada', release: 'abc', apps: {} });
 });
+
+it('an account kept before favourites has none', async () => {
+  const kept = {
+    _v: 'v3',
+    userId: 'ada',
+    release: 'abc',
+    apps: { todos: 'a' },
+  };
+  expect(
+    await Effect.runPromise(
+      Schema.decodeUnknownEffect(UserRecord.schema)(kept),
+    ),
+  ).toMatchObject({ release: 'abc', apps: { todos: 'a' }, favourites: [] });
+});

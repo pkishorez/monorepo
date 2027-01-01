@@ -3,6 +3,9 @@ import { Replica, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
   Computer,
+  Favourite,
+  Favourites,
+  isSameSetup,
   Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { LocalInfo } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
@@ -101,6 +104,50 @@ export const KnownNews = Replica.single('news', {
   schema: Release,
   refetchOnFocus: true,
   fetch: () => Effect.flatMap(Cloud, ({ release }) => release.get),
+});
+
+export const KnownFavourites = Replica.single('favourites', {
+  group: AccountGroup,
+  schema: Favourites,
+  refetchOnFocus: true,
+  fetch: () =>
+    Effect.flatMap(Cloud, (cloud) =>
+      Effect.map(cloud.favourites.get, (favourites) => ({ favourites })),
+    ),
+});
+
+const OneFavourite = Schema.Struct({ ...OfAccount, favourite: Favourite });
+
+export const AddFavourite = Replica.mutation('AddFavourite', {
+  requires: { known: KnownFavourites },
+  args: OneFavourite,
+  error: NotDone,
+  optimistic: ({ account, favourite }, { known }) => {
+    known.at({ account }).update((now) => {
+      now.favourites = [...now.favourites, favourite];
+    });
+  },
+  run: ({ favourite }) =>
+    Effect.flatMap(Cloud, ({ favourites }) => favourites.add(favourite)).pipe(
+      Effect.mapError(notDone),
+    ),
+});
+
+export const RemoveFavourite = Replica.mutation('RemoveFavourite', {
+  requires: { known: KnownFavourites },
+  args: OneFavourite,
+  error: NotDone,
+  optimistic: ({ account, favourite }, { known }) => {
+    known.at({ account }).update((now) => {
+      now.favourites = now.favourites.filter(
+        (one) => !isSameSetup(one, favourite),
+      );
+    });
+  },
+  run: ({ favourite }) =>
+    Effect.flatMap(Cloud, ({ favourites }) =>
+      favourites.remove(favourite),
+    ).pipe(Effect.mapError(notDone)),
 });
 
 export const WantedFile = Schema.Struct({
@@ -897,6 +944,7 @@ export const replicaLayer = Layer.mergeAll(
       KnownComputers.layer,
       KnownApps.layer,
       KnownNews.layer,
+      KnownFavourites.layer,
       WantedFiles.layer,
       HapticsOn.layer,
       ReduceMotion.layer,
@@ -915,6 +963,7 @@ export {
   ChatSeen,
   ChatSettings,
   Computer,
+  Favourite,
   MemorySeen,
   ReduceMotion,
   Release,

@@ -4,6 +4,7 @@ import type {
   AppAbout,
   Apps,
   Computer,
+  Favourite,
   Release,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 
@@ -40,6 +41,11 @@ export class Cloud extends Context.Service<
     };
     readonly localApps: {
       readonly add: (app: NewLocalApp) => Answer<void>;
+    };
+    readonly favourites: {
+      readonly get: Answer<ReadonlyArray<Favourite>>;
+      readonly add: (favourite: Favourite) => Answer<void>;
+      readonly remove: (favourite: Favourite) => Answer<void>;
     };
     readonly release: {
       readonly get: Answer<Release>;
