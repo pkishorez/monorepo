@@ -2,8 +2,9 @@ import { Act, Locator } from '@kestack/kabuki/fake';
 import { workbenchServer } from '../../workbench/services/workbench-server/fake/index.js';
 import {
   button,
+  cartFlow,
   follow,
-  inspector,
+  flowsPage,
   link,
   press,
   scenario,
@@ -113,12 +114,12 @@ export const opensFlows = worktree.step('Opens the Flows of the app on fakes', {
     ),
     follow('Play the flows of ui · Browser 1'),
   ],
-  to: inspector,
-  see: [role('tab', { name: 'Play' }), button('Fills the cart')],
+  to: flowsPage,
+  see: [cartFlow],
 });
 
-export const playsFlow = inspector.step('Plays one of its Flows', {
-  do: [press('Fills the cart'), press('Play')],
+export const playsFlow = flowsPage.step('Plays one of its Flows', {
+  do: [press('Fills the cart')],
   see: [text('Passed · 2 s')],
   needs: [onFakes],
 });

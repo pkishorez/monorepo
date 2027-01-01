@@ -136,391 +136,395 @@ const both = `${firstHalf} ${secondHalf}`;
 const forTwo = 'And for two people?';
 
 export const flows = Flow.group('Assistant', {
-  voice: Flow.group('Talking out loud', {
-    'straight-away': Flow.make('Talks, and sends it straight away', [
-      noChatsOnPhone,
-      talks(dinner.prompt),
-      sendsIt(dinner),
-    ]),
-    'says-more': Flow.make('Accepts it, says more, and sends both', [
-      noChatsOnPhone,
-      talks(firstHalf),
-      accepts,
-      saysMore(secondHalf, { whole: both }),
-      sendsIt(dinner),
-    ]),
-    'fixes-a-word': Flow.make('Fixes a word with the keyboard, and sends', [
-      noChatsOnPhone,
-      talks('What can I book tonight?'),
-      accepts,
-      fixesByKeyboard(dinner.prompt),
-      sendsWhatIsKept(dinner),
-    ]),
-    'throws-away': Flow.make('Throws the second part away, and takes it back', [
-      noChatsOnPhone,
-      talks(firstHalf),
-      accepts,
-      saysMore(secondHalf, { whole: both }),
-      throwsAway({ keeps: firstHalf }),
-      undoesIt({ sees: both }),
-      sendsWhatIsKept(dinner),
-    ]),
-    meanwhile: Flow.make(
-      'Talks while Claude writes, and sends when it is done',
-      [
-        noChatsOnPhone,
-        talks(week.prompt),
-        sendsAndStartsReading(week),
-        talksMeanwhile(dinner.prompt, week),
-        sendsOnceRead(dinner, week),
-      ],
-    ),
-  }),
-
-  moving: Flow.group('Moving around while you talk', {
-    'comes-back': Flow.make(
-      'Leaves while talking, and comes back by the pill',
-      [
+  voice: Flow.group('Voice', {
+    talking: Flow.group('Talking out loud', {
+      'straight-away': Flow.make('Talks, and sends it straight away', [
         noChatsOnPhone,
         talks(dinner.prompt),
-        leavesForComputers,
+        sendsIt(dinner),
+      ]),
+      'says-more': Flow.make('Accepts it, says more, and sends both', [
+        noChatsOnPhone,
+        talks(firstHalf),
+        accepts,
+        saysMore(secondHalf, { whole: both }),
+        sendsIt(dinner),
+      ]),
+      'fixes-a-word': Flow.make('Fixes a word with the keyboard, and sends', [
+        noChatsOnPhone,
+        talks('What can I book tonight?'),
+        accepts,
+        fixesByKeyboard(dinner.prompt),
+        sendsWhatIsKept(dinner),
+      ]),
+      'throws-away': Flow.make(
+        'Throws the second part away, and takes it back',
+        [
+          noChatsOnPhone,
+          talks(firstHalf),
+          accepts,
+          saysMore(secondHalf, { whole: both }),
+          throwsAway({ keeps: firstHalf }),
+          undoesIt({ sees: both }),
+          sendsWhatIsKept(dinner),
+        ],
+      ),
+      meanwhile: Flow.make(
+        'Talks while Claude writes, and sends when it is done',
+        [
+          noChatsOnPhone,
+          talks(week.prompt),
+          sendsAndStartsReading(week),
+          talksMeanwhile(dinner.prompt, week),
+          sendsOnceRead(dinner, week),
+        ],
+      ),
+    }),
+    moving: Flow.group('Moving around while you talk', {
+      'comes-back': Flow.make(
+        'Leaves while talking, and comes back by the pill',
+        [
+          noChatsOnPhone,
+          talks(dinner.prompt),
+          leavesForComputers,
+          returnsByPill,
+          sendsIt(dinner),
+        ],
+      ),
+      'two-chats': Flow.make(
+        'Talks in a second chat, and the first keeps its words',
+        [
+          noChatsOnPhone,
+          talks(dinner.prompt),
+          sendsIt(dinner),
+          talksIn(dinner, forTwo),
+          leavesTalking(dinner),
+          talksInNewOne(thanks.prompt, { before: dinner }),
+          sendsIt(thanks),
+          leaves(thanks),
+          findsKept(dinner, forTwo),
+        ],
+      ),
+      'in-an-app': Flow.make('Opens an App while talking', [
+        noChatsOnPhone,
+        addsTodos,
+        talks(dinner.prompt),
+        opensTodos,
         returnsByPill,
-        sendsIt(dinner),
-      ],
-    ),
-    'two-chats': Flow.make(
-      'Talks in a second chat, and the first keeps its words',
-      [
-        noChatsOnPhone,
-        talks(dinner.prompt),
-        sendsIt(dinner),
-        talksIn(dinner, forTwo),
-        leavesTalking(dinner),
-        talksInNewOne(thanks.prompt, { before: dinner }),
-        sendsIt(thanks),
-        leaves(thanks),
-        findsKept(dinner, forTwo),
-      ],
-    ),
-    'in-an-app': Flow.make('Opens an App while talking', [
-      noChatsOnPhone,
-      addsTodos,
-      talks(dinner.prompt),
-      opensTodos,
-      returnsByPill,
-      accepts,
-      sendsWhatIsKept(dinner),
-    ]),
-    'closes-the-pill': Flow.make(
-      'Throws it away from the pill, and takes it back',
-      [
-        noChatsOnPhone,
-        talks(dinner.prompt),
-        leavesForComputers,
-        closesPill,
-        undoesAndReturns({ sees: dinner.prompt }),
+        accepts,
         sendsWhatIsKept(dinner),
-      ],
-    ),
-    'chat-removed': Flow.make(
-      'Removes the chat while talking in it, and brings both back',
-      [
+      ]),
+      'closes-the-pill': Flow.make(
+        'Throws it away from the pill, and takes it back',
+        [
+          noChatsOnPhone,
+          talks(dinner.prompt),
+          leavesForComputers,
+          closesPill,
+          undoesAndReturns({ sees: dinner.prompt }),
+          sendsWhatIsKept(dinner),
+        ],
+      ),
+      'chat-removed': Flow.make(
+        'Removes the chat while talking in it, and brings both back',
+        [
+          noChatsOnPhone,
+          talks(dinner.prompt),
+          sendsIt(dinner),
+          talksIn(dinner, forTwo),
+          removesWhileTalking(dinner),
+          bringsBack(dinner),
+          findsKept(dinner, forTwo),
+        ],
+      ),
+    }),
+    trouble: Flow.group('When talking goes wrong', {
+      refused: Flow.make('The microphone is refused, and you type', [
+        noChatsOnPhone,
+        mayNotListen,
+        typesInstead(dinner),
+      ]),
+      call: Flow.make('A phone call comes, and the words are kept', [
         noChatsOnPhone,
         talks(dinner.prompt),
-        sendsIt(dinner),
-        talksIn(dinner, forTwo),
-        removesWhileTalking(dinner),
-        bringsBack(dinner),
-        findsKept(dinner, forTwo),
-      ],
-    ),
-  }),
-
-  'voice-trouble': Flow.group('When talking goes wrong', {
-    refused: Flow.make('The microphone is refused, and you type', [
-      noChatsOnPhone,
-      mayNotListen,
-      typesInstead(dinner),
-    ]),
-    call: Flow.make('A phone call comes, and the words are kept', [
-      noChatsOnPhone,
-      talks(dinner.prompt),
-      isCalled,
-      sendsWhatIsKept(dinner),
-    ]),
-    'not-written': Flow.make(
-      'The words can’t be written down, until you try again',
-      [
-        noChatsOnPhone,
-        talks(dinner.prompt),
-        wordsFail,
-        triesAgain({ sees: dinner.prompt }),
+        isCalled,
         sendsWhatIsKept(dinner),
-      ],
-    ),
-    'no-microphone': Flow.make('There is no microphone, only the keyboard', [
-      noMicrophone,
-      asks(dinner),
-    ]),
+      ]),
+      'not-written': Flow.make(
+        'The words can’t be written down, until you try again',
+        [
+          noChatsOnPhone,
+          talks(dinner.prompt),
+          wordsFail,
+          triesAgain({ sees: dinner.prompt }),
+          sendsWhatIsKept(dinner),
+        ],
+      ),
+      'no-microphone': Flow.make('There is no microphone, only the keyboard', [
+        noMicrophone,
+        asks(dinner),
+      ]),
+    }),
   }),
 
-  talking: Flow.group('Talking', {
-    'first-chat': Flow.make('Starts a chat, and sends a follow-up', [
-      noChats,
-      asks(dinner),
-      says(thanks, { to: dinner }),
-    ]),
-    stopped: Flow.make('Stops Claude, and asks for something else', [
-      noChats,
-      startsReading(week),
-      stops(week),
-      says(dinner, { to: week }),
-    ]),
-    pauses: Flow.make('Claude falls silent, and goes on', [
-      noChats,
-      asks(pausingStory),
-    ]),
-    fast: Flow.make('A long answer is there at once', [
-      noChats,
-      asks(instantWalk),
-    ]),
-  }),
-
-  several: Flow.group('Several chats', {
-    'leaves-while-it-writes': Flow.make(
-      'Asks something else while Claude writes',
-      [
+  chats: Flow.group('Chats', {
+    talking: Flow.group('Writing', {
+      'first-chat': Flow.make('Starts a chat, and sends a follow-up', [
+        noChats,
+        asks(dinner),
+        says(thanks, { to: dinner }),
+      ]),
+      stopped: Flow.make('Stops Claude, and asks for something else', [
         noChats,
         startsReading(week),
-        leavesItWriting(week),
+        stops(week),
+        says(dinner, { to: week }),
+      ]),
+      pauses: Flow.make('Claude falls silent, and goes on', [
+        noChats,
+        asks(pausingStory),
+      ]),
+      fast: Flow.make('A long answer is there at once', [
+        noChats,
+        asks(instantWalk),
+      ]),
+    }),
+    several: Flow.group('Several chats', {
+      'leaves-while-it-writes': Flow.make(
+        'Asks something else while Claude writes',
+        [
+          noChats,
+          startsReading(week),
+          leavesItWriting(week),
+          asks(dinner),
+          leaves(dinner),
+          opens(week),
+          readsOn(week),
+          leaves(week),
+          opens(dinner, { sees: dinner.ends }),
+        ],
+      ),
+      'one-breaks': Flow.make('Two work at once, and one breaks', [
+        noChats,
+        startsReading(overloadedInbox),
+        leavesItWriting(overloadedInbox),
         asks(dinner),
         leaves(dinner),
-        opens(week),
-        readsOn(week),
-        leaves(week),
-        opens(dinner, { sees: dinner.ends }),
-      ],
-    ),
-    'one-breaks': Flow.make('Two work at once, and one breaks', [
-      noChats,
-      startsReading(overloadedInbox),
-      leavesItWriting(overloadedInbox),
-      asks(dinner),
-      leaves(dinner),
-      opens(overloadedInbox),
-      readsOn(overloadedInbox),
-    ]),
-    'among-many': Flow.make(
-      'Starts three chats, and answers the one that asks',
-      [
+        opens(overloadedInbox),
+        readsOn(overloadedInbox),
+      ]),
+      'among-many': Flow.make(
+        'Starts three chats, and answers the one that asks',
+        [
+          manyChats,
+          startsReading(summer),
+          leavesItWriting(summer),
+          startsReading(pausingStory),
+          leavesItWriting(pausingStory),
+          startsReading(train),
+          leavesItWriting(train),
+          seesWaiting(train),
+          opens(train),
+          picks(train, 'Morning'),
+        ],
+      ),
+      'old-and-long': Flow.make('Goes on with an old chat of 400 messages', [
         manyChats,
-        startsReading(summer),
-        leavesItWriting(summer),
-        startsReading(pausingStory),
-        leavesItWriting(pausingStory),
+        opens(lisbon, { sees: lisbon.ends }),
+        says(thanks, { to: lisbon }),
+      ]),
+    }),
+    asking: Flow.group('Asking you', {
+      answered: Flow.make('Claude asks which one, and you pick', [
+        noChats,
+        asks(train),
+        picks(train, 'Morning'),
+      ]),
+      skipped: Flow.make('Claude asks which one, and you skip', [
+        noChats,
+        asks(train),
+        skips(train),
+      ]),
+      'may-delete': Flow.make('Claude asks to delete, and you allow it', [
+        noChats,
+        asks(cleanUp),
+        picks(cleanUp, 'Delete them'),
+      ]),
+      'may-not-delete': Flow.make(
+        'Claude asks to delete, and you keep the files',
+        [noChats, asks(cleanUp), picks(cleanUp, 'Keep them')],
+      ),
+      'found-later': Flow.make('You leave, and find a question waiting', [
+        noChats,
         startsReading(train),
         leavesItWriting(train),
         seesWaiting(train),
         opens(train),
-        picks(train, 'Morning'),
-      ],
-    ),
-    'old-and-long': Flow.make('Goes on with an old chat of 400 messages', [
-      manyChats,
-      opens(lisbon, { sees: lisbon.ends }),
-      says(thanks, { to: lisbon }),
-    ]),
-  }),
-
-  working: Flow.group('Working', {
-    'one-step-fails': Flow.make('Claude runs three things, and one fails', [
-      noChats,
-      asks(tests),
-      looksInside(tests, { steps: 3, sees: tests.fails }),
-    ]),
-    'another-agent': Flow.make('Claude asks another agent', [
-      noChats,
-      asks(helper),
-    ]),
-  }),
-
-  'local-apps': Flow.group('Making an App', {
-    made: Flow.make('Claude makes an App, breaks it, and fixes it', [
-      noChats,
-      asksForPulse(pulse),
-      saysYes,
-      breaksPulse,
-      fixesPulse,
-    ]),
-    'not-now': Flow.make('Claude offers an App, and you say not now', [
-      noChats,
-      asksForPulse(noPulse),
-      saysNo,
-    ]),
-  }),
-
-  deletes: Flow.group('Deleting in an App', {
-    allowed: Flow.make('Claude asks to delete a todo, and you let it', [
-      noChats,
-      addsTodos,
-      asksToDelete(noMilk),
-      deletes,
-    ]),
-    kept: Flow.make('Claude asks to delete a todo, and you keep it', [
-      noChats,
-      addsTodos,
-      asksToDelete(keptMilk),
-      keeps,
-    ]),
-  }),
-
-  schedules: Flow.group('Doing it later', {
-    planned: Flow.make('You plan the news, then change it on its card', [
-      noChats,
-      asksToSchedule(news),
-      schedules,
-      pauses,
-      goesOn,
-      movesToTen,
-      removes,
-      undoesRemoval,
-    ]),
-    'another-time': Flow.make('Claude offers a time, and you pick another', [
-      noChats,
-      asksToSchedule(laterNews),
-      schedulesLater,
-    ]),
-    'not-planned': Flow.make('Claude offers to do it later, and you say no', [
-      noChats,
-      asksToSchedule(noNews),
-      doesNotSchedule,
-    ]),
-  }),
-
-  memories: Flow.group('Remembering', {
-    forgotten: Flow.make('Claude remembers, and you have it forgotten', [
-      noChats,
-      asks(oatMilk),
-      forgets,
-      remembersAgain,
-    ]),
-  }),
-
-  asking: Flow.group('Asking you', {
-    answered: Flow.make('Claude asks which one, and you pick', [
-      noChats,
-      asks(train),
-      picks(train, 'Morning'),
-    ]),
-    skipped: Flow.make('Claude asks which one, and you skip', [
-      noChats,
-      asks(train),
-      skips(train),
-    ]),
-    'may-delete': Flow.make('Claude asks to delete, and you allow it', [
-      noChats,
-      asks(cleanUp),
-      picks(cleanUp, 'Delete them'),
-    ]),
-    'may-not-delete': Flow.make(
-      'Claude asks to delete, and you keep the files',
-      [noChats, asks(cleanUp), picks(cleanUp, 'Keep them')],
-    ),
-    'found-later': Flow.make('You leave, and find a question waiting', [
-      noChats,
-      startsReading(train),
-      leavesItWriting(train),
-      seesWaiting(train),
-      opens(train),
-      picks(train, 'Evening'),
-    ]),
-  }),
-
-  cards: Flow.group('Todos in a chat', {
-    ticks: Flow.make('Claude shows two todos, and you tick one', [
-      noChats,
-      addsTodos,
-      asks(twoTodos),
-      ticksMilk(twoTodos),
-    ]),
-    folds: Flow.make('An old card folds away, and opens again', [
-      noChats,
-      addsTodos,
-      asks(twoTodos),
-      says(dinner, { to: twoTodos }),
-      says(thanks, { to: twoTodos }),
-      opensFolded(twoTodos),
-    ]),
-    'more-than-fit': Flow.make('Claude shows more todos than fit', [
-      noChats,
-      addsTodos,
-      asks(tenTodos),
-      showsAll(tenTodos),
-    ]),
-    'left-out': Flow.make('A chat starts without Todos, and gets it later', [
-      noChats,
-      addsTodos,
-      leavesTodosOutAndAsks(dinner),
-      letsTodosIn(dinner),
-    ]),
-  }),
-
-  favourites: Flow.group('Favourites, accounts and Computers', {
-    kept: Flow.make('Keeps a Favourite, and starts a chat with it', [
-      noChats,
-      keepsOpus,
-      startsWithFavourite(dinner),
-    ]),
-    accounts: Flow.make('Picks between two Claude accounts', [
-      noChats,
-      addsWorkAccount,
-      picksWorkAccount,
-      asks(dinner),
-    ]),
-    'other-computer': Flow.make('Picks another Computer, and keeps the words', [
-      noChats,
-      connectsStudio,
-      changesComputer(dinner.prompt),
-      sendsThere(dinner),
-    ]),
-    away: Flow.make('Sees a Favourite whose Computer is away', [
-      noChats,
-      connectsStudio,
-      keepsOneOnStudio,
-      studioGoesAway,
-      seesItAway,
-    ]),
-  }),
-
-  choosing: Flow.group('Agents and models', {
-    'model-goes': Flow.make('A chat’s model is gone, and you pick another', [
-      noChats,
-      picksOpusAndAsks(dinner),
-      leaves(dinner),
-      opusGoes(dinner),
-      opens(dinner, { sees: dinner.ends }),
-      picksAnother(dinner),
-      says(thanks, { to: dinner }),
-    ]),
-    'keeps-its-own': Flow.make(
-      'Claude’s model changes, and a chat keeps its own',
-      [
+        picks(train, 'Evening'),
+      ]),
+    }),
+    working: Flow.group('Working', {
+      'one-step-fails': Flow.make('Claude runs three things, and one fails', [
         noChats,
-        asks(dinner),
-        leaves(dinner),
-        setsClaudeToOpus(dinner),
-        opensOnItsOldModel(dinner),
-      ],
-    ),
-    codex: Flow.make('Codex answers', [noChats, addsCodex, asks(tests)]),
-    antigravity: Flow.make('Antigravity answers', [
-      noChats,
-      addsAntigravity,
-      asks(dinner),
-    ]),
+        asks(tests),
+        looksInside(tests, { steps: 3, sees: tests.fails }),
+      ]),
+      'another-agent': Flow.make('Claude asks another agent', [
+        noChats,
+        asks(helper),
+      ]),
+    }),
+    memories: Flow.group('Remembering', {
+      forgotten: Flow.make('Claude remembers, and you have it forgotten', [
+        noChats,
+        asks(oatMilk),
+        forgets,
+        remembersAgain,
+      ]),
+    }),
+    schedules: Flow.group('Doing it later', {
+      planned: Flow.make('You plan the news, then change it on its card', [
+        noChats,
+        asksToSchedule(news),
+        schedules,
+        pauses,
+        goesOn,
+        movesToTen,
+        removes,
+        undoesRemoval,
+      ]),
+      'another-time': Flow.make('Claude offers a time, and you pick another', [
+        noChats,
+        asksToSchedule(laterNews),
+        schedulesLater,
+      ]),
+      'not-planned': Flow.make('Claude offers to do it later, and you say no', [
+        noChats,
+        asksToSchedule(noNews),
+        doesNotSchedule,
+      ]),
+    }),
   }),
 
-  trouble: Flow.group('Trouble', {
+  apps: Flow.group('Apps in a chat', {
+    cards: Flow.group('Todos in a chat', {
+      ticks: Flow.make('Claude shows two todos, and you tick one', [
+        noChats,
+        addsTodos,
+        asks(twoTodos),
+        ticksMilk(twoTodos),
+      ]),
+      folds: Flow.make('An old card folds away, and opens again', [
+        noChats,
+        addsTodos,
+        asks(twoTodos),
+        says(dinner, { to: twoTodos }),
+        says(thanks, { to: twoTodos }),
+        opensFolded(twoTodos),
+      ]),
+      'more-than-fit': Flow.make('Claude shows more todos than fit', [
+        noChats,
+        addsTodos,
+        asks(tenTodos),
+        showsAll(tenTodos),
+      ]),
+      'left-out': Flow.make('A chat starts without Todos, and gets it later', [
+        noChats,
+        addsTodos,
+        leavesTodosOutAndAsks(dinner),
+        letsTodosIn(dinner),
+      ]),
+    }),
+    deletes: Flow.group('Deleting in an App', {
+      allowed: Flow.make('Claude asks to delete a todo, and you let it', [
+        noChats,
+        addsTodos,
+        asksToDelete(noMilk),
+        deletes,
+      ]),
+      kept: Flow.make('Claude asks to delete a todo, and you keep it', [
+        noChats,
+        addsTodos,
+        asksToDelete(keptMilk),
+        keeps,
+      ]),
+    }),
+    'local-apps': Flow.group('Making an App', {
+      made: Flow.make('Claude makes an App, breaks it, and fixes it', [
+        noChats,
+        asksForPulse(pulse),
+        saysYes,
+        breaksPulse,
+        fixesPulse,
+      ]),
+      'not-now': Flow.make('Claude offers an App, and you say not now', [
+        noChats,
+        asksForPulse(noPulse),
+        saysNo,
+      ]),
+    }),
+  }),
+
+  models: Flow.group('Models and Favourites', {
+    favourites: Flow.group('Favourites, accounts and Computers', {
+      kept: Flow.make('Keeps a Favourite, and starts a chat with it', [
+        noChats,
+        keepsOpus,
+        startsWithFavourite(dinner),
+      ]),
+      accounts: Flow.make('Picks between two Claude accounts', [
+        noChats,
+        addsWorkAccount,
+        picksWorkAccount,
+        asks(dinner),
+      ]),
+      'other-computer': Flow.make(
+        'Picks another Computer, and keeps the words',
+        [
+          noChats,
+          connectsStudio,
+          changesComputer(dinner.prompt),
+          sendsThere(dinner),
+        ],
+      ),
+      away: Flow.make('Sees a Favourite whose Computer is away', [
+        noChats,
+        connectsStudio,
+        keepsOneOnStudio,
+        studioGoesAway,
+        seesItAway,
+      ]),
+    }),
+    choosing: Flow.group('Agents and models', {
+      'model-goes': Flow.make('A chat’s model is gone, and you pick another', [
+        noChats,
+        picksOpusAndAsks(dinner),
+        leaves(dinner),
+        opusGoes(dinner),
+        opens(dinner, { sees: dinner.ends }),
+        picksAnother(dinner),
+        says(thanks, { to: dinner }),
+      ]),
+      'keeps-its-own': Flow.make(
+        'Claude’s model changes, and a chat keeps its own',
+        [
+          noChats,
+          asks(dinner),
+          leaves(dinner),
+          setsClaudeToOpus(dinner),
+          opensOnItsOldModel(dinner),
+        ],
+      ),
+      codex: Flow.make('Codex answers', [noChats, addsCodex, asks(tests)]),
+      antigravity: Flow.make('Antigravity answers', [
+        noChats,
+        addsAntigravity,
+        asks(dinner),
+      ]),
+    }),
+  }),
+
+  trouble: Flow.group('When something goes wrong', {
     breaks: Flow.make('Claude breaks, and you ask for something else', [
       noChats,
       asks(overloadedInbox),

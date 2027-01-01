@@ -14,7 +14,7 @@ pages                what each page does; routes.ts its URL, title and descripti
     records          what the pages remember of a download, a job or a timer
 client               how each page looks
   views              one per page, and each joined to its URL
-    shared           the sidebar, the cards, the theme, the devtools
+    shared           the sidebar, the cards, the theme
       docs           the help text of each feature
 api                  says who is signed in, and how a browser asks it
   me                 that one call, and who may make it

@@ -3,7 +3,7 @@ import { workbenchServer } from '../../workbench/services/workbench-server/fake/
 import {
   button,
   follow,
-  inspector,
+  flowsPage,
   instance,
   link,
   pick,
@@ -103,16 +103,16 @@ export const opensLauncher = worktree.step('Opens the launcher', {
   do: [follow('Open launcher 1, Running')],
   to: instance,
   see: [
-    link('Inspect launcher, program, connected'),
-    link('Inspect connect-server, program, connected'),
+    link('Flows of launcher, program, connected'),
+    link('Flows of connect-server, program, connected'),
   ],
 });
 
-export const inspectsServer = instance.step('Looks into its Connect server', {
-  do: [follow('Inspect connect-server, program, connected')],
-  to: inspector,
+export const looksIntoServer = instance.step('Looks into its Connect server', {
+  do: [follow('Flows of connect-server, program, connected')],
+  to: flowsPage,
   see: [
     role('heading', { name: 'connect-server' }),
-    role('tab', { name: 'Console' }),
+    text('No flows here. Only an app that runs on its fakes has them.'),
   ],
 });

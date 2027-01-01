@@ -170,14 +170,12 @@ function OnFakes({
                           worktree,
                           instance,
                           session,
-                          tab: 'play',
                         })
                       : routes.Workbench.Worktree.Browser.Kabuki({
                           project,
                           worktree,
                           instance,
                           browser,
-                          tab: 'play',
                         })
                   }
                   aria-label={`Play the flows of ${title}`}

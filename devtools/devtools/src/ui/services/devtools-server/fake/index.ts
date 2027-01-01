@@ -140,11 +140,9 @@ export const devtoolsServer = Fake.make({
         Stream.changes,
       ),
       session: (name) =>
-        Layer.unwrap(
+        shopSession(
           Effect.map(SubscriptionRef.get(state), ({ sessions }) =>
-            shopSession(
-              sessions.some((one) => one.name === name && one.isOnFakes),
-            ),
+            sessions.some((one) => one.name === name && one.isOnFakes),
           ),
         ),
     }),

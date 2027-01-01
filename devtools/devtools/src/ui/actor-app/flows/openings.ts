@@ -1,11 +1,11 @@
 import { Flow, Locator } from '@kestack/kabuki/fake';
 import { devtoolsServer } from '../../services/devtools-server/fake/index.js';
 import { workbenchServer } from '../../workbench/services/workbench-server/fake/index.js';
-import { button, home, inspector, link, worktree } from './places.js';
+import { button, cartFlow, home, flowsPage, link, worktree } from './places.js';
 
-const { role, text } = Locator;
+const { text } = Locator;
 
-export const OTTER = { name: 'calm-otter', app: 'hybrid' };
+export const OTTER = { name: 'calm-otter', app: 'hybrid', isOnFakes: true };
 
 const SHOPS = ['swift-raven', 'bold-hare', 'brave-wren'];
 
@@ -35,26 +35,26 @@ export const threeShops = Flow.opens(
 );
 
 export const otterPageOpen = Flow.opens('Opens the page of a Kabuki app', {
-  at: inspector,
+  at: flowsPage,
   url: otterPage,
   do: [OpenSession(OTTER)],
-  see: [role('tab', { name: 'Console' })],
+  see: [cartFlow],
 });
 
 export const otterPageSlow = Flow.opens(
   'Opens the page of a Kabuki app, and DevTools is slow',
   {
-    at: inspector,
+    at: flowsPage,
     url: otterPage,
     do: [HoldAnswers()],
-    see: [role('tab', { name: 'Console' }).absent()],
+    see: [cartFlow.absent()],
   },
 );
 
 export const otterPageDown = Flow.opens(
   'Opens the page of a Kabuki app, and DevTools does not run',
   {
-    at: inspector,
+    at: flowsPage,
     url: otterPage,
     do: [StopAnswering()],
     see: [text('Can’t reach DevTools')],

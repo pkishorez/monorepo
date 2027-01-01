@@ -4,7 +4,7 @@ import {
   choosesGoogle,
   cloudCrashes,
   deletesLauncher,
-  inspectsServer,
+  looksIntoServer,
   isBuilt,
   opensAuth,
   opensLauncher,
@@ -17,7 +17,7 @@ import {
 import {
   chromeCloses,
   fillsScreen,
-  inspectsPage,
+  opensItsFlows,
   isDownloaded,
   opensSafari,
   opensSecond,
@@ -145,7 +145,7 @@ const apps = Flow.group('Its apps', {
   programs: Flow.make('Looks into a program of the launcher', [
     worktreeWithPrograms,
     opensLauncher,
-    inspectsServer,
+    looksIntoServer,
   ]),
   trouble: Flow.group('Trouble', {
     crash: Flow.make('One stops by itself, and is started again', [
@@ -181,10 +181,10 @@ const browsers = Flow.group('Its browsers', {
     opensWebApp,
     opensSafari,
   ]),
-  inspects: Flow.make('Looks into the app one shows', [
+  'its-flows': Flow.make('Opens the flows of the app one shows', [
     worktreeOpen,
     watches,
-    inspectsPage,
+    opensItsFlows,
   ]),
   trouble: Flow.group('Trouble', {
     closes: Flow.make('Chrome closes by itself', [

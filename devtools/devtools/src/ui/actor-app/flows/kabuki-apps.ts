@@ -1,9 +1,9 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { devtoolsServer } from '../../services/devtools-server/fake/index.js';
 import { OTTER } from './openings.js';
-import { follow, home, inspector, link, press } from './places.js';
+import { cartFlow, follow, home, flowsPage, link, press } from './places.js';
 
-const { role, text } = Locator;
+const { text } = Locator;
 
 const {
   Answer,
@@ -15,8 +15,6 @@ const {
 } = devtoolsServer.do;
 
 const { name } = OTTER;
-
-const consoleTab = role('tab', { name: 'Console' });
 
 const facts = {
   listed: 'a Kabuki app in the list',
@@ -35,8 +33,8 @@ export const otterOpens = home.step('A Kabuki app opens in a browser', {
 
 export const looksInto = home.step('Looks into it', {
   do: [follow(`${name}, connected`)],
-  to: inspector,
-  see: [consoleTab, text('Shop')],
+  to: flowsPage,
+  see: [cartFlow],
   needs: [facts.listed],
 });
 
@@ -49,38 +47,38 @@ export const folds = home.step('Folds them away, and out again', {
   see: [link('brave-wren, connected')],
 });
 
-export const drops = inspector.step('Its connection drops', {
+export const drops = flowsPage.step('Its connection drops', {
   do: [LoseSession({ name })],
   see: [text('Reconnecting to the app…')],
   unless: [facts.gone],
   gives: [facts.dropped],
 });
 
-export const connectsAgain = inspector.step('It connects again', {
+export const connectsAgain = flowsPage.step('It connects again', {
   do: [BringBackSession({ name })],
-  see: [consoleTab, text('Reconnecting to the app…').absent()],
+  see: [cartFlow, text('Reconnecting to the app…').absent()],
   ends: [facts.dropped],
 });
 
-export const neverReturns = inspector.step('It never comes back', {
+export const neverReturns = flowsPage.step('It never comes back', {
   do: [GoneSession({ name })],
   see: [text(`Gone, waiting for ${name}`)],
   ends: [facts.dropped],
   gives: [facts.gone],
 });
 
-export const opensAnew = inspector.step('It is opened again', {
+export const opensAnew = flowsPage.step('It is opened again', {
   do: [OpenSession(OTTER)],
-  see: [consoleTab, text(`Gone, waiting for ${name}`).absent()],
+  see: [cartFlow, text(`Gone, waiting for ${name}`).absent()],
   ends: [facts.gone],
 });
 
-export const devtoolsStops = inspector.step('DevTools stops running', {
+export const devtoolsStops = flowsPage.step('DevTools stops running', {
   do: [StopAnswering()],
-  see: [text('Can’t reach DevTools. This is what it said last.'), consoleTab],
+  see: [text('Can’t reach DevTools. This is what it said last.'), cartFlow],
 });
 
-export const devtoolsAnswers = inspector.step(
+export const devtoolsAnswers = flowsPage.step(
   'DevTools answers, and the app is open',
-  { do: [OpenSession(OTTER), Answer()], see: [consoleTab] },
+  { do: [OpenSession(OTTER), Answer()], see: [cartFlow] },
 );

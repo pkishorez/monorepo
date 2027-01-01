@@ -48,12 +48,12 @@ and where a change goes, is in [docs/story.md](./docs/story.md).
 
 ```
 src/
-  app.tsx              Start.app: the mounted Routes, the Document with devtools around it, and the browser's Layer (the API client, Updates, the Accounts)
+  app.tsx              Start.app: the mounted Routes, the Document, and the browser's Layer (the API client, Updates, the Accounts)
   pages/               what each page does: one Actor per page; routes.ts every URL, title and description; pages.ts the root Actor
     shared/            records/ the Schemas the pages keep
   client/
     views/             one View per page; views.tsx draws the root Actor and mounts every page on its Route
-      shared/          the layout with its sidebar, Account Switcher and update notice, cards, devtools, theme; docs/ the help text of sign-in
+      shared/          the layout with its sidebar, Account Switcher and update notice, cards, theme; docs/ the help text of sign-in
   api/                 the API, under /api: worker.server.ts and its one call, me/; api.ts is the browser's client
   infra/               the site and its API, one Worker on one domain, declared with Alchemy
 app.config.ts          what the app is: id, name, URL, and each native app's build

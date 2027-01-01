@@ -1315,9 +1315,6 @@ importers:
       '@kestack/auth-toolkit':
         specifier: workspace:*
         version: link:../../foundation/toolkits/auth-toolkit
-      '@kestack/devtools-kabuki':
-        specifier: workspace:*
-        version: link:../../devtools/kabuki
       '@kestack/kabuki':
         specifier: workspace:*
         version: link:../../foundation/kabuki

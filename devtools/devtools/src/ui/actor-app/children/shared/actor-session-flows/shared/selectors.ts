@@ -1,5 +1,3 @@
-import type { Chosen } from '../../../../../replica/index.js';
-import { InspectorTabKept } from '../shape.js';
 import { sessionsIn, sessionsRead } from '../../../../../replica/index.js';
 import type { SeenSessions } from '../../../../../replica/index.js';
 
@@ -23,8 +21,5 @@ export const showing = (seen: Seen): Showing => {
   return mine.status === 'Connected' ? 'open' : 'reconnecting';
 };
 
-export const keptTab = ({
-  data,
-}: {
-  readonly data?: { readonly preferences?: { readonly value: Chosen } };
-}) => InspectorTabKept.chosen(data?.preferences?.value ?? { _tag: 'Pending' });
+export const isThere = (now: Showing) =>
+  now === 'open' || now === 'reconnecting';

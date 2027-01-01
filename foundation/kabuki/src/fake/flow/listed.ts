@@ -93,14 +93,8 @@ const keep = <A>(
   if (before === undefined) all.set(id, one);
 };
 
-const openingSignature = ({
-  starts,
-  at,
-  url,
-  see,
-  gives,
-  do: acts,
-}: Opening) => JSON.stringify([starts, at.name, url, see, gives, acts]);
+const openingSignature = ({ starts, at, url, see, gives, do: acts }: Opening) =>
+  JSON.stringify([starts, at.name, url, see, gives, acts]);
 
 const stepSignature = ({
   about,
@@ -132,14 +126,16 @@ export const list = ({ flows }: Holding): Listed => {
   const { openings, steps } = partsOf(found);
   return {
     flows: found.map(({ listed }) => listed),
-    openings: [...openings].map(([id, { name, starts, at, gives, do: acts }]) => ({
-      id,
-      name,
-      starts,
-      at: at.name,
-      gives,
-      do: acts.map(labelOf),
-    })),
+    openings: [...openings].map(
+      ([id, { name, starts, at, gives, do: acts }]) => ({
+        id,
+        name,
+        starts,
+        at: at.name,
+        gives,
+        do: acts.map(labelOf),
+      }),
+    ),
     steps: [...steps].map(
       ([
         id,

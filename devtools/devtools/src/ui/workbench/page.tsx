@@ -1,18 +1,11 @@
-import type { InspectorTab } from '@kestack/devtools-kabuki/devtools';
-import { SessionInspectorView } from '../actor-app/children/shared/actor-session-inspector/index.js';
+import { SessionFlowsView } from '../actor-app/children/shared/actor-session-flows/index.js';
 import { ProjectView } from './actor-project/index.js';
 import { WorktreeView } from './actor-project/children/actor-worktree/index.js';
 import { TestsView } from './actor-project/children/actor-worktree/children/actor-tests/index.js';
 import { ScenarioView } from './actor-project/children/actor-worktree/children/actor-tests/children/actor-scenario/index.js';
 import { AppInstanceView } from './actor-project/children/actor-worktree/children/actor-app-instance/index.js';
-import { BrowserInspectorView } from './actor-project/children/actor-worktree/children/actor-app-browser/children/actor-browser-inspector/index.js';
+import { BrowserFlowsView } from './actor-project/children/actor-worktree/children/actor-app-browser/children/actor-browser-flows/index.js';
 import { AppBrowserView } from './actor-project/children/actor-worktree/children/actor-app-browser/index.js';
-
-interface Asked {
-  readonly tab?: InspectorTab;
-}
-
-const opened = ({ tab }: Asked) => (tab === undefined ? {} : { opensOn: tab });
 
 interface ProjectParams {
   readonly project: string;
@@ -83,16 +76,9 @@ export const workbenchPage = {
           }),
           routes: {
             Kabuki: {
-              view: SessionInspectorView,
-              props: ({
-                params,
-                query,
-              }: {
-                readonly params: SessionParams;
-                readonly query: Asked;
-              }) => ({
+              view: SessionFlowsView,
+              props: ({ params }: { readonly params: SessionParams }) => ({
                 name: params.session,
-                ...opened(query),
               }),
             },
           },
@@ -107,15 +93,8 @@ export const workbenchPage = {
           }),
           routes: {
             Kabuki: {
-              view: BrowserInspectorView,
-              props: ({
-                params,
-                query,
-              }: {
-                readonly params: BrowserParams;
-                readonly query: Asked;
-              }) => ({
-                ...opened(query),
+              view: BrowserFlowsView,
+              props: ({ params }: { readonly params: BrowserParams }) => ({
                 project: params.project,
                 worktree: params.worktree,
                 instance: params.instance,

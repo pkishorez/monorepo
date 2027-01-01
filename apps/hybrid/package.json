@@ -23,7 +23,6 @@
     "@capacitor/core": "catalog:",
     "@capacitor/keyboard": "catalog:",
     "@kestack/auth-toolkit": "workspace:*",
-    "@kestack/devtools-kabuki": "workspace:*",
     "@kestack/kabuki": "workspace:*",
     "@kestack/plugin-accounts": "workspace:*",
     "@kestack/plugin-app-update": "workspace:*",
