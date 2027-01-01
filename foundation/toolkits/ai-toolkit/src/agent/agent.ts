@@ -78,7 +78,6 @@ const makeRun = (by: Run['by'], input: Run['input'], asking?: Asking): Run => ({
   ended: false,
   last: undefined,
   steers: [],
-  taken: 0,
 });
 
 export const makeCore = <H extends Harness>(
@@ -235,6 +234,12 @@ export const makeCore = <H extends Harness>(
         });
     };
 
+    const tellUntaken = (state: State, steer: Run) => {
+      state.latest = steer.id;
+      tellPrompt(state, steer);
+      emit(state, steer, { type: 'ended', status: 'cancelled' });
+    };
+
     const finish = (
       state: State,
       run: Run,
@@ -249,11 +254,7 @@ export const makeCore = <H extends Harness>(
         run.last === undefined ? undefined : state.texts.get(run.last);
       settleClosed(state);
       emit(state, run, { type: 'ended', ...Struct.omit(ended, ['_tag']) });
-      for (const steer of run.steers.splice(0)) {
-        state.latest = steer.id;
-        tellPrompt(state, steer);
-        emit(state, steer, { type: 'ended', status: 'cancelled' });
-      }
+      for (const steer of run.steers.splice(0)) tellUntaken(state, steer);
       leave(run);
       forgetTexts(state);
       show(state);
@@ -272,21 +273,19 @@ export const makeCore = <H extends Harness>(
       const { session } = step;
       if (step.version !== undefined) version = step.version;
       if (step.joined === true) {
-        const others = (states.get(session)?.runs ?? []).filter(
-          (one) => one !== run,
-        );
+        const state = run.state ?? states.get(session);
+        const others = (state?.runs ?? []).filter((one) => one !== run);
         const host = others.find((one) => one.begun) ?? others[0];
         leave(run);
         run.ended = true;
-        if (host !== undefined) {
-          if (host.taken > 0) host.taken -= 1;
-          else host.steers.push(run);
+        if (state !== undefined) {
+          if (host !== undefined) state.latest = host.id;
+          if (state.taken > 0) state.taken -= 1;
+          else if (host !== undefined) host.steers.push(run);
+          else tellUntaken(state, run);
+          show(state);
         }
-        if (run.state !== undefined) {
-          run.state.latest = host?.id ?? run.state.latest;
-          show(run.state);
-        }
-        const id = host?.id ?? run.state?.latest ?? run.id;
+        const id = host?.id ?? state?.latest ?? run.id;
         return Deferred.doneUnsafe(
           run.started,
           Effect.succeed({ session, run: id }),
@@ -294,8 +293,8 @@ export const makeCore = <H extends Harness>(
       }
       const state = stateFor(session, run.asking !== undefined);
       if (run.state === undefined) enter(run, state);
-      tellPrompt(state, run);
       show(state);
+      tellPrompt(state, run);
       Deferred.doneUnsafe(
         run.started,
         Effect.succeed({ session, run: run.id }),
@@ -366,7 +365,7 @@ export const makeCore = <H extends Harness>(
         case 'Steered':
           flush(state, null);
           if (run !== undefined && run.steers.shift() === undefined)
-            run.taken += 1;
+            state.taken += 1;
           return emit(state, run, { type: 'steered', native: step.native });
         case 'Ended':
           return run === undefined ? undefined : finish(state, run, step);

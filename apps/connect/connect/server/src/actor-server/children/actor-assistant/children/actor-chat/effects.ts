@@ -68,11 +68,12 @@ const agentOf = (self: Self) =>
 const inputFor = (
   self: Self,
   { text, due }: ChatPrompt,
+  runs: ReturnType<typeof runsWith>,
 ): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | CodingAgents> =>
   Effect.gen(function* () {
     const {
       model: { chatId, connect },
-      props: { computers, settings, without },
+      props: { computers, without },
     } = yield* self.get;
     const key = yield* (yield* AppKeys).forChat(chatId);
     const memories = yield* (yield* AssistantData).memories;
@@ -98,7 +99,7 @@ const inputFor = (
         },
       },
       policy: { level: 'full' },
-      ...runsWith(settings),
+      ...runs,
     };
   });
 
@@ -237,8 +238,8 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
         const agent = yield* agentOf(self);
         const isMoved = agent.home !== opened.home;
         const isFresh = prompt.due !== null;
-        const wanted = runsWith(now.props.settings);
-        const isOther = using !== null && !Equal.equals(using, wanted);
+        const isOther =
+          using !== null && !Equal.equals(using, runsWith(now.props.settings));
         if (isMoved || isFresh || isOther) {
           const isElse = (here: Parameters<typeof unsent>[0]) =>
             isInterrupted(here) || unsent(here)?.promptId !== prompt.promptId;
@@ -254,16 +255,16 @@ const takeTurns = (self: Self, live: LiveAgent, opened: AgentRecord) =>
           yield* live
             .close(session)
             .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+        using = runsWith((yield* self.get).props.settings);
         session =
           (yield* hand(
             self,
             live,
-            yield* inputFor(self, prompt),
+            yield* inputFor(self, prompt, using),
             prompt,
             isFresh ? null : session,
             stops,
           )) ?? session;
-        using = wanted;
       }
     }
   });

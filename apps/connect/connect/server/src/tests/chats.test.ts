@@ -515,6 +515,69 @@ describe('the settings of a chat', () => {
       }),
     ));
 
+  it('count from the next message, also one sent while the agent starts', () =>
+    connect(({ ui, pressAgents, start, send, drawn, settled, agentHas }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldStarts');
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* ui['Chats.Change']({
+          chatId: 'todos',
+          settings: { ...SONNET, model: 'opus' },
+        });
+        yield* send('Two');
+        yield* settled('Both');
+        yield* pressAgents('LetStartsGo');
+        yield* agentHas('One');
+        yield* settled('Started');
+        yield* pressAgents('LetRepliesGo');
+        expect(lines(yield* drawn(ends(2)))).toEqual([
+          '> One',
+          'You said: One',
+          'completed',
+          '> Two',
+          'You said: Two',
+          'completed',
+        ]);
+      }),
+    ));
+
+  it('are those a message was sent with, also when they changed while it waited', () =>
+    connect(({ ui, pressAgents, start, send, drawn, settled }) =>
+      Effect.gen(function* () {
+        const changeTo = (model: string) =>
+          ui['Chats.Change']({
+            chatId: 'todos',
+            settings: { ...SONNET, model },
+          });
+        const replies = (text: string) =>
+          drawn(
+            (chat) => lines(chat).slice(-2).join() === `> ${text},You said: `,
+          );
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* replies('One');
+        yield* changeTo('opus');
+        yield* send('Two');
+        yield* changeTo('haiku');
+        yield* settled('Waits');
+        yield* pressAgents('LetRepliesGo');
+        yield* pressAgents('HoldReplies');
+        yield* replies('Two');
+        yield* changeTo('opus');
+        yield* send('Three');
+        yield* settled('All');
+        yield* pressAgents('LetRepliesGo');
+        expect(lines(yield* drawn(ends(3))).slice(-5)).toEqual([
+          'You said: Two',
+          'completed',
+          '> Three',
+          'You said: Three',
+          'completed',
+        ]);
+      }),
+    ));
+
   it('fit its kind of agent', () =>
     connect(({ ui, start }) =>
       Effect.gen(function* () {

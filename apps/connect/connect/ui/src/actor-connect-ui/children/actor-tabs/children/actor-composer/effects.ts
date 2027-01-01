@@ -4,6 +4,7 @@ import type { SelfOf } from '@kestack/kabuki/types';
 import type { NoteNow } from '@kestack/plugin-voice';
 import { SendToChat, StartChat } from '../../../../../replica/index.ts';
 import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
+import type { Recording } from '../../../../capabilities/microphone/contract/index.ts';
 import { Prompt } from './shape.ts';
 import type { ComposerShape } from './shape.ts';
 import { titleNow } from './shared/index.ts';
@@ -90,6 +91,18 @@ const orNotHeard = (self: Self) =>
     self.send({ _tag: 'NotHeard', why: String(defect) }),
   );
 
+const notWritten = (
+  self: Self,
+  { noteId, keep }: Pick<Recording, 'noteId' | 'keep'>,
+  why: string,
+) =>
+  Effect.gen(function* () {
+    yield* keep;
+    const { state } = yield* self.get;
+    const words = 'draft' in state ? [...state.words, ...state.draft] : [];
+    yield* self.send({ _tag: 'NotWritten', noteId, why, words });
+  });
+
 export const talk = (self: Self, talkId: string) =>
   Effect.gen(function* () {
     const { record } = yield* Microphone;
@@ -115,8 +128,12 @@ export const talk = (self: Self, talkId: string) =>
     const last = yield* Effect.raceFirst(
       writeDown(self, recording.changes),
       stopping,
+    ).pipe(
+      Effect.catch(({ why }) =>
+        Effect.as(notWritten(self, recording, why), null),
+      ),
     );
-    const { noteId } = recording;
+    if (last === null) return;
     const words = Option.match(last, {
       onNone: () => [],
       onSome: (note) => note.words,
@@ -125,11 +142,7 @@ export const talk = (self: Self, talkId: string) =>
       onNone: () => null,
       onSome: ({ problem }) => problem,
     });
-    if (why !== null) {
-      yield* recording.keep;
-      yield* self.send({ _tag: 'NotWritten', noteId, why, words });
-      return;
-    }
+    if (why !== null) return yield* notWritten(self, recording, why);
     yield* self.send({
       _tag: 'Written',
       words,

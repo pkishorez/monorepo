@@ -26,7 +26,8 @@ export const unsent = (here: Here) => allUnsent(here)[0];
 export const nextTaken = ({ model, props }: Here) =>
   props.prompts.find(({ promptId }) => promptId === model.handed[0]);
 
-export const isReplying = ({ props: { session } }: Here) =>
+export const isReplying = ({ model, props: { session } }: Here) =>
+  model.handed.length > 0 ||
   session?.status === 'starting' ||
   session?.status === 'working' ||
   session?.status === 'waiting';

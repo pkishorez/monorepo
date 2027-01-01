@@ -251,6 +251,7 @@ export const picksWorkInstead = (ask: Ask) =>
     about: ask.about,
     do: [
       press('Pick another'),
+      Act.waitFor(text(`The one you picked isn’t on ${studio.name}.`)),
       looksAtTab(WORK),
       picks(`${WORK}, Automatic`),
       goesBack,

@@ -219,15 +219,21 @@ export const wordsFail = talking.forNew.step(
   },
 );
 
-export const recorderHangs = talking.forNew.step(
-  'Accepts it, but the recorder does not answer',
-  {
-    about: 'What was heard so far is kept',
-    do: [voice.do.StopStuck(), press('Accept')],
-    to: written.forNew,
-    see: [text(`That didn’t work: ${STUCK}`), button('Talk')],
-  },
-);
+export const recorderHangs = (words: string) =>
+  chats.step(`Says “${words}”, and the recorder does not answer`, {
+    about: 'No word showed yet, and the recording is kept',
+    do: [
+      voice.do.WriteLate(),
+      voice.do.StopStuck(),
+      says(words),
+      press('Talk'),
+      press('Accept'),
+    ],
+    to: unwritten.forNew,
+    see: [role('alert', {}).hasText(STUCK), button('Throw away')],
+    unless: [facts.noMicrophone, facts.words],
+    gives: [facts.words],
+  });
 
 export const throwsUnwrittenAway = unwritten.forNew.step(
   'Throws the recording away, and takes it back',

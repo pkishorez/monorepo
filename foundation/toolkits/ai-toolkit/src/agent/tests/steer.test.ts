@@ -4,7 +4,7 @@ import type { AgentError } from '../index.ts';
 import { makeCore } from '../agent.ts';
 import { Step } from '../adapters/index.ts';
 import type { Adapter } from '../adapters/index.ts';
-import { ending, listen } from './kit.ts';
+import { ending, listen, still } from './kit.ts';
 
 const session = 'one';
 
@@ -33,6 +33,14 @@ const scripted = Effect.gen(function* () {
         : undefined,
     );
   });
+  const told = Effect.map(still(log), () =>
+    log.records().flatMap(({ data }) => {
+      if (data.type === 'prompted') return [`> ${data.prompt}`];
+      return data.type === 'raw' || data.type === 'started'
+        ? []
+        : [data.type === 'ended' ? data.status : data.type];
+    }),
+  );
   const ends = (status: 'completed' | 'cancelled') =>
     Effect.gen(function* () {
       yield* Queue.offer(run, Step.Ended({ status }));
@@ -40,14 +48,9 @@ const scripted = Effect.gen(function* () {
       yield* log.until((event) =>
         event.type === 'session' && event.status === 'idle' ? true : undefined,
       );
-      return log.records().flatMap(({ data }) => {
-        if (data.type === 'prompted') return [`> ${data.prompt}`];
-        return data.type === 'raw' || data.type === 'started'
-          ? []
-          : [data.type === 'ended' ? data.status : data.type];
-      });
+      return yield* told;
     });
-  return { joins, isTaken, ends };
+  return { joins, isTaken, ends, told };
 });
 
 it.effect('words the agent took are told once, however soon it took them', () =>
@@ -63,6 +66,15 @@ it.effect('words the agent took are told once, however soon it took them', () =>
         'cancelled',
       ]);
     }
+  }).pipe(Effect.scoped),
+);
+
+it.effect('words that reach the agent as it ends are told as cancelled', () =>
+  Effect.gen(function* () {
+    const { joins, ends, told } = yield* scripted;
+    yield* ends('completed');
+    yield* joins;
+    expect(yield* told).toEqual(['> One', 'completed', '> Two', 'cancelled']);
   }).pipe(Effect.scoped),
 );
 
