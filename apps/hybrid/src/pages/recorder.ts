@@ -84,7 +84,7 @@ const make = Effect.gen(function* () {
   ): Effect.Effect<unknown, VoiceError> => {
     switch (action.type) {
       case 'start':
-        return voice.record.pipe(
+        return voice.record({ owner: 'this-device' }).pipe(
           Scope.provide(scope),
           Effect.flatMap((made) => SubscriptionRef.set(note, made)),
           Effect.andThen(voice.warm),

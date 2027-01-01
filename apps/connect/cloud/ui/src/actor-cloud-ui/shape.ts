@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Accounts } from '@kestack/auth-toolkit/client';
 import { Actor } from '@kestack/kabuki';
 import { Downloads } from '@kestack/plugin-downloads';
+import { Voice } from '@kestack/plugin-voice';
 import { Replica, ReplicaStorage } from '@kestack/replica-toolkit';
 import { ReduceMotion } from '../replica/index.ts';
 import { Account, AccountAsk, Who } from './shared/index.ts';
@@ -37,6 +38,7 @@ export const CloudUiShape = Actor.define('CloudUi', {
     Accounts,
     Downloads,
     ReplicaStorage,
+    Voice,
     ...Replica.requires(ReduceMotion),
   ],
   input: { startsCovered: Schema.Boolean },

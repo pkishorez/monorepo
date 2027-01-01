@@ -10,6 +10,8 @@ import { transaction } from '../shared/index.ts';
 import type { NoteNow } from '../voice.ts';
 import { listenInPage, plugInMicrophone } from './fakes.ts';
 
+const ADA = { owner: 'ada' };
+
 const WORD_MS = 90;
 const WORD_FRAMES = WORD_MS * 16;
 
@@ -128,7 +130,7 @@ describe.each([
     run('water the plants', (person) =>
       Effect.gen(function* () {
         const { record, notes } = yield* Voice;
-        const note = yield* record;
+        const note = yield* record(ADA);
         yield* person.says('water the plants');
         const talking = yield* until(
           note.changes,
@@ -149,7 +151,7 @@ describe.each([
   it('settles the words at a pause, and goes on after it', () =>
     run('one two three four five six', (person) =>
       Effect.gen(function* () {
-        const note = yield* (yield* Voice).record;
+        const note = yield* (yield* Voice).record(ADA);
         yield* person.says('one two three');
         yield* note.pause;
         const paused = yield* until(
@@ -170,7 +172,7 @@ describe.each([
   it('is paused by a phone call, and goes on when it is asked to', () =>
     run('call me back later today please', (person) =>
       Effect.gen(function* () {
-        const note = yield* (yield* Voice).record;
+        const note = yield* (yield* Voice).record(ADA);
         yield* person.says('call me back');
         yield* person.isCalled;
         const paused = yield* until(
@@ -190,7 +192,7 @@ describe.each([
   it('ends when its microphone is gone, and keeps what was said', () =>
     run('call me back', (person) =>
       Effect.gen(function* () {
-        const note = yield* (yield* Voice).record;
+        const note = yield* (yield* Voice).record(ADA);
         yield* person.says('call me back');
         yield* person.pullsThePlug;
         const now = yield* last(note.changes);
@@ -206,10 +208,10 @@ describe.each([
         const { record, current, notes } = yield* Voice;
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const note = yield* record;
+            const note = yield* record(ADA);
             expect((yield* current)?.id).toBe(note.id);
             for (const refused of [
-              Effect.scoped(record),
+              Effect.scoped(record(ADA)),
               notes.playback(note.id),
               notes.remove(note.id),
             ])
@@ -225,7 +227,22 @@ describe.each([
         for (const gone of [notes.playback(kept!.id), notes.remove(kept!.id)])
           expect((yield* Effect.flip(gone)).reason).toBe('Failed');
         expect(yield* Stream.runCollect(notes.write(kept!.id))).toEqual([]);
-        yield* Effect.scoped(record);
+        yield* Effect.scoped(record(ADA));
+      }),
+    ));
+
+  it('keeps only the notes of the owners named, and ends a recording of anyone else', () =>
+    run('hello', () =>
+      Effect.gen(function* () {
+        const { record, current, notes } = yield* Voice;
+        for (const owner of ['ada', 'grace'])
+          yield* Effect.scoped(record({ owner }));
+        yield* record(ADA);
+        yield* notes.keepOnly(['grace']);
+        expect(yield* current).toBeNull();
+        expect(yield* notes.list).toMatchObject([{ owner: 'grace' }]);
+        yield* notes.keepOnly([]);
+        expect(yield* notes.list).toEqual([]);
       }),
     ));
 
@@ -234,7 +251,7 @@ describe.each([
       Effect.gen(function* () {
         const { record, notes } = yield* Voice;
         yield* person.refuses;
-        expect((yield* Effect.flip(record)).reason).toBe('Refused');
+        expect((yield* Effect.flip(record(ADA))).reason).toBe('Refused');
         expect(yield* notes.list).toEqual([]);
       }),
     ));
@@ -244,7 +261,7 @@ describe.each([
       Effect.gen(function* () {
         const { record, notes } = yield* Voice;
         yield* person.breaksWriting;
-        const note = yield* record;
+        const note = yield* record(ADA);
         yield* person.says('buy some milk');
         const now = yield* until(
           note.changes,
@@ -291,7 +308,7 @@ describe('Voice, only on its Fake', () => {
         const { record } = yield* Voice;
         yield* press('SayNext', { text: 'call me back' });
         yield* press('WriteLate');
-        const note = yield* record;
+        const note = yield* record(ADA);
         yield* TestClock.adjust('1 second');
         const now = yield* until(note.changes, () => true);
         expect(now).toMatchObject({ words: [], draft: [] });
@@ -313,7 +330,7 @@ describe('Voice, only on its Fake', () => {
         yield* TestClock.adjust('1 millis');
         yield* press('UnplugMicrophone');
         yield* TestClock.adjust('1 millis');
-        expect((yield* Effect.flip(record)).reason).toBe('Failed');
+        expect((yield* Effect.flip(record(ADA))).reason).toBe('Failed');
         yield* press('PlugInMicrophone');
         expect((yield* Fiber.join(seen)).map(({ _tag }) => _tag)).toEqual([
           'Available',

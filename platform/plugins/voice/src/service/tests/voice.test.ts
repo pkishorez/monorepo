@@ -8,6 +8,8 @@ import { Voice } from '../service.ts';
 import type { Note, NoteNow } from '../voice.ts';
 import { listenInPage, plugInMicrophone, type Heard } from './fakes.ts';
 
+const ADA = { owner: 'ada' };
+
 const native = vi.hoisted(() => ({
   plugin: undefined as object | undefined,
   platform: 'Browser',
@@ -83,7 +85,7 @@ it('drafts words while it records, settles them at the stop, and ends its change
   return run(
     Effect.gen(function* () {
       const { record, notes } = yield* Voice;
-      const note = yield* record;
+      const note = yield* record(ADA);
       microphone.hears(16000);
       const talking = yield* until(note, ({ draft }) => draft.length > 0);
       expect(talking).toMatchObject({ state: 'Recording', ms: 1000 });
@@ -107,9 +109,34 @@ it('does not record while another tab does', () =>
     Effect.gen(function* () {
       microphone.isInAnotherTab();
       const { record } = yield* Voice;
-      expect((yield* Effect.flip(record)).reason).toBe('Busy');
+      expect((yield* Effect.flip(record(ADA))).reason).toBe('Busy');
     }),
   ));
+
+it('leaves no sound or words of an owner who is not kept, but what another tab records', () => {
+  const rows = (store: 'notes' | 'samples' | 'transcripts') =>
+    Effect.promise(() => transaction(store, (kept) => kept.count()));
+  return run(
+    Effect.gen(function* () {
+      const { notes } = yield* Voice;
+      yield* keep('over', { ...ADA, state: 'Stopped' }, new Int16Array(8));
+      yield* keep('live', { ...ADA, state: 'Recording' }, new Int16Array(8));
+      yield* Effect.promise(() =>
+        transaction(
+          'transcripts',
+          (store) => store.put({ frames: 8, words: [] }, 'over'),
+          'readwrite',
+        ),
+      );
+      microphone.isInAnotherTab();
+      yield* notes.keepOnly([]);
+      expect(yield* rows('notes')).toBe(1);
+      expect(yield* rows('samples')).toBe(1);
+      expect(yield* rows('transcripts')).toBe(0);
+      expect((yield* notes.list).map(({ id }) => id)).toEqual(['live']);
+    }),
+  );
+});
 
 it('recovers committed samples after a crash without moving audio past a missing block', () => {
   const marks = [
@@ -222,7 +249,7 @@ it('goes on in the page from the last settled word when the phone stops listenin
   });
   return run(
     Effect.gen(function* () {
-      const note = yield* (yield* Voice).record;
+      const note = yield* (yield* Voice).record(ADA);
       yield* until(note, ({ words }) => words.length === 1);
       expect(inPage).toEqual([]);
       frames = 32000;
@@ -245,7 +272,7 @@ it('anchors a stroke and a moment to the sound that was captured, a pause left o
   return run(
     Effect.gen(function* () {
       const { record, notes } = yield* Voice;
-      const note = yield* record;
+      const note = yield* record(ADA);
       microphone.hears(512);
       yield* note.pause;
       yield* note.resume;

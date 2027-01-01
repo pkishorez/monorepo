@@ -15,7 +15,10 @@ const TALK = {
   chatId: null,
 };
 
+const ADA = { owner: 'ada' };
+
 const actor = {
+  get: Effect.succeed({ state: { who: { account: { id: 'ada' } } } }),
   send: () => Effect.void,
   until: () => Effect.never,
 } as unknown as Parameters<typeof microphoneLayer>[0];
@@ -39,7 +42,7 @@ const microphone = Layer.build(microphoneLayer(actor));
 
 const keepOne = Effect.scoped(
   Effect.map(
-    Effect.flatMap(Voice, ({ record }) => record),
+    Effect.flatMap(Voice, ({ record }) => record(ADA)),
     ({ id }) => id,
   ),
 );
@@ -62,7 +65,7 @@ it('stops and forgets what was still recording before a reload', () =>
   run(() =>
     Effect.gen(function* () {
       const { record, current, notes } = yield* Voice;
-      yield* record;
+      yield* record(ADA);
       yield* microphone;
       yield* TestClock.adjust('1 millis');
       expect(yield* current).toBeNull();
@@ -75,12 +78,13 @@ it('ends a recording that a phone call pauses, and says it was cut off', () =>
     Effect.gen(function* () {
       const context = yield* microphone;
       yield* TestClock.adjust('1 millis');
-      const { current } = yield* Voice;
+      const { current, notes } = yield* Voice;
       const recording = yield* Effect.provideContext(
         Effect.flatMap(Microphone, ({ record }) => record(TALK)),
         context,
       );
       yield* TestClock.adjust('1 second');
+      expect(yield* notes.list).toMatchObject([ADA]);
       yield* press('TakeMicrophoneAway');
       const all = yield* Stream.runCollect(recording.changes);
       expect(all.at(-1)).toMatchObject({ state: 'Interrupted', draft: [] });

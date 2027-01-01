@@ -231,8 +231,8 @@ The landing does not go away: it turns into the opening.
 ## What signing out deletes
 
 - **Sign out** deletes what this device holds for that account: the lists, with
-  the addresses and keys of Computers, what each App stored, and the files it
-  kept. Its copies of Connect's and each App's
+  the addresses and keys of Computers, what each App stored, the files it
+  kept, and its voice recordings. Its copies of Connect's and each App's
   screens go too.
 - With more accounts on the device, only those signed out of are deleted, and
   the next one shows once that is done. Switching between them deletes nothing.

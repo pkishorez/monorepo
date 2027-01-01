@@ -416,6 +416,8 @@ account/<id>/
   left. The screen promises it, so anything new an App keeps goes in one of
   those. All else directly in the account's folder is a copy that is read again.
 - Never keep anything of a User outside this tree: nothing else would delete it.
+  Voice recordings are the one exception, as the voice plugin keeps them: each has
+  its account as `owner`, and the Cloud UI deletes them in the same clean-up.
   `switches` is outside it, as it is the device's and no User's: whether it is felt.
 
 ## Contracts go one way

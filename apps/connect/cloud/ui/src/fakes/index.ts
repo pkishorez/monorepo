@@ -12,6 +12,7 @@ export const cloud = cloudServer({ addresses: [CLOUD] });
 
 export { net };
 export { downloads } from '@kestack/plugin-downloads/fake';
+export { voice } from '@kestack/plugin-voice/fake';
 export { connectPage } from '../services/connect-ui-page/fake/index.ts';
 export { page } from '../services/page/fake/index.ts';
 export { ada, grace } from './people.ts';

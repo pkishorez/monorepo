@@ -49,6 +49,7 @@ export type Mark = typeof Mark.Type;
 
 export const SavedNote = Schema.Struct({
   id: Schema.String,
+  owner: Schema.String,
   created: Schema.Number,
   ms: Schema.Number,
   state: NoteState,
@@ -91,12 +92,17 @@ export interface Notes {
   readonly playback: (id: string) => Effect.Effect<Playback, VoiceError>;
   readonly write: (id: string) => Stream.Stream<NoteNow>;
   readonly remove: (id: string) => Effect.Effect<void, VoiceError>;
+  readonly keepOnly: (
+    owners: ReadonlyArray<string>,
+  ) => Effect.Effect<void, VoiceError>;
 }
 
 export interface VoiceService {
   readonly support: Stream.Stream<VoiceSupport>;
   readonly warm: Effect.Effect<void>;
-  readonly record: Effect.Effect<Note, VoiceError, Scope.Scope>;
+  readonly record: (to: {
+    readonly owner: string;
+  }) => Effect.Effect<Note, VoiceError, Scope.Scope>;
   readonly current: Effect.Effect<Note | null>;
   readonly notes: Notes;
 }
