@@ -68,7 +68,7 @@ export function PackageMenu({ name }: { readonly name: string }) {
         <SidebarLink
           current={route?._tag === 'Package' && !isInBigPicture}
           render={<Router.Link to={routes.Package({ name })} />}
-          className="flex flex-1 items-center gap-2.5"
+          className="mr-1 flex flex-1 items-center gap-2.5"
         >
           <HouseIcon aria-hidden className="size-4 shrink-0" />
           Home
@@ -86,7 +86,7 @@ export function PackageMenu({ name }: { readonly name: string }) {
                   <button type="button" disabled />
                 )
               }
-              className={`flex flex-1 items-center gap-2.5 ${isMade ? '' : 'pointer-events-none'}`}
+              className={`mr-1 flex flex-1 items-center gap-2.5 ${isMade ? '' : 'pointer-events-none'}`}
             >
               <Icon aria-hidden className="size-4 shrink-0" />
               {part}

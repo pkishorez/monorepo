@@ -38,14 +38,21 @@ has a landing page too. The workflow and the explainers are not designed yet.
   need it, how it works, one idea at a time, what stops mistakes, and what it does
   not do. Two to four short paragraphs each. A new word is bold once, where it
   is explained. It follows the rules in [Words](#words), and has no code.
-- Between the words is a small moving scene, when it shows something the words
-  cannot. It is a piece of a real app, drawn for this page, never a picture from the
-  big picture. It plays slowly while it is in sight (`useSteps`), one thing moves
-  at a time, and under reduced motion it stands at its last step. One line under it
-  says what to see. The words never depend on it, and never move.
-- What a page says is in the package's `landing/story.tsx`, made of `Section`,
-  `Figure` and `Fits` from `shared/landing/`. It ends with where to go next: a row for
-  each of the other three.
+- It looks like a good blog post. One narrow column of about 65 characters, text
+  of 17px in near-full ink with 1.7 between lines, a title of 40px, and section titles of
+  22px that sit close to their text with a lot of room above. Only captions are
+  grey. No boxes around words, no cards to press, no coloured panels.
+- Between the words is a small drawing, when it shows something the words cannot:
+  plain tables, boxes and lines, never a picture from the big picture. It is a
+  raised sheet (`lit`), with light on its top edge and soft shadows, straight on the page
+  with nothing behind it. Its words line up with the text. Colour only where it means something.
+- A drawing plays **once**, when it comes into sight, in three or four clear steps,
+  and then stays as it ends, with everything to compare in sight. Nothing loops while
+  someone reads. A small button plays it again. Under reduced motion it is there
+  as it ends. One line under it says what to see. The words never move.
+- What a page says is in the package's `landing/story.tsx`, made of `Section` and
+  `Figure` from `shared/landing/`. `Figure` counts the steps, and a scene only draws
+  the step it is given. The page ends with where to go next.
 - The header has only the package's logo and name, and leads to the landing page.
 - The sidebar has the kestack logo, which leads to the homepage, then the
   library to read about, then four entries: Home, which is the landing page, Big

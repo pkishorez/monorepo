@@ -72,3 +72,32 @@
     transparent
   );
 }
+
+@utility lit {
+  --cast: color-mix(in srgb, #2b3644, #000 calc(var(--night) * 100%));
+  --deep: calc(1 + var(--night) * 3);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #fff, #332d29 calc(var(--night) * 100%)),
+    color-mix(in srgb, #fbfcfd, #28231f calc(var(--night) * 100%))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / calc(1 - var(--night) * 0.88)),
+    0 0 0 1px rgb(from var(--cast) r g b / calc(0.07 * var(--deep))),
+    0 1px 2px rgb(from var(--cast) r g b / calc(0.07 * var(--deep))),
+    0 6px 12px -4px rgb(from var(--cast) r g b / calc(0.08 * var(--deep))),
+    0 24px 40px -16px rgb(from var(--cast) r g b / calc(0.16 * var(--deep)));
+}
+
+@utility lit-ink {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, #4a3c38, #fff calc(var(--night) * 100%)),
+    color-mix(in srgb, #241b19, #e9dfd6 calc(var(--night) * 100%))
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 1px 2px rgb(20 14 12 / 0.3),
+    0 8px 16px -4px rgb(20 14 12 / 0.28),
+    0 20px 32px -12px rgb(20 14 12 / 0.34);
+}

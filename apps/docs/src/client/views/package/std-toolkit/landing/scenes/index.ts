@@ -4,4 +4,4 @@ export { DatabaseScene } from './database-scene.tsx';
 export { QuestionScene } from './question-scene.tsx';
 export { ShapeScene } from './shape-scene.tsx';
 export { TableScene } from './table-scene.tsx';
-export { TogetherScene } from './together-scene.tsx';
+export { TransactionScene } from './transaction-scene.tsx';

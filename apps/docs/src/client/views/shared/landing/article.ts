@@ -5,6 +5,5 @@ export interface Article {
   readonly says: string;
   readonly minutes: number;
   readonly install: string;
-  readonly Scene: ComponentType;
   readonly Story: ComponentType;
 }

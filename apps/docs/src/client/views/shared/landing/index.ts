@@ -1,6 +1,6 @@
-export { Fits } from './fits.tsx';
+export { Figure } from './figure.tsx';
 export { Landing } from './landing.tsx';
 export { PARTS } from './parts.ts';
-export { Figure, Section } from './reading.tsx';
-export { useSteps } from './use-steps.ts';
+export { Section } from './section.tsx';
 export type { Article } from './article.ts';
+export type { SceneProps } from './figure.tsx';

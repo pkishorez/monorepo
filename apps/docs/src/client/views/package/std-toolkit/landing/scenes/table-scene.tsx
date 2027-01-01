@@ -1,108 +1,49 @@
 import { motion } from 'motion/react';
-import { useSteps } from '../../../../shared/landing/index.ts';
-import { Chip, MOVE, Panel, Swap } from './pieces.tsx';
+import type { SceneProps } from '../../../../shared/landing/index.ts';
+import { Columns, Dot, MOVE } from './pieces.tsx';
 
-const ROWS = [
-  { title: 'Trip', project: 'Trip', isProject: true },
-  { title: 'Book flights', project: 'Trip', isProject: false },
-  { title: 'Home', project: 'Home', isProject: true },
-  { title: 'Buy milk', project: 'Home', isProject: false },
-  { title: 'Pack bags', project: 'Trip', isProject: false },
-  { title: 'Fix door', project: 'Home', isProject: false },
+const KINDS = [
+  { name: 'Projects', colour: 'ice' },
+  { name: 'Tasks in Trip', colour: 'leaf' },
+  { name: 'Tasks in Home', colour: 'honey' },
 ] as const;
-type Row = (typeof ROWS)[number];
-const GROUPS: readonly {
-  readonly name: string;
-  readonly holds: (row: Row) => boolean;
-}[] = [
-  { name: 'Projects', holds: ({ isProject }) => isProject },
-  {
-    name: 'Tasks in Trip',
-    holds: ({ isProject, project }) => !isProject && project === 'Trip',
-  },
-  {
-    name: 'Tasks in Home',
-    holds: ({ isProject, project }) => !isProject && project === 'Home',
-  },
-];
-const ROW_HEIGHT = 40;
-const NAME_HEIGHT = 36;
-const GROUP_HEIGHT = NAME_HEIGHT + 2 * ROW_HEIGHT;
-const HEIGHT = GROUPS.length * GROUP_HEIGHT;
-const SPREAD = HEIGHT / ROWS.length;
-const SECONDS = [2.2, 4.6];
+const ROWS = [
+  { name: 'Trip', kind: 0, place: 0 },
+  { name: 'Book flights', kind: 1, place: 2 },
+  { name: 'Home', kind: 0, place: 1 },
+  { name: 'Buy milk', kind: 2, place: 4 },
+  { name: 'Pack bags', kind: 1, place: 3 },
+  { name: 'Fix door', kind: 2, place: 5 },
+] as const;
+const ROW = 40;
+const GAP = 24;
+const HEIGHT = ROWS.length * ROW + (KINDS.length - 1) * GAP;
 
-const placeInGroup = (row: Row) => {
-  const group = GROUPS.findIndex(({ holds }) => holds(row));
-  const before = ROWS.filter((one) => GROUPS[group]?.holds(one)).indexOf(row);
-  return group * GROUP_HEIGHT + NAME_HEIGHT + before * ROW_HEIGHT;
-};
-
-export function TableScene() {
-  const { ref, step } = useSteps(SECONDS);
-  const isGrouped = step === 1;
+export function TableScene({ step }: SceneProps) {
+  const isGrouped = step > 0;
   return (
-    <div ref={ref} className="w-full max-w-sm">
-      <Panel className="flow-root">
-        <div className="flex h-14 items-center justify-between border-b-(length:--hairline) border-border px-5">
-          <span className="text-label font-semibold">One table</span>
-          <Swap
-            id={isGrouped ? 'grouped' : 'mixed'}
-            className="justify-items-end text-caption text-muted-foreground"
+    <Columns columns="grid-cols-2" names={['Name', 'Group']}>
+      <div className="relative my-1.5" style={{ height: HEIGHT }}>
+        {KINDS.slice(1).map(({ name }, i) => (
+          <span
+            key={name}
+            className={`absolute inset-x-0 h-px bg-foreground/10 transition-opacity duration-300 ${isGrouped ? 'delay-500' : 'opacity-0'}`}
+            style={{ top: (i + 1) * (2 * ROW + GAP) - GAP / 2 }}
+          />
+        ))}
+        {ROWS.map(({ name, kind, place }, i) => (
+          <motion.div
+            key={name}
+            initial={false}
+            animate={{ y: isGrouped ? place * ROW + kind * GAP : i * 48 + 4 }}
+            transition={MOVE}
+            className="absolute inset-x-0 top-0 grid h-10 grid-cols-2 items-center gap-x-3"
           >
-            {isGrouped ? 'Kept in groups' : 'What you saved'}
-          </Swap>
-        </div>
-        <div className="relative mt-1 mb-3" style={{ height: HEIGHT }}>
-          {GROUPS.map(({ name }, i) => (
-            <motion.span
-              key={name}
-              initial={false}
-              animate={{ opacity: isGrouped ? 1 : 0 }}
-              transition={{
-                duration: 0.4,
-                ease: 'easeInOut',
-                delay: isGrouped ? 0.45 : 0,
-              }}
-              className="absolute inset-x-5 flex items-end pb-1 text-caption text-muted-foreground"
-              style={{ top: i * GROUP_HEIGHT, height: NAME_HEIGHT }}
-            >
-              {name}
-            </motion.span>
-          ))}
-          {ROWS.map((row, i) => (
-            <motion.div
-              key={row.title}
-              initial={false}
-              animate={{
-                y: isGrouped
-                  ? placeInGroup(row)
-                  : i * SPREAD + (SPREAD - ROW_HEIGHT) / 2,
-              }}
-              transition={MOVE}
-              className="absolute inset-x-5 top-0 flex h-10 items-center justify-between text-label"
-            >
-              {row.isProject ? (
-                <>
-                  <Chip colour={row.project === 'Trip' ? 'leaf' : 'honey'}>
-                    {row.title}
-                  </Chip>
-                  <span className="text-caption text-muted-foreground">
-                    Project
-                  </span>
-                </>
-              ) : (
-                <>
-                  <span>{row.title}</span>
-                  <Chip colour={row.project === 'Trip' ? 'leaf' : 'honey'}>
-                    {row.project}
-                  </Chip>
-                </>
-              )}
-            </motion.div>
-          ))}
-        </div>
-      </Panel>
-    </div>
+            <span>{name}</span>
+            <Dot colour={KINDS[kind].colour}>{KINDS[kind].name}</Dot>
+          </motion.div>
+        ))}
+      </div>
+    </Columns>
   );
 }

@@ -1,62 +1,58 @@
 import { motion } from 'motion/react';
-import { SearchIcon } from 'lucide-react';
-import { useSteps } from '../../../../shared/landing/index.ts';
-import { Chip, MOVE, Panel, Swap } from './pieces.tsx';
+import type { SceneProps } from '../../../../shared/landing/index.ts';
+import { Columns, MOVE, Shown } from './pieces.tsx';
 
 const ROWS = [
-  { title: 'Book flights', project: 'Trip', day: 'Today' },
-  { title: 'Fix door', project: 'Home', day: 'Friday' },
-  { title: 'Pack bags', project: 'Trip', day: 'Friday' },
-  { title: 'Buy milk', project: 'Home', day: 'Today' },
+  { title: 'Book flights', project: 'Trip', day: 'Today', places: [0, 0] },
+  { title: 'Pack bags', project: 'Trip', day: 'Friday', places: [1, 2] },
+  { title: 'Buy milk', project: 'Home', day: 'Today', places: [2, 1] },
+  { title: 'Fix door', project: 'Home', day: 'Friday', places: [3, 3] },
 ] as const;
-type Row = (typeof ROWS)[number];
-const QUESTIONS: readonly {
-  readonly asks: string;
-  readonly isMatch: (row: Row) => boolean;
-}[] = [
-  { asks: 'What is in Trip?', isMatch: ({ project }) => project === 'Trip' },
-  { asks: 'What is due today?', isMatch: ({ day }) => day === 'Today' },
-  { asks: 'What is due Friday?', isMatch: ({ day }) => day === 'Friday' },
-];
-const SECONDS = [2.8, 2.8, 2.8];
-const ROW_HEIGHT = 48;
+const ROW = 44;
+const COLUMNS = 'grid-cols-[1.4fr_1fr_1fr]';
+const faded = (isAsked: boolean) =>
+  `transition-opacity duration-300 ${isAsked ? '' : 'opacity-35'}`;
 
-export function QuestionScene() {
-  const { ref, step } = useSteps(SECONDS);
-  const question = QUESTIONS[step];
-  const isMatch = (row: Row) => question?.isMatch(row) === true;
-  const inOrder = [
-    ...ROWS.filter(isMatch),
-    ...ROWS.filter((row) => !isMatch(row)),
-  ];
+export function QuestionScene({ step }: SceneProps) {
+  const isByDay = step > 1;
+  const isAsked = step > 0;
   return (
-    <div ref={ref} className="flex w-full max-w-sm flex-col gap-3">
-      <div className="flex h-11 items-center gap-2.5 rounded-full bg-foreground px-4 text-label font-medium text-background">
-        <SearchIcon className="size-4" />
-        <Swap id={question?.asks ?? ''}>{question?.asks}</Swap>
-      </div>
-      <Panel className="p-2">
-        <div className="relative" style={{ height: ROWS.length * ROW_HEIGHT }}>
-          {ROWS.map((row) => (
-            <motion.div
-              key={row.title}
-              initial={false}
-              animate={{
-                y: inOrder.indexOf(row) * ROW_HEIGHT,
-                opacity: isMatch(row) ? 1 : 0.35,
-              }}
-              transition={MOVE}
-              className="absolute inset-x-0 top-0 flex h-12 items-center gap-2 px-3 text-label"
-            >
-              <span className="flex-1">{row.title}</span>
-              <Chip colour={row.project === 'Trip' ? 'leaf' : 'honey'}>
-                {row.project}
-              </Chip>
-              <Chip colour="ice">{row.day}</Chip>
-            </motion.div>
-          ))}
+    <div>
+      <p className="grid pb-4 text-[1.0625rem] font-semibold">
+        <Shown when={isAsked && !isByDay} className="col-start-1 row-start-1">
+          Which tasks are in Trip?
+        </Shown>
+        <Shown when={isByDay} className="col-start-1 row-start-1">
+          Which tasks are due today?
+        </Shown>
+      </p>
+      <Columns columns={COLUMNS} names={['Title', 'Project', 'Day']}>
+        <div className="relative my-2" style={{ height: ROWS.length * ROW }}>
+          <span
+            className={`lit absolute -inset-x-2 top-0 h-22 rounded-control transition-opacity duration-300 @2xl/page:-inset-x-3 ${isAsked ? '' : 'opacity-0'}`}
+          />
+          {ROWS.map(({ title, project, day, places }) => {
+            const isFound = isByDay ? day === 'Today' : project === 'Trip';
+            return (
+              <motion.div
+                key={title}
+                initial={false}
+                animate={{ y: places[isByDay ? 1 : 0] * ROW }}
+                transition={MOVE}
+                className="absolute inset-x-0 top-0"
+              >
+                <div
+                  className={`grid h-11 items-center gap-x-3 ${COLUMNS} ${faded(!isAsked || isFound)}`}
+                >
+                  <span>{title}</span>
+                  <span>{project}</span>
+                  <span>{day}</span>
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
-      </Panel>
+      </Columns>
     </div>
   );
 }

@@ -1,16 +1,24 @@
-import { Figure, Fits, Section } from '../../../shared/landing/index.ts';
+import { Figure, Section } from '../../../shared/landing/index.ts';
 import {
   AgentScene,
   CheckScene,
+  DatabaseScene,
   QuestionScene,
   ShapeScene,
   TableScene,
-  TogetherScene,
+  TransactionScene,
 } from './scenes/index.ts';
+
+const NAME = <span className="whitespace-nowrap">std-toolkit</span>;
 
 export function Story() {
   return (
     <>
+      <Figure
+        says="The same code, whichever database is behind it."
+        seconds={[0.5, 0.5, 0.5]}
+        Scene={DatabaseScene}
+      />
       <Section title="Why would you need it?">
         <p>
           Saving data is easy on the first day. You pick a database, make a few
@@ -22,16 +30,16 @@ export function Story() {
           use another database, and all your queries are written for this one.
         </p>
         <p>
-          std-toolkit takes care of these for you. To show how, we will use one
-          small example: a to-do app. It has projects, like Trip and Home, and
-          each project has tasks.
+          {NAME} takes care of these for you. To show how, we will use one small
+          example: a to-do app. It has projects, like Trip and Home, and each
+          project has tasks.
         </p>
       </Section>
 
       <Section title="How does it keep your data?">
         <p>
           In SQL, projects and tasks each get a table of their own. In
-          std-toolkit, everything lives in <strong>one table</strong>.
+          {NAME}, everything lives in <strong>one table</strong>.
         </p>
         <p>
           That table is kept in groups. All your projects are one group. The
@@ -39,16 +47,15 @@ export function Story() {
           group, and has every task it needs.
         </p>
         <Figure
-          colour="sand"
           says="Everything is in one table, and each group holds one kind of thing."
-        >
-          <TableScene />
-        </Figure>
+          seconds={[1.2]}
+          Scene={TableScene}
+        />
         <p>
           This idea is called <strong>single table design</strong>. It comes
-          from DynamoDB, and std-toolkit brings it to every database it runs on.
-          We made one change: a group never mixes different things. So you
-          always know what comes back.
+          from DynamoDB, and {NAME} brings it to every database it runs on. We
+          made one change: a group never mixes different things. So you always
+          know what comes back.
         </p>
       </Section>
 
@@ -63,11 +70,10 @@ export function Story() {
           checked against it when you save it, and again when you read it.
         </p>
         <Figure
-          colour="honey"
-          says="A task without a title never gets into your table."
-        >
-          <CheckScene />
-        </Figure>
+          says="A task without a title never gets in."
+          seconds={[0.8, 1.2]}
+          Scene={CheckScene}
+        />
         <p>
           Some things exist only once, like the settings of your app. They have
           a schema too, but there is nothing to search for.
@@ -81,16 +87,15 @@ export function Story() {
           <strong>access pattern</strong>.
         </p>
         <p>
-          From that, std-toolkit works out the right groups, and puts each task
-          into them as you save it. When a task moves from today to Friday, it
+          From that, {NAME} works out the right groups, and puts each task into
+          them as you save it. When a task moves from today to Friday, it
           changes groups by itself.
         </p>
         <Figure
-          colour="ice"
-          says="A new question, and the same tasks. Only the groups are different."
-        >
-          <QuestionScene />
-        </Figure>
+          says="The same tasks, grouped by what you ask."
+          seconds={[0.8, 2.4]}
+          Scene={QuestionScene}
+        />
         <p>
           You do not need to know every question on the first day. Add one
           later, and the tasks you already saved are put into its groups too.
@@ -110,9 +115,11 @@ export function Story() {
         <p>
           A <strong>transaction</strong> saves them as one.
         </p>
-        <Figure colour="clay" says="Both changes are saved, or neither is.">
-          <TogetherScene />
-        </Figure>
+        <Figure
+          says="Both changes are saved, or neither is."
+          seconds={[0.9, 1.4]}
+          Scene={TransactionScene}
+        />
       </Section>
 
       <Section title="What if your data needs a new shape?">
@@ -125,19 +132,18 @@ export function Story() {
           to get there from the old one. Here, nobody does the task yet.
         </p>
         <Figure
-          colour="plum"
           says="Old tasks take the new shape when your app reads them."
-        >
-          <ShapeScene />
-        </Figure>
+          seconds={[0.9, 0.8, 0.35, 0.35]}
+          Scene={ShapeScene}
+        />
         <p>
           Nothing has to stop while this happens. Old tasks stay as they are
           until you save them again.
         </p>
         <p>
           A bigger change, such as turning one row into many, needs a new
-          version of the whole table. std-toolkit writes the new rows beside the
-          old ones, and your app switches only when all of them are there.
+          version of the whole table. {NAME} writes the new rows beside the old
+          ones, and your app switches only when all of them are there.
         </p>
       </Section>
 
@@ -147,17 +153,16 @@ export function Story() {
           and agents.
         </p>
         <p>
-          So std-toolkit keeps a <strong>snapshot</strong>: a small file that
+          So {NAME} keeps a <strong>snapshot</strong>: a small file that
           remembers every schema you shipped. One test compares your code with
           it. If a change would break tasks that are already saved, the test
           fails, and says why.
         </p>
         <Figure
-          colour="leaf"
-          says="The agent reads what went wrong, and fixes it with a new version."
-        >
-          <AgentScene />
-        </Figure>
+          says="The agent reads why it failed, and adds a version instead."
+          seconds={[1, 1.6, 1]}
+          Scene={AgentScene}
+        />
         <p>
           The table remembers its schemas too. So even if nobody runs the test,
           a table that must keep its data refuses the change.
@@ -179,18 +184,11 @@ export function Story() {
           And it is made for apps, not for reports. To count all your tasks,
           your app reads them and counts them itself.
         </p>
-        <Fits
-          goodFor={[
-            'Many small reads and writes',
-            'A copy in the browser',
-            'Code that agents help you write',
-          ]}
-          notFor={[
-            'Reports over all your data',
-            'Joins inside the database',
-            'Links the database checks',
-          ]}
-        />
+        <p>
+          So it is a good choice for an app with many small reads and writes,
+          for one that keeps a copy in the browser, and for code that agents
+          help you write. For big reports, or a lot of joins, choose SQL.
+        </p>
       </Section>
     </>
   );

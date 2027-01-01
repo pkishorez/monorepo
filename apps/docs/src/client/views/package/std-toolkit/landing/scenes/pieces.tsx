@@ -1,30 +1,52 @@
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import {
-  type Colour,
-  ON_COLOUR,
-  strong,
-} from '../../../../shared/colours/index.ts';
+import { CheckIcon, XIcon } from 'lucide-react';
+import { type Colour, strong } from '../../../../shared/colours/index.ts';
 
-export const MOVE = { duration: 0.7, ease: [0.65, 0, 0.35, 1] } as const;
+export const MOVE = { duration: 0.6, ease: [0.65, 0, 0.35, 1] } as const;
+export const RULE = 'border-foreground/10 last:border-b-0';
 
-export function Panel({
-  className = '',
+export function Columns({
+  columns,
+  names,
   children,
 }: {
-  readonly className?: string;
+  readonly columns: string;
+  readonly names: readonly ReactNode[];
   readonly children: ReactNode;
 }) {
   return (
-    <div
-      className={`rounded-sheet bg-card shadow-popup ring-(length:--hairline) ring-border ${className}`}
-    >
+    <div className="lit -mx-1 rounded-card px-4 pt-4 pb-1.5 text-label leading-snug font-normal @2xl/page:-mx-6 @2xl/page:px-6 @2xl/page:pt-5 @2xl/page:pb-2 @2xl/page:text-[0.9375rem]">
+      <div
+        className={`grid ${columns} gap-x-3 border-b border-foreground/15 pb-3 text-caption text-muted-foreground`}
+      >
+        {names.map((name, i) => (
+          <span key={i}>{name}</span>
+        ))}
+      </div>
       {children}
     </div>
   );
 }
 
-export function Chip({
+export function Shown({
+  when,
+  className = '',
+  children,
+}: {
+  readonly when: boolean;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span
+      className={`transition-opacity duration-300 ease-out ${when ? '' : 'opacity-0'} ${className}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function Dot({
   colour,
   children,
 }: {
@@ -32,38 +54,31 @@ export function Chip({
   readonly children: ReactNode;
 }) {
   return (
-    <span
-      className="inline-flex h-7 items-center rounded-inset px-2.5 text-caption font-medium whitespace-nowrap"
-      style={{ background: strong(colour), color: ON_COLOUR }}
-    >
+    <span className="flex items-center gap-2">
+      <span
+        className="size-2.5 shrink-0 rounded-full"
+        style={{ background: strong(colour) }}
+      />
       {children}
     </span>
   );
 }
 
-export function Swap({
-  id,
-  className = '',
+export function Verdict({
+  isGood,
   children,
 }: {
-  readonly id: string;
-  readonly className?: string;
+  readonly isGood: boolean;
   readonly children: ReactNode;
 }) {
   return (
-    <span className={`grid ${className}`}>
-      <AnimatePresence initial={false}>
-        <motion.span
-          key={id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.35, ease: 'easeInOut' }}
-          className="col-start-1 row-start-1 flex items-center gap-2"
-        >
-          {children}
-        </motion.span>
-      </AnimatePresence>
+    <span className="flex items-center gap-1.5 font-medium">
+      {isGood ? (
+        <CheckIcon className="size-4 shrink-0" strokeWidth={2.5} />
+      ) : (
+        <XIcon className="size-4 shrink-0 text-(--rose)" strokeWidth={2.5} />
+      )}
+      {children}
     </span>
   );
 }
