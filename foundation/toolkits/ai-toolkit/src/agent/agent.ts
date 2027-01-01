@@ -77,6 +77,7 @@ const makeRun = (by: Run['by'], input: Run['input'], asking?: Asking): Run => ({
   begun: false,
   ended: false,
   last: undefined,
+  steers: [],
 });
 
 export const makeCore = <H extends Harness>(
@@ -223,6 +224,16 @@ export const makeCore = <H extends Harness>(
       show(state);
     };
 
+    const tellPrompt = (state: State, run: Run) => {
+      emit(state, run, { type: 'started', by: run.by });
+      if (run.input !== undefined)
+        emit(state, run, {
+          type: 'prompted',
+          prompt: run.input.prompt,
+          images: run.input.images ?? [],
+        });
+    };
+
     const finish = (
       state: State,
       run: Run,
@@ -237,6 +248,12 @@ export const makeCore = <H extends Harness>(
         run.last === undefined ? undefined : state.texts.get(run.last);
       settleClosed(state);
       emit(state, run, { type: 'ended', ...Struct.omit(ended, ['_tag']) });
+      if (ended.status !== 'completed')
+        for (const steer of run.steers.splice(0)) {
+          state.latest = steer.id;
+          tellPrompt(state, steer);
+          emit(state, steer, { type: 'ended', status: 'cancelled' });
+        }
       leave(run);
       forgetTexts(state);
       show(state);
@@ -261,6 +278,7 @@ export const makeCore = <H extends Harness>(
         const host = others.find((one) => one.begun) ?? others[0];
         leave(run);
         run.ended = true;
+        host?.steers.push(run);
         if (run.state !== undefined) {
           run.state.latest = host?.id ?? run.state.latest;
           show(run.state);
@@ -273,13 +291,7 @@ export const makeCore = <H extends Harness>(
       }
       const state = stateFor(session, run.asking !== undefined);
       if (run.state === undefined) enter(run, state);
-      emit(state, run, { type: 'started', by: run.by });
-      if (run.input !== undefined)
-        emit(state, run, {
-          type: 'prompted',
-          prompt: run.input.prompt,
-          images: run.input.images ?? [],
-        });
+      tellPrompt(state, run);
       show(state);
       Deferred.doneUnsafe(
         run.started,
@@ -350,6 +362,7 @@ export const makeCore = <H extends Harness>(
           return openQuestion(state, run, step);
         case 'Steered':
           flush(state, null);
+          run?.steers.shift();
           return emit(state, run, { type: 'steered', native: step.native });
         case 'Ended':
           return run === undefined ? undefined : finish(state, run, step);

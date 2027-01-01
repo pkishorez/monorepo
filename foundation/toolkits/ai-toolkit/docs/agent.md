@@ -73,7 +73,9 @@ agent.harness; // 'claude' | 'codex' | 'opencode' | 'antigravity'
 
 A command says only that it was taken. What comes of it is in `events`, which
 has one reader for the life of the agent: the app, which stores each event and
-sends it on. A steer that joins gives back the Run it joined.
+sends it on. A steer that joins gives back the Run it joined. When that Run is
+cancelled or fails before the agent took the steer, the steer becomes a Run of
+its own that ended `cancelled`, so its words are kept and never answered.
 
 Every method fails with one of four errors: `NoSession` (not live, or not
 known to the harness), `NoRequest` (answered or expired), `Unsupported` (the

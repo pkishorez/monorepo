@@ -314,6 +314,32 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(agent),
   );
 
+  it.effect('one cancel ends the run and the steer it has not taken', () =>
+    Effect.gen(function* () {
+      const { service, log } = yield* listening;
+      const first = yield* service.start(input('permission'));
+      yield* firstAsked(log);
+      yield* service.send({
+        ...input('Also say STEERED.'),
+        session: first.session,
+        mode: 'steer',
+      });
+      yield* service.cancel(first.session);
+      expect(ending(yield* log.played(first)).status).toBe('cancelled');
+      expect(yield* rest(log)).toMatchObject({ status: 'idle', queued: 0 });
+      const records = log.records().map(({ data }) => data);
+      expect(
+        records.filter(
+          (data) =>
+            data.type === 'steered' ||
+            (data.type === 'prompted' && data.prompt === 'Also say STEERED.'),
+        ),
+      ).toHaveLength(1);
+      const ends = records.filter((data) => data.type === 'ended');
+      expect(ends.every(({ status }) => status === 'cancelled')).toBe(true);
+    }).pipe(agent),
+  );
+
   it.effect('a background command outlives its run as a job', () =>
     Effect.gen(function* () {
       const { service, log } = yield* listening;

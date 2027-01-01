@@ -34,6 +34,7 @@ export interface Run {
   begun: boolean;
   ended: boolean;
   last: string | undefined;
+  readonly steers: Array<Run>;
 }
 
 export interface Buffer extends Omit<Piece, 'text'> {
