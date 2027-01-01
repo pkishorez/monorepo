@@ -154,6 +154,34 @@ describe('a schedule', () => {
       { schedules: [CLEANUP] },
     ));
 
+  it('missed along with another never cuts it short', () =>
+    connect(
+      ({ ended }) =>
+        Effect.gen(function* () {
+          const all = yield* ended(2);
+          expect(partsOf(all, 'prompt').map(({ text }) => text)).toEqual([
+            'Clean up my todos',
+            'Read the news',
+          ]);
+          expect(partsOf(all, 'text').map(({ text }) => text)).toEqual([
+            'You said: Clean up my todos',
+            'You said: Read the news',
+          ]);
+        }),
+      {
+        schedules: [
+          CLEANUP,
+          {
+            ...CLEANUP,
+            scheduleId: 'news',
+            what: 'Read the news',
+            nextAt: LONG_AGO + 1,
+            addedAt: 2,
+          },
+        ],
+      },
+    ));
+
   it('handed over just before Connect crashed does not run twice', () =>
     connect(
       ({ ended }) =>

@@ -21,7 +21,12 @@ import { cn } from '@kestack/web-platform/ui/foundations';
 import { reachOf } from '../../../../../../../shared/index.ts';
 import { howLine, modelName } from '../../../../../shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
-import { favouritesShown, isFavourite, settingsFor } from '../shared/index.ts';
+import {
+  favouritesShown,
+  isFavourite,
+  noAgentSaid,
+  settingsFor,
+} from '../shared/index.ts';
 import { AgentSetup } from './agent-setup.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
 import { Favourites } from './favourites.tsx';
@@ -184,11 +189,11 @@ function Choosing(self: Self) {
   );
 }
 
-function Now({ props: { agent, settings, computer } }: Self) {
+function Now({ props }: Self) {
+  const { agent, settings } = props;
+  const none = noAgentSaid(props);
   const title =
-    agent === null
-      ? `No agent on ${computer.name}`
-      : modelName(agent, settings?.model ?? null);
+    agent === null ? none.title : modelName(agent, settings?.model ?? null);
   const how =
     agent === null || settings === null ? '' : howLine(agent, settings);
   return (
@@ -198,7 +203,7 @@ function Now({ props: { agent, settings, computer } }: Self) {
       </DrawerTitle>
       <DrawerDescription className="truncate text-label font-normal">
         {agent === null
-          ? 'Add one on its page.'
+          ? none.about
           : [agent.name, how].filter((part) => part !== '').join(' · ')}
       </DrawerDescription>
     </div>

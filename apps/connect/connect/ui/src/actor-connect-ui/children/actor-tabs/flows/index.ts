@@ -286,8 +286,13 @@ export const flows = Flow.group('Assistant', {
         ],
       ),
       'recorder-hangs': Flow.make(
-        'The recorder does not answer, and the words are kept',
-        [noChats, talks(dinner.prompt), recorderHangs, sendsWhatIsKept(dinner)],
+        'The recorder does not answer, until you try again',
+        [
+          noChats,
+          recorderHangs(dinner.prompt),
+          triesAgain({ sees: dinner.prompt }),
+          sendsWhatIsKept(dinner),
+        ],
       ),
       'no-microphone': Flow.make('There is no microphone, only the keyboard', [
         noMicrophone,

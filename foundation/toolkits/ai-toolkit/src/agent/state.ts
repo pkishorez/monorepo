@@ -35,7 +35,6 @@ export interface Run {
   ended: boolean;
   last: string | undefined;
   readonly steers: Array<Run>;
-  taken: number;
 }
 
 export interface Buffer extends Omit<Piece, 'text'> {
@@ -59,6 +58,7 @@ export interface State {
   readonly texts: Map<string, { readonly agent: string | null; text: string }>;
   readonly questions: Map<string, Asked>;
   readonly jobs: Map<string, Job>;
+  taken: number;
   latest: string | undefined;
   shown: string | undefined;
   gone: boolean;
@@ -73,6 +73,7 @@ export const makeState = (id: string, quiet: boolean): State => ({
   texts: new Map(),
   questions: new Map(),
   jobs: new Map(),
+  taken: 0,
   latest: undefined,
   shown: undefined,
   gone: false,
