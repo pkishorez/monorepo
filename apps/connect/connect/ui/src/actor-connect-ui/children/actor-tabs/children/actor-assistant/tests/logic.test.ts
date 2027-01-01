@@ -413,16 +413,22 @@ describe('what a chat uses', () => {
     ).toEqual({ _tag: 'Antigravity', model: 'pro', effort: null });
   });
 
-  it('is said in one line, with the model only when one was picked', () => {
+  it('is said in one line, which names only what was picked', () => {
     const apps = [
       { id: 'todos', name: 'Todos' },
       { id: 'library', name: 'Library' },
     ];
     expect(usesLine(CLAUDE, CHOSEN, apps, ['library'])).toBe(
-      'Claude · Opus · Todos',
+      'Opus · Highest thinking · Fast · Todos',
     );
     expect(
-      usesLine(CLAUDE, { ...CHOSEN, model: null }, apps, ['todos', 'library']),
+      usesLine(
+        CLAUDE,
+        { ...CHOSEN, model: null, effort: null, speed: null },
+        apps,
+        ['todos', 'library'],
+      ),
     ).toBe('Claude · no Apps');
+    expect(usesLine(null, null, apps, [])).toBe('No agent · 2 Apps');
   });
 });

@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from 'lucide-react';
+import { ChevronDownIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 
 export function Uses({
@@ -20,7 +20,7 @@ export function Uses({
       onClick={onOpen}
     >
       <span className="min-w-0 truncate">{line}</span>
-      <ChevronRightIcon aria-hidden />
+      <ChevronDownIcon aria-hidden />
     </Button>
   );
 }
