@@ -29,7 +29,7 @@ export function TextBox({
       ref={box}
       data-tall={isTall || undefined}
       data-big={isBig || undefined}
-      className="group/text relative min-h-0 min-w-0 not-data-tall:[mask-image:linear-gradient(to_right,black_calc(100%-0.75rem),transparent)] data-tall:col-span-2"
+      className="group/text relative h-16 min-w-0 self-start not-data-tall:[mask-image:linear-gradient(to_right,black_calc(100%-0.75rem),transparent)] data-tall:absolute data-tall:inset-x-0 data-tall:top-0 data-tall:h-20.5 data-tall:data-big:h-33.5"
     >
       {children}
       <div

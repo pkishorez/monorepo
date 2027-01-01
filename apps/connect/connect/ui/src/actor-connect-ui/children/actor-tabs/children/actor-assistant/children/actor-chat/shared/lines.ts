@@ -19,7 +19,11 @@ interface Step {
 }
 
 export type Line = { readonly key: string } & (
-  | { readonly kind: 'Said'; readonly text: string }
+  | {
+      readonly kind: 'Said';
+      readonly text: string;
+      readonly isUnread: boolean;
+    }
   | {
       readonly kind: 'Run';
       readonly text: string;
@@ -30,7 +34,9 @@ export type Line = { readonly key: string } & (
       readonly kind: 'Reply';
       readonly text: string;
       readonly isWriting: boolean;
+      readonly isStopped: boolean;
     }
+  | { readonly kind: 'Stopped' }
   | { readonly kind: 'Steps'; readonly steps: ReadonlyArray<Step> }
   | { readonly kind: 'Asked'; readonly item: QuestionItem }
   | { readonly kind: 'Ask'; readonly ask: Ask }
@@ -55,7 +61,6 @@ export type Line = { readonly key: string } & (
 );
 
 const ENDED = {
-  cancelled: 'Stopped.',
   interrupted: 'Connect restarted before this was done.',
   failed: 'The agent gave up before this was done.',
 } as const;
@@ -159,6 +164,19 @@ const stepOf = (
   }
 };
 
+const withStop = (
+  lines: ReadonlyArray<Line>,
+  key: string,
+  before: ChatItem | undefined,
+): ReadonlyArray<Line> => {
+  const last = lines.at(-1);
+  if (last?.kind === 'Reply')
+    return [...lines.slice(0, -1), { ...last, isStopped: true }];
+  if (last?.kind === 'Said' && before?.type === 'prompt')
+    return [...lines.slice(0, -1), { ...last, isUnread: true }];
+  return [...lines, { key, kind: 'Stopped' }];
+};
+
 const isIdle = (last: ChatItem | undefined) =>
   last === undefined || last.type === 'end';
 
@@ -196,7 +214,7 @@ export const linesOf = (
   apps: Apps,
   dues: ReadonlyMap<string, number>,
 ): ReadonlyArray<Line> => {
-  const lines: Array<Line> = [];
+  let lines: Array<Line> = [];
   const isWorking = status === 'Working';
   const last = items.at(-1);
   let steps: Array<Step> | null = null;
@@ -206,11 +224,11 @@ export const linesOf = (
     said += 1;
     lines.push(
       due === null
-        ? { key, kind: 'Said', text }
+        ? { key, kind: 'Said', text, isUnread: false }
         : { key, kind: 'Run', text, due, at },
     );
   };
-  for (const item of items) {
+  for (const [index, item] of items.entries()) {
     const card = cardIn(item);
     if (card !== null) {
       steps = null;
@@ -239,6 +257,7 @@ export const linesOf = (
           kind: 'Reply',
           text: item.text,
           isWriting: isWorking && item === last,
+          isStopped: false,
         });
         break;
       case 'question':
@@ -247,7 +266,9 @@ export const linesOf = (
         break;
       case 'end':
         steps = null;
-        if (item.status !== 'completed')
+        if (item.status === 'cancelled')
+          lines = [...withStop(lines, item.id, items[index - 1])];
+        else if (item.status !== 'completed')
           lines.push({
             key: item.id,
             kind: 'Note',

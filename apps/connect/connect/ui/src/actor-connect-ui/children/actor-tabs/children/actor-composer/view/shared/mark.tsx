@@ -1,6 +1,6 @@
 import { AsteriskIcon, OrbitIcon, SquareTerminalIcon } from 'lucide-react';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { AgentSeen } from '../../../../../../../../replica/index.ts';
+import type { AgentSeen } from '../../../../../../../replica/index.ts';
 
 const MARKS = {
   Claude: { Icon: AsteriskIcon, color: 'bg-claude' },
@@ -11,6 +11,7 @@ const MARKS = {
 const SIZES = {
   large: 'size-11 rounded-[0.875rem] [&>svg]:size-6',
   small: 'size-9 rounded-[0.6875rem] [&>svg]:size-5',
+  tiny: 'size-5.5 rounded-inset [&>svg]:size-4',
 };
 
 const ownLetter = (kind: string, name: string) =>
@@ -26,7 +27,7 @@ export function AgentMark({
   readonly size: keyof typeof SIZES;
 }) {
   const { Icon, color } = MARKS[kind];
-  const letter = ownLetter(kind, name);
+  const letter = size === 'tiny' ? '' : ownLetter(kind, name);
   return (
     <span
       aria-hidden

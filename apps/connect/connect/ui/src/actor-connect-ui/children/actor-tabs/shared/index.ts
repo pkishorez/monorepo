@@ -36,6 +36,7 @@ export {
   modelName,
   modelsByAge,
   modelsToChoose,
+  modelUsed,
   setupLine,
   shortSetup,
   speedsOf,

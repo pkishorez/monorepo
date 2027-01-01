@@ -25,7 +25,7 @@ import { favouritesShown, isFavourite, settingsFor } from '../shared/index.ts';
 import { AgentSetup } from './agent-setup.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
 import { Favourites } from './favourites.tsx';
-import { AgentMark } from './mark.tsx';
+import { AgentMark } from '../../../view/shared/index.ts';
 
 type Self = ViewPropsOf<typeof ModelPickerShape>;
 

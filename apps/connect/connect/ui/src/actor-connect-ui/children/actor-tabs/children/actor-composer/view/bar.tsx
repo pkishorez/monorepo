@@ -1,26 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { ArrowUpIcon, CheckIcon, MicIcon, XIcon } from 'lucide-react';
+import { motion } from 'motion/react';
 import { VoiceField } from '@kestack/web-platform/ui/blocks/voice-field';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn, feedback } from '@kestack/web-platform/ui/foundations';
 import { useTalking } from '../../../../../view/shared/index.ts';
 import type { Face } from '../shared/index.ts';
 import { Field } from './field.tsx';
+import { Coming, MainSurface, Part, useMoves } from './moving.tsx';
 import { TextBox } from './text-box.tsx';
 import { Words } from './words.tsx';
 
 const BOX_CLASS =
-  'relative grid grid-cols-[minmax(0,1fr)_auto] overflow-clip rounded-[2rem] bg-foreground/5 inset-ring-(length:--hairline) inset-ring-foreground/10 transition-[height] duration-[360ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+  '@container/bar relative grid h-16 grid-cols-[minmax(0,1fr)_auto] overflow-clip rounded-[2rem] bg-foreground/5 inset-ring-(length:--hairline) inset-ring-foreground/10';
 
-const SIZES = {
-  one: 'h-16 grid-rows-[4rem]',
-  two: 'h-36.5 grid-rows-[minmax(0,1fr)_4rem]',
-  four: 'h-49.5 grid-rows-[minmax(0,1fr)_4rem]',
-} as const;
+const HEIGHTS = { one: '4rem', two: '9.125rem', four: '12.375rem' } as const;
 
 const SOFT_CLASS =
   'bg-foreground/10 not-data-disabled:not-data-pending:hover:bg-foreground/15';
+
+const MAIN_CLASS =
+  'isolate bg-transparent not-data-disabled:not-data-pending:hover:bg-transparent';
+
+const PILL_CLASS =
+  'h-12 shrink-0 gap-1.5 rounded-full px-5 text-control [&_svg]:size-5';
 
 const WRITING = 'Writing it down…';
 
@@ -88,6 +92,9 @@ export function Bar({
   const isBig = isWritten ? isTyping && isLong : wantsMore;
   const isTall = isTyping || face !== 'Empty';
   const busy = busyLine(face, isSending);
+  const look = [face, isTall, canTalk, canSend].join();
+  const surface = useId();
+  const { moves } = useMoves();
 
   useEffect(() => {
     if (isShown) return;
@@ -108,9 +115,12 @@ export function Bar({
   }, [wantsMore]);
 
   return (
-    <div
+    <motion.div
       ref={box}
-      className={cn(BOX_CLASS, SIZES[isBig ? 'four' : isTall ? 'two' : 'one'])}
+      initial={false}
+      animate={{ height: HEIGHTS[isBig ? 'four' : isTall ? 'two' : 'one'] }}
+      transition={moves}
+      className={BOX_CLASS}
     >
       <p role="status" className="sr-only">
         {isHearing ? 'Listening' : busy}
@@ -142,79 +152,112 @@ export function Bar({
       </TextBox>
       <div
         className={cn(
-          'flex min-w-0 items-center gap-1 py-2 pr-2',
-          isTall && 'col-span-2 row-start-2 pl-2',
+          'relative flex h-16 min-w-0 items-center gap-1 self-end py-2 pr-2',
+          isTall && 'col-span-2 pl-2',
         )}
         onMouseDown={keepFocus}
       >
-        {isWritten ? (
-          <div
-            className="flex min-w-0 flex-1 items-center"
-            onClickCapture={() => field.current?.blur()}
-          >
-            {choices}
-          </div>
-        ) : (
-          <Round label="Throw away" onPress={on.drop}>
-            <XIcon aria-hidden />
-          </Round>
-        )}
-        {isHearing && <Dots talkId={talkId} />}
-        {!isWritten && !isHearing && (
-          <p className="min-w-0 flex-1 truncate px-2 text-label text-muted-foreground">
-            {busy}
-          </p>
-        )}
-        {isHearing && (
-          <Round
-            label="Accept"
-            isMain={!canSend}
-            haptic="none"
-            onPress={once(() => {
-              feedback('press', 'success');
-              on.accept();
-            })}
-          >
-            <CheckIcon aria-hidden />
-          </Round>
-        )}
-        {isWritten && canTalk && (
-          <Button
-            type="button"
-            variant={face === 'Empty' ? 'primary' : 'ghost'}
-            haptic="firm"
-            className={cn(
-              'h-12 shrink-0 gap-1.5 rounded-full text-control [&_svg]:size-5',
-              face === 'Empty' ? 'px-5' : `px-4 ${SOFT_CLASS}`,
-            )}
-            aria-label={isNew ? 'Talk' : 'Talk in this chat'}
-            onClick={once(on.talk)}
-          >
-            <MicIcon aria-hidden />
-            Talk
-          </Button>
-        )}
-        {face === 'Unwritten' && (
-          <Button
-            type="button"
-            className="h-12 shrink-0 rounded-full px-5 text-control"
-            onClick={on.again}
-          >
-            Try again
-          </Button>
-        )}
-        {canSend && (
-          <Round
-            label={isNew ? 'Start a chat' : 'Send reply'}
-            isMain
-            haptic="none"
-            onPress={once(on.send)}
-          >
-            <ArrowUpIcon aria-hidden />
-          </Round>
-        )}
+        <Coming>
+          {isWritten ? (
+            <Part
+              key="choices"
+              look={look}
+              className="flex min-w-0 flex-1 items-center"
+            >
+              <div
+                className="flex min-w-0 items-center"
+                onClickCapture={() => field.current?.blur()}
+              >
+                {choices}
+              </div>
+            </Part>
+          ) : (
+            <Part key="drop" look={look}>
+              <Round label="Throw away" onPress={on.drop}>
+                <XIcon aria-hidden />
+              </Round>
+            </Part>
+          )}
+          {isHearing && (
+            <Part
+              key="dots"
+              look={look}
+              grows
+              className="relative h-12 min-w-0 flex-1"
+            >
+              <Dots talkId={talkId} />
+            </Part>
+          )}
+          {!isWritten && !isHearing && (
+            <Part key="busy" look={look} className="min-w-0 flex-1">
+              <p className="truncate px-2 text-label text-muted-foreground">
+                {busy}
+              </p>
+            </Part>
+          )}
+          {isHearing && (
+            <Part key="accept" look={look}>
+              <Round
+                label="Accept"
+                surface={
+                  canSend ? null : <MainSurface id={surface} look={look} />
+                }
+                haptic="none"
+                onPress={once(() => {
+                  feedback('press', 'success');
+                  on.accept();
+                })}
+              >
+                <CheckIcon aria-hidden />
+              </Round>
+            </Part>
+          )}
+          {isWritten && canTalk && (
+            <Part key="talk" look={look}>
+              <Button
+                type="button"
+                variant={face === 'Empty' ? 'primary' : 'ghost'}
+                haptic="firm"
+                className={cn(
+                  PILL_CLASS,
+                  face === 'Empty' ? MAIN_CLASS : SOFT_CLASS,
+                )}
+                aria-label={isNew ? 'Talk' : 'Talk in this chat'}
+                onClick={once(on.talk)}
+              >
+                {face === 'Empty' && <MainSurface id={surface} look={look} />}
+                <MicIcon aria-hidden />
+                Talk
+              </Button>
+            </Part>
+          )}
+          {face === 'Unwritten' && (
+            <Part key="again" look={look}>
+              <Button
+                type="button"
+                className={cn(PILL_CLASS, MAIN_CLASS)}
+                onClick={on.again}
+              >
+                <MainSurface id={surface} look={look} />
+                Try again
+              </Button>
+            </Part>
+          )}
+          {canSend && (
+            <Part key="send" look={look}>
+              <Round
+                label={isNew ? 'Start a chat' : 'Send reply'}
+                surface={<MainSurface id={surface} look={look} />}
+                haptic="none"
+                onPress={once(on.send)}
+              >
+                <ArrowUpIcon aria-hidden />
+              </Round>
+            </Part>
+          )}
+        </Coming>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -222,27 +265,25 @@ function Dots({ talkId }: { readonly talkId: string | null }) {
   const { talk } = useTalking();
   const mine = talkId !== null && talk?.talkId === talkId ? talk : null;
   return (
-    <div className="relative h-12 min-w-0 flex-1">
-      <VoiceField
-        wave={mine?.wave ?? null}
-        ms={mine?.ms ?? 0}
-        isHearing={talkId !== null}
-        left={6}
-        right={6}
-      />
-    </div>
+    <VoiceField
+      wave={mine?.wave ?? null}
+      ms={mine?.ms ?? 0}
+      isHearing={talkId !== null}
+      left={6}
+      right={6}
+    />
   );
 }
 
 function Round({
   label,
-  isMain = false,
+  surface = null,
   haptic = 'light',
   onPress,
   children,
 }: {
   readonly label: string;
-  readonly isMain?: boolean;
+  readonly surface?: ReactNode;
   readonly haptic?: 'light' | 'firm' | 'none';
   readonly onPress: (event: MouseEvent) => void;
   readonly children: ReactNode;
@@ -250,16 +291,17 @@ function Round({
   return (
     <Button
       type="button"
-      variant={isMain ? 'primary' : 'ghost'}
+      variant={surface === null ? 'ghost' : 'primary'}
       size="icon"
       haptic={haptic}
       className={cn(
         'size-12 shrink-0 rounded-full [&_svg]:size-5',
-        !isMain && SOFT_CLASS,
+        surface === null ? SOFT_CLASS : MAIN_CLASS,
       )}
       aria-label={label}
       onClick={onPress}
     >
+      {surface}
       {children}
     </Button>
   );

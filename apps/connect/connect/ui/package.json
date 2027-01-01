@@ -36,6 +36,7 @@
     "@kestack/web-platform": "workspace:*",
     "effect": "catalog:",
     "lucide-react": "catalog:",
+    "motion": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

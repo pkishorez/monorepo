@@ -79,6 +79,15 @@ export const howLine = (agent: AgentSeen | null, settings: ChatSettings) => {
   ].join(' · ');
 };
 
+export const modelUsed = (
+  agent: AgentSeen | null,
+  settings: ChatSettings | null,
+) => {
+  if (agent === null) return 'No agent';
+  const model = settings?.model ?? null;
+  return modelOf(agent, model)?.name ?? model ?? agent.name;
+};
+
 export const shortSetup = (
   agent: AgentSeen | null,
   settings: ChatSettings | null,

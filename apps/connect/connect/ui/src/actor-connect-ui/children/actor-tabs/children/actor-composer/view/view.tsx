@@ -97,6 +97,7 @@ export function Body({
             talkId={state._tag === 'Talking' ? state.talkId : null}
             choices={
               <Choices
+                agent={agent}
                 model={modelNow(self)}
                 modelLabel={`${isNew ? 'A new chat uses' : 'This chat uses'}: ${modelLine(self)}`}
                 apps={apps}

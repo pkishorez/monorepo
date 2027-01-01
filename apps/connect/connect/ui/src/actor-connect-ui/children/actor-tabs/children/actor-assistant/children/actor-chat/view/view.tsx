@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EllipsisIcon } from 'lucide-react';
+import { EllipsisIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Transcript, Writing } from '@kestack/web-platform/ui/blocks/chat';
 import {
@@ -170,13 +170,15 @@ function Working({
       <div className="mx-auto flex h-11 w-full max-w-3xl items-center justify-between pr-4 pl-5 @3xl/above:pr-8 @3xl/above:pl-9">
         <Writing />
         <Button
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           haptic="light"
           className="rounded-full"
           aria-label="Stop the Assistant"
           disabled={isStopping}
           onClick={onStop}
         >
+          <SquareIcon aria-hidden className="size-3! fill-current" />
           {isStopping ? 'Stopping…' : 'Stop'}
         </Button>
       </div>

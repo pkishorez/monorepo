@@ -1,6 +1,6 @@
 import { RadioGroup } from '@kestack/web-platform/ui/components/radio-group';
 import type { FavouriteShown } from '../shared/index.ts';
-import { AgentMark } from './mark.tsx';
+import { AgentMark } from '../../../view/shared/index.ts';
 import { CARD_CLASS, OptionRow } from './rows.tsx';
 
 const whereLine = ({ agent, computer, isAway }: FavouriteShown) =>

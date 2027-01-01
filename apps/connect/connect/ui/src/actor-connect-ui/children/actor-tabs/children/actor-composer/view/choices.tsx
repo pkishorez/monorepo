@@ -1,6 +1,9 @@
 import { Button } from '@kestack/web-platform/ui/components/button';
+import { cn } from '@kestack/web-platform/ui/foundations';
 import { AppIcon } from '../../../view/shared/index.ts';
+import type { AgentSeen } from '../../../../../../replica/index.ts';
 import type { appsNow } from '../shared/index.ts';
+import { AgentMark } from './shared/index.ts';
 
 const MOST_ICONS = 2;
 
@@ -11,6 +14,7 @@ const ICON_CLASS =
   'grid size-5.5 place-items-center rounded-inset bg-foreground/10 text-[0.6875rem] font-semibold text-foreground [&>svg]:size-3.5';
 
 export function Choices({
+  agent,
   model,
   modelLabel,
   apps,
@@ -18,6 +22,7 @@ export function Choices({
   onModel,
   onApps,
 }: {
+  readonly agent: AgentSeen | null;
   readonly model: string;
   readonly modelLabel: string;
   readonly apps: ReturnType<typeof appsNow>;
@@ -32,11 +37,23 @@ export function Choices({
       <Button
         type="button"
         variant="quiet"
-        className={`${CHOICE_CLASS} max-w-28 shrink`}
+        className={`${CHOICE_CLASS} max-w-36 shrink`}
         aria-label={modelLabel}
         onClick={onModel}
       >
-        <span className="truncate">{model}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          {agent !== null && (
+            <AgentMark kind={agent.kind} name={agent.name} size="tiny" />
+          )}
+          <span
+            className={cn(
+              'truncate text-foreground',
+              agent !== null && '@max-[20rem]/bar:hidden',
+            )}
+          >
+            {model}
+          </span>
+        </span>
       </Button>
       {apps.length > 0 && (
         <Button

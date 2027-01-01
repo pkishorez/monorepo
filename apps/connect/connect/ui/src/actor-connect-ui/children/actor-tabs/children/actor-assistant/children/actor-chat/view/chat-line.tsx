@@ -1,4 +1,4 @@
-import { ClockIcon } from 'lucide-react';
+import { ClockIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Activity,
@@ -18,6 +18,15 @@ import { Shown } from './cards/shown.tsx';
 import { Ask, OwnToolCard } from './own-tools.tsx';
 import { Steps } from './steps.tsx';
 
+function StoppedLine({ agent }: { readonly agent: string }) {
+  return (
+    <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+      <SquareIcon aria-hidden className="size-2.5 shrink-0 fill-current" />
+      You stopped {agent}
+    </p>
+  );
+}
+
 export function ChatLine({
   line,
   self,
@@ -35,9 +44,19 @@ export function ChatLine({
   readonly onPick: (request: string, picked: Picked) => void;
 }) {
   const { props, model, send } = self;
+  const agent = props.agent?.name ?? 'the agent';
   switch (line.kind) {
     case 'Said':
-      return <Message from="user">{line.text}</Message>;
+      return (
+        <>
+          <Message from="user">{line.text}</Message>
+          {line.isUnread && (
+            <p className="mt-1.5 pr-1 text-right text-caption text-pretty text-muted-foreground">
+              Stopped before {agent} read this
+            </p>
+          )}
+        </>
+      );
     case 'Run':
       return (
         <Message from="reply" className="pt-6">
@@ -80,8 +99,15 @@ export function ChatLine({
                 label="Copy the reply"
                 flush="start"
               />
+              {line.isStopped && <StoppedLine agent={agent} />}
             </MessageActions>
           )}
+        </Message>
+      );
+    case 'Stopped':
+      return (
+        <Message from="reply">
+          <StoppedLine agent={agent} />
         </Message>
       );
     case 'Steps':

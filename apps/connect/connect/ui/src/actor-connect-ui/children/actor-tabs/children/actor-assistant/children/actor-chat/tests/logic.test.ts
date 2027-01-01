@@ -319,7 +319,6 @@ describe('what a chat shows', () => {
   });
 
   it.each([
-    [end('cancelled'), 'Stopped.', false],
     [end('interrupted'), 'Connect restarted before this was done.', false],
     [end('failed'), 'The agent gave up before this was done.', true],
     [end('failed', 'No credit'), 'No credit', true],
@@ -329,6 +328,32 @@ describe('what a chat shows', () => {
       text: said,
       isProblem,
     });
+  });
+
+  it('says once that it was stopped, on the reply it cut short', () => {
+    const stopped = end('cancelled');
+    expect(
+      lines([prompt('p', 'Go'), text('r', 'So far'), stopped]),
+    ).toMatchObject([{ kind: 'Said', isUnread: false }, { isStopped: true }]);
+    expect(
+      lines([prompt('p', 'Go'), read('a.txt', 'running'), stopped]).at(-1),
+    ).toMatchObject({ kind: 'Stopped' });
+  });
+
+  it('says of what was said too late that it was never read', () => {
+    expect(
+      lines([
+        prompt('p', 'Go'),
+        text('r', 'So far'),
+        end('cancelled'),
+        prompt('q', 'And more'),
+        { ...end('cancelled'), id: 'again' },
+      ]),
+    ).toMatchObject([
+      { kind: 'Said', isUnread: false },
+      { kind: 'Reply', isStopped: true },
+      { kind: 'Said', text: 'And more', isUnread: true },
+    ]);
   });
 
   it('names an App’s tool as a person would, and leaves any other as it is', () => {
@@ -373,7 +398,9 @@ describe('what a chat shows', () => {
     };
     const before = lines([], asked);
     const after = lines([prompt('p', 'Go')], asked);
-    expect(before).toEqual([{ key: 'prompt/0', kind: 'Said', text: 'Go' }]);
+    expect(before).toEqual([
+      { key: 'prompt/0', kind: 'Said', text: 'Go', isUnread: false },
+    ]);
     expect(after).toEqual(before);
   });
 
