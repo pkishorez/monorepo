@@ -23,6 +23,7 @@ import {
   isComponent,
   isFlagged,
   isGroup,
+  isPreparing,
   isResting,
   isSeenThrough,
   isStep,
@@ -173,16 +174,16 @@ const seenThrough = (self: Data, flow: string) => {
 };
 
 const paced = (
-  { state }: Pick<InstanceOf<typeof FlowsShape, 'Playing'>, 'state'>,
+  self: InstanceOf<typeof FlowsShape, 'Playing'>,
   speed: number,
   isPaused: boolean,
 ) => ({
   state: {
-    ...state,
+    ...self.state,
     isPaused,
-    ...(state.at === null && { run: 1 - state.run }),
+    ...(isPreparing(self) && { run: 1 - self.state.run }),
   },
-  ...(state.at !== null && {
+  ...(!isPreparing(self) && {
     command: setSpeed({ speed: isPaused ? 0 : speed }),
   }),
 });

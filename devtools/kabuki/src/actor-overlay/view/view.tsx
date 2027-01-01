@@ -1,6 +1,6 @@
 import { bindPersistentLayer } from '@ui-sdk/core';
 import { XIcon } from 'lucide-react';
-import { motion, useMotionValue } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,7 +13,9 @@ import { cardAt, isPressed, shortcutKeys } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { keepOnTop } from './keep-on-top.ts';
 import { useLit } from './lit.tsx';
+import { Preparing } from './preparing.tsx';
 import { PutAway } from './put-away.tsx';
+import { Strip } from './strip.tsx';
 
 type BodyProps = ViewPropsOf<typeof OverlayShape> & {
   readonly flows: ReactNode;
@@ -34,11 +36,10 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
   const large = useLarge();
   const frame = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
   const isOpen = state._tag === 'Open';
   const isStrip = isOpen && component !== null;
   const shown = isOpen && !isStrip;
-  const { hole, side } = useLit(isStrip ? component : null, bar);
+  const hole = useLit(isStrip ? component : null);
   const y = useMotionValue(0);
   const { shortcut } = model;
 
@@ -73,6 +74,14 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
     if (shown) sheet.current?.focus({ preventScroll: true });
     else if (hasFocus(sheet.current)) sheet.current?.blur();
   }, [shown]);
+
+  const close = () => send({ _tag: 'Closed' });
+  const isPreparing = model.mark._tag === 'Playing' && model.mark.isPreparing;
+  const beside = isStrip ? (
+    <Strip onClose={close}>{strip}</Strip>
+  ) : (
+    <AnimatePresence>{isPreparing && <Preparing />}</AnimatePresence>
+  );
 
   return (
     <div
@@ -146,44 +155,13 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
         </motion.div>
       </div>
       {isStrip && (
-        <>
-          <div aria-hidden className="absolute inset-0 overflow-hidden">
-            <div
-              ref={hole}
-              data-slot="states-lit"
-              className="absolute top-0 left-0 rounded-sheet opacity-0 shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] transition-opacity duration-200 ease-out"
-            />
-          </div>
-          <div className={ROOM_CLASS}>
-            <div
-              ref={bar}
-              role="region"
-              aria-label="States"
-              data-slot="states-strip"
-              onMouseDown={(event) => event.preventDefault()}
-              onKeyDown={(event) => {
-                if (event.key !== 'Escape' || event.defaultPrevented) return;
-                event.preventDefault();
-                send({ _tag: 'Closed' });
-              }}
-              className={cn(
-                'pointer-events-auto absolute inset-x-0 mx-auto max-w-[26rem] rounded-sheet border border-border bg-popover text-popover-foreground shadow-popup [--close-room:2.5rem]',
-                side === 'top' ? 'top-0' : 'bottom-0',
-              )}
-            >
-              {strip}
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Hide the states"
-                className="absolute top-1 right-1 text-muted-foreground"
-                onClick={() => send({ _tag: 'Closed' })}
-              >
-                <XIcon aria-hidden />
-              </Button>
-            </div>
-          </div>
-        </>
+        <div aria-hidden className="absolute inset-0 overflow-hidden">
+          <div
+            ref={hole}
+            data-slot="states-lit"
+            className="absolute top-0 left-0 rounded-sheet opacity-0 shadow-[0_0_0_200vmax_rgb(0_0_0/0.5)] transition-opacity duration-200 ease-out"
+          />
+        </div>
       )}
       {!shown && (
         <FloatingButton
@@ -191,6 +169,7 @@ function Frame({ model, state, send, flows, strip, component }: BodyProps) {
           place={model.button}
           shortcut={shortcut}
           isHiding={isOpen}
+          beside={beside}
           onPress={() => send({ _tag: isOpen ? 'Closed' : 'Opened' })}
           onMove={(to) => send({ _tag: 'Moved', to })}
         />

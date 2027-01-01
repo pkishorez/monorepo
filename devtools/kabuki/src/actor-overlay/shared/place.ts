@@ -23,3 +23,16 @@ export const cardAt = ({ x, y }: Place) => ({
   left: `calc(${x} * (100% - ${CARD.width}))`,
   top: `calc(${y} * (100% - ${CARD.height}))`,
 });
+
+const GAP = 8;
+
+export const besideAt = ({ x, y }: Place) => {
+  const top = `${y} * (100% - ${BUTTON}px)`;
+  return {
+    left: `${x * 100}%`,
+    transform: `translateX(${-x * 100}%)`,
+    ...(y < 0.5
+      ? { top: `calc(${top} + ${BUTTON + GAP}px)` }
+      : { bottom: `calc(100% - ${top} + ${GAP}px)` }),
+  };
+};

@@ -2,7 +2,7 @@ import { Duration, Effect } from 'effect';
 import type { FlowStage } from '@kestack/kabuki/fake/types';
 import { gliding, isStill, share } from './motion.ts';
 
-const SCROLL = 700;
+const SCROLL = 350;
 
 const boxesAround = (element: Element) => {
   const boxes: Array<Element> = [];
