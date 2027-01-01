@@ -328,7 +328,7 @@ const openedAt = (
  * However it is played, the app opens at once. Given `from`, it also gets to that Step
  * at once, then plays at `speed` and tells where it is.
  * Given `stops`, the app's time stands still after each of those, until the clock is given
- * a speed again. Of the Steps from an opening to the next stop, only the last is watched.
+ * a speed again, which it plays on at. Of the Steps from an opening to the next stop, only the last is watched.
  *
  * The app is left on real time. Interrupted while it opens, it opens to the end first.
  */
@@ -354,6 +354,7 @@ export const play = (
 ): Effect.Effect<FlowReport> =>
   Effect.gen(function* () {
     const { clock, queue } = stage;
+    let pace = speed;
     const settle = queue.settle(PATIENCE);
     const leadsToStop = (step: number) => {
       if (stops.length === 0 || stops.includes(step)) return false;
@@ -376,7 +377,7 @@ export const play = (
     });
     const setPaceAt = (step: number) => {
       if (isAtOnce(step)) clock.setSpeed(0);
-      else if (isAtOnce(step - 1)) clock.setSpeed(speed as number);
+      else if (isAtOnce(step - 1)) clock.setSpeed(pace as number);
     };
     const isWalked = stops.length > 0;
     const stand = (step: number) =>
@@ -385,6 +386,7 @@ export const play = (
         clock.setSpeed(0);
         yield* onProgress({ step, act: null, at: now(), isStill: true });
         yield* clock.sleep(Duration.millis(1));
+        pace = clock.speed();
       });
     const restBefore = (step: number) => (isWalked && step !== from ? 0 : REST);
     const tell = (progress: Progress) => {

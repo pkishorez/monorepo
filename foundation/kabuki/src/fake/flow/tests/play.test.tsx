@@ -225,7 +225,7 @@ describe('playing a Flow', () => {
     for (const [index] of stops.entries()) {
       await expect.poll(() => stoodAt).toEqual(stops.slice(0, index + 1));
       expect(stage.clock.speed()).toBe(0);
-      stage.clock.setSpeed(20);
+      stage.clock.setSpeed(20 + index);
     }
     expect(await all).toMatchObject({ ok: true });
 
