@@ -56,7 +56,6 @@ export const ChatShape = Actor.define('Chat', {
     chat: Schema.NullOr(ChatSeen),
     agent: Schema.NullOr(AgentSeen),
     sending: Schema.NullOr(PromptId),
-    hasAgents: Schema.Boolean,
     isComing: Schema.Boolean,
     refused: Schema.NullOr(Why),
     schedules: Schema.NullOr(Schema.Array(ScheduleSeen)),

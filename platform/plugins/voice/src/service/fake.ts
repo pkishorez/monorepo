@@ -26,6 +26,7 @@ const DRAFTS = 2;
 const PEAKS_KEPT = 2000 / PEAK_MS;
 const SAMPLE = 'Remind me to water the plants on Friday';
 const BROKEN = 'The words could not be written down.';
+const STUCK = 'The recorder did not answer.';
 const SILENT_SOUND =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
 
@@ -45,6 +46,7 @@ const State = Schema.Struct({
   isUnplugged: Schema.Boolean,
   breaks: Schema.Boolean,
   isLate: Schema.Boolean,
+  isStuck: Schema.Boolean,
   notes: Schema.Array(KeptNote),
 });
 type State = typeof State.Type;
@@ -117,12 +119,10 @@ const withNote = (
   notes: now.notes.map((note) => (note.id === id ? change(note) : note)),
 });
 
-const interrupted = (now: State): State => ({
+const cutShort = (now: State, state: 'Paused' | 'Interrupted'): State => ({
   ...now,
   notes: now.notes.map((note) =>
-    isActive(note)
-      ? { ...settled(note, now.breaks), state: 'Interrupted' }
-      : note,
+    isActive(note) ? { ...settled(note, now.breaks), state } : note,
   ),
 });
 
@@ -144,6 +144,19 @@ const voiceOn = (
     Effect.map(SubscriptionRef.get(state), ({ notes }) =>
       notes.find((note) => note.id === id),
     );
+  const ended = (id: string) =>
+    Effect.flatMap(find(id), (note) => {
+      if (note === undefined)
+        return Effect.fail(failed('There is no such recording.'));
+      return isActive(note)
+        ? Effect.fail(
+            new VoiceError({
+              reason: 'Busy',
+              why: 'Stop the recording first.',
+            }),
+          )
+        : Effect.succeed(note);
+    });
   const active = (id: string) =>
     Effect.flatMap(find(id), (note) =>
       note !== undefined && isActive(note)
@@ -190,6 +203,11 @@ const voiceOn = (
     stop: Effect.gen(function* () {
       const note = yield* find(id);
       if (note === undefined || !isActive(note)) return;
+      const isStuck = yield* SubscriptionRef.modify(state, (now) => [
+        now.isStuck,
+        { ...now, isStuck: false },
+      ]);
+      if (isStuck) return yield* failed(STUCK);
       if (note.isLate) {
         yield* change(id, (now) => ({ ...saidAll(now), state: 'Stopped' }));
         yield* Effect.sleep(LATE_MS);
@@ -308,14 +326,10 @@ const voiceOn = (
         })),
       ),
       playback: (id) =>
-        Effect.flatMap(find(id), (note) =>
-          note === undefined
-            ? Effect.fail(failed('There is no such recording.'))
-            : Effect.succeed({
-                url: SILENT_SOUND,
-                peaks: waveOf(note).peaks,
-              }),
-        ),
+        Effect.map(ended(id), (note) => ({
+          url: SILENT_SOUND,
+          peaks: waveOf(note).peaks,
+        })),
       write: (id) =>
         Stream.unwrap(
           Effect.gen(function* () {
@@ -341,18 +355,12 @@ const voiceOn = (
           }),
         ),
       remove: (id) =>
-        Effect.flatMap(find(id), (note) =>
-          note !== undefined && isActive(note)
-            ? Effect.fail(
-                new VoiceError({
-                  reason: 'Busy',
-                  why: 'Stop the recording first.',
-                }),
-              )
-            : SubscriptionRef.update(state, (now) => ({
-                ...now,
-                notes: now.notes.filter((one) => one.id !== id),
-              })),
+        Effect.andThen(
+          ended(id),
+          SubscriptionRef.update(state, (now) => ({
+            ...now,
+            notes: now.notes.filter((one) => one.id !== id),
+          })),
         ),
     },
   };
@@ -367,6 +375,7 @@ export const voice = Fake.make({
     isUnplugged: false,
     breaks: false,
     isLate: false,
+    isStuck: false,
     notes: [],
   },
   controls: {
@@ -388,8 +397,8 @@ export const voice = Fake.make({
       (now) => ({ ...now, isRefused: false }),
     ),
     TakeMicrophoneAway: control(
-      'Ends the recording under way, as a phone call does. What was said is kept.',
-      interrupted,
+      'Pauses the recording under way, as a phone call does. What was said is kept.',
+      (now) => cutShort(now, 'Paused'),
     ),
     BreakWriting: control(
       'Keeps words from being written down. Recording goes on.',
@@ -403,9 +412,16 @@ export const voice = Fake.make({
       'Shows no words until a moment after the recording ends, as a slow device does.',
       (now) => ({ ...now, isLate: true }),
     ),
+    StopStuck: control(
+      'Fails the next stop of a recording once, as a recorder that does not answer does.',
+      (now) => ({ ...now, isStuck: true }),
+    ),
     UnplugMicrophone: control(
       'Takes the microphone off this device, which ends a recording under way.',
-      (now) => ({ ...interrupted(now), isUnplugged: true }),
+      (now) => ({
+        ...cutShort(now, 'Interrupted'),
+        isUnplugged: true,
+      }),
     ),
     PlugInMicrophone: control('Puts a microphone on this device.', (now) => ({
       ...now,

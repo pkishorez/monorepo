@@ -92,7 +92,6 @@ const props = (
   chat: seen,
   agent: CLAUDE as AgentSeen | null,
   sending: null as string | null,
-  hasAgents: true,
   isComing: false,
   refused: null,
   removed: null,

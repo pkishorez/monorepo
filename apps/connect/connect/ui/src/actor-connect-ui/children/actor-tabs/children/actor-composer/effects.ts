@@ -71,7 +71,7 @@ const saidIn = ({ words, draft, preparing }: NoteNow) => ({
   preparing,
 });
 
-const writeDown = (self: Self, changes: Stream.Stream<NoteNow>) =>
+const writeDown = <E>(self: Self, changes: Stream.Stream<NoteNow, E>) =>
   Effect.suspend(() => {
     let told: ReturnType<typeof saidIn> | null = null;
     return changes.pipe(
@@ -109,10 +109,13 @@ export const talk = (self: Self, talkId: string) =>
       ),
       Effect.forkScoped,
     );
-    yield* self
+    const stopping = self
       .until(({ state }) => state._tag === 'Finishing')
-      .pipe(Effect.andThen(recording.stop), Effect.forkScoped);
-    const last = yield* writeDown(self, recording.changes);
+      .pipe(Effect.andThen(recording.stop), Effect.andThen(Effect.never));
+    const last = yield* Effect.raceFirst(
+      writeDown(self, recording.changes),
+      stopping,
+    );
     const { noteId } = recording;
     const words = Option.match(last, {
       onNone: () => [],

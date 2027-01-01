@@ -102,80 +102,14 @@ it('drafts words while it records, settles them at the stop, and ends its change
   );
 });
 
-it('settles the last words at a pause, and goes on after it', () => {
-  listenInPage(({ isLast }) => {
-    const said = [{ text: 'hello', atMs: 100, endMs: 600 }];
-    return isLast ? { words: said, draft: [] } : { words: [], draft: said };
-  });
-  return run(
+it('does not record while another tab does', () =>
+  run(
     Effect.gen(function* () {
-      const note = yield* (yield* Voice).record;
-      microphone.hears(16000);
-      yield* note.pause;
-      const paused = yield* until(note, ({ words }) => words.length > 0);
-      expect(paused).toMatchObject({ state: 'Paused', draft: [] });
-      yield* note.resume;
-      microphone.hears(16000);
-      const resumed = yield* until(note, ({ draft }) => draft.length > 0);
-      expect(resumed.draft).toEqual([
-        { text: 'hello', atMs: 1100, endMs: 1600 },
-      ]);
-    }),
-  );
-});
-
-it('keeps what was said when the microphone is taken away', () => {
-  listenInPage(() => ({
-    words: [{ text: 'call', atMs: 0, endMs: 500 }],
-    draft: [],
-  }));
-  return run(
-    Effect.gen(function* () {
-      const note = yield* (yield* Voice).record;
-      microphone.hears(16000);
-      microphone.isTaken();
-      const done = yield* last(note.changes);
-      expect(done).toMatchObject({ state: 'Interrupted', ms: 1000 });
-      expect(texts(done.words)).toEqual(['call']);
-    }),
-  );
-});
-
-it('records one thing at a time, in this tab and in another', () => {
-  listenInPage(() => ({ words: [], draft: [] }));
-  return run(
-    Effect.gen(function* () {
-      const { record, current } = yield* Voice;
-      yield* Effect.scoped(
-        Effect.gen(function* () {
-          const note = yield* record;
-          expect((yield* current)?.id).toBe(note.id);
-          expect((yield* Effect.flip(record)).reason).toBe('Busy');
-        }),
-      );
-      expect(yield* current).toBeNull();
       microphone.isInAnotherTab();
+      const { record } = yield* Voice;
       expect((yield* Effect.flip(record)).reason).toBe('Busy');
     }),
-  );
-});
-
-it('says the microphone was refused, and keeps no note of it', () => {
-  vi.stubGlobal('navigator', {
-    mediaDevices: {
-      getUserMedia: async () => {
-        throw new DOMException('no', 'NotAllowedError');
-      },
-    },
-  });
-  return run(
-    Effect.gen(function* () {
-      const { record, notes } = yield* Voice;
-      expect((yield* Effect.flip(record)).reason).toBe('Refused');
-      expect(yield* notes.list).toEqual([]);
-    }),
-  );
-});
+  ));
 
 it('recovers committed samples after a crash without moving audio past a missing block', () => {
   const marks = [

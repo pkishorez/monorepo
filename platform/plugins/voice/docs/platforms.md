@@ -22,14 +22,17 @@ builds a WAV in memory, so try long Notes on a phone before relying on them.
   reads the file itself, so no sound passes through the page. The simulator has
   no such engine, and uses TinyASR.
 - Haptics stay on while it records, so a tap may be faintly heard.
-- A phone call pauses the Note. `resume` goes on.
+- A phone call, or Siri, pauses the Note. `resume` goes on.
+- Other headphones, or none, change nothing: it goes on with the microphone there is now.
 
 ## Android app
 
 - The foreground service shows a notification with the app's name and **Stop**.
-  Stopped there, the Note is `Interrupted`.
-- The plugin declares the microphone and service permissions in its own
-  manifest.
+  Stopped there, or with the app swiped away, the Note is `Interrupted`.
+- The plugin declares the microphone, service and notification permissions in its
+  own manifest. It asks for the notification with the microphone, from Android 13,
+  and records without it too.
+- During a phone call Android gives the Note silence. It is not paused.
 
 ## Browsers
 
@@ -49,7 +52,10 @@ clearing the site's data loses them.
 1. Record three phrases, and pause between two. The pause is not in the playback.
 2. Switch apps and lock the phone while speaking. The sound is all there; the
    words catch up after you return.
-3. Refuse the microphone, then allow it and try again. Interrupt with a call.
-4. End the app while it records, and open it again.
-5. Record offline the first time. The sound plays; the words come with `write`
+3. Refuse the microphone, then allow it and try again. Interrupt with a call: the
+   Note is paused, and what was said is kept.
+4. End the app while it records, and open it again. On Android its notification goes
+   with the app.
+5. Put in and take out headphones while speaking. It goes on, with both microphones.
+6. Record offline the first time. The sound plays; the words come with `write`
    once there is a network.

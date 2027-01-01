@@ -21,17 +21,19 @@ export const listenInPage = (answer: (heard: Heard) => Reply) => {
 
 export const plugInMicrophone = () => {
   const held = new Set<string>();
+  let isAllowed = true;
   const port = {
     onmessage: vi.fn<(event: { data: Int16Array | null }) => void>(),
     postMessage: () => port.onmessage({ data: null }),
   };
+  const contexts = new Set<{ state: string }>();
   const track = { stop: () => {}, onended: () => {} };
   vi.stubGlobal('navigator', {
     mediaDevices: {
-      getUserMedia: async () => ({
-        getTracks: () => [track],
-        getAudioTracks: () => [track],
-      }),
+      getUserMedia: async () => {
+        if (!isAllowed) throw new DOMException('no', 'NotAllowedError');
+        return { getTracks: () => [track], getAudioTracks: () => [track] };
+      },
     },
     locks: {
       query: async () => ({ held: [...held].map((name) => ({ name })) }),
@@ -51,6 +53,9 @@ export const plugInMicrophone = () => {
     'AudioContext',
     class {
       state = 'running';
+      constructor() {
+        contexts.add(this);
+      }
       audioWorklet = { addModule: async () => {} };
       createMediaStreamSource() {
         return { connect: (node: unknown) => node };
@@ -63,6 +68,7 @@ export const plugInMicrophone = () => {
       }
       async close() {
         this.state = 'closed';
+        contexts.delete(this);
       }
     },
   );
@@ -76,6 +82,11 @@ export const plugInMicrophone = () => {
   return {
     hears: (frames: number) =>
       port.onmessage({ data: new Int16Array(frames).fill(3000) }),
+    hearsSound: (data: Int16Array) => port.onmessage({ data }),
+    isCalled: () => contexts.forEach((one) => (one.state = 'interrupted')),
+    isRefused: () => {
+      isAllowed = false;
+    },
     isTaken: () => track.onended(),
     isInAnotherTab: () => held.add('kestack-voice'),
   };

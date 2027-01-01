@@ -77,8 +77,13 @@ const Prompt = Schema.Struct({
 
 const NotSent = Schema.Struct({ ...Prompt.fields, why: Why });
 
+const Unwritten = Schema.Struct({ noteId: NoteId, why: Why, words: Words });
+
 const Notice = Schema.TaggedUnion({
-  ThrownAway: { text: Schema.String },
+  ThrownAway: {
+    text: Schema.String,
+    unwritten: Schema.NullOr(Unwritten),
+  },
   Kept: {},
   CutOff: {},
 });
@@ -123,8 +128,8 @@ export const ComposerShape = Actor.define('Composer', {
     Still: {},
     Talking: { talkId: TalkId, ...Said, preparing: Preparing },
     Finishing: { talkId: TalkId, ...Said, next: Then },
-    Unwritten: { noteId: NoteId, why: Why, ...Said },
-    Rewriting: { noteId: NoteId, ...Said },
+    Unwritten: { ...Unwritten.fields, draft: Words },
+    Rewriting: { ...Unwritten.fields, draft: Words },
   },
   message: {
     Went,
@@ -144,7 +149,7 @@ export const ComposerShape = Actor.define('Composer', {
     }),
     UndoAsked: Schema.Struct({}).annotate({
       title: 'Undo',
-      description: 'Brings back the words that were just thrown away.',
+      description: 'Brings back what was just thrown away.',
     }),
     WriteAsked: Schema.Struct({}).annotate({
       title: 'Write it down again',
@@ -194,7 +199,7 @@ export const ComposerShape = Actor.define('Composer', {
     }),
     Heard: { ...Said, preparing: Preparing },
     Written: { words: Words, isCutOff: Schema.Boolean },
-    NotWritten: { noteId: NoteId, why: Why, words: Words },
+    NotWritten: Unwritten,
     NotHeard: { why: Why },
     MicrophoneTaken: {},
     Started: { promptId: PromptId },
@@ -220,4 +225,5 @@ export const ComposerShape = Actor.define('Composer', {
 export { ChatId, NotSent, Prompt };
 
 export type Prompt = typeof Prompt.Type;
+export type Unwritten = typeof Unwritten.Type;
 export type Setup = typeof Setup.Type;

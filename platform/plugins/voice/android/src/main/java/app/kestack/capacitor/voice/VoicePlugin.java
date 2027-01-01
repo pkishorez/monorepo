@@ -17,7 +17,10 @@ import java.util.UUID;
 
 @CapacitorPlugin(
     name = "KestackVoice",
-    permissions = { @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }) }
+    permissions = {
+        @Permission(alias = "microphone", strings = { Manifest.permission.RECORD_AUDIO }),
+        @Permission(alias = "notification", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
 )
 public class VoicePlugin extends Plugin {
 
@@ -44,7 +47,7 @@ public class VoicePlugin extends Plugin {
     @PluginMethod
     public void start(PluginCall call) {
         if (getPermissionState("microphone") == PermissionState.GRANTED) granted(call);
-        else requestPermissionForAlias("microphone", call, "granted");
+        else requestPermissionForAliases(new String[] { "microphone", "notification" }, call, "granted");
     }
 
     @PermissionCallback

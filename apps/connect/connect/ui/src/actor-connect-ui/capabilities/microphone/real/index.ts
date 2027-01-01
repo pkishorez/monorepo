@@ -55,13 +55,23 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
           return {
             noteId: note.id,
             changes: note.changes.pipe(
-              Stream.tap(({ state, ms, wave }) =>
-                state === 'Recording'
-                  ? self.send({ _tag: 'TalkHeard', talkId, ms, wave })
-                  : Effect.void,
+              Stream.tap(({ state, ms, wave }) => {
+                if (state === 'Recording')
+                  return self.send({ _tag: 'TalkHeard', talkId, ms, wave });
+                return state === 'Paused' ? note.stop : Effect.void;
+              }),
+              Stream.mapAccum(
+                () => false,
+                (wasPaused, now) => {
+                  const isCut = wasPaused || now.state === 'Paused';
+                  return [
+                    isCut,
+                    [isCut ? { ...now, state: 'Interrupted' as const } : now],
+                  ];
+                },
               ),
             ),
-            stop: Effect.andThen(Effect.ignore(note.stop), leave),
+            stop: Effect.andThen(note.stop, leave),
             keep: Ref.set(unkept, null),
             lost: self
               .until(({ state }) => lostTo(state.talk, talkId) !== null)

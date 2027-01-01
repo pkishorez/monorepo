@@ -25,9 +25,12 @@ closed on every device.
   is removed, the chat can be read and not gone on with.
 - **It keeps its own settings.** A new chat starts with the model and thinking its agent is
   set to. From then on only the User changes them, in the chat, and what the agent is set
-  to later is for new chats. A change counts from the next message.
+  to later is for new chats. A change counts from the next message, which then waits for the
+  reply under way to end, as an agent can't change halfway.
 - **A new chat may start from a Favourite**: an agent, a model and how it thinks, kept by
-  the User in Cloud. One for an agent this Computer has not got says so, and can't be picked.
+  the User in Cloud. One for an agent this Computer has not got is not shown there. Picked
+  for another Computer that turns out not to have it, nothing can be sent until the User
+  picks another: Connect never uses another agent in its place.
 - **What is said is written down on the device**, never on the Computer and never in Cloud:
   by the phone itself where it can, else by a small model in the page. Only the words are sent.
 - **Which settings there are depends on the agent.** All have a model and

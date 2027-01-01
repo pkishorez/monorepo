@@ -131,6 +131,22 @@ export const helper: Ask = {
   unless: [facts.signedOut, facts.codex, facts.antigravity],
 };
 
+export const buildJob: Endless = {
+  prompt: 'Build my site',
+  begins: 'The build is done.',
+  goesOn: day(4),
+  about: 'It starts a job, and goes on by itself when that ends',
+  answer: [
+    { plays: 'job' },
+    { plays: 'wakes' },
+    {
+      says: `The build is done.\n\n${days(60)}\n\nI looked at every page.`,
+    },
+  ],
+  ends: 'I looked at every page.',
+  unless: [facts.signedOut, facts.codex, facts.antigravity],
+};
+
 export const overloadedInbox: Lasting = {
   prompt: 'Sum up my inbox',
   begins: 'I look through your new messages.',
