@@ -414,7 +414,12 @@ describe('Playing', () => {
     story((s) => {
       plays(s);
       expect(flowSaid(seen(s))).toBe('Preparing');
-      s.send(at(0)).emitted(preparing(0)).send({ _tag: 'Paused' });
+      s.send({
+        _tag: 'Reached',
+        at: { step: 0, act: null, at: 0, isSettingUp: true },
+      })
+        .emitted(preparing(0))
+        .send({ _tag: 'Paused' });
       expect(flowSaid(seen(s))).toBe('Preparing');
       expect(s.state).toMatchObject({ isPaused: true });
       s.send({ _tag: 'Resumed' }).emitted(started);
@@ -555,11 +560,10 @@ describe('The states of a component', () => {
         name: 'setSpeed',
         args: { speed: 1 },
       });
-      s.resolve('setSpeed', undefined)
-        .send(still(2))
-        .emitted(isIn(1, 2))
-        .send({ _tag: 'Played' })
-        .emitted(isIn(1, 1, true));
+      expect(flowSaid(seen(s))).toBe('Playing');
+      s.resolve('setSpeed', undefined).send(still(2)).emitted(isIn(1, 2));
+      expect(flowSaid(seen(s))).toBe('2 of 2');
+      s.send({ _tag: 'Played' }).emitted(isIn(1, 1, true));
       expect(s.state).toMatchObject({ from: 1, stops: [2] });
       s.send({ _tag: 'Stopped' }).emitted(unmarked);
       expect(s.model.flow).toBe(PAGE);

@@ -17,7 +17,7 @@ const drawAt = (hole: HTMLElement, { left, top, right, bottom }: Edges) => {
   hole.style.height = `${bottom - top + ROOM * 2}px`;
 };
 
-export const useLit = (of: ReadonlyArray<Spot> | null) => {
+export const useLit = (of: ReadonlyArray<Spot> | null, isOn: boolean) => {
   const hole = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (of === null) return;
@@ -38,11 +38,11 @@ export const useLit = (of: ReadonlyArray<Spot> | null) => {
       );
       const at = hole.current;
       if (at === null) return;
-      at.style.opacity = edges === null ? '0' : '1';
-      if (edges !== null) drawAt(at, edges);
+      at.style.opacity = edges !== null && isOn ? '1' : '0';
+      if (edges !== null && isOn) drawAt(at, edges);
     };
     frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
-  }, [of]);
+  }, [of, isOn]);
   return hole;
 };

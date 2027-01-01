@@ -95,6 +95,10 @@ _Avoid_: toolbar, player, panel
 The app being opened for a Flow, before its first Step. A pill just above the Button says so, and counts the seconds; for a component's states, the Strip says it.
 _Avoid_: loading, setup, opening
 
+**Title**:
+The name of what comes next, over the whole app while it is prepared. No title between two states means the one went on into the other.
+_Avoid_: splash, loading screen, curtain (that is its code)
+
 **Flagged**, **Changed**:
 Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.
 _Avoid_: new, unread, modified

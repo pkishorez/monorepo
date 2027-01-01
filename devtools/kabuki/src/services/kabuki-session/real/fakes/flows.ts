@@ -7,6 +7,8 @@ import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts'
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
 import { acting, NO_HANDS } from '../acting/acting.ts';
+import { curtain, NO_CURTAIN } from '../acting/curtain.ts';
+import type { Title } from '../acting/curtain.ts';
 import { hasSound, keepSound, play } from '../acting/sounds.ts';
 
 type FlowCalls = Pick<
@@ -34,6 +36,19 @@ const stageFor = (app: AppRuntime, world: FakeWorld) => {
   stages.set(app, made);
   return made;
 };
+
+const titleIn =
+  (world: FakeWorld, story: ReadonlyArray<string>) =>
+  (step: number): Title => {
+    const flow = Flow.list(world).flows.find(
+      (one) => one.kind !== 'group' && one.story.join() === story.join(),
+    );
+    const state = flow?.states?.find((one) => one.step >= step);
+    if (flow === undefined) return { of: null, name: 'Your flow' };
+    return state === undefined
+      ? { of: null, name: flow.name }
+      : { of: flow.name, name: state.name };
+  };
 
 export const flowCalls = (
   app: AppRuntime,
@@ -67,16 +82,29 @@ export const flowCalls = (
                     play(sound, tune);
                     Queue.offerUnsafe(queue, { _tag: 'Heard', sound, tune });
                   });
+            const title = titleIn(world, story);
+            const { falls, isRead, lifts } =
+              speed === 'instant' ? NO_CURTAIN : yield* curtain;
+            yield* falls(title(stops[0] ?? from));
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
               stops,
               onTouch: hands.acts,
               onProgress: (at) =>
-                Effect.andThen(
-                  at.isStill ? hands.rest : Effect.void,
-                  Effect.asVoid(Queue.offer(queue, { _tag: 'At', at })),
-                ),
+                Effect.gen(function* () {
+                  if (at.isStill || at.isSettingUp) yield* hands.rest;
+                  const tell = Queue.offer(queue, { _tag: 'At', at });
+                  if (at.isSettingUp) {
+                    yield* tell;
+                    return yield* falls(title(at.step));
+                  }
+                  yield* isRead;
+                  const isOfStates = stops.length > 0;
+                  if (isOfStates) yield* tell;
+                  yield* lifts;
+                  if (!isOfStates) yield* tell;
+                }),
             });
             yield* Queue.offer(queue, { _tag: 'Ended', report });
           }).pipe(Effect.scoped, turns.withPermits(1)),
