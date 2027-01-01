@@ -1,10 +1,13 @@
 import { Clock, Effect, Schema } from 'effect';
 import type { Context } from 'effect';
 import type { AssistantData, ChatRecord, Said } from '../contract/index.ts';
+import { workOf } from './work.ts';
 
 export const Past = Schema.Struct({
   chats: Schema.Int,
   messages: Schema.Int,
+  steps: Schema.optionalKey(Schema.Int),
+  agents: Schema.optionalKey(Schema.Int),
 });
 
 const HOUR = 3_600_000;
@@ -45,6 +48,7 @@ const turnsOf = (
   title: string,
   turns: number,
   saidAt: number,
+  work: (turn: number) => ReadonlyArray<Said['data']>,
 ): ReadonlyArray<Said> =>
   Array.from({ length: turns }, (_, turn): ReadonlyArray<Said> => {
     const run = `${chatId}/${turn}`;
@@ -64,6 +68,7 @@ const turnsOf = (
         prompt: turn === 0 ? title : `And step ${turn + 1}?`,
         images: [],
       }),
+      ...work(turn).map(record),
       record({
         type: 'text',
         block: run,
@@ -78,7 +83,7 @@ const turnsOf = (
 
 export const writePast = (
   { keepChat, say }: Context.Service.Shape<typeof AssistantData>,
-  { chats, messages }: typeof Past.Type,
+  { chats, messages, steps = 0, agents = 0 }: typeof Past.Type,
 ) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
@@ -102,7 +107,8 @@ export const writePast = (
       };
       yield* keepChat(chat);
       const turns = at === 0 ? Math.ceil(messages / 2) : 1;
-      for (const said of turnsOf(chatId, title, turns, saidAt))
+      const work = at === 0 ? workOf({ turns, steps, agents }) : () => [];
+      for (const said of turnsOf(chatId, title, turns, saidAt, work))
         yield* say(chatId, said, null);
     }
   });
