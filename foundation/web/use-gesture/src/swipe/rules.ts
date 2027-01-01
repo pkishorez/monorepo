@@ -155,6 +155,12 @@ export const reversed = (
   furthest: number,
 ) => reversal !== undefined && furthest - offset > reversal;
 
+/**
+ * How fast something is let go of, in px/s, from where it was over the last
+ * 100ms; 0 once it has rested.
+ *
+ * `add` a value as it moves, then ask `at` the moment it is let go of.
+ */
 export const createVelocity = () => {
   let samples: Array<{ readonly t: number; readonly value: number }> = [];
   return {

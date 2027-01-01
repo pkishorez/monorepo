@@ -110,6 +110,11 @@ wide window, and shows that package's own lessons; the button at its top switche
 to another package (`package/package-menu.tsx`). Both are one `MenuPanel` from
 `shared/menu/`.
 
+On a phone a swipe right opens it too. Safari tells a page nothing of a finger
+that lands while the phone itself glides the page, so on the homepage Lenis moves
+the page under a finger and glides it (`smoothScroll` in `factory/use-reel.ts`),
+and a swipe is heard at any moment.
+
 ## How a package is explained
 
 A package has one page, in three parts: **Big picture** says what it is,

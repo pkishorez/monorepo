@@ -1,13 +1,15 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
-import Lenis from 'lenis';
+import Lenis, { type VirtualScrollData } from 'lenis';
 import 'lenis/dist/lenis.css';
 import { type MotionValue, useMotionValue } from 'motion/react';
+import { createVelocity } from '@kestack/use-gesture';
 import type { Reel } from './reel.ts';
 import { LAST, TURNS, WORLD } from './scenes.ts';
 
 const CLOSE = 0.0004;
 const SOFT = 0.085;
 const TOUCH = 0.09;
+const GLIDE = 0.5;
 const CALM = 12;
 const GAP = 6;
 const EDGE = 30;
@@ -20,6 +22,30 @@ const longOf = (host: HTMLElement | null) =>
   );
 
 const isPageFree = () => document.documentElement.style.overflow !== 'hidden';
+
+const smoothScroll = () => {
+  const speed = createVelocity();
+  let moved = 0;
+  const lenis = new Lenis({
+    lerp: SOFT,
+    autoRaf: false,
+    syncTouch: true,
+    virtualScroll: ({ deltaY, event }: VirtualScrollData) => {
+      if (!isPageFree()) return false;
+      if (event.type === 'touchstart') return true;
+      if (event.defaultPrevented) return false;
+      if (event.type === 'touchmove') {
+        moved += deltaY;
+        speed.add(event.timeStamp, moved);
+      }
+      if (event.type !== 'touchend') return true;
+      const glide = speed.at(event.timeStamp, moved) * GLIDE;
+      lenis.scrollTo(lenis.scroll + glide, { lerp: 1 / (60 * GLIDE) });
+      return false;
+    },
+  });
+  return lenis;
+};
 
 export const useReel = (
   still: boolean,
@@ -61,9 +87,7 @@ export const useReel = (
         return { half: width / 2, high: height + GAP };
       });
     };
-    const lenis = still
-      ? null
-      : new Lenis({ lerp: SOFT, autoRaf: false, virtualScroll: isPageFree });
+    const lenis = still ? null : smoothScroll();
     smooth.current = lenis;
     const late = matchMedia('(pointer: coarse)').matches ? TOUCH : 0;
 

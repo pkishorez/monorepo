@@ -57,6 +57,7 @@ pnpm add @kestack/use-gesture react
 | `useForwardSwipe`  | The screen just gone back from, drawn back in 1:1 from the right edge by a swipe left, to go forward to it.                                                                                                                                         |
 | `usePullToRefresh` | A swipe down at the top of a list that the indicator follows, refreshing when let go past its distance.                                                                                                                                             |
 | `tension`          | Capped tension: px pulled past a limit, as the px something moves, each giving less and never reaching it.                                                                                                                                          |
+| `createVelocity`   | How fast something is let go of, in px/s, steady over the last 100ms and 0 once it rests: `add(time, value)` as it moves, then `at(time, value)`.                                                                                                   |
 
 ### `@kestack/use-gesture/types`
 

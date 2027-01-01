@@ -26,7 +26,8 @@ import {
 } from '@kestack/use-gesture';
 ```
 
-The root also exports `useBackSwipe`, `useForwardSwipe` and `tension`.
+The root also exports `useBackSwipe`, `useForwardSwipe`, `tension` and
+`createVelocity`.
 Options and results are inferred where a hook is called. For code that
 passes them on, `@kestack/use-gesture/types` has `Pointer`, `Pointers`,
 `Direction`, and each hook's options and result, such as `SidebarOptions`

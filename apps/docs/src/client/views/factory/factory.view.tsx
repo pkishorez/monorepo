@@ -342,7 +342,7 @@ function FactoryPage() {
   return (
     <motion.div
       data-ui-theme={theme}
-      className="dusk isolate text-foreground"
+      className="dusk isolate text-foreground in-[.lenis]:touch-none"
       style={{
         height: `${(LAST * SCREENS + 1) * 100}svh`,
         ...nightIs(night),
