@@ -28,10 +28,10 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Thirty-two components so far: Button, Menu, Context menu and Command; Copy button;
+Thirty-three components so far: Button, Menu, Context menu and Command; Copy button;
 Tabs; Field, Input and Select; Checkbox, Radio group, Switch and Slider; Segmented
 control; Popover, Dialog and Drawer; the Launcher; Tooltip and Collapsible; Toast,
-Spinner and Loader; Skeleton and Empty; Avatar, Badge, Kbd and Scroll area. Eighteen blocks:
+Spinner and Loader; Skeleton and Empty; Avatar, Badge, Brand icons, Kbd and Scroll area. Eighteen blocks:
 the Sidebar, the Header, the Page and the Tab Bar; the Gallery, the List and the
 Swipe row; the Watch; Code and Markdown; Chat and the Prompt editor; Status dot,
 Freshness and Stale banner; the Voice field; the Thumb Picker; the Account Switcher.

@@ -1,3 +1,3 @@
-export { favouritesShown, modelChosen } from './favourites.ts';
+export { favouriteChosen, favouritesShown, modelChosen } from './favourites.ts';
 export { noAccountSaid } from './no-account.ts';
-export { agentsShown, FAVOURITES, tabNow } from './tabs.ts';
+export { agentsShown, mostRows, tabNow } from './tabs.ts';

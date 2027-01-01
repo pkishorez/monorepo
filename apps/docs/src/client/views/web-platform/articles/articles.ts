@@ -65,6 +65,9 @@ import scrollArea, {
   headings as scrollAreaHeadings,
 } from './components/scroll-area/scroll-area.mdx';
 import badge, { headings as badgeHeadings } from './components/badge/badge.mdx';
+import brandIcons, {
+  headings as brandIconsHeadings,
+} from './components/brand-icons/brand-icons.mdx';
 import kbd, { headings as kbdHeadings } from './components/kbd/kbd.mdx';
 import avatar, {
   headings as avatarHeadings,
@@ -197,6 +200,7 @@ export const WEB_PLATFORM: Record<Slug, Page> = {
   empty: page(empty, emptyHeadings),
   badge: page(badge, badgeHeadings),
   kbd: page(kbd, kbdHeadings),
+  'brand-icons': page(brandIcons, brandIconsHeadings),
   avatar: page(avatar, avatarHeadings),
   resizable: page(resizable, resizableHeadings),
   'account-switcher': page(accountSwitcher, accountSwitcherHeadings),

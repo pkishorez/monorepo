@@ -1,0 +1,31 @@
+import { ThemeSwitch, Lab } from '../../shared/panel/index.ts';
+import { Logos } from './components/logos.tsx';
+
+The logos of the AI companies an app signs in to, such as Claude, ChatGPT
+and Gemini, each a component of its own.
+
+<ThemeSwitch />
+
+<Lab hint="Check each logo against another theme.">
+  <Logos />
+</Lab>
+
+## How it works
+
+```tsx
+import { ClaudeIcon } from '@kestack/web-platform/ui/components/brand-icons';
+
+<ClaudeIcon className="size-5" />;
+```
+
+A logo is as large as the text around it, until a class gives it a size. One
+with a color of its own, such as Claude, DeepSeek and Gemini, keeps it. Any
+other takes the color of the text, so it reads in every theme.
+
+It is hidden from screen readers: write the name beside it.
+
+## Where they come from
+
+The shapes are those of [Lobe Icons](https://github.com/lobehub/lobe-icons),
+under the MIT license. Each logo belongs to its company: show it only for what
+it stands for, and never change its shape.

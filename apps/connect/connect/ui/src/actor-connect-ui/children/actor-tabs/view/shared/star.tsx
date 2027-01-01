@@ -20,7 +20,7 @@ export function Star({
       aria-pressed={isOn}
       aria-label={`${model} in Favourites`}
       className={cn(
-        'relative text-muted-foreground [&_svg]:size-5',
+        'relative end-0.5 -my-2.5 text-muted-foreground [&_svg]:size-5',
         isOn && 'text-star hover:text-star! [&_svg]:fill-current',
       )}
       onClick={() => onSwitch(!isOn)}

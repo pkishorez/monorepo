@@ -20,7 +20,7 @@ const KEPT = {
 
 export const Models = ModelsShape.build({
   init: () => ({
-    model: { tab: null, wanted: '', unfolded: [], opened: null, refused: null },
+    model: { tab: null, wanted: '', opened: null, refused: null },
   }),
   data: {
     favourites: KnownFavourites.read(({ props }) => ({
@@ -29,11 +29,8 @@ export const Models = ModelsShape.build({
   },
   on: {
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
-    TabPicked: ({ tab }) => ({ model: { tab } }),
+    TabPicked: ({ tab }) => ({ model: { tab, wanted: '' } }),
     Searched: ({ text }) => ({ model: { wanted: text } }),
-    Unfolded: ({ agentId }, { model }) => ({
-      model: { unfolded: [...model.unfolded, agentId] },
-    }),
     FavouriteSwitched: ({ agentId, model, isOn }, self) => {
       const { account, computer, agents } = self.props;
       const { computerId } = computer;

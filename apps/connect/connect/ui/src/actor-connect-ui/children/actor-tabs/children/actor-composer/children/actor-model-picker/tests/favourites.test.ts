@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentSeen } from '../../../../../../../../replica/index.ts';
-import { favouriteFor } from '../../../../../shared/index.ts';
+import { FAVOURITES, favouriteFor } from '../../../../../shared/index.ts';
 import {
   agentsShown,
-  FAVOURITES,
+  favouriteChosen,
   favouritesShown,
   modelChosen,
   tabNow,
@@ -66,7 +66,8 @@ const picker = ({
     },
     model: { tab, refused: null },
     data: { favourites: { value: { _tag: 'Success', value: { favourites } } } },
-  }) as unknown as Parameters<typeof tabNow>[0];
+  }) as unknown as Parameters<typeof tabNow>[0] &
+    Parameters<typeof favouritesShown>[0];
 
 const shown = (given: Parameters<typeof picker>[0]) =>
   favouritesShown(picker(given)).map(
@@ -101,6 +102,24 @@ describe('the model', () => {
         settings: { model: 'opus', effort: null, speed: null },
       }),
     ).toBe('opus');
+  });
+});
+
+describe('the Favourite in use', () => {
+  it('is the one with the account and the model of the chat', () => {
+    const { data, props } = picker();
+    const chosen = (model: string) =>
+      favouriteChosen({
+        data,
+        props: { ...props, settings: { model, effort: null, speed: null } },
+      });
+    expect(chosen('opus')).toBe(
+      favouritesShown(picker()).find(
+        ({ agent: { agentId }, model }) =>
+          agentId === 'claude' && model === 'opus',
+      )?.key,
+    );
+    expect(chosen('sonnet')).toBe('');
   });
 });
 

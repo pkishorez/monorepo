@@ -6,18 +6,12 @@ import {
   TrailBack,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
-import {
-  Tabs,
-  TabsList,
-  TabsPanel,
-  TabsPanels,
-  TabsTab,
-} from '@kestack/web-platform/ui/components/tabs';
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import { awayLine } from '../../../../../../../../../../../shared/index.ts';
 import type { ModelsShape } from '../shape.ts';
+import { ModelTabs } from '../../../../../../../../../view/shared/index.ts';
 import { tabNow } from '../shared/index.ts';
-import { All } from './all.tsx';
+import { AccountModels } from './account-models.tsx';
 import { Favourites } from './favourites.tsx';
 
 export function Body(self: ViewPropsOf<typeof ModelsShape>) {
@@ -39,28 +33,13 @@ export function Body(self: ViewPropsOf<typeof ModelsShape>) {
               </Header>
             }
           >
-            <Tabs
-              value={tabNow(self)}
-              onValueChange={(tab) =>
-                send({
-                  _tag: 'TabPicked',
-                  tab: tab === 'All' ? 'All' : 'Favourites',
-                })
-              }
-            >
-              <TabsList aria-label="Which models">
-                <TabsTab value="Favourites">Favourites</TabsTab>
-                <TabsTab value="All">All</TabsTab>
-              </TabsList>
-              <TabsPanels>
-                <TabsPanel value="Favourites">
-                  <Favourites {...self} />
-                </TabsPanel>
-                <TabsPanel value="All">
-                  <All {...self} />
-                </TabsPanel>
-              </TabsPanels>
-            </Tabs>
+            <ModelTabs
+              tab={tabNow(self)}
+              agents={props.agents}
+              onTab={(tab) => send({ _tag: 'TabPicked', tab })}
+              favourites={<Favourites {...self} />}
+              modelsOf={(agent) => <AccountModels {...self} agent={agent} />}
+            />
           </Page>
         </TrailScreen>
       </Trail>

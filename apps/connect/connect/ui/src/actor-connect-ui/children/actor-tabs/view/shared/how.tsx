@@ -7,7 +7,6 @@ import { Slider } from '@kestack/web-platform/ui/components/slider';
 import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type { AgentSeen, ChatSettings } from '../../../../../replica/index.ts';
 import { AUTOMATIC, EFFORTS, effortsOf, speedsOf } from '../../shared/index.ts';
-import { CARD_CLASS, CARD_ROW_CLASS } from './card.ts';
 
 const STANDARD = 'Standard';
 
@@ -26,7 +25,7 @@ export function How({
   const hasSpeeds = speedsOf(agent, settings.model).length > 0;
   if (!hasEfforts && !hasSpeeds) return null;
   return (
-    <fieldset disabled={isOff} className={CARD_CLASS}>
+    <fieldset disabled={isOff} className="flex shrink-0 flex-col gap-1">
       {hasEfforts && <Thinking {...setting} />}
       {hasSpeeds && <Speed {...setting} />}
     </fieldset>
@@ -42,7 +41,7 @@ function Thinking({ agent, settings, onSettings }: Setting) {
   };
   const at = Math.max(0, steps.indexOf(settings.effort));
   return (
-    <div className="px-4 pt-3 pb-1">
+    <div>
       <p aria-hidden className="flex justify-between text-control">
         Thinking
         <span className="text-muted-foreground">{nameAt(at)}</span>
@@ -110,7 +109,7 @@ function Row({
   readonly children: ReactNode;
 }) {
   return (
-    <div className={CARD_ROW_CLASS}>
+    <div className="flex min-h-11 items-center gap-3 text-control">
       <p aria-hidden className="min-w-0 flex-1 truncate">
         {name}
         {about !== undefined && (

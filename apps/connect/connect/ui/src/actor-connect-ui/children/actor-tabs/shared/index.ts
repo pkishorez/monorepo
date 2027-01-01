@@ -34,6 +34,7 @@ export {
 } from './changes.ts';
 export { agentOf, agentsSeen, chatSeen, chatsSeen } from './chats.ts';
 export {
+  FAVOURITES,
   favouriteFor,
   favouritesOn,
   favouritesSeen,

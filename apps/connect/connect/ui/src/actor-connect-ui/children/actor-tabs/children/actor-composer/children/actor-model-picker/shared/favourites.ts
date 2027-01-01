@@ -20,3 +20,10 @@ export const favouritesShown = (self: Pick<Self, 'data' | 'props'>) => {
     (one) => isNew || one.agent.agentId === agent?.agentId,
   );
 };
+
+export const favouriteChosen = (self: Pick<Self, 'data' | 'props'>) =>
+  favouritesShown(self).find(
+    ({ agent, model }) =>
+      agent.agentId === self.props.agent?.agentId &&
+      model === modelChosen(self.props),
+  )?.key ?? '';

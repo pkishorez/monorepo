@@ -33,18 +33,14 @@ export function ComputerMenu({
         render={
           <Button
             variant="ghost"
-            className="h-13 min-w-0 flex-1 justify-start rounded-surface px-3 [&>span]:flex-1"
+            className="h-11 min-w-0 flex-1 justify-start [&>span]:flex-1"
+            flush="start"
             aria-label={`Computer, ${computer.name}`}
           />
         }
       >
-        <MonitorIcon aria-hidden className="size-5!" />
-        <span className={TWO_LINES_CLASS}>
-          <span className="truncate text-control font-medium">
-            {computer.name}
-          </span>
-          <span className="text-caption text-muted-foreground">Runs here</span>
-        </span>
+        <MonitorIcon aria-hidden className="ms-0.5 me-1.5 size-5!" />
+        <span className="truncate text-left">{computer.name}</span>
         <ChevronsUpDownIcon aria-hidden className="text-muted-foreground" />
       </MenuTrigger>
       <MenuContent align="start" side="top" className="min-w-72">

@@ -364,13 +364,16 @@ export const starsTwo = computers.step('Stars Sonnet and Opus', {
     Act.click(role('tab', { name: 'Favourites' })),
   ],
   to: modelsPage,
-  see: [text('New chats start with'), text('Then')],
+  see: [
+    text('New chats start with Sonnet.'),
+    button('Opus, Claude · Automatic'),
+  ],
   unless: [...AWAY, facts.several, facts.signedOut, ...NOT_READY],
   gives: [facts.favourites],
 });
 
 export const makesOpusFirst = modelsPage.step('Lets Opus start new chats', {
   do: [press('Opus, Claude · Automatic'), press('Start new chats with it')],
-  see: [button('Start new chats with it').absent()],
+  see: [text('New chats start with Opus.')],
   needs: [facts.favourites],
 });
