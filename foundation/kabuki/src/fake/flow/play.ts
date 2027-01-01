@@ -32,6 +32,12 @@ export interface Progress {
   readonly act: number | null;
   /** The seconds since it opened, on the world's clock. */
   readonly at: number;
+  /**
+   * All that the Step must show is there.
+   *
+   * Told only when it is watched.
+   */
+  readonly isDone?: true;
   /** It stands still after this Step, until the clock is given a speed again. */
   readonly isStill?: true;
   /** What is watched has not begun: the app opens, or gets at once to where it begins. */
@@ -75,8 +81,6 @@ const PATIENCE = 5_000;
 const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
-const LOOK = 100;
-const REST = 300;
 const TYPED_IN = 3;
 
 type Why = string | undefined;
@@ -109,15 +113,6 @@ const driven = <A, E>(
         ),
       )
     : effect;
-
-const stay = (hands: Hands, millis: number): Effect.Effect<void> => {
-  if (!hands.isInstant) return hands.clock.sleep(Duration.millis(millis));
-  return Effect.gen(function* () {
-    const until = hands.clock.now() + millis;
-    while (hands.clock.now() < until)
-      yield* hop(hands, until - hands.clock.now());
-  });
-};
 
 const until = (hands: Hands, whyNot: Effect.Effect<Why>): Effect.Effect<Why> =>
   Effect.gen(function* () {
@@ -379,7 +374,6 @@ export const play = (
       if (isAtOnce(step)) clock.setSpeed(0);
       else if (isAtOnce(step - 1)) clock.setSpeed(pace as number);
     };
-    const isWalked = stops.length > 0;
     const stand = (step: number) =>
       Effect.gen(function* () {
         if (!stops.includes(step)) return;
@@ -388,7 +382,6 @@ export const play = (
         yield* clock.sleep(Duration.millis(1));
         pace = clock.speed();
       });
-    const restBefore = (step: number) => (isWalked && step !== from ? 0 : REST);
     const tell = (progress: Progress) => {
       if (progress.step < from) return Effect.void;
       const isSettingUp = speed !== 'instant' && isAtOnce(progress.step);
@@ -428,15 +421,13 @@ export const play = (
           return failed(step, opened.failure.act, opened.failure.reason);
         runtime = opened.success;
       } else {
+        if (path[step - 1]?._tag === 'Opening') setPaceAt(step);
         yield* tell({ step, act: one.do.length > 0 ? 0 : null, at: now() });
         setPaceAt(step);
-        if (!hands.isInstant) yield* stay(hands, restBefore(step));
+        if (!hands.isInstant) yield* clock.sleep(Duration.millis(1));
         mark(step, { from: now() });
         for (const [act, what] of one.do.entries()) {
-          if (act > 0) {
-            yield* tell({ step, act, at: now() });
-            if ('locator' in what && !hands.isInstant) yield* stay(hands, LOOK);
-          }
+          if (act > 0) yield* tell({ step, act, at: now() });
           const why = yield* done(stage, hands, what);
           if (why !== undefined)
             return failed(step, act, `${labelOf(what)}: ${why}`);
@@ -449,6 +440,8 @@ export const play = (
         one._tag === 'Opening' ? one : { ...one, at: one.to },
       );
       if (why !== undefined) return failed(step, null, why);
+      if (!hands.isInstant)
+        yield* tell({ step, act: null, at: now(), isDone: true });
       mark(step, { ok: true, to: now() });
       yield* stand(step);
     }

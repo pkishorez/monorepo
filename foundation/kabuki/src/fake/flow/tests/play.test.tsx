@@ -122,6 +122,21 @@ describe('playing a Flow', () => {
     ]);
   });
 
+  it('tells a Step done once all it must show is there, and only when watched', async () => {
+    const toldAt = async (speed: Speed) => {
+      const done: Array<readonly [number, boolean]> = [];
+      await play([start, asks('tea', 10)], speed, ({ step, isDone }) =>
+        Effect.sync(() => {
+          if (isDone)
+            done.push([step, element.textContent?.includes('tea') ?? false]);
+        }),
+      );
+      return done;
+    };
+    expect(await toldAt(20)).toEqual([[1, true]]);
+    expect(await toldAt('instant')).toEqual([]);
+  });
+
   it('waits for whoever shows each touch, when watched, and tells none at Instant', async () => {
     const told = async (speed: Speed) => {
       const all: Array<string> = [];
@@ -183,6 +198,26 @@ describe('playing a Flow', () => {
     );
     expect(ok).toBe(true);
     expect(told[0]).toBe(0);
+  });
+
+  it('opens the app at the time it really is, however long its clock stood still', async () => {
+    const stage = Flow.stage(app, world);
+    stage.clock.setSpeed(0);
+    await expect.poll(() => Date.now() - stage.clock.now()).toBeGreaterThan(50);
+    const behind = await Effect.runPromise(
+      Effect.gen(function* () {
+        let most = 0;
+        yield* Flow.play(stage, [start], {
+          speed: 20,
+          onProgress: ({ isDone }) =>
+            Effect.sync(() => {
+              if (isDone) most = Date.now() - stage.clock.now();
+            }),
+        });
+        return most;
+      }),
+    );
+    expect(behind).toBeLessThan(50);
   });
 
   it('gets to a later Step at once, stands still there, and goes on when time does', async () => {

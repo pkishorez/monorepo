@@ -65,6 +65,11 @@ export const stage = (app: Reopens, world: Controlled): FlowStage => {
       Context.add(Clock.Clock, clock),
     ),
   );
+  const caughtUp = (before: Effect.Effect<void, string>) =>
+    Effect.suspend(() => {
+      clock.forward(Date.now() - clock.now());
+      return before;
+    });
   return {
     world,
     queue,
@@ -77,7 +82,7 @@ export const stage = (app: Reopens, world: Controlled): FlowStage => {
         const runtime = yield* Effect.tryPromise({
           try: () =>
             app.reopen({
-              before: Effect.catch(before, (reason) =>
+              before: Effect.catch(caughtUp(before), (reason) =>
                 Effect.sync(() => void (refused = reason)),
               ),
               provide,
