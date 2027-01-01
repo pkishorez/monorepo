@@ -1,9 +1,9 @@
 import { CheckIcon, CircleAlertIcon, ListVideoIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { OverlayShape } from '../shape.ts';
-import { BUTTON, placeWithin } from '../shared/index.ts';
+import { besideAt, BUTTON, placeWithin } from '../shared/index.ts';
 import type { Place } from '../shared/index.ts';
 
 type Mark = InstanceOf<typeof OverlayShape>['model']['mark'];
@@ -44,6 +44,7 @@ interface Held {
 export function FloatingButton({
   mark,
   isHiding,
+  beside,
   place,
   shortcut,
   onPress,
@@ -51,6 +52,7 @@ export function FloatingButton({
 }: {
   readonly mark: Mark;
   readonly isHiding: boolean;
+  readonly beside: ReactNode;
   readonly place: Place;
   readonly shortcut: string;
   readonly onPress: () => void;
@@ -69,9 +71,19 @@ export function FloatingButton({
       ? null
       : placeWithin(from.left + x - room.left, from.top + y - room.top, room);
   };
-  const { x, y } = moving ?? place;
+  const at = moving ?? place;
+  const { x, y } = at;
   return (
     <div className={ROOM_CLASS}>
+      {beside !== null && (
+        <div
+          data-slot="beside-button"
+          className="absolute w-max max-w-full"
+          style={besideAt(at)}
+        >
+          {beside}
+        </div>
+      )}
       <button
         type="button"
         aria-label={`${isHiding ? 'Put away' : 'Show'} the flows${said(mark)}`}

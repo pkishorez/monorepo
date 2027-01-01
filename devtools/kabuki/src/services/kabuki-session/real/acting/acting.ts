@@ -10,9 +10,9 @@ import { DOWN, makePress } from './press.ts';
 import { makeRipple } from './ripple.ts';
 import { glideTo } from './scroll.ts';
 
-const PRESS = { Click: 240, Type: 240, Hold: 600 };
-const KEY = { least: 62, more: 46, afterSpace: 34 };
-const BEFORE_TYPING = 180;
+const PRESS = { Click: 200, Type: 200, Hold: 600 };
+const PART = 250;
+const BEFORE_TYPING = 100;
 const GONE = 180;
 
 const FRAME: Styles = {
@@ -35,15 +35,8 @@ const uneven = (at: number) => {
   return far - Math.floor(far);
 };
 
-const keyOf = (field: Element) => {
-  const typed = (field as HTMLInputElement).value;
-  const by = uneven(typed.length);
-  return {
-    tune: 0.92 + by * 0.16,
-    takes:
-      KEY.least + by * KEY.more + (typed.endsWith(' ') ? KEY.afterSpace : 0),
-  };
-};
+const tuneOf = (field: Element) =>
+  0.92 + uneven((field as HTMLInputElement).value.length) * 0.16;
 
 const pressedBy = (element: Element) =>
   element.closest('button, a, [role="button"]') ?? element;
@@ -159,9 +152,8 @@ const acted =
       case 'Types':
         return Effect.gen(function* () {
           yield* shown;
-          const { tune, takes } = keyOf(element);
-          onSound('key', tune);
-          yield* wait(takes);
+          onSound('key', tuneOf(element));
+          yield* wait(PART);
         });
       case 'Leaves':
         return shown;

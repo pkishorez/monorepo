@@ -59,6 +59,8 @@ two screens, the list and one Flow, and nothing on either moves by itself.
 - **Play** opens the app anew on fresh Fakes, at **Instant** or 0.5 to 3 times as fast as
   it would really be. **Tap a step** to play from there: the app gets to where that step
   begins at once, and plays on, or stands still when paused.
+- **Preparing**, just above the button, counts the seconds while the app opens, before the
+  first step.
 - **Pause** stops the app's time. Instant can't be paused.
 - **Next** plays the flow after this one: the next changed one when it was opened from
   Changed, else the next of the list, or of the group that plays.
@@ -66,8 +68,9 @@ two screens, the list and one Flow, and nothing on either moves by itself.
   fails. It is on when a group is played, and off when one flow is picked.
 - **A cursor shows what it touches**: it glides to a button, goes down on it and
   springs back up, and the button sinks under it with a ripple inside. What is out of
-  sight is scrolled to first. On a field it goes away while the words are typed
-  at a person's pace, with the field lit around its edge, and is back when they are done. What a Fake does, such
+  sight is scrolled to first. On a field it goes away while the words come, in three parts
+  at most and within 1.5 seconds, with the field lit around its edge, and is back when
+  they are done. What a Fake does, such
   as the phone's back, has none. It stands still while paused, and Instant has none.
 - **Sounds**, the speaker, makes its clicks and typing heard. It is off
   until turned on, and kept on this device. An iPhone set to silent stays silent.

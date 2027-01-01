@@ -88,8 +88,12 @@ The Flows in place of the Button, on a phone as a sheet from the bottom, always 
 _Avoid_: popup, mini mode, widget
 
 **Strip**:
-The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next and Autoplay. It lies where there is room beside the component, which alone is lit. The Button hides and shows it.
+The bar over the app while one looks at a component's states: its name, every state with the current one marked, Back, Replay, Next and Autoplay. It lies just above the Button, or below it near the top of the screen, and moves with it. The component alone is lit. The Button hides and shows it.
 _Avoid_: toolbar, player, panel
+
+**Preparing**:
+The app being opened for a Flow, before its first Step. A pill just above the Button says so, and counts the seconds; for a component's states, the Strip says it.
+_Avoid_: loading, setup, opening
 
 **Flagged**, **Changed**:
 Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.

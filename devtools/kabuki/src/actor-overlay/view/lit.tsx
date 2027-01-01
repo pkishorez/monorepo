@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Locator } from '@kestack/kabuki/fake';
 import type { Spot } from '@kestack/kabuki/fake/types';
-import { edgesOf, sideFor } from '../shared/index.ts';
-import type { Edges, Side } from '../shared/index.ts';
+import { edgesOf } from '../shared/index.ts';
+import type { Edges } from '../shared/index.ts';
 
 const LOOKS_EVERY = 200;
 
@@ -17,15 +17,10 @@ const drawAt = (hole: HTMLElement, { left, top, right, bottom }: Edges) => {
   hole.style.height = `${bottom - top + ROOM * 2}px`;
 };
 
-export const useLit = (
-  of: ReadonlyArray<Spot> | null,
-  strip: { readonly current: HTMLElement | null },
-) => {
+export const useLit = (of: ReadonlyArray<Spot> | null) => {
   const hole = useRef<HTMLDivElement>(null);
-  const [side, setSide] = useState<Side>('top');
   useLayoutEffect(() => {
     if (of === null) return;
-    setSide('top');
     let frame = 0;
     let lookedAt = -LOOKS_EVERY;
     let elements: ReadonlyArray<Element> = [];
@@ -44,13 +39,10 @@ export const useLit = (
       const at = hole.current;
       if (at === null) return;
       at.style.opacity = edges === null ? '0' : '1';
-      if (edges === null) return;
-      drawAt(at, edges);
-      const height = strip.current?.offsetHeight ?? 0;
-      setSide((side) => sideFor(edges, { side, height, screen: innerHeight }));
+      if (edges !== null) drawAt(at, edges);
     };
     frame = requestAnimationFrame(follow);
     return () => cancelAnimationFrame(frame);
-  }, [of, strip]);
-  return { hole, side };
+  }, [of]);
+  return hole;
 };

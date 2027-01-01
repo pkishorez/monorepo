@@ -146,7 +146,19 @@ const playing = (s: Steps<typeof Flows>) =>
 const marked = (at: number, done = at) =>
   ({
     _tag: 'Marked',
-    mark: { _tag: 'Playing', at, total: 3, done: done / 3 },
+    mark: {
+      _tag: 'Playing',
+      at,
+      total: 3,
+      done: done / 3,
+      isPreparing: false,
+    },
+  }) as const;
+
+const preparing = (at: number) =>
+  ({
+    _tag: 'Marked',
+    mark: { ...marked(at).mark, isPreparing: true },
   }) as const;
 
 const started = { _tag: 'Started' } as const;
@@ -157,7 +169,7 @@ const ended = (isOk: boolean) =>
 const plays = (s: Steps<typeof Flows>, id = 'notes/saves') =>
   s
     .send({ _tag: 'PickPlayed', id })
-    .emitted(marked(0))
+    .emitted(preparing(0))
     .emitted(started)
     .expectRunning('story');
 
@@ -301,7 +313,7 @@ describe('What an agent changed', () => {
       s.send({ _tag: 'SpeedPicked', speed: 1 })
         .send({ _tag: 'Left' })
         .send({ _tag: 'PickPlayed', id: 'notes/saves' })
-        .emitted(marked(0))
+        .emitted(preparing(0))
         .emitted(started)
         .send({ _tag: 'Ended', report: report() })
         .emitted(ended(true))
@@ -321,7 +333,7 @@ describe('One after another', () => {
         .emitted(ended(true))
         .expectRunning('keepSeen')
         .resolve('rest', { _tag: 'Rested' })
-        .emitted(marked(0))
+        .emitted(preparing(0))
         .expectRunning('story');
       expect(s.model.flow).toBe('notes/drops');
       expect(nextFlow(seen(s))).toBeNull();
@@ -355,7 +367,7 @@ describe('One after another', () => {
     story((s) => {
       plays(s)
         .send({ _tag: 'NextPlayed' })
-        .emitted(marked(0))
+        .emitted(preparing(0))
         .emitted(started)
         .expectRunning('story');
       expect(s.model.flow).toBe('notes/drops');
@@ -379,7 +391,7 @@ describe('Playing', () => {
       expect(s.state).toEqual({ _tag: 'Idle' });
       expect(marks(s)).toEqual(['None', 'None', 'None']);
       s.send({ _tag: 'Played' })
-        .emitted(marked(0))
+        .emitted(preparing(0))
         .emitted(started)
         .send({ _tag: 'Ended', report: report(1) })
         .emitted(ended(false))
@@ -396,6 +408,18 @@ describe('Playing', () => {
       s.send({ _tag: 'Ended', report: report() }).emitted(ended(true));
       expect(marks(s)).toEqual(['Done', 'Done', 'Done']);
       expect(flowSaid(seen(s))).toBe('Passed · 6 s');
+    }));
+
+  it('says that it prepares until its first step, also when paused before it', () =>
+    story((s) => {
+      plays(s);
+      expect(flowSaid(seen(s))).toBe('Preparing');
+      s.send(at(0)).emitted(preparing(0)).send({ _tag: 'Paused' });
+      expect(flowSaid(seen(s))).toBe('Preparing');
+      expect(s.state).toMatchObject({ isPaused: true });
+      s.send({ _tag: 'Resumed' }).emitted(started);
+      s.send(at(1, 0)).emitted(marked(1));
+      expect(flowSaid(seen(s))).toBe('Step 2 of 3');
     }));
 
   it('shows the step that failed, and says why', () =>
@@ -424,7 +448,7 @@ describe('Playing', () => {
         .send(at(2))
         .emitted(marked(2))
         .send(goesTo(1))
-        .emitted(marked(1))
+        .emitted(preparing(1))
         .emitted(started);
       expect(s.state).toMatchObject({ from: 1, at: null, isPaused: false });
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
@@ -434,7 +458,7 @@ describe('Playing', () => {
         .send(goesTo(7));
       expect(s.state).toEqual({ _tag: 'Idle' });
       s.send(goesTo(2))
-        .emitted(marked(2))
+        .emitted(preparing(2))
         .emitted(started)
         .expectRunning('story');
       expect(marks(s)).toEqual(['Done', 'Done', 'Now']);
@@ -448,7 +472,7 @@ describe('Playing', () => {
         .send({ _tag: 'Paused' })
         .resolve('setSpeed', undefined)
         .send(goesTo(2))
-        .emitted(marked(2))
+        .emitted(preparing(2))
         .emitted(started);
       expect(s.state).toMatchObject({ from: 2, isPaused: true });
       s.send({ _tag: 'Resumed' }).emitted(started).send({ _tag: 'Paused' });
@@ -479,10 +503,10 @@ describe('Playing', () => {
 describe('The states of a component', () => {
   const PAGE = 'notes/page';
 
-  const isIn = (at: number, done: number) =>
+  const isIn = (at: number, done: number, isPreparing = false) =>
     ({
       _tag: 'Marked',
-      mark: { _tag: 'Playing', at, total: 2, done: done / 2 },
+      mark: { _tag: 'Playing', at, total: 2, done: done / 2, isPreparing },
     }) as const;
 
   const still = (step: number) =>
@@ -495,7 +519,7 @@ describe('The states of a component', () => {
     s
       .send({ _tag: 'FlowOpened', id: PAGE })
       .send({ _tag: 'Sought', to })
-      .emitted(isIn(to, to))
+      .emitted(isIn(to, to, true))
       .expectRunning('story');
 
   it('have a tab of their own, unfolded, apart from the flows', () =>
@@ -514,7 +538,7 @@ describe('The states of a component', () => {
       picks(s, 1);
       expect(s.state).toMatchObject({ from: 3, stops: [2] });
       expect(marks(s)).toEqual(['Done', 'Now']);
-      s.send({ _tag: 'Sought', to: 0 }).emitted(isIn(0, 0));
+      s.send({ _tag: 'Sought', to: 0 }).emitted(isIn(0, 0, true));
       expect(s.state).toMatchObject({ from: 1, stops: [0, 2] });
       s.expectRunning('story');
     }));
@@ -535,7 +559,7 @@ describe('The states of a component', () => {
         .send(still(2))
         .emitted(isIn(1, 2))
         .send({ _tag: 'Played' })
-        .emitted(isIn(1, 1));
+        .emitted(isIn(1, 1, true));
       expect(s.state).toMatchObject({ from: 1, stops: [2] });
       s.send({ _tag: 'Stopped' }).emitted(unmarked);
       expect(s.model.flow).toBe(PAGE);
@@ -549,7 +573,7 @@ describe('The states of a component', () => {
         seen: [],
       })
         .send({ _tag: 'PickPlayed', id: PAGE })
-        .emitted(isIn(0, 0))
+        .emitted(isIn(0, 0, true))
         .send(still(0))
         .emitted(isIn(0, 1))
         .resolve('rest', { _tag: 'Rested' })

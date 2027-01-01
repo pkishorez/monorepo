@@ -14,13 +14,15 @@ there, a person had to play a Flow at half speed and look at the right moment.
   as it really is, since that is what is judged.
 - **The component is lit and the rest dimmed**, as one looks at one thing.
 - **A strip over the app has the states.** ADR 0015 dropped a strip for Flows, as it hid
-  what was to be watched. Here only one component is watched, so the strip goes where
-  there is room beside it, and the states must be in reach to go back and forth between two.
+  what was to be watched. Here only one component is watched, and the states must
+  be in reach to go back and forth between two. The strip lies just above the button and moves
+  with it. It never moves by itself: one that went to the side with more room jumped as the
+  component changed.
 - **The button hides the strip and the dimming**, and brings them back. The app stays in that
   state, to be seen plain and used.
 
 ## Consequences
 
-- A component as tall as the screen is partly under the strip. It goes to the side with more
-  room, and the button hides it.
+- The strip may cover part of the component. The person drags the button, and the strip with
+  it, or presses the button to hide it.
 - While time stands still the app's own animations still run: they are the browser's.

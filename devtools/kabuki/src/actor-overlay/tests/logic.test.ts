@@ -38,7 +38,13 @@ it('keeps its button where it was moved to, open or closed', () =>
 
 it('shows on its button how far a flow is, while it is closed too', () =>
   story('Closed', (s) => {
-    const mark = { _tag: 'Playing', at: 1, total: 3, done: 0.5 } as const;
+    const mark = {
+      _tag: 'Playing',
+      at: 1,
+      total: 3,
+      done: 0.5,
+      isPreparing: false,
+    } as const;
     s.childEmit('flows', { _tag: 'Marked', mark });
     expect(s.model.mark).toEqual(mark);
   }));

@@ -26,6 +26,7 @@ export {
   isOwn,
   isPaused,
   isPlaying,
+  isPreparing,
   isResting,
   isSeenThrough,
   isStep,

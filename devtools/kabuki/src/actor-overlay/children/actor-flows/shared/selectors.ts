@@ -157,6 +157,17 @@ export const currentStep = (data: Data): number => {
   return index === -1 ? rowCount(data) : index;
 };
 
+export const isPreparing = (data: Data): boolean => {
+  if (data.state._tag !== 'Playing') return false;
+  const { at } = data.state;
+  if (at === null) return true;
+  const part = data.model.story[at.step];
+  return (
+    at.isStill !== true &&
+    listedFlows(data).openings.some(({ id }) => id === part)
+  );
+};
+
 export const isStill = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.at?.isStill === true;
 
@@ -234,7 +245,13 @@ export const markPlaying = (data: Data) => {
       : actsDone(data, count) / count;
   return {
     _tag: 'Marked',
-    mark: { _tag: 'Playing', at, total, done: (at + share) / total },
+    mark: {
+      _tag: 'Playing',
+      at,
+      total,
+      done: (at + share) / total,
+      isPreparing: isPreparing(data),
+    },
   } as const;
 };
 
@@ -242,6 +259,7 @@ export const flowSaid = (data: Data): string | null => {
   const { report } = data.model;
   const total = rowCount(data);
   const one = isComponent(data) ? 'state' : 'step';
+  if (isPreparing(data)) return 'Preparing';
   if (isPlaying(data))
     return isComponent(data)
       ? `${currentStep(data) + 1} of ${total}`
