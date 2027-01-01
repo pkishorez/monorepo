@@ -1,61 +1,111 @@
 import type { FilmProps } from '../../../../../../shared/big-picture/index.ts';
 import {
   Arrow,
+  Ask,
+  Cells,
   Film,
   Part,
+  Sheet,
   Slab,
-  Words,
 } from '../../../../../../shared/film/index.ts';
 
 const COLOURS = { task: 'honey', project: 'leaf' } as const;
-const TABLES = [
-  { name: 'Tasks', x: 82 },
-  { name: 'Projects', x: 238 },
+const TASKS = [
+  { name: 'Book flights', project: '1' },
+  { name: 'Pack bags', project: '1' },
+  { name: 'Buy milk', project: '2' },
 ] as const;
-const TASKS = ['Book flights', 'Pack bags'] as const;
+const PROJECTS = [
+  { name: 'Trip', number: '1' },
+  { name: 'Home', number: '2' },
+] as const;
+const row = (i: number) => 66 + i * 42;
 
 export function SqlFilm({ reached }: FilmProps) {
-  const inTables = reached('table');
+  const isPointed = reached('number');
+  const isAsked = reached('query');
   const isJoined = reached('join');
   return (
     <Film>
-      <Part at={[160, inTables ? 20 : 40]} isShown={!inTables}>
-        <Slab
-          size={[250, 44]}
-          fill="panel"
-          says="Tasks in Summer trip?"
-          textSize={18}
-        />
+      <Part at={[104, 92]} isShown={reached('tasks')}>
+        <Sheet size={[196, 168]} title="Tasks" />
+        {TASKS.map(({ name, project }, i) => (
+          <Part
+            key={name}
+            at={[0, row(i) - 92]}
+            isQuiet={isJoined && project !== '1'}
+          >
+            <Cells
+              cells={[
+                { says: name, width: 128, fill: COLOURS.task },
+                {
+                  says: project,
+                  width: 36,
+                  fill: isPointed ? COLOURS.project : 'card',
+                },
+              ]}
+            />
+          </Part>
+        ))}
       </Part>
-      {TABLES.map(({ name, x }, i) => (
-        <Part key={name} at={[x, 110]} isShown={inTables} after={i * 0.14}>
-          <Slab size={[148, 176]} fill="panel" />
-          <Words at={[0, -64]} size={17}>
-            {name}
-          </Words>
-        </Part>
-      ))}
-      {TASKS.map((name, i) => (
+      <Part at={[316, 92]} isShown={reached('projects')}>
+        <Sheet size={[152, 168]} title="Projects" />
+        {PROJECTS.map(({ name, number }, i) => (
+          <Part
+            key={name}
+            at={[0, row(i) - 92]}
+            isQuiet={isJoined && number !== '1'}
+          >
+            <Cells
+              cells={[
+                {
+                  says: number,
+                  width: 36,
+                  fill: isPointed ? COLOURS.project : 'card',
+                },
+                { says: name, width: 84, fill: COLOURS.project },
+              ]}
+            />
+          </Part>
+        ))}
+      </Part>
+      <Arrow
+        from={[192, row(0)]}
+        to={[248, row(0)]}
+        isShown={isPointed && !isAsked}
+      />
+      <Arrow
+        from={[192, row(2)]}
+        to={[248, row(1) + 4]}
+        isShown={isPointed && !isAsked}
+      />
+      {TASKS.slice(0, 2).map(({ name }, i) => (
         <Part
           key={name}
-          at={inTables ? [82, 96 + i * 52] : [160, 110 + i * 52]}
-          isShown={reached('get')}
-          after={i * 0.1}
+          at={isJoined ? [156, 256 + i * 40] : [84, row(i)]}
+          isShown={isJoined}
         >
-          <Slab size={[124, 40]} fill={COLOURS.task} says={name} />
+          <Slab
+            size={[136, 34]}
+            fill={COLOURS.task}
+            says={name}
+            textSize={15}
+          />
         </Part>
       ))}
-      <Part at={[238, 122]} isShown={inTables} after={0.3}>
-        <Slab size={[124, 40]} fill={COLOURS.project} says="Summer trip" />
-      </Part>
-      {TASKS.map((name, i) => (
-        <Arrow
+      {TASKS.slice(0, 2).map(({ name }, i) => (
+        <Part
           key={name}
-          from={[146, 96 + i * 52]}
-          to={[172, 116 + i * 12]}
+          at={isJoined ? [276, 256 + i * 40] : [336, row(0)]}
           isShown={isJoined}
-        />
+          after={0.15}
+        >
+          <Slab size={[96, 34]} fill={COLOURS.project} says="Trip" />
+        </Part>
       ))}
+      <Part at={[200, 206]} isShown={isAsked}>
+        <Ask says="Tasks in Trip, with its name" width={248} />
+      </Part>
     </Film>
   );
 }

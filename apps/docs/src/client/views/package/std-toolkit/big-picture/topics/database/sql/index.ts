@@ -6,8 +6,10 @@ export const sql: Topic = {
   colour: 'honey',
   film: SqlFilm,
   inside: [
-    'In SQL, you say what you want, and the database works out how to [get] it.',
-    'Each kind of thing has its own [table], and a query can [join] them.',
+    'In SQL, each kind of thing has its own table: one for [tasks], and one for [projects].',
+    'A task does not hold its project. It holds a [number] that points to it.',
+    'To see both, you write a [query]. It says what you want, not how to get it.',
+    'The database finds the rows, and [joins|join] them when you ask.',
   ],
   back: '[NoSQL|nosql] works in a different way.',
 };

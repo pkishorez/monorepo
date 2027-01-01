@@ -7,7 +7,8 @@ export const singleEntity: Topic = {
   film: SingleEntityFilm,
   inside: [
     'A single entity exists only once, like your settings.',
-    'Its [name] is its primary key, so there is nothing to search, and no [index] to think about.',
+    'There is only [one], so there is nothing to search for.',
+    'Its [name] is its whole key, and it needs no [index].',
     'You [get] it, [set] it, [update] it, or [reset] it.',
     'And if that is all your app needs, you are [done].',
   ],

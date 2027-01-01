@@ -1,119 +1,119 @@
 import type { FilmProps } from '../../../../../../../../shared/big-picture/index.ts';
 import {
+  Ask,
   Film,
+  Line,
   Part,
+  Sheet,
   Slab,
   Spotlight,
   Words,
 } from '../../../../../../../../shared/film/index.ts';
 
 const COLOURS = {
-  partition: 'clay',
-  sort: 'ice',
-  task: 'honey',
   project: 'leaf',
+  id: 'sand',
+  title: 'honey',
+  day: 'ice',
 } as const;
-const ROWS = [
+const TASKS = [
   {
-    name: 'Book flights',
-    project: 'Summer trip',
-    due: 'Friday',
-    place: '1',
-    dueAt: 2,
+    id: '1',
+    title: 'Book flights',
+    project: 'Trip',
+    day: 'Friday',
+    grouped: 0,
   },
-  {
-    name: 'Pack bags',
-    project: 'Summer trip',
-    due: 'Today',
-    place: '2',
-    dueAt: 0,
-  },
-  { name: 'Buy milk', project: 'Home', due: 'Today', place: '3', dueAt: 1 },
-  { name: 'Fix door', project: 'Home', due: 'Friday', place: '4', dueAt: 3 },
+  { id: '2', title: 'Buy milk', project: 'Home', day: 'Today', grouped: 2 },
+  { id: '3', title: 'Pack bags', project: 'Trip', day: 'Today', grouped: 1 },
+  { id: '4', title: 'Fix door', project: 'Home', day: 'Friday', grouped: 3 },
 ] as const;
 
 export function TableFilm({ reached }: FilmProps) {
   const hasKey = reached('key');
-  const isIndexed = reached('index');
-  const isGrouped = reached('group');
-  const isByPlace = reached('place') && !reached('primary');
-  const inGroup = isGrouped && !reached('primary');
+  const isGrouped = reached('project');
+  const isSorted = reached('place');
+  const isPrimary = reached('primary');
+  const isAsked = reached('ask');
+  const isRead = reached('group');
   return (
     <Film>
-      <Part at={[108, 14]} isShown={reached('primary') && !isIndexed}>
-        <Words size={17}>Primary key</Words>
+      <Part at={[200, 192]}>
+        <Sheet size={[392, 244]} />
       </Part>
-      <Part at={[108, 14]} isShown={isIndexed}>
-        <Words size={17}>{reached('plain') ? 'Index 1' : 'Another key'}</Words>
+      <Part at={[86, 192]} isShown={hasKey && !isRead}>
+        <Slab
+          size={[152, 232]}
+          fill="none"
+          isDashed={!isPrimary}
+          edge="var(--muted-foreground)"
+        />
       </Part>
-      <Part at={[62, 38]} isShown={reached('partition')}>
-        <Words size={14}>Partition</Words>
+      <Part at={[86, 24]} isShown={hasKey}>
+        <Words size={17}>{isPrimary ? 'Primary key' : 'Key'}</Words>
       </Part>
-      <Part at={[160, 38]} isShown={reached('sort')}>
-        <Words size={14}>Sort</Words>
+      <Part at={[56, 52]} isShown={reached('partition')}>
+        <Words size={14}>Partition key</Words>
       </Part>
-      {ROWS.map(({ name, project, due, place, dueAt }, at) => {
-        const row = isIndexed ? dueAt : at;
-        const isOther = inGroup && at > 1;
+      <Part at={[140, 52]} isShown={reached('sort')}>
+        <Words size={14}>Sort key</Words>
+      </Part>
+      {TASKS.map(({ id, title, project, day, grouped }, i) => {
+        const y = isGrouped
+          ? 102 + grouped * 50 + (grouped > 1 ? 16 : 0)
+          : 108 + i * 56;
+        const isOther = isRead && project !== 'Trip';
+        const at = (x: number) => [x, y] as const;
         return (
-          <Part
-            key={name}
-            at={[0, 66 + row * 32 + (isGrouped && row > 1 ? 8 : 0)]}
-            isShown={reached('rows')}
-            isQuiet={isOther}
-            after={hasKey ? 0 : at * 0.08}
-          >
-            <Part at={[62, 0]} isShown={hasKey}>
+          <g key={id}>
+            <Part
+              at={at(isGrouped ? 132 : hasKey ? 190 : 42)}
+              isQuiet={isOther}
+            >
               <Slab
-                size={[100, 27]}
-                fill={reached('partition') ? COLOURS.partition : 'panel'}
-                says={isIndexed ? due : project}
-                textSize={14}
+                size={[46, 38]}
+                fill={isSorted ? COLOURS.id : 'card'}
+                says={id}
+                textSize={16}
               />
             </Part>
-            <Part at={[160, 0]} isShown={hasKey}>
+            <Part
+              at={at(isGrouped ? 228 : hasKey ? 275 : 132)}
+              isQuiet={isOther}
+            >
               <Slab
-                size={[84, 27]}
-                fill={reached('sort') ? COLOURS.sort : 'panel'}
-                says={place}
-                textSize={14}
+                size={[112, 38]}
+                fill={COLOURS.title}
+                says={title}
+                textSize={16}
               />
             </Part>
-            <Part at={hasKey ? [259, 0] : [160, 0]}>
+            <Part
+              at={at(isGrouped ? 330 : 344)}
+              isShown={!hasKey || isGrouped}
+              isQuiet={isOther}
+            >
+              <Slab size={[76, 38]} fill={COLOURS.day} says={day} />
+            </Part>
+            <Part
+              at={at(isGrouped ? 58 : hasKey ? 363 : 244)}
+              isQuiet={isOther}
+            >
               <Slab
-                size={[106, 27]}
-                fill={COLOURS.task}
-                says={name}
-                textSize={14}
+                size={[hasKey && !isGrouped ? 50 : 80, 38]}
+                fill={COLOURS.project}
+                says={project}
+                textSize={hasKey && !isGrouped ? 14 : 16}
               />
             </Part>
-          </Part>
+          </g>
         );
       })}
-      <Part at={[259, 206]} isShown={reached('share')}>
-        <Slab
-          size={[106, 27]}
-          fill={COLOURS.project}
-          says="Paint house"
-          textSize={14}
-        />
+      <Line from={[16, 184]} to={[384, 184]} isShown={isGrouped && !isAsked} />
+      <Part at={[292, 32]} isShown={isAsked}>
+        <Ask says="Tasks in Trip?" width={160} />
       </Part>
-      <Part at={[62, 206]} isShown={reached('share')}>
-        <Slab
-          size={[100, 27]}
-          fill={COLOURS.partition}
-          says="Ada"
-          textSize={14}
-        />
-      </Part>
-      <Part at={[160, 206]} isShown={reached('share')}>
-        <Slab size={[84, 27]} fill={COLOURS.sort} says="5" textSize={14} />
-      </Part>
-      <Spotlight
-        at={[160, 82]}
-        size={isByPlace ? [84, 59] : [304, 59]}
-        isShown={inGroup}
-      />
+      <Spotlight at={[193, 127]} size={[350, 88]} isShown={isRead} />
     </Film>
   );
 }

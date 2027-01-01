@@ -2,15 +2,15 @@ import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { type Colour, ON_COLOUR, soft, strong } from '../colours/index.ts';
 
-const GLIDE = { duration: 0.9, ease: [0.74, 0, 0.2, 1] } as const;
-const FADE = { duration: 0.5, ease: 'easeInOut' } as const;
+export const GLIDE = { duration: 0.9, ease: [0.74, 0, 0.2, 1] } as const;
+export const FADE = { duration: 0.5, ease: 'easeInOut' } as const;
 
 export type Spot = readonly [x: number, y: number];
 export type Fill = Colour | `${Colour}-soft` | 'panel' | 'card' | 'none';
 
 export function Film({ children }: { readonly children: ReactNode }) {
   return (
-    <svg viewBox="0 0 320 220" className="size-full overflow-visible">
+    <svg viewBox="0 0 400 320" className="size-full overflow-visible">
       {children}
     </svg>
   );
@@ -94,12 +94,14 @@ export function Slab({
   size: [width, height],
   fill,
   edge,
+  isDashed = false,
   says,
   textSize,
 }: {
   readonly size: readonly [width: number, height: number];
   readonly fill: Fill;
   readonly edge?: string;
+  readonly isDashed?: boolean;
   readonly says?: string;
   readonly textSize?: number;
 }) {
@@ -112,7 +114,8 @@ export function Slab({
         height={height}
         rx={Math.min(14, height / 3)}
         strokeWidth="2"
-        className="transition-[fill,stroke] duration-700 ease-in-out"
+        {...(isDashed && { strokeDasharray: '5 5' })}
+        className="transition-[fill,stroke,x,y,width,height] duration-900 ease-[cubic-bezier(0.74,0,0.2,1)]"
         style={{
           fill: paint(fill),
           stroke: edge ?? 'transparent',
@@ -152,89 +155,5 @@ export function Line({
       animate={{ pathLength: isShown ? 1 : 0, opacity: isShown ? 1 : 0 }}
       transition={{ ...GLIDE, opacity: { duration: 0.2 } }}
     />
-  );
-}
-
-export function Spotlight({
-  at: [x, y],
-  size: [width, height],
-  isShown,
-  after = 0,
-}: {
-  readonly at: Spot;
-  readonly size: readonly [width: number, height: number];
-  readonly isShown: boolean;
-  readonly after?: number;
-}) {
-  return (
-    <motion.rect
-      x={-width / 2 - 5}
-      y={-height / 2 - 5}
-      width={width + 10}
-      height={height + 10}
-      rx={Math.min(18, height / 3 + 5)}
-      fill="none"
-      stroke="var(--foreground)"
-      strokeWidth="2.5"
-      initial={false}
-      animate={{ x, y, scale: isShown ? 1 : 1.08, opacity: isShown ? 1 : 0 }}
-      transition={{
-        ...GLIDE,
-        delay: isShown ? after : 0,
-        opacity: { ...FADE, delay: isShown ? after : 0 },
-      }}
-    />
-  );
-}
-
-export function Arrow({
-  from,
-  to,
-  isShown,
-}: {
-  readonly from: Spot;
-  readonly to: Spot;
-  readonly isShown: boolean;
-}) {
-  const turn = Math.atan2(to[1] - from[1], to[0] - from[0]);
-  const wing = (by: number) =>
-    `${to[0] - 9 * Math.cos(turn + by)} ${to[1] - 9 * Math.sin(turn + by)}`;
-  return (
-    <>
-      <Line from={from} to={to} isShown={isShown} ink="var(--foreground)" />
-      <motion.path
-        d={`M${wing(0.6)}L${to[0]} ${to[1]}L${wing(-0.6)}`}
-        fill="none"
-        stroke="var(--foreground)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        initial={false}
-        animate={{ opacity: isShown ? 1 : 0 }}
-        transition={{ duration: 0.2, delay: isShown ? 0.7 : 0 }}
-      />
-    </>
-  );
-}
-
-export function Tick({
-  at: [x, y],
-  isShown,
-}: {
-  readonly at: Spot;
-  readonly isShown: boolean;
-}) {
-  return (
-    <Part at={[x, y]} isShown={isShown}>
-      <circle r="12" fill="var(--foreground)" />
-      <path
-        d="M-5 0.5L-1.5 4L5 -4"
-        fill="none"
-        stroke="var(--background)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </Part>
   );
 }

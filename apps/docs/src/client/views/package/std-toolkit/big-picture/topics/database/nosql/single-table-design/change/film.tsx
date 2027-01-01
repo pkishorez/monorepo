@@ -1,37 +1,75 @@
 import type { FilmProps } from '../../../../../../../../shared/big-picture/index.ts';
-import { Film, Part, Slab } from '../../../../../../../../shared/film/index.ts';
+import {
+  Film,
+  Part,
+  Sheet,
+  Slab,
+} from '../../../../../../../../shared/film/index.ts';
 
-const COLOURS = { app: 'plum', row: 'honey' } as const;
+const COLOURS = { task: 'honey', added: 'plum' } as const;
 const ROWS = ['Buy milk', 'Book flights', 'Pack bags'] as const;
+const WAYS = [
+  { name: 'Implicit', cue: 'implicit', x: 104 },
+  { name: 'Explicit', cue: 'explicit', x: 296 },
+] as const;
 
 export function ChangeFilm({ reached }: FilmProps) {
-  const hasGrown = reached('grows');
-  const isBrought = reached('bring');
+  const isNew = reached('new');
+  const isMissing = reached('missing');
   return (
     <Film>
-      <Part at={[82, 40]} isShown={hasGrown} isQuiet after={0.5}>
-        <Slab
-          size={[140, 52]}
-          fill={COLOURS.app}
-          says="Old app"
-          textSize={18}
-        />
-      </Part>
-      <Part at={[hasGrown ? 238 : 82, 40]}>
-        <Slab
-          size={[140, 52]}
-          fill={COLOURS.app}
-          says={hasGrown ? 'New app' : 'Your app'}
-          textSize={18}
-        />
+      <Part at={[282, 134]}>
+        <Sheet size={[228, 240]} title="Saved tasks" />
       </Part>
       {ROWS.map((name, i) => (
         <Part
           key={name}
-          at={[isBrought ? 238 : 82, 104 + i * 46]}
-          after={i * 0.1}
+          at={reached('saved') ? [282, 92 + i * 58] : [82, 92]}
+          isShown={reached('saved')}
+          after={i * 0.14}
         >
-          <Slab size={[140, 38]} fill={COLOURS.row} says={name} />
+          <Part at={[isMissing ? -40 : 0, 0]}>
+            <Slab
+              size={[120, 46]}
+              fill={COLOURS.task}
+              says={name}
+              textSize={16}
+            />
+          </Part>
+          <Part at={[isMissing ? 62 : 22, 0]} isShown={isMissing}>
+            <Slab
+              size={[76, 46]}
+              fill="none"
+              isDashed
+              edge="var(--muted-foreground)"
+              says="Who?"
+              textSize={16}
+            />
+          </Part>
+        </Part>
+      ))}
+      <Part at={[82, 134]}>
+        <Sheet size={[148, 240]} title="Your app" />
+        <Part at={[0, -42]}>
+          <Slab
+            size={[124, 46]}
+            fill={COLOURS.task}
+            says="Title"
+            textSize={18}
+          />
+        </Part>
+      </Part>
+      <Part at={[82, 150]} isShown={isNew}>
+        <Slab
+          size={[124, 46]}
+          fill={COLOURS.added}
+          says={reached('who') ? 'Who' : '+'}
+          textSize={18}
+        />
+      </Part>
+      {WAYS.map(({ name, cue, x }) => (
+        <Part key={name} at={[x, 288]} isShown={reached(cue)}>
+          <Slab size={[176, 48]} fill="panel" says={name} textSize={19} />
         </Part>
       ))}
     </Film>

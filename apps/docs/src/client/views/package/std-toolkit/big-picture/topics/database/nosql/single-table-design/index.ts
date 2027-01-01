@@ -10,8 +10,10 @@ export const singleTableDesign: Topic = {
   film: SingleTableDesignFilm,
   inside: [
     'That is where our name comes from: [S, T, D|letters].',
-    'One [table] is all you need, and everything your app keeps [lives] in it.',
-    'You decide how you will read your data first, and keep it [ready] for that.',
+    'Tasks, projects and settings do not get a table [each].',
+    'They all live in [one], side by side.',
+    'To tell them apart, every row has a [key] that says what it is.',
+    'And the key puts rows that you read together [next to each other|together].',
   ],
   open: 'There are three things to understand: the [table], its [entities], and how you [change] them over time.',
   topics: [table, entities, change],

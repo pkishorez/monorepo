@@ -7,6 +7,6 @@ export const persistentOrDisposable: Topic = {
   film: PersistentOrDisposableFilm,
   inside: [
     'A [persistent] table holds the only copy, so a change that breaks it is [refused].',
-    'A [disposable] table can be filled again, so it may be [emptied] instead.',
+    'A [disposable] table is just a copy, like the one in a browser. It can be [emptied], and filled [again].',
   ],
 };

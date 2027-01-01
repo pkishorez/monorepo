@@ -52,7 +52,7 @@ export function TopicBlock({
       />
       <div
         data-tray
-        className={`absolute bg-card opacity-0 ${one.isNested ? 'inset-0' : 'inset-x-3 top-[58px] bottom-3 rounded-[16px]'}`}
+        className={`absolute bg-card opacity-0 ${one.isNested ? 'inset-0' : 'inset-x-3 top-[54px] bottom-3 rounded-[16px]'}`}
       />
       <div
         data-film

@@ -8,7 +8,10 @@ export const database: Topic = {
   colour: 'clay',
   film: DatabaseFilm,
   inside: [
-    'A database keeps what your app must [remember], and [finds] it again.',
+    'While your app is open, it holds your [tasks] itself.',
+    '[Close|close] it, and they are [gone].',
+    'So an app also keeps them in a database. There, they [stay].',
+    'When you open the app [again], it [asks] the database for them.',
   ],
   open: 'There are two big families: [SQL|sql] and [NoSQL|nosql].',
   topics: [sql, nosql],

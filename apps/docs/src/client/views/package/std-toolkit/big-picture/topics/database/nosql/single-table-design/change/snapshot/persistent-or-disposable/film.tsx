@@ -1,53 +1,62 @@
 import type { FilmProps } from '../../../../../../../../../../shared/big-picture/index.ts';
 import {
+  Cross,
   Film,
   Part,
+  Sheet,
   Slab,
   Words,
 } from '../../../../../../../../../../shared/film/index.ts';
 
 const ROWS = ['Buy milk', 'Book flights', 'Pack bags'] as const;
-const TABLES = [
-  {
-    name: 'Persistent',
-    cue: 'persistent',
-    end: 'refused',
-    says: 'Rows are kept',
-    x: 82,
-  },
-  {
-    name: 'Disposable',
-    cue: 'disposable',
-    end: 'emptied',
-    says: 'Filled again',
-    x: 238,
-  },
-] as const;
+const row = (i: number) => 92 + i * 52;
 
 export function PersistentOrDisposableFilm({ reached }: FilmProps) {
+  const isRefused = reached('refused');
+  const isEmpty = reached('emptied') && !reached('again');
+  const isFilled = reached('again');
   return (
     <Film>
-      {TABLES.map(({ name, cue, end, says, x }) => (
-        <Part key={name} at={[x, 92]} isQuiet={!reached(cue)}>
-          <Slab size={[146, 172]} fill="panel" />
-          <Words at={[0, -64]} size={17}>
-            {name}
-          </Words>
-          {ROWS.map((row, i) => (
-            <Part
-              key={row}
-              at={[0, -26 + i * 42]}
-              isShown={cue !== 'disposable' || !reached(end)}
-              after={i * 0.08}
-            >
-              <Slab size={[122, 34]} fill="honey" says={row} />
-            </Part>
-          ))}
-          <Part at={[0, 106]} isShown={reached(end)}>
-            <Words size={16}>{says}</Words>
+      <Part at={[102, 130]} isQuiet={!reached('persistent')}>
+        <Sheet size={[190, 232]} title="Persistent" />
+      </Part>
+      <Part at={[298, 130]} isQuiet={!reached('disposable')}>
+        <Sheet size={[190, 232]} title="Disposable" />
+      </Part>
+      {ROWS.map((name, i) => (
+        <g key={name}>
+          <Part at={[102, row(i)]} isQuiet={!reached('persistent')}>
+            <Slab size={[166, 42]} fill="honey" says={name} textSize={17} />
           </Part>
-        </Part>
+          <Part
+            at={[298, row(i)]}
+            isShown={!isEmpty && !isFilled}
+            isQuiet={!reached('disposable')}
+            after={i * 0.08}
+          >
+            <Slab size={[166, 42]} fill="honey" says={name} textSize={17} />
+          </Part>
+          <Part
+            at={isFilled ? [298, row(i)] : [102, row(i)]}
+            isShown={isFilled}
+            after={i * 0.12}
+          >
+            <Slab size={[166, 42]} fill="honey" says={name} textSize={17} />
+          </Part>
+        </g>
       ))}
+      <Part at={[102, 284]} isShown={isRefused}>
+        <Slab
+          size={[190, 52]}
+          fill="rose-soft"
+          says="Change refused"
+          textSize={18}
+        />
+      </Part>
+      <Cross at={[188, 262]} isShown={isRefused} />
+      <Part at={[298, 284]} isShown={isEmpty || isFilled}>
+        <Words size={18}>{isFilled ? 'Filled again' : 'Emptied'}</Words>
+      </Part>
     </Film>
   );
 }

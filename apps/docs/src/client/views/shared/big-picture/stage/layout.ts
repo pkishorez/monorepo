@@ -1,5 +1,4 @@
-import type { Placed } from '../story/index.ts';
-import type { Pose } from './pose.ts';
+import { middlesIn, type Placed } from '../story/index.ts';
 
 export interface Size {
   readonly width: number;
@@ -13,83 +12,84 @@ export interface Box extends Size {
 
 export interface Measures {
   readonly isTall: boolean;
-  readonly small: (inRow: number) => Size;
+  readonly small: Size;
   readonly gap: number;
   readonly down: number;
   readonly film: Size;
 }
 
-export type Rows = readonly (readonly [Placed, ...Placed[]])[];
-
 export const FRAME = 12;
-export const NAME = 58;
-export const NESTED_ROW = 48;
-export const LIFTED = { side: 14, top: 46, name: 46, edge: 10 };
-const FILM = { width: 320, height: 220 };
-const MOST = 1.7;
+export const NAME = 54;
+const FILM = { width: 400, height: 320 };
+const MOST = 2;
 
 export const mix = (from: number, to: number, share: number) =>
   from + (to - from) * share;
 
+export const mixBoxes = (from: Box, to: Box, share: number): Box => ({
+  x: mix(from.x, to.x, share),
+  y: mix(from.y, to.y, share),
+  width: mix(from.width, to.width, share),
+  height: mix(from.height, to.height, share),
+});
+
 export const measuresFor = (stage: Size): Measures => {
   const isTall = stage.width < 560;
   const scale = Math.min(
-    (stage.width - (isTall ? 16 : 80) - FRAME * 2) / FILM.width,
-    (stage.height - (isTall ? 48 : 84) - NAME - FRAME - NESTED_ROW) /
-      FILM.height,
+    (stage.width - (isTall ? 8 : 80) - FRAME * 2) / FILM.width,
+    (stage.height - 40 - NAME - FRAME) / FILM.height,
     MOST,
   );
   return {
     isTall,
-    small: (inRow) =>
-      isTall
-        ? {
-            width: inRow > 2 ? (stage.width - 56) / 3 : inRow > 1 ? 136 : 172,
-            height: 56,
-          }
-        : { width: inRow > 1 ? 180 : 220, height: 64 },
-    gap: isTall ? 10 : 28,
-    down: isTall ? 36 : 44,
+    small: isTall
+      ? { width: (stage.width - 44) / 3, height: 56 }
+      : { width: 172, height: 60 },
+    gap: isTall ? 10 : 24,
+    down: isTall ? 40 : 52,
     film: { width: FILM.width * scale, height: FILM.height * scale },
   };
 };
 
-const openSize = (one: Placed, { film }: Measures): Size => ({
+const openSize = ({ film }: Measures): Size => ({
   width: film.width + FRAME * 2,
-  height: NAME + film.height + FRAME + (one.nested.length > 0 ? NESTED_ROW : 0),
+  height: NAME + film.height + FRAME,
 });
 
 export const layOut = (
-  rows: Rows,
-  pose: Pose,
+  root: Placed,
   measures: Measures,
+  isOpen: (one: Placed) => boolean,
+  isSeen: (one: Placed) => boolean,
 ): ReadonlyMap<Placed, Box> => {
+  const { small, gap, down } = measures;
+  const sizeFor = (one: Placed) => (isOpen(one) ? openSize(measures) : small);
+  const middles = middlesIn(root, {
+    width: (one) => sizeFor(one).width,
+    below: (one) => one.topics.filter(isSeen),
+    gap,
+  });
   const boxes = new Map<Placed, Box>();
+  const hide = (behind: Box) => (one: Placed) => {
+    const box = {
+      ...small,
+      x: behind.x + (behind.width - small.width) / 2,
+      y: behind.y + behind.height - small.height,
+    };
+    boxes.set(one, box);
+    one.topics.forEach(hide(box));
+  };
+  let row: readonly Placed[] = [root];
   let y = 0;
-  for (const row of rows) {
-    const small = measures.small(row.length);
-    const sizes = row.map((one) => {
-      const open = openSize(one, measures);
-      const grown = pose.grown.get(one) ?? 0;
-      return {
-        width: mix(small.width, open.width, grown),
-        height: mix(small.height, open.height, grown),
-      };
-    });
-    const seen = pose.seen.get(row[0]) ?? 0;
-    const width = sizes.reduce(
-      (sum, one) => sum + one.width,
-      measures.gap * (row.length - 1),
-    );
-    const hidden = (1 - seen) * (small.height + measures.down) * 0.9;
-    let x = -width / 2;
-    row.forEach((one, i) => {
-      const size = sizes[i] ?? small;
-      boxes.set(one, { x, y: y - hidden, ...size });
-      x += size.width + measures.gap;
-    });
-    const tallest = Math.max(...sizes.map(({ height }) => height));
-    y += (tallest + measures.down) * seen;
+  while (row.length > 0) {
+    for (const one of row) {
+      const size = sizeFor(one);
+      const box = { ...size, x: (middles.get(one) ?? 0) - size.width / 2, y };
+      boxes.set(one, box);
+      one.topics.filter((each) => !isSeen(each)).forEach(hide(box));
+    }
+    y += Math.max(...row.map((one) => sizeFor(one).height)) + down;
+    row = row.flatMap((one) => one.topics.filter(isSeen));
   }
   return boxes;
 };
@@ -105,19 +105,11 @@ export const around = (boxes: readonly Box[]): Box => {
   };
 };
 
-export const wire = (
-  from: Box,
-  to: Box,
-  passed: readonly Box[],
-  { down }: Measures,
-): string => {
+export const wire = (from: Box, to: Box, { down }: Measures): string => {
   const x = from.x + from.width / 2;
   const y = from.y + from.height;
   const toX = to.x + to.width / 2;
-  const bend = down / 2;
-  const last = `${toX} ${to.y - bend} ${toX} ${to.y}`;
-  if (passed.length === 0) return `M${x} ${y}C${x} ${y + bend} ${last}`;
-  const beside = around(passed);
-  const side = beside.x + beside.width + 12;
-  return `M${x} ${y}C${x} ${y + bend} ${side} ${y + bend} ${side} ${y + down}V${to.y - down}C${side} ${to.y - bend} ${last}`;
+  const turn = Math.max(y, to.y - down);
+  const bend = (turn + to.y) / 2;
+  return `M${x} ${y}V${turn}C${x} ${bend} ${toX} ${bend} ${toX} ${to.y}`;
 };

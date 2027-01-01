@@ -8,7 +8,8 @@ export {
   shareTold,
   storyStartingAt,
 } from './story.ts';
-export { everyTopic, placeTopics, rowsUnder, toldTopics } from './topic.ts';
+export { everyTopic, pathTo, placeTopics, toldTopics } from './topic.ts';
+export { middlesIn } from './tree.ts';
 export type { Line } from './line.ts';
 export type { Sight } from './sight.ts';
 export type { Moment } from './story.ts';

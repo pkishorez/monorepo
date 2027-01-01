@@ -9,8 +9,10 @@ export const change: Topic = {
   colour: 'plum',
   film: ChangeFilm,
   inside: [
-    'Your app [grows], but the rows that you saved are still old.',
-    'There are two ways to [bring] them along: an implicit one, and an explicit one.',
+    'Your app is out, and people have [saved] tasks.',
+    'Now you want something [new]: a task should say [who] does it.',
+    'But the tasks that are already saved do [not have that|missing].',
+    'There are two ways to bring them along: an [implicit] one, and an [explicit] one.',
   ],
   open: 'The implicit way is called [evolution].',
   topics: [evolution, snapshot, migration],

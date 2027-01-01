@@ -14,7 +14,7 @@ function Caption() {
   const { story, at, word, hasBegun } = useTelling();
   const line = story[at]?.line;
   return (
-    <p className="grid h-28 shrink-0 place-items-center px-2 text-center font-loud text-[1.25rem] leading-[1.3] font-bold text-balance @2xl/page:text-[1.5625rem]">
+    <p className="grid h-28 @2xl/page:h-20 shrink-0 place-items-center px-2 text-center font-loud text-[1.25rem] leading-[1.3] font-bold text-balance @2xl/page:text-[1.5625rem]">
       {hasBegun && line ? (
         <motion.span
           key={line.says}

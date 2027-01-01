@@ -6,7 +6,8 @@ export const newQuestion: Topic = {
   colour: 'leaf',
   film: NewQuestionFilm,
   inside: [
-    'You can add an access pattern later, with a new [index].',
-    'std-toolkit puts the [old rows|rows] in it for you.',
+    'Later, your app may want to find all [open] tasks.',
+    'You add an access pattern, and a new [index] for it.',
+    'The next time the table is set up, std-toolkit puts the [old rows|rows] in it for you.',
   ],
 };

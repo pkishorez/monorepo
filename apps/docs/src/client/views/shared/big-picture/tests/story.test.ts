@@ -5,9 +5,9 @@ import {
   isLit,
   isSeen,
   mainStory,
+  middlesIn,
   placeTopics,
   readLine,
-  rowsUnder,
   sightOn,
   storyStartingAt,
   type Topic,
@@ -116,10 +116,20 @@ const inStory = (id: string, place: 'inside' | 'back' | 'open' | 'whole') => {
   return moment;
 };
 
-it('puts each set of topics in a row of its own, in the order of the story', () => {
-  expect(
-    rowsUnder(root).map((row) => row.map(({ id }) => id).join(' ')),
-  ).toEqual(['home', 'left right', 'one two']);
+it('puts topics under the middle of the one they belong to, never over each other', () => {
+  const middles = middlesIn(root, {
+    width: () => 10,
+    below: (one) => one.topics,
+    gap: 2,
+  });
+  const at = (id: string) => middles.get(find(id)) ?? NaN;
+  expect([at('home'), at('left'), at('right')]).toEqual([0, -6, 6]);
+  expect([at('one'), at('two')]).toEqual([0, 12]);
+});
+
+it('looks at the next topic when a sentence leads on to it', () => {
+  const { around } = sightOn(inStory('left', 'back'));
+  expect(around.map(({ id }) => id)).toEqual(['home', 'left', 'right']);
 });
 
 it('shows the topics under one once it is told, and keeps them', () => {

@@ -1,19 +1,15 @@
 import type { Placed } from '../story/index.ts';
+import type { Frame } from './frame.ts';
 import {
-  around,
   type Box,
   FRAME,
-  layOut,
-  LIFTED,
   type Measures,
   mix,
+  mixBoxes,
   NAME,
-  NESTED_ROW,
-  type Rows,
   type Size,
   wire,
 } from './layout.ts';
-import type { Pose } from './pose.ts';
 
 export interface Word {
   readonly element: HTMLElement;
@@ -31,7 +27,6 @@ export interface Block {
 interface Scene {
   readonly world: HTMLElement;
   readonly blocks: ReadonlyMap<Placed, Block>;
-  readonly rows: Rows;
   readonly stage: Size;
   readonly measures: Measures;
 }
@@ -39,6 +34,8 @@ interface Scene {
 export const NAME_SIZE = 22;
 const SPACE = NAME_SIZE * 0.25;
 const ROOM_BESIDE_NAME = 12;
+const CHIP = { height: 30, words: 13, sides: 20, gap: 8 };
+const LIFTED = { side: 14, top: 46, name: 44, edge: 10 };
 
 const ramp = (value: number, from: number, to: number) => {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)));
@@ -119,53 +116,40 @@ const drawNested = (
   { blocks, measures }: Scene,
   above: Placed,
   box: Box,
-  pose: Pose,
+  { grown }: Frame,
 ) => {
-  const shown = ramp(pose.grown.get(above) ?? 0, 0.7, 1);
-  const small = above.nested.map((one) => ({
-    one,
-    width: widthFor(blocks.get(one)?.words ?? []) * (14 / NAME_SIZE) + 28,
-    height: 34,
-  }));
-  const all = small.reduce(
-    (sum, one) => sum + one.width,
-    10 * (small.length - 1),
-  );
-  let x = box.x + (box.width - all) / 2;
-  for (const { one, width, height } of small) {
+  const shown = ramp(grown.get(above) ?? 0, 0.7, 1);
+  const lifted = {
+    x: box.x + LIFTED.side,
+    y: box.y + LIFTED.top,
+    width: box.width - LIFTED.side * 2,
+    height: box.height - LIFTED.top - LIFTED.side,
+  };
+  let right = box.x + box.width - FRAME;
+  for (const one of above.nested.toReversed()) {
     const block = blocks.get(one);
     if (!block) continue;
-    const share = pose.grown.get(one) ?? 0;
+    const share = grown.get(one) ?? 0;
+    const width = widthFor(block.words) * (CHIP.words / NAME_SIZE) + CHIP.sides;
     const chip = {
-      x,
-      y: box.y + box.height - FRAME - NESTED_ROW + 3,
+      x: right - width,
+      y: box.y + (NAME - CHIP.height) / 2,
       width,
-      height,
+      height: CHIP.height,
     };
-    const lifted = {
-      x: box.x + LIFTED.side,
-      y: box.y + LIFTED.top,
-      width: box.width - LIFTED.side * 2,
-      height: box.height - LIFTED.top - LIFTED.side,
-    };
-    const now = {
-      x: mix(chip.x, lifted.x, share),
-      y: mix(chip.y, lifted.y, share),
-      width: mix(chip.width, lifted.width, share),
-      height: mix(chip.height, lifted.height, share),
-    };
-    x += width + 10;
+    right -= width + CHIP.gap;
+    const now = mixBoxes(chip, lifted, share);
     place(block.box, now);
     block.box.style.visibility = shown > 0.01 ? 'visible' : 'hidden';
     block.box.style.opacity = `${shown}`;
     block.box.style.zIndex = share > 0 ? '41' : '40';
-    block.box.style.borderRadius = `${mix(12, 18, share)}px`;
+    block.box.style.borderRadius = `${mix(10, 18, share)}px`;
     block.box.style.boxShadow = `0 ${share * 18}px ${share * 44}px -12px rgb(0 0 0 / ${share * 0.45}), 0 0 0 1px rgb(127 110 100 / ${share * 0.25})`;
-    drawName(block.words, now, { width: Infinity, height }, share, {
-      small: 14,
+    drawName(block.words, now, { ...chip, width: Infinity }, share, {
+      small: CHIP.words,
       open: 19,
       left: 18,
-      middle: 24,
+      middle: 23,
     });
     drawFilm(block, now, share, measures, {
       side: LIFTED.edge,
@@ -175,69 +159,43 @@ const drawNested = (
   }
 };
 
-const rowWith = (rows: Rows, one: Placed) =>
-  rows.findIndex((row) => row.includes(one));
+export const draw = (scene: Scene, frame: Frame) => {
+  const { world, blocks, stage, measures } = scene;
+  const { boxes, camera } = frame;
+  world.style.transform = `translate(${stage.width / 2 - camera.x * camera.scale}px, ${stage.height / 2 - camera.y * camera.scale}px) scale(${camera.scale})`;
 
-export const draw = (scene: Scene, pose: Pose) => {
-  const { world, blocks, rows, stage, measures } = scene;
-  const boxes = layOut(rows, pose, measures);
-  const boxesFor = (some: readonly Placed[]) =>
-    some.flatMap((one) => boxes.get(one) ?? []);
-
-  let middleX = 0;
-  let middleY = 0;
-  for (const { at, share } of pose.looks) {
-    const seen = around(boxesFor(at));
-    middleX += (seen.x + seen.width / 2) * share;
-    middleY += (seen.y + seen.height / 2) * share;
+  const most = Math.max(0, ...frame.grown.values());
+  for (const [one, box] of boxes) {
+    const block = blocks.get(one);
+    if (!block) continue;
+    const grown = frame.grown.get(one) ?? 0;
+    const appeared = ramp(frame.seen.get(one) ?? 0, 0.15, 0.6);
+    const shown = appeared * (1 - (most - grown) * 0.5);
+    place(block.box, box);
+    block.box.style.visibility = appeared > 0.01 ? 'visible' : 'hidden';
+    block.box.style.opacity = `${shown}`;
+    block.box.style.zIndex = `${grown > 0 ? 30 : 20 - one.depth}`;
+    block.box.style.borderRadius = `${mix(18, 26, grown)}px`;
+    drawName(block.words, box, measures.small, grown, {
+      small: measures.isTall ? 15 : 18,
+      open: 23,
+      left: 22,
+      middle: NAME / 2 + 1,
+    });
+    const lifted = Math.max(
+      0,
+      ...one.nested.map((each) => frame.grown.get(each) ?? 0),
+    );
+    drawFilm(block, box, grown, measures, {
+      side: FRAME,
+      top: NAME,
+      bottom: FRAME,
+    });
+    block.film.style.opacity = `${ramp(grown, 0.55, 0.9) * (1 - lifted * 0.7)}`;
+    if (one.nested.length > 0) drawNested(scene, one, box, frame);
+    const from = one.above && boxes.get(one.above);
+    if (!block.wire || !from) continue;
+    block.wire.setAttribute('d', wire(from, box, measures));
+    block.wire.style.opacity = `${shown}`;
   }
-  const map = around([...boxes.values()]);
-  const fit = Math.min(
-    1,
-    (stage.width - 24) / map.width,
-    (stage.height - 40) / map.height,
-  );
-  const scale = mix(1, fit, pose.whole);
-  world.style.transform = `translate(${stage.width / 2 - middleX * scale}px, ${stage.height / 2 - middleY * scale}px) scale(${scale})`;
-
-  const most = Math.max(...rows.flat().map((one) => pose.grown.get(one) ?? 0));
-  rows.forEach((row, at) => {
-    const small = measures.small(row.length);
-    for (const one of row) {
-      const block = blocks.get(one);
-      const box = boxes.get(one);
-      if (!block || !box) continue;
-      const grown = pose.grown.get(one) ?? 0;
-      const appeared = ramp(pose.seen.get(one) ?? 0, 0.15, 0.6);
-      place(block.box, box);
-      block.box.style.visibility = appeared > 0.01 ? 'visible' : 'hidden';
-      block.box.style.opacity = `${appeared * (1 - (most - grown) * 0.5)}`;
-      block.box.style.zIndex = `${grown > 0 ? 30 : 20 - at}`;
-      block.box.style.borderRadius = `${mix(18, 26, grown)}px`;
-      drawName(block.words, box, small, grown, {
-        small: measures.isTall ? 15 : 18,
-        open: 23,
-        left: 22,
-        middle: 30,
-      });
-      const lifted = Math.max(
-        0,
-        ...one.nested.map((each) => pose.grown.get(each) ?? 0),
-      );
-      drawFilm(block, box, grown, measures, {
-        side: FRAME,
-        top: NAME,
-        bottom: FRAME + (one.nested.length > 0 ? NESTED_ROW : 0),
-      });
-      block.film.style.opacity = `${ramp(grown, 0.55, 0.9) * (1 - lifted * 0.7)}`;
-      if (one.nested.length > 0) drawNested(scene, one, box, pose);
-      const from = one.above && boxes.get(one.above);
-      if (!block.wire || !from || !one.above) continue;
-      const passed = rows
-        .slice(rowWith(rows, one.above) + 1, at)
-        .flatMap(boxesFor);
-      block.wire.setAttribute('d', wire(from, box, passed, measures));
-      block.wire.style.opacity = `${appeared}`;
-    }
-  });
 };

@@ -9,9 +9,10 @@ export const topics: Topic = {
   colour: 'stone',
   film: StdToolkitFilm,
   inside: [
-    'std-toolkit is a library that sits [between] your app and your database.',
-    'You [describe] your data once, and it [talks] to the database for you.',
-    'It saves your data, [checks] its shape, and helps it [change|grow] as your app grows.',
+    'Say you build a to-do app. It has [tasks], and it must [keep] them somewhere.',
+    'That is the job of a [database]. std-toolkit is a library that sits [between] the two.',
+    'You [describe] a task once. Then it [saves] your tasks, and [finds] them again, for you.',
+    'And when your app [changes|grow], your saved tasks can change with it.',
   ],
   open: 'To see how it does that, let us start with the [database].',
   topics: [database, adapters, limits],

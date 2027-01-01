@@ -1,48 +1,59 @@
 import type { FilmProps } from '../../../../../../../../../../shared/big-picture/index.ts';
 import {
+  Ask,
   Film,
   Part,
+  Sheet,
   Slab,
-  Words,
 } from '../../../../../../../../../../shared/film/index.ts';
 
 const TASKS = [
-  { name: 'Book flights', place: 1 },
-  { name: 'Buy milk', place: 2 },
-  { name: 'Pack bags', place: 0 },
+  { title: 'Book flights', done: 'Done', place: 2 },
+  { title: 'Pack bags', done: 'Open', place: 0 },
+  { title: 'Buy milk', done: 'Done', place: 3 },
+  { title: 'Fix door', done: 'Open', place: 1 },
 ] as const;
+const row = (i: number) => 128 + i * 48;
 
 export function NewQuestionFilm({ reached }: FilmProps) {
   const hasIndex = reached('index');
+  const isFilled = reached('rows');
   return (
     <Film>
-      <Part at={[hasIndex ? 82 : 160, 110]}>
-        <Slab size={[146, 188]} fill="panel" />
-        <Words at={[0, -70]} size={17}>
-          Tasks
-        </Words>
-        {TASKS.map(({ name }, i) => (
-          <Part key={name} at={[0, -32 + i * 44]}>
-            <Slab size={[122, 36]} fill="honey" says={name} />
+      <Part at={[hasIndex ? 298 : 200, 190]} isShown={hasIndex}>
+        <Sheet size={[192, 248]} title="A new index" />
+      </Part>
+      <Part at={[hasIndex ? 102 : 200, 190]}>
+        <Sheet size={[192, 248]} title="Your tasks" />
+        {TASKS.map(({ title }, i) => (
+          <Part key={title} at={[0, row(i) - 190]}>
+            <Slab size={[168, 38]} fill="honey" says={title} textSize={17} />
           </Part>
         ))}
       </Part>
-      <Part at={[238, 110]} isShown={hasIndex}>
-        <Slab size={[146, 188]} fill="panel" />
-        <Words at={[0, -70]} size={17}>
-          Index 2
-        </Words>
-      </Part>
-      {TASKS.map(({ name, place }, i) => (
+      {TASKS.map(({ title, done, place }, i) => (
         <Part
-          key={name}
-          at={reached('rows') ? [238, 78 + place * 44] : [82, 78 + i * 44]}
-          isShown={reached('rows')}
-          after={i * 0.1}
+          key={title}
+          at={isFilled ? [298, row(place)] : [102, row(i)]}
+          isShown={isFilled}
+          after={i * 0.15}
         >
-          <Slab size={[122, 36]} fill="honey" says={name} />
+          <Part at={[-57, 0]}>
+            <Slab
+              size={[62, 38]}
+              fill={done === 'Open' ? 'plum' : 'sand'}
+              says={done}
+              textSize={15}
+            />
+          </Part>
+          <Part at={[34, 0]}>
+            <Slab size={[112, 38]} fill="honey" says={title} textSize={15} />
+          </Part>
         </Part>
       ))}
+      <Part at={[hasIndex ? 298 : 200, 30]} isShown={reached('open')}>
+        <Ask says="Open tasks?" width={156} />
+      </Part>
     </Film>
   );
 }

@@ -27,14 +27,17 @@ topics, with the nested ones in brackets:
     - SQL: you say what you want; tables, and joins
     - NoSQL: many styles, and we care about one
       - Single table design: where the name comes from
-        - Table: partition key, sort key, primary key, index (global and local)
+        - Table: four tasks, then a key for them: partition key, sort key
+          - Index: a question the key cannot answer, and the same rows again
+            under another key (global and local)
         - Entities
           - Single entity: no index to think about
           - Keyed entity: schema first, then access patterns (joins, new question)
           - Transaction
         - Change
           - Evolution: the implicit way
-          - Snapshot: what stops a mistake (persistent or disposable)
+          - Snapshot: a changed schema, a new snapshot, the test before you
+            ship, and both answers (persistent or disposable)
           - Migration: the explicit way
   - Adapters: the same on every database
   - Limits: no foreign keys, no joins, not for analytics
@@ -52,7 +55,11 @@ What was checked against the code, and what the sentences are careful about:
 - **After a migration the old rows stay** until the next one. That is not an undo:
   setup refuses older code, and what was saved since is not in them. So the voice
   says only that the version before is still there.
-- **A snapshot stops a change** to a persistent table. A disposable one is emptied.
+- **The snapshot is checked twice.** First by a test, `expectTableShippable`,
+  against the file in the repo. The file is updated only when rows already saved
+  can still be read; nothing accepts a breaking change. Then against the
+  snapshot in the table itself, at setup. A persistent table refuses a breaking
+  change there, and a disposable one is emptied.
 - **Scale is not mentioned.** It has not been measured.
 - **Only ids are unique.** Nothing stops two rows with the same email. It is not
   in the big picture, and belongs in an explainer.

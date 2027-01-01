@@ -5,16 +5,15 @@ import {
   everyTopic,
   isLit,
   isSameSight,
-  isSeen,
   type Moment,
   type Placed,
-  rowsUnder,
   type Sight,
   sightOn,
 } from '../story/index.ts';
 import { type Block, draw } from './draw.ts';
+import { type Frame, frameFor } from './frame.ts';
 import { measuresFor, type Size } from './layout.ts';
-import { createMover, type Pose } from './pose.ts';
+import { createMover } from './mover.ts';
 import { TopicBlock } from './topic-block.tsx';
 
 const blocksIn = (
@@ -54,20 +53,6 @@ const useSize = () => {
   return { host, size, hasFonts };
 };
 
-const poseFor = (root: Placed, now: Moment, all: readonly Placed[]): Pose => {
-  const { open, lifted, around, isWhole } = sightOn(now);
-  return {
-    grown: new Map(
-      [open, lifted].flatMap((one) => (one ? [[one, 1] as const] : [])),
-    ),
-    seen: new Map(all.map((one) => [one, isSeen(root, now, one) ? 1 : 0])),
-    looks: [
-      { at: isWhole ? all.filter((one) => !one.isNested) : around, share: 1 },
-    ],
-    whole: isWhole ? 1 : 0,
-  };
-};
-
 export function Stage({
   root,
   story,
@@ -84,10 +69,9 @@ export function Stage({
   const still = useReducedMotion() ?? false;
   const { host, size, hasFonts } = useSize();
   const world = useRef<HTMLDivElement>(null);
-  const show = useRef<(pose: Pose) => void>(() => {});
-  const [mover] = useState(() => createMover((pose) => show.current(pose)));
+  const show = useRef<(frame: Frame) => void>(() => {});
+  const [mover] = useState(() => createMover((frame) => show.current(frame)));
   const all = useMemo(() => everyTopic(root), [root]);
-  const rows = useMemo(() => rowsUnder(root), [root]);
   const now = story[at];
   const shown = useRef<{ show: unknown; sight: Sight } | undefined>(undefined);
 
@@ -97,12 +81,11 @@ export function Stage({
     const scene = {
       world: element,
       blocks: blocksIn(element, all),
-      rows,
       stage: size,
       measures: measuresFor(size),
     };
-    show.current = (pose) => draw(scene, pose);
-  }, [all, rows, size, hasFonts]);
+    show.current = (frame) => draw(scene, frame);
+  }, [all, size, hasFonts]);
 
   useLayoutEffect(() => {
     if (!size || !now || size.width === 0) return;
@@ -111,15 +94,15 @@ export function Stage({
     const isNewFrame = was?.show !== show.current;
     const isSame = was !== undefined && isSameSight(was.sight, sight);
     shown.current = { show: show.current, sight };
-    const pose = poseFor(root, now, all);
-    if (isNewFrame || isPicked || still) mover.cut(pose);
-    else if (!isSame) mover.move(pose);
+    const frame = frameFor(root, now, size, measuresFor(size));
+    if (isNewFrame || isPicked || still) mover.cut(frame);
+    else if (!isSame) mover.move(frame);
     if ((isPicked || still) && !isNewFrame && !isSame)
       world.current?.parentElement?.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 700,
         easing: 'ease-out',
       });
-  }, [mover, now, size, hasFonts, root, all, isPicked, still]);
+  }, [mover, now, size, hasFonts, root, isPicked, still]);
 
   useEffect(() => () => mover.stop(), [mover]);
 

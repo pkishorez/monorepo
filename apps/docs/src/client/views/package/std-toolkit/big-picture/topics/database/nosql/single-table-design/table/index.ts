@@ -1,5 +1,5 @@
 import type { Topic } from '../../../../../../../../shared/big-picture/index.ts';
-import { globalAndLocal } from './global-and-local/index.ts';
+import { index } from './index/index.ts';
 import { TableFilm } from './film.tsx';
 
 export const table: Topic = {
@@ -7,15 +7,13 @@ export const table: Topic = {
   colour: 'stone',
   film: TableFilm,
   inside: [
-    'A table is a list of [rows], and every row has a [key].',
-    'The key has two parts: a [partition key|partition] and a [sort key|sort].',
-    'The partition key says which [group] a row is in.',
-    'The sort key gives it a [place] in that group.',
-    'Together, they are the [primary key|primary], and it finds rows in one way.',
-    'To find them in another way, you add an [index]: the same rows, under another key.',
-    'You do not name an index after one question. You just call it [index one|plain].',
-    'That is because all your entities will [share] it.',
+    'Here is a table with four tasks.',
+    'To find a row again, every row needs a [key], and a key has two parts.',
+    'The first is the [partition key|partition]. It says which group a row is in. Here, we take the [project].',
+    'The second is the [sort key|sort]. It gives a row its [place] in the group.',
+    'Together, they are the [primary key|primary].',
+    'Now [ask] for the tasks in Trip. The table goes [straight to that group|group], and reads it from top to bottom.',
   ],
-  back: 'So the table is ready, but it knows nothing about your app. That is what [entities] are for.',
-  nested: [globalAndLocal],
+  open: 'That is one way to find your tasks. To find them in another way, you need an [index].',
+  topics: [index],
 };

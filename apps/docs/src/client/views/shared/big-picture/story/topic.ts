@@ -60,15 +60,3 @@ export const pathTo = (one: Placed | undefined): readonly Placed[] =>
 
 export const toldTopics = (root: Placed): readonly Placed[] =>
   everyTopic(root).filter((one) => !one.isNested);
-
-export const rowsUnder = (
-  root: Placed,
-): readonly (readonly [Placed, ...Placed[]])[] => {
-  const below = (one: Placed): readonly (readonly Placed[])[] => [
-    one.topics,
-    ...one.topics.flatMap(below),
-  ];
-  return [[root], ...below(root)].flatMap(([first, ...rest]) =>
-    first ? [[first, ...rest] as const] : [],
-  );
-};

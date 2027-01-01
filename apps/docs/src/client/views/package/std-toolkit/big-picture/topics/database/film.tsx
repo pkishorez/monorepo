@@ -1,36 +1,63 @@
 import type { FilmProps } from '../../../../../shared/big-picture/index.ts';
 import {
+  Drum,
   Film,
   Part,
+  Sheet,
   Slab,
-  Spotlight,
+  Words,
 } from '../../../../../shared/film/index.ts';
 
-const THINGS = [
-  { name: 'Buy milk', fill: 'honey' },
-  { name: 'Summer trip', fill: 'leaf' },
-  { name: 'Dark theme', fill: 'sand' },
-] as const;
-const FOUND = 'Summer trip';
+const TASKS = ['Book flights', 'Pack bags', 'Buy milk'] as const;
+const IN_APP = 96;
+const IN_DATABASE = 262;
 
 export function DatabaseFilm({ reached }: FilmProps) {
+  const isClosed = reached('close') && !reached('again');
+  const isKept = reached('stay');
+  const isBack = reached('asks');
   return (
     <Film>
-      <Part at={[160, 110]}>
-        <Slab size={[248, 196]} fill="panel" />
+      <Part at={[200, 80]} isQuiet={isClosed}>
+        <Sheet
+          size={[384, 140]}
+          title={isClosed ? 'Your app is closed' : 'Your app'}
+        />
       </Part>
-      {THINGS.map(({ name, fill }, i) => (
+      <Part at={[200, 246]} isShown={isKept}>
+        <Drum size={[384, 136]} />
+        <Words at={[0, -28]}>Database</Words>
+      </Part>
+      {TASKS.map((name, i) => (
         <Part
           key={name}
-          at={[160, reached('remember') ? 52 + i * 58 : 72 + i * 58]}
-          isShown={reached('remember')}
-          isQuiet={reached('finds') && name !== FOUND}
-          after={i * 0.14}
+          at={[76 + i * 124, IN_APP]}
+          isShown={reached('tasks') && !reached('gone')}
+          after={i * 0.1}
         >
-          <Slab size={[216, 46]} fill={fill} says={name} textSize={18} />
+          <Slab size={[116, 44]} fill="honey" says={name} />
         </Part>
       ))}
-      <Spotlight at={[160, 110]} size={[216, 46]} isShown={reached('finds')} />
+      {TASKS.map((name, i) => (
+        <Part
+          key={name}
+          at={[76 + i * 124, isKept ? IN_DATABASE : IN_APP]}
+          isShown={isKept}
+          after={i * 0.1}
+        >
+          <Slab size={[116, 44]} fill="honey" says={name} />
+        </Part>
+      ))}
+      {TASKS.map((name, i) => (
+        <Part
+          key={name}
+          at={[76 + i * 124, isBack ? IN_APP : IN_DATABASE]}
+          isShown={isBack}
+          after={i * 0.1}
+        >
+          <Slab size={[116, 44]} fill="honey" says={name} />
+        </Part>
+      ))}
     </Film>
   );
 }

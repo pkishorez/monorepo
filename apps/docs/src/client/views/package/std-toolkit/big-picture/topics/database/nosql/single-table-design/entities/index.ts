@@ -10,8 +10,10 @@ export const entities: Topic = {
   film: EntitiesFilm,
   inside: [
     'An entity is one kind of thing in your app, like a [task], a [project], or your [settings].',
-    'Each one has a [schema], which says what it looks like.',
-    'Every time you [save] one or read one, std-toolkit [checks] it against that schema.',
+    'You tell std-toolkit what each one looks like. That is its [schema].',
+    'A task has a [title], which is text. It is [done], or not. And it has a [day].',
+    'When you [save] a task, it is [checked] against the schema first.',
+    'If something does not [fit], it is [not saved|refused].',
   ],
   open: 'Some things exist only [once|single-entity], and others come in [many|keyed-entity].',
   topics: [singleEntity, keyedEntity, transaction],

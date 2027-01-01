@@ -6,8 +6,10 @@ export const transaction: Topic = {
   colour: 'stone',
   film: TransactionFilm,
   inside: [
-    'You [finish] a task, and its project must [count] it.',
-    'A transaction saves both changes as [one]: either both are saved, or neither is.',
+    'Trip has [two] tasks left. Now you [finish] one.',
+    'So two rows must change: the [task], and the [number|count] on its project.',
+    'If only one of them is saved, your app shows something [wrong].',
+    'A [transaction] saves both changes as one: either [both] are saved, or [neither] is.',
     'It works for all your entities, because they live in the same [table].',
   ],
   back: 'That is how you model your app. But your app will not [stay the same|change].',

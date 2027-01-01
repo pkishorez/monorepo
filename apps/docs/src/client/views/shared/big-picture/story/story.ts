@@ -7,6 +7,7 @@ export interface Moment {
   readonly topic: Placed;
   readonly place: Place;
   readonly line: Line;
+  readonly next?: Placed;
 }
 
 const said = (
@@ -27,8 +28,19 @@ const withTopics = (placed: Placed): readonly Moment[] => [
   ...placed.topics.flatMap(withTopics),
 ];
 
+const leadingOn = (
+  moment: Moment,
+  i: number,
+  story: readonly Moment[],
+): Moment => {
+  const next = story[i + 1]?.topic;
+  return moment.place === 'back' && next && next !== moment.topic
+    ? { ...moment, next }
+    : moment;
+};
+
 export const mainStory = (root: Placed, end: string): readonly Moment[] => [
-  ...withTopics(root),
+  ...withTopics(root).map(leadingOn),
   ...said(root, 'whole', end),
 ];
 

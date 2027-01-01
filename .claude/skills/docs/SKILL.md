@@ -85,9 +85,10 @@ The camera never zooms. A block grows, and the map makes room.
   the word that names it. Nothing further down is shown.
 - A nested topic lifts out of its name, over the open block, and goes back into
   it. The map does not move.
-- The tree grows down, on a phone and on a desktop. Each set of siblings has a
-  row of its own, in the order they are told, so no row is wider than three. A
-  line to a row further down goes around the rows between.
+- The map is a real tree that grows down, on a phone and on a desktop. Children
+  sit close under their parent, which stands over their middle. When new
+  children need room, the blocks beside them glide aside. A line always goes
+  straight down to a child, never around another block.
 - Only the last sentence makes the map smaller, so all of it fits.
 
 The story is the tree, read from top to bottom. A sentence is said in one of
@@ -112,8 +113,9 @@ The line between them is the most important rule of the code.
 - Something only one topic needs stays in that topic. Never add a setting to
   the shared part for one film.
 - `shared/film/` is a small box of pieces a film may use: a part that
-  glides and fades, a slab, words, a line, a spotlight, an arrow, a tick. A film that needs something else
-  draws it itself.
+  glides and fades, a slab, a row of cells, a sheet, a database drum, a question,
+  words, a line, a spotlight, an arrow, a tick, a cross. A film that needs
+  something else draws it itself.
 
 ### How it plays
 
@@ -167,6 +169,28 @@ designed yet.
 - Everything said is true. Check it against the package's code first, and
   write what you checked in the package's plan. What is not proven, such as how
   far it scales, is measured before it is claimed.
+
+## Telling a topic
+
+Assume the reader knows nothing about it. A topic is a small story, not a list
+of its parts:
+
+1. **Start with what is there**, something the reader already knows: a table
+   with four tasks.
+2. **Show the problem**: a question it cannot answer well, or what goes wrong.
+3. **Bring the new thing**, and name it only now.
+4. **Show that it works**: ask the same question again.
+
+- Follow the same few things from the first sentence to the last, with real
+  names in them. Never a picture of grey boxes that could be about anything.
+- Show each step between one state and the next. When something is compared, both
+  are in the picture, side by side. When there is a choice, show both outcomes.
+- What is **changed or new** looks different: plum, with a dashed edge, until it
+  is accepted. What is **refused** is rose, with a cross.
+- Before you record, look at one still of every sentence. Cover the words: if the
+  picture alone does not say it, draw it again. Then ask what someone would want
+  to know next, and whether the story answers it.
+- When a picture is full, make the story longer, never the things smaller.
 
 ## Voice
 
@@ -272,7 +296,7 @@ in the topic above.
    with a topic's id, such as `[NoSQL|nosql]`, gives that topic its colour.
 3. Make `film.tsx`. `reached('join')` is true from that word on. Something is
    in the picture from the first words, never an empty card. It is drawn on
-   320 by 220, with text of 14 or larger.
+   400 by 320, with text of 14 or larger.
 4. Record what is new, in `apps/docs`:
    `OPENROUTER_API_KEY=… WHISPER_PYTHON=… pnpm generate:voice std-toolkit`. It
    records only sentences that changed, and deletes clips no longer said. It
