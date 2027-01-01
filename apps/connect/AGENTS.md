@@ -359,8 +359,9 @@ Connecting. **Outdated** is a Connect that needs a newer Launcher or Cloud, and
   opening the Connect UI belongs in the Connect UI.
 - **A release is Connect, its server and its UI, and every official App**, all
   built from one commit. A deploy moves nobody and restarts nothing.
-- **Connect and each App are updated on their own**, on every Computer: an App from
-  that App, Connect from Connect. Neither moves the other. Cloud keeps which
+- **Updating Connect moves its Apps with it**, on every Computer, as they restart with
+  its server anyway. An App is also updated on its own, from that App, which moves
+  nothing else. A Local App is moved by neither. Cloud keeps which
   release Connect is from, and which one each App is from.
 - **An App is offered only to a Connect that can run it**: one made for a newer
   Connect number waits until Connect is updated. An older App runs on every

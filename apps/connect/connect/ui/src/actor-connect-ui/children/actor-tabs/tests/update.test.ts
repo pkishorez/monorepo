@@ -4,6 +4,7 @@ import {
   addableApps,
   appsOn,
   CONNECT,
+  connectUpdateLine,
   releaseOf,
   restartsLine,
   updateOf,
@@ -121,6 +122,13 @@ describe('an update that waits', () => {
       'Connect and Todos will restart.',
     );
     expect(restartsLine({ restarts: [], ...waits })).toBe('Nothing restarts.');
+  });
+
+  it('says that Computers are away only when Connect restarts', () => {
+    const isAway = (restarts: ReadonlyArray<string>) =>
+      connectUpdateLine({ restarts, ...waits }).includes('away');
+    expect(isAway(['Connect', 'Todos'])).toBe(true);
+    expect(isAway(['Todos'])).toBe(false);
   });
 });
 

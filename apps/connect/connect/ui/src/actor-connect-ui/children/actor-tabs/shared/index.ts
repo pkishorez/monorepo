@@ -66,6 +66,7 @@ export {
   AppRelease,
   CONNECT,
   releaseOf,
+  connectUpdateLine,
   restartsLine,
   Started,
   startedUpdate,

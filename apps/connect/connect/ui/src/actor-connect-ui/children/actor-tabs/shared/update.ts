@@ -163,6 +163,15 @@ export const restartsLine = ({ restarts }: AppUpdate) =>
     ? 'Nothing restarts.'
     : `${names.format(restarts)} will restart.`;
 
+export const connectUpdateLine = (update: AppUpdate) =>
+  [
+    'Your Apps are updated too.',
+    restartsLine(update),
+    ...(update.restarts.includes(CONNECT)
+      ? ['Your Computers are away for about a minute.']
+      : []),
+  ].join(' ');
+
 export { AppRelease };
 export type { AppUpdate };
 export type WaitingUpdate = typeof WaitingUpdate.Type;

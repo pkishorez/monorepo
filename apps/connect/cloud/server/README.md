@@ -45,7 +45,7 @@ bucket.
 - **One Connect for each User, and one build of each App**, each by the hash of
   the release it is from. A User starts on a Connect when their first Computer signs in: the latest, or on a preview or staging, the
   one production offers. `Release.Update` moves Connect
-  alone to the latest, and `Apps.Update` one App alone; nothing else does.
+  and every App to the latest, and `Apps.Update` one App alone; nothing else does.
 - **Which Apps run is kept for each Computer**, and changed one at a time.
 - **How the bucket keeps releases** is in
   [`@kestack/connect-releases`](../../releases/README.md).

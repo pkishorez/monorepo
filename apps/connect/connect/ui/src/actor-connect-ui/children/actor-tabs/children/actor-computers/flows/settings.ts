@@ -17,8 +17,8 @@ import {
 
 const { text } = Locator;
 
-const AWAY_FOR_A_MINUTE =
-  'Connect will restart. Your Computers are away for about a minute.';
+const UPDATES = (restarts: string) =>
+  `Your Apps are updated too. ${restarts} will restart. Your Computers are away for about a minute.`;
 
 const lines = [CLOUD, CLOUD_FROM_COMPUTERS].map((url) => ({
   host: new URL(url).hostname,
@@ -35,6 +35,27 @@ export const findsUpdate = settings.step('Checks, and finds an update', {
   see: [text('Update available')],
   unless: [facts.noCloud],
   gives: [facts.update],
+});
+
+export const findsUpdateWithTodos = settings.step(
+  'Checks, and finds Connect and Todos built again',
+  {
+    do: [
+      cloud.do.PublishApp({ id: 'todos' }),
+      cloud.do.PublishConnect(),
+      press('Check for updates'),
+    ],
+    see: [text(UPDATES('Connect and Todos'))],
+    unless: [facts.noCloud],
+    gives: [facts.update],
+  },
+);
+
+export const goesBackUpdated = settings.step('Goes back, all up to date', {
+  do: [goesBack],
+  to: computers,
+  see: [button('Update Connect').absent()],
+  unless: [facts.update],
 });
 
 export const updates = settings.step('Updates Connect', {
@@ -54,7 +75,7 @@ export const leavesSettings = settings.step('Goes back to the Computers', {
 export const updatesFromHome = computers.step('Updates Connect', {
   do: [
     press('Update Connect'),
-    Act.waitFor(text(AWAY_FOR_A_MINUTE)),
+    Act.waitFor(text(UPDATES('Connect'))),
     press('Update now'),
   ],
   see: [button('Update Connect').absent(), text('Waiting to update')],

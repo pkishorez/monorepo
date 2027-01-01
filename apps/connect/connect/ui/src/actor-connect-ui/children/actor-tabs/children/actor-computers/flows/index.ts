@@ -29,6 +29,7 @@ import {
   removesAndUndoes,
   removesPulse,
   todos,
+  todosIsUpToDate,
   updatesTodos,
 } from './apps.ts';
 import {
@@ -45,6 +46,8 @@ import {
   cloudGoes,
   cloudIsBack,
   findsUpdate,
+  findsUpdateWithTodos,
+  goesBackUpdated,
   leavesSettings,
   opensSettings,
   updates,
@@ -172,6 +175,16 @@ export const settings = Flow.group('Settings', {
     opensSettings,
     findsUpdate,
     updates,
+  ]),
+  'with-apps': Flow.make('Updates Connect, and Todos with it', [
+    oneComputer,
+    addsTodos,
+    opensSettings,
+    findsUpdateWithTodos,
+    updates,
+    goesBackUpdated,
+    looksAt(todos),
+    todosIsUpToDate,
   ]),
   'from-home': Flow.make('Finds an update, and takes it from the Computers', [
     oneComputer,

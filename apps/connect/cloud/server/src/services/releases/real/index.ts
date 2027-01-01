@@ -17,35 +17,26 @@ import { AppNotOffered, Releases } from '../contract/index.ts';
 
 const { users } = connectTable.entities;
 
+type Chosen = Pick<UserRecord, 'release' | 'apps'>;
+
+const NOTHING_CHOSEN: Chosen = { release: null, apps: {} };
+
 const saveRelease = (
   userId: string,
-  changed: (saved: string | null) => string,
-  pinned: ReadonlyArray<string> = [],
+  changed: (chosen: Chosen) => Chosen & { readonly release: string },
 ) =>
-  users
-    .getAndUpdate({ userId }, ({ release, apps }) => ({
-      release: changed(release),
-      apps:
-        release === null
-          ? apps
-          : {
-              ...Object.fromEntries(pinned.map((id) => [id, release])),
-              ...apps,
-            },
-    }))
-    .pipe(
-      Effect.catchIf(because('NoItemToUpdate'), () =>
-        users.insert({
-          userId,
-          release: changed(null),
-          apps: {},
-          favourites: [],
-        }),
-      ),
-      Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
-      Effect.map(({ value }) => changed(value.release)),
-      Effect.orDie,
-    );
+  users.getAndUpdate({ userId }, changed).pipe(
+    Effect.catchIf(because('NoItemToUpdate'), () =>
+      users.insert({
+        userId,
+        ...changed(NOTHING_CHOSEN),
+        favourites: [],
+      }),
+    ),
+    Effect.retry({ times: 1, while: because('ItemAlreadyExists') }),
+    Effect.map(({ value }) => changed(value).release),
+    Effect.orDie,
+  );
 
 const saveApp = (userId: string, app: string, release: string) =>
   users
@@ -59,6 +50,9 @@ const releaseOfApp = ({ release, apps }: UserRecord, app: string) =>
 
 const hasApp = ({ apps }: Release, app: string) =>
   apps.some(({ id }) => id === app);
+
+const droppedBy = (next: Release, apps: UserRecord['apps']) =>
+  Object.fromEntries(Object.entries(apps).filter(([id]) => !hasApp(next, id)));
 
 const latestInProduction = (production: Bucket) =>
   readLatest(production).pipe(
@@ -118,7 +112,10 @@ export const releasesLayer = ({
       const already = yield* saved(userId);
       if (already !== null) return already;
       const joining = yield* first;
-      return yield* saveRelease(userId, (now) => now ?? joining);
+      return yield* saveRelease(userId, ({ release, apps }) => ({
+        release: release ?? joining,
+        apps,
+      }));
     });
 
   const offered = (userId: string, app: string) =>
@@ -177,12 +174,19 @@ export const releasesLayer = ({
         updateConnect: (userId) =>
           Effect.gen(function* () {
             const newest = yield* latest;
+            const next = yield* known(newest);
             const before = yield* current(userId);
-            yield* saveRelease(
-              userId,
-              () => newest,
-              before?.apps.map(({ id }) => id),
-            );
+            const withItsApps = (release: string) =>
+              Object.fromEntries(
+                before?.apps.map(({ id }) => [id, release]) ?? [],
+              );
+            yield* saveRelease(userId, ({ release, apps }) => ({
+              release: newest,
+              apps: droppedBy(next, {
+                ...(release === null ? {} : withItsApps(release)),
+                ...apps,
+              }),
+            }));
           }).pipe(Effect.provideContext(table)),
 
         updateApp: (userId, app) =>

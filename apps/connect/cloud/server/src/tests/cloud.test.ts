@@ -353,13 +353,10 @@ it('offers an App made for a newer Connect only once Connect is updated', () =>
         ),
       ).toMatchObject({ why: 'Update Connect to add this App.' });
       yield* ask['Release.Update']();
-      expect(yield* ask['Apps.Get']()).toMatchObject({
-        now: [
-          { id: 'notes' },
-          { id: 'todos', update: { restarts: ['TODOS'] } },
-        ],
-        afterUpdate: [],
-      });
+      const { now, afterUpdate } = yield* ask['Apps.Get']();
+      expect(now.map(({ id }) => id)).toEqual(['notes', 'todos']);
+      expect(now[1]).not.toHaveProperty('update');
+      expect(afterUpdate).toEqual([]);
     }),
   ));
 
@@ -405,7 +402,7 @@ it('keeps running an App a release dropped', () =>
     }),
   ));
 
-it('updates Connect alone, and tells an older Connect server to update', () =>
+it('updates Connect with its Apps, and tells an older Connect server to update', () =>
   signedIn((ask, offer) =>
     Effect.gen(function* () {
       yield* ask.launcherChecksIn;
@@ -420,12 +417,10 @@ it('updates Connect alone, and tells an older Connect server to update', () =>
       const { release } = yield* releaseBuilt(next);
       expect(yield* ask.connectChecksIn(release.connect.server)).toMatchObject({
         _tag: 'Run',
-        apps: [{ from: { server: fileAt(before.apps[0]!.server) } }],
+        apps: [{ from: { server: fileAt(release.apps[0]!.server) } }],
       });
       expect((yield* ask['Release.Get']()).update).toBeNull();
-      expect((yield* ask['Apps.Get']()).now).toMatchObject([
-        { id: 'todos', update: { restarts: ['TODOS'] } },
-      ]);
+      expect((yield* ask['Apps.Get']()).now[0]).not.toHaveProperty('update');
     }),
   ));
 

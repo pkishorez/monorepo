@@ -74,7 +74,7 @@ export const TabsShape = Actor.define('Tabs', {
     UpdateAsked: Schema.Struct({ which: Which }).annotate({
       title: 'Update',
       description:
-        'Moves Connect alone, or one App alone, to its newest on every Computer.',
+        'Moves Connect and every App with it, or one App alone, to its newest on every Computer.',
     }),
     Updated: { which: Which },
     NotUpdated: { which: Which, why: Why },

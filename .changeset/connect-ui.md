@@ -16,7 +16,7 @@
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
 - Beside a chat's field are its model, by its name and its agent's mark, and its Apps, each in a drawer of its own. Keep the setups you use most as favourites: they follow you to every device, and say which account they are for. A new chat starts with what its agent is set to, and keeps what it has.
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
-- Connect and each App are updated on their own. **Update** says first what will restart, and only what changed restarts.
+- Updating Connect updates its Apps with it, and each App can be updated on its own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.
 - Everything pressed sinks and is felt on a phone, once for each touch, in the Apps too: firm for a button, light for something small. **Haptics** in Settings turns that off, on each device, and **Reduce motion** keeps things still, in the Apps too. Connect makes no sound.
 - Removing a chat, an App or an agent says so in a toast, with Undo, and so does what went wrong.

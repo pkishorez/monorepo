@@ -97,6 +97,11 @@ export const updatesTodos = appPage(todos).step(
   },
 );
 
+export const todosIsUpToDate = appPage(todos).step('Todos was updated too', {
+  do: [Act.waitFor(text('Up to date'))],
+  see: [text('Update available').absent()],
+});
+
 export const removesAndUndoes = (app: string) =>
   appPage(app).step('Removes it, and takes it back', {
     do: [

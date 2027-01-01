@@ -31,7 +31,7 @@ import {
 import { SwitchRow } from '@kestack/web-platform/ui/components/switch';
 import { useReduceMotion } from '@kestack/web-platform/ui/foundations';
 import { createTheme } from '@kestack/web-platform/theme';
-import { restartsLine } from '../../../../../shared/index.ts';
+import { connectUpdateLine } from '../../../../../shared/index.ts';
 import { accountNotice } from '../../../view/shared/index.ts';
 import type { SettingsShape } from '../shape.ts';
 import { MAX_ACCOUNTS, nameOf } from '../shared/index.ts';
@@ -127,7 +127,9 @@ export function SettingsPage({
             <List card aria-label="Connect">
               <TitleDrawerUpdate
                 releasedAt={releasedAt}
-                update={update && { ...update, line: restartsLine(update) }}
+                update={
+                  update && { ...update, line: connectUpdateLine(update) }
+                }
                 check={check ?? { isChecking: false, problem: null }}
                 onCheck={() => send({ _tag: 'ReloadAsked' })}
                 onUpdate={() => send({ _tag: 'UpdateAsked' })}

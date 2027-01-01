@@ -9,7 +9,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@kestack/web-platform/ui/components/drawer';
-import { restartsLine } from '../../../../../shared/index.ts';
+import { connectUpdateLine } from '../../../../../shared/index.ts';
 import type { AppUpdate } from '../../../../../shared/index.ts';
 
 const shownAs = ({ isUpdating, problem }: AppUpdate) => {
@@ -26,7 +26,7 @@ export function UpdateButton({
   readonly update: AppUpdate;
   readonly onUpdate: () => void;
 }) {
-  const { restarts, isUpdating, problem } = update;
+  const { isUpdating, problem } = update;
   const { tone, word } = shownAs(update);
   return (
     <Drawer>
@@ -41,11 +41,7 @@ export function UpdateButton({
       </DrawerTrigger>
       <DrawerContent>
         <DrawerTitle>Update Connect</DrawerTitle>
-        <DrawerDescription>
-          {restartsLine(update)}
-          {restarts.length > 0 &&
-            ' Your Computers are away for about a minute.'}
-        </DrawerDescription>
+        <DrawerDescription>{connectUpdateLine(update)}</DrawerDescription>
         {problem !== null && (
           <p role="alert" className="text-label text-pretty text-destructive">
             {problem}

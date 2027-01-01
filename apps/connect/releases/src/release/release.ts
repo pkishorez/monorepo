@@ -35,7 +35,11 @@ export const restartsOfConnect = (
   running: ReadonlyArray<ReleasedApp>,
 ): ReadonlyArray<string> =>
   yours.connect.server === latest.connect.server
-    ? []
+    ? running
+        .filter(({ id, server }) =>
+          latest.apps.some((app) => app.id === id && app.server !== server),
+        )
+        .map(({ name }) => name)
     : ['Connect', ...running.map(({ name }) => name)];
 
 const appUpdate = (

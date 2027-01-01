@@ -59,6 +59,12 @@ describe('what an update of Connect changes', () => {
     ]);
   });
 
+  it('restarts only the running Apps whose server changed, when its own did not', () => {
+    const after = release({ server: 'a', ui: 'b' }, app('todos', 'b', 'a'));
+    expect(restartsOfConnect(before, after, [TODOS])).toEqual(['todos']);
+    expect(restartsOfConnect(before, after, [])).toEqual([]);
+  });
+
   it('restarts nothing when only the screens changed', () => {
     const after = release({ server: 'a', ui: 'b' }, ...before.apps);
     expect(hasNewConnect(before, after)).toBe(true);

@@ -108,8 +108,8 @@ staging holds only what it built itself, and reads anything else from production
 Cloud keeps two things, and every Computer follows them:
 
 - **For the User**: which release Connect is from, and which one each App is from.
-  Only **Update** moves them, one at a time: `Release.Update` for Connect,
-  `Apps.Update` for an App. An App added to a first Computer is the newest that the
+  Only **Update** moves them: `Release.Update` Connect and every App with it,
+  `Apps.Update` one App. An App that the newest release dropped stays as it was. An App added to a first Computer is the newest that the
   User's Connect can run.
 - **For each Computer**: its Apps, each `Running` or `Stopped`. `Apps.Add`,
   `Apps.Start`, `Apps.Stop` and `Apps.Remove` each change one App on one Computer.

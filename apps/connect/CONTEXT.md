@@ -35,7 +35,7 @@ One Connect and every official App, built from one commit. It is named by the SH
 _Avoid_: version, build, catalog
 
 **Update**:
-The button that moves one thing to its newest, on every Computer: an App from that App, or Connect from Connect. It says first what will restart.
+The button that moves to the newest, on every Computer: from Connect, Connect and every official App; from an App, that App alone. It says first what will restart.
 
 **Waiting to update**:
 Of a Computer: it still runs another Connect server than the User chose, such as one that was asleep. It catches up by itself.

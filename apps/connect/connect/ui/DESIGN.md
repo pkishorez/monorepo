@@ -165,8 +165,8 @@ The landing does not go away: it turns into the opening.
 - Every change shows at once. If Cloud refuses it, it goes back and says why.
   Once an App is on no Computer and Cloud agreed, the files it kept on this
   device go.
-- **Update moves one thing**, on every Computer: an App from that App, Connect from
-  Connect. It says first what will restart, and nothing moves before it is
+- **Updating Connect updates every App of yours with it**, on every Computer, as they
+  restart with Connect anyway. Updating an App, from that App, moves only it. Update says first what will restart, and nothing moves before it is
   pressed, these screens included. Several may be on their way at once.
 - An update shows where it matters: a dot on the tab of each App that changed,
   "Update available" under its title, and **Update** in its About and its settings.
@@ -248,10 +248,12 @@ The landing does not go away: it turns into the opening.
 
 ## What was tried and left
 
+- **Connect updated alone**: its Apps restarted with it on their old build, and then
+  again as each was updated.
 - **A tile for each App on one page of every Computer**, with a drawer behind each: the
   drawer held settings nobody found, and with one Computer the page was mostly frame.
-- **One Update for Connect and every App**: pressing it in one App restarted the
-  others, and each place offered what belonged to another.
+- **One Update for Connect and every App, offered in each of them**: pressing it in
+  one App restarted the others, and each place offered what belonged to another.
 
 - **One drawer for all a chat uses**: the Apps were under the models, out of sight, and a
   long list of pills had nothing that led.

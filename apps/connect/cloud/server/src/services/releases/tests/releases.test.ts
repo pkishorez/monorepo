@@ -8,8 +8,15 @@ import { Releases } from '../contract/index.ts';
 const OLD = built('1', app('todos'));
 const NEW = built('2', app('todos', '2'), app('notes'));
 
-const [{ release: OLD_RELEASE }, { release: NEW_RELEASE }] =
-  await Effect.runPromise(Effect.all([releaseBuilt(OLD), releaseBuilt(NEW)]));
+const NEWER = built('3', app('todos', '3'));
+
+const [
+  { release: OLD_RELEASE },
+  { release: NEW_RELEASE },
+  { release: NEWER_RELEASE },
+] = await Effect.runPromise(
+  Effect.all([releaseBuilt(OLD), releaseBuilt(NEW), releaseBuilt(NEWER)]),
+);
 
 const releasesIn = (cloud: ReturnType<typeof freshCloud>) => {
   const asked = <A>(work: (it: Releases['Service']) => Effect.Effect<A>) =>
@@ -19,6 +26,8 @@ const releasesIn = (cloud: ReturnType<typeof freshCloud>) => {
     current: () => asked(({ current }) => current('ada')),
     latest: () => asked(({ latest }) => latest),
     update: () => asked(({ updateConnect }) => updateConnect('ada')),
+    updateApp: () =>
+      asked(({ updateApp }) => Effect.orDie(updateApp('ada', 'todos'))),
     appsOf: () => asked(({ appsOf }) => appsOf('ada', ['todos'])),
   };
 };
@@ -42,11 +51,13 @@ describe('the release an account is on', () => {
     expect(await releases.current()).toEqual(NEW_RELEASE);
   });
 
-  it('is of Connect alone: an App never picked by itself stays as it was', async () => {
+  it('moves every App with Connect, also one updated by itself before', async () => {
     await releases.join();
     await cloud.offer(NEW);
+    await releases.updateApp();
+    await cloud.offer(NEWER);
     await releases.update();
-    expect(await releases.appsOf()).toEqual(OLD_RELEASE.apps);
+    expect(await releases.appsOf()).toEqual(NEWER_RELEASE.apps);
   });
 
   it('is one, though two computers join at once', async () => {
