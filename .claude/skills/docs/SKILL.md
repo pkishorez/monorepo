@@ -142,17 +142,21 @@ The line between them is the most important rule of the code.
      it ended. Two sentences in one block are about 0.8 seconds apart.
 - Silence at either end of a clip is not played, and the pauses inside a
   sentence are kept.
-- **Few controls**: at the bottom play or pause, with 5 seconds back and 5
-  seconds on beside it, and the map at the top. No steps or time slider, and the
-  picture is not pressed.
-- Skipping stays in the topic being told. Back stops at its start, and on stops
-  a second before its end, so only the voice itself goes on to the next one.
-- **The map button** is a miniature of the map beside the topic's name. The
-  block being told fills as it goes, and a told one stays filled. The button
-  itself fills too, as the topic's row in the sidebar does.
+- **One bar** under the sentence holds every control: 5 seconds back, play or
+  pause, 5 seconds on, and the name of the topic, which opens the map. Nothing is
+  at the top, and the picture is not pressed.
+- **The bar is the progress** of the whole story. It fills softly, as the topic's
+  row in the sidebar does. There is no line, no dots and no times.
+- A press is a press. A drag, from anywhere on the bar, moves the story from
+  where it is, by as much as the finger moves. The name, the sentence and the
+  picture follow it, and the voice waits until it is let go.
+- Skipping and dragging cross from one topic to the next, both ways.
+- **A picked topic arrives** as it does in the story: the map as the sentence
+  before it left it, and then the move into the topic. So its first sentence has
+  to make sense to someone who did not hear the one before.
 - **The open map** is a compact list over the picture. The picture goes soft
   behind it and plays on, with the sentence and the pause button still clear.
-  Picking a topic closes the list and starts the voice there. The button, a
+  Picking a topic closes the list and starts the voice there. The name, a
   press beside the rows, or Esc closes it. Space pauses.
 - At the end the whole map stays in sight.
 - One recording serves a phone and a desktop.
@@ -242,7 +246,6 @@ of its parts:
 - What is said is what moves, on the word that says it. Nothing moves for show.
 - A thing keeps its shape and its place. What becomes something else glides
   into it, so the eye never has to look for it again.
-- A topic picked by hand fades straight in, when it is far away on the map.
 - Every move starts slow, goes fast, and stops slow: about 0.9 seconds inside a
   film and 1.5 for going in or out. No springs and no bounce. The one shake, for
   what does not work, takes half a second.
@@ -264,6 +267,8 @@ of its parts:
 - What the picture leaves fades early, so no cut-off words pass the edge.
 - Nothing on the page shifts when a sentence or a button changes.
 - HTML and SVG, moved with Motion. 3D is for the homepage only.
+- The words in a film keep `geometricPrecision`: without it, a browser measures
+  every word again each time a picture grows, and a phone drops frames.
 - With reduced motion, nothing travels: one picture fades into the next.
 
 ### Pointing at things

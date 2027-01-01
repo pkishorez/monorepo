@@ -5,29 +5,34 @@ import { NAME_SIZE } from './draw.ts';
 
 const CUE = '\n';
 
-const Picture = memo(function Picture({
-  one,
-  cues,
-}: {
+interface Shown {
   readonly one: Placed;
   readonly cues: string;
-}) {
+  readonly isOnStage: boolean;
+}
+
+const looksTheSame = (was: Shown, is: Shown) =>
+  was.one === is.one && (!is.isOnStage || was.cues === is.cues);
+
+const Picture = memo(function Picture({ one, cues }: Shown) {
   const reached = useMemo(() => {
     const all = new Set(cues.split(CUE));
     return (cue: string) => all.has(cue);
   }, [cues]);
   const { film: Film } = one.topic;
   return <Film reached={reached} />;
-});
+}, looksTheSame);
 
 export function TopicBlock({
   one,
   cues,
   picks,
+  isOnStage,
   isLit,
 }: {
   readonly one: Placed;
   readonly picks: number;
+  readonly isOnStage: boolean;
   readonly cues: ReadonlySet<string>;
   readonly isLit: boolean;
 }) {
@@ -60,7 +65,12 @@ export function TopicBlock({
         data-film
         className="absolute top-0 left-0 origin-top-left overflow-hidden text-foreground opacity-0"
       >
-        <Picture key={picks} one={one} cues={[...cues].join(CUE)} />
+        <Picture
+          key={picks}
+          isOnStage={isOnStage}
+          one={one}
+          cues={[...cues].join(CUE)}
+        />
       </div>
       {name.split(' ').map((word) => (
         <b

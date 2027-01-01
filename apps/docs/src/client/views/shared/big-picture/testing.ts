@@ -7,7 +7,7 @@ import {
   type Placed,
   placeTopics,
   readLine,
-  storyStartingAt,
+  storyWith,
 } from './story/index.ts';
 
 const twice = (names: readonly string[]) =>
@@ -51,7 +51,7 @@ export const problemsIn = ({
   const all = everyTopic(root);
   const story = [
     ...mainStory(root, end),
-    ...all.flatMap((topic) => storyStartingAt(root, end, topic)),
+    ...all.flatMap((topic) => storyWith(root, end, topic)),
   ];
   const silent = story
     .filter(

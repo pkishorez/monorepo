@@ -1,13 +1,13 @@
 export { readLine } from './line.ts';
 export { isSameSight, sightOn } from './sight.ts';
-export { skipWithinTopic } from './skip.ts';
+export { secondsUpTo, spokenAfter } from './spoken.ts';
 export {
   cuesReached,
   isLit,
   isSeen,
   mainStory,
   shareTold,
-  storyStartingAt,
+  storyWith,
 } from './story.ts';
 export { everyTopic, pathTo, placeTopics, toldTopics } from './topic.ts';
 export { middlesIn } from './tree.ts';

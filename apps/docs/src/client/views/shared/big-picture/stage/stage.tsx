@@ -60,6 +60,7 @@ export function Stage({
   word,
   isPicked,
   picks,
+  isHeld,
 }: {
   readonly root: Placed;
   readonly story: readonly Moment[];
@@ -67,6 +68,7 @@ export function Stage({
   readonly word: number;
   readonly isPicked: boolean;
   readonly picks: number;
+  readonly isHeld: boolean;
 }) {
   const still = useReducedMotion() ?? false;
   const { host, size, hasFonts } = useSize();
@@ -75,6 +77,11 @@ export function Stage({
   const [mover] = useState(() => createMover((frame) => show.current(frame)));
   const all = useMemo(() => everyTopic(root), [root]);
   const now = story[at];
+  const before = story[at - 1];
+  const held = useRef(isHeld);
+  useLayoutEffect(() => {
+    held.current = isHeld;
+  }, [isHeld]);
   const shown = useRef<{ show: unknown; sight: Sight } | undefined>(undefined);
 
   useLayoutEffect(() => {
@@ -96,15 +103,19 @@ export function Stage({
     const isNewFrame = was?.show !== show.current;
     const isSame = was !== undefined && isSameSight(was.sight, sight);
     shown.current = { show: show.current, sight };
-    const frame = frameFor(root, now, size, measuresFor(size));
-    if (isNewFrame || isPicked || still) mover.cut(frame);
-    else if (!isSame) mover.move(frame);
+    const frameOn = (moment: Moment) =>
+      frameFor(root, moment, size, measuresFor(size));
+    if (isNewFrame || still || (isPicked && !before)) mover.cut(frameOn(now));
+    else if (isPicked && before) {
+      mover.cut(frameOn(before));
+      mover.move(frameOn(now));
+    } else if (!isSame) mover.move(frameOn(now), held.current);
     if ((isPicked || still) && !isNewFrame && !isSame)
       world.current?.parentElement?.animate([{ opacity: 0 }, { opacity: 1 }], {
         duration: 700,
         easing: 'ease-out',
       });
-  }, [mover, now, size, hasFonts, root, isPicked, still]);
+  }, [mover, now, before, size, hasFonts, root, isPicked, still]);
 
   useEffect(() => () => mover.stop(), [mover]);
 
@@ -137,6 +148,10 @@ export function Stage({
             key={one.id}
             one={one}
             picks={picks}
+            isOnStage={
+              now?.topic === one ||
+              (now?.topic.isNested === true && now.topic.above === one)
+            }
             cues={cuesReached(story, at, word, one)}
             isLit={now !== undefined && isLit(root, now, word, one)}
           />

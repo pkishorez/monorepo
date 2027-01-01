@@ -12,7 +12,10 @@ export type Fill = Colour | `${Colour}-soft` | 'panel' | 'card' | 'none';
 
 export function Film({ children }: { readonly children: ReactNode }) {
   return (
-    <svg viewBox="0 0 400 320" className="size-full overflow-visible">
+    <svg
+      viewBox="0 0 400 320"
+      className="size-full overflow-visible [text-rendering:geometricPrecision]"
+    >
       {children}
     </svg>
   );

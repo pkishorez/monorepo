@@ -6,7 +6,7 @@ export const implicit: Topic = {
   colour: 'leaf',
   film: ImplicitFilm,
   inside: [
-    'Your new app asks [who] does a task. An old row can not say that, so it does [not fit|fails].',
+    'Say every task now needs one more thing: [who] does it. An old row can not say that, so it does [not fit|fails].',
     'You do not edit the schema that you shipped. You add a new [version] of it.',
     'And you say [how] to get from the old one to the new one. Here, nobody does the task yet.',
     'The old rows [stay] as they are.',

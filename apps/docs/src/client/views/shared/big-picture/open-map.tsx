@@ -34,10 +34,10 @@ export function OpenMap({
     >
       <div
         ref={scroller}
-        className="size-full overflow-y-auto overscroll-contain px-3 md:px-6 py-4 [scrollbar-width:none] mask-[linear-gradient(transparent,#000_1rem,#000_calc(100%-1.75rem),transparent)]"
+        className="size-full overflow-y-auto overscroll-contain px-4 md:px-8 py-4 [scrollbar-width:none] mask-[linear-gradient(transparent,#000_1rem,#000_calc(100%-1.75rem),transparent)]"
       >
         <div
-          className={`max-w-96 transition-transform ease-out motion-reduce:transition-none ${isOpen ? 'duration-400' : '-translate-y-2 duration-200'}`}
+          className={`mx-auto max-w-md transition-transform ease-out motion-reduce:transition-none ${isOpen ? 'duration-400' : 'translate-y-2 duration-200'}`}
         >
           <TopicList
             onPick={(topic) => {

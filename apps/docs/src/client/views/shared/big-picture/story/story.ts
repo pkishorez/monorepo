@@ -44,20 +44,20 @@ export const mainStory = (root: Placed, end: string): readonly Moment[] => [
   ...said(root, 'whole', end),
 ];
 
-export const storyStartingAt = (
+export const storyWith = (
   root: Placed,
   end: string,
   topic: Placed,
 ): readonly Moment[] => {
   const main = mainStory(root, end);
   const { above } = topic;
-  if (!topic.isNested || !above)
-    return main.slice(main.findIndex((moment) => moment.topic === topic));
+  if (!topic.isNested || !above) return main;
   const told = main.findLastIndex(
     ({ topic: one, place }) => one === above && place === 'inside',
   );
   return [
-    ...above.nested.slice(above.nested.indexOf(topic)).flatMap(about),
+    ...main.slice(0, told + 1),
+    ...above.nested.flatMap(about),
     ...main.slice(told + 1),
   ];
 };

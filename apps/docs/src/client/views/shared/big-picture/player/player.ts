@@ -4,8 +4,9 @@ import {
   type Moment,
   type Placed,
   sightOn,
-  skipWithinTopic,
-  storyStartingAt,
+  secondsUpTo,
+  spokenAfter,
+  storyWith,
 } from '../story/index.ts';
 import type { Voice } from './voice.ts';
 
@@ -18,6 +19,8 @@ export interface Telling {
   readonly isOver: boolean;
   readonly isPicked: boolean;
   readonly picks: number;
+  readonly isHeld: boolean;
+  readonly share: number;
   readonly told: ReadonlySet<Placed>;
 }
 
@@ -25,9 +28,10 @@ type Phase = 'before' | 'during' | 'after';
 
 const STILL = 500;
 const BETWEEN_SENTENCES = 400;
-const TO_SETTLE = { still: 400, picked: 750, move: 850 };
+const TO_SETTLE = { still: 400, picked: 1000, move: 850 };
 const TICK = 50;
 const A_LITTLE_EARLY = 0.15;
+const STILL_TO_HEAR = 1;
 
 const isMove = (from: Moment, to: Moment) =>
   !isSameSight(sightOn(from), sightOn(to));
@@ -46,16 +50,35 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     isOver: false,
     isPicked: true,
     picks: 0,
+    isHeld: false,
+    share: 0,
     told: new Set(),
   };
   let phase: Phase = 'before';
   let audio: HTMLAudioElement | null = null;
+  let landed = 0;
+  let loaded: Moment | undefined;
   let waiting: ReturnType<typeof setTimeout> | undefined;
   let listening: ReturnType<typeof setInterval> | undefined;
   const hearers = new Set<() => void>();
 
-  const set = (next: Partial<Telling>) => {
+  const secondsIn = ({ line }: Moment) => voice.get(line.says)?.seconds ?? 0;
+  const secondsInAll = () =>
+    now.story.reduce((sum, moment) => sum + secondsIn(moment), 0);
+  const shareHeard = () => {
+    const here = now.story[now.at];
+    if (!here) return 0;
+    const time =
+      now.word === Infinity
+        ? secondsIn(here)
+        : (voice.get(here.line.says)?.at[now.word] ?? 0);
+    const heard = secondsUpTo(now.story, { at: now.at, time }, secondsIn);
+    return heard / (secondsInAll() || 1);
+  };
+
+  const set = (next: Partial<Omit<Telling, 'share'>>) => {
     now = { ...now, ...next };
+    now = { ...now, share: shareHeard() };
     for (const hear of hearers) hear();
   };
   const moment = () => now.story[now.at];
@@ -93,6 +116,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
   const load = () => {
     const source = clip()?.source;
     if (audio && source) audio.src = source;
+    loaded = moment();
   };
   const arrive = (from: Moment | undefined) => {
     const to = moment();
@@ -129,9 +153,10 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
 
   const startAt = (topic: Placed) => {
     hush();
+    const story = storyWith(root, end, topic);
     set({
-      story: storyStartingAt(root, end, topic),
-      at: 0,
+      story,
+      at: story.findIndex((one) => one.topic === topic),
       word: -1,
       isPlaying: true,
       hasBegun: true,
@@ -157,27 +182,63 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     later(speak, TO_SETTLE.still);
   };
 
-  const secondsIn = ({ line }: Moment) => voice.get(line.says)?.seconds ?? 0;
-  const timeNow = () => {
-    const now = moment();
-    if (phase === 'before' || !now) return 0;
-    return phase === 'after' ? secondsIn(now) : (audio?.currentTime ?? 0);
+  const secondsNow = () => {
+    const here = moment();
+    if (!here) return 0;
+    const time = {
+      before: 0,
+      during: audio?.currentTime ?? 0,
+      after: secondsIn(here),
+    }[phase];
+    return secondsUpTo(now.story, { at: now.at, time }, secondsIn);
+  };
+  const landOn = (seconds: number) => {
+    const end = secondsInAll() - STILL_TO_HEAR;
+    const { at, time } = spokenAfter(
+      now.story,
+      Math.min(seconds, end),
+      secondsIn,
+    );
+    phase = 'during';
+    landed = time;
+    if (at !== now.at) set({ at, word: -1 });
+    const word = wordAt(time);
+    if (word !== now.word || now.isPicked || now.isOver)
+      set({
+        word,
+        isPicked: false,
+        isOver: false,
+        isPlaying: now.isPlaying || now.isOver,
+      });
+  };
+  const goOnFrom = (from: Moment | undefined) => {
+    const to = moment();
+    if (loaded !== to) load();
+    if (audio) audio.currentTime = landed;
+    if (now.isPlaying && from && to)
+      later(speak, isMove(from, to) ? TO_SETTLE.move : 0);
   };
   const skip = (by: number) => {
     const from = moment();
-    if (!from || !now.hasBegun) return;
-    const here = { at: now.at, time: timeNow() };
-    const there = skipWithinTopic(now.story, here, by, secondsIn);
-    if (there === here) return;
+    const seconds = secondsNow();
+    if (!now.hasBegun) return;
+    if (by > 0 && seconds >= secondsInAll() - STILL_TO_HEAR) return;
     hush();
-    set({ at: there.at, isPicked: false, isOver: false });
-    if (there.at !== here.at) load();
-    if (audio) audio.currentTime = there.time;
-    phase = 'during';
-    set({ word: wordAt(there.time) });
-    const to = moment();
-    if (now.isPlaying && to)
-      later(speak, isMove(from, to) ? TO_SETTLE.move : 0);
+    landOn(seconds + by);
+    goOnFrom(from);
+  };
+  const hold = () => {
+    const from = moment();
+    const seconds = secondsNow();
+    hush();
+    set({ isHeld: true });
+    return {
+      moveBy: (share: number) => landOn(seconds + share * secondsInAll()),
+      letGo: () => {
+        set({ isHeld: false });
+        goOnFrom(from);
+      },
+    };
   };
 
   return {
@@ -196,6 +257,7 @@ export const createPlayer = (root: Placed, end: string, voice: Voice) => {
     startAt,
     pause,
     skip,
+    hold,
     toggle: () => (now.isPlaying ? pause() : play()),
   };
 };

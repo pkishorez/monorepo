@@ -9,7 +9,7 @@ import {
   placeTopics,
   readLine,
   sightOn,
-  storyStartingAt,
+  storyWith,
   type Topic,
 } from '../story/index.ts';
 
@@ -68,19 +68,18 @@ it('tells the tree from top to bottom, without the nested topics', () => {
   ]);
 });
 
-it('goes on with the main story after a nested topic', () => {
-  const rest = ['And then?', 'Two.', 'That is all.'];
-  expect(says(storyStartingAt(root, END, find('small')))).toEqual([
+it('puts nested topics after the one they belong to, once one is picked', () => {
+  const all = says(storyWith(root, END, find('large')));
+  const main = says(mainStory(root, END));
+  const first = main.indexOf('And then?');
+  expect(all).toEqual([
+    ...main.slice(0, first),
     'Small.',
     'But.',
     'Large.',
-    ...rest,
+    ...main.slice(first),
   ]);
-  expect(says(storyStartingAt(root, END, find('large')))).toEqual([
-    'Large.',
-    ...rest,
-  ]);
-  expect(says(storyStartingAt(root, END, find('two')))).toEqual(rest.slice(1));
+  expect(says(storyWith(root, END, find('two')))).toEqual(main);
 });
 
 it('marks the word a cue starts on', () => {
@@ -111,7 +110,7 @@ it('gives a film its cues as they are said, and all of them once it is left', ()
 
 const inStory = (id: string, place: 'inside' | 'back' | 'open' | 'whole') => {
   const moment = mainStory(root, END)
-    .concat(storyStartingAt(root, END, find('small')))
+    .concat(storyWith(root, END, find('small')))
     .find((one) => one.topic.id === id && one.place === place);
   if (!moment) throw new Error(`Nothing said ${place} ${id}`);
   return moment;
