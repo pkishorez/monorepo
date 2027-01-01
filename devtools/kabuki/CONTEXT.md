@@ -99,6 +99,10 @@ _Avoid_: loading, setup, opening
 The name of what comes next, at the top of the screen while the app is prepared, with everything else dimmed. No title between two states means the one went on into the other.
 _Avoid_: splash, loading screen, curtain (that is its code)
 
+**Caption**:
+The name of the step that plays, in a pill at the top of the app: before it begins, and with a ✓ once it is done. For a component's states it names the state.
+_Avoid_: subtitle, toast, label
+
 **Flagged**, **Changed**:
 Flows an agent said its work touched, as it built the app with `flows_build`. They are on top of the list, under **Changed**, in their groups, each ticked off once a person has watched it pass, or by hand.
 _Avoid_: new, unread, modified

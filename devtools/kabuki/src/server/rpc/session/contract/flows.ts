@@ -98,6 +98,7 @@ export const FlowAt = Schema.Struct({
   act: Schema.NullOr(Schema.Number),
   at: Schema.Number,
   isStill: Schema.optionalKey(Schema.Literal(true)),
+  isDone: Schema.optionalKey(Schema.Literal(true)),
   isSettingUp: Schema.optionalKey(Schema.Literal(true)),
 });
 export type FlowAt = typeof FlowAt.Type;

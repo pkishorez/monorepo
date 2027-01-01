@@ -7,6 +7,7 @@ import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts'
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
 import { acting, NO_HANDS } from '../acting/acting.ts';
+import { caption, NO_CAPTION } from '../acting/caption.ts';
 import { curtain, NO_CURTAIN } from '../acting/curtain.ts';
 import type { Title } from '../acting/curtain.ts';
 import { hasSound, keepSound, play } from '../acting/sounds.ts';
@@ -85,6 +86,11 @@ export const flowCalls = (
             const title = titleIn(world, story);
             const { falls, isRead, lifts } =
               speed === 'instant' ? NO_CURTAIN : yield* curtain;
+            const captions = speed === 'instant' ? NO_CAPTION : yield* caption;
+            const isOfStates = stops.length > 0;
+            const nameOf = (step: number) =>
+              isOfStates ? title(step).name : path[step]!.name;
+            let begun = -1;
             yield* falls(title(stops[0] ?? from));
             const report = yield* Flow.play(stage, path, {
               speed,
@@ -97,15 +103,27 @@ export const flowCalls = (
                   const tell = Queue.offer(queue, { _tag: 'At', at });
                   if (at.isSettingUp) {
                     yield* tell;
-                    return yield* falls(title(at.step));
+                    yield* falls(title(at.step));
+                    return yield* captions.goes;
                   }
                   yield* isRead;
-                  const isOfStates = stops.length > 0;
                   if (isOfStates) yield* tell;
                   yield* lifts;
                   if (!isOfStates) yield* tell;
+                  if (at.isStill) return yield* captions.ends(nameOf(at.step));
+                  if (at.isDone) {
+                    if (isOfStates) return;
+                    yield* captions.ends(nameOf(at.step));
+                    return yield* hands.reads;
+                  }
+                  if (begun === at.step) return;
+                  begun = at.step;
+                  yield* captions.begins(nameOf(at.step));
+                  yield* hands.knows;
                 }),
             });
+            if (report.ok && !isOfStates)
+              yield* captions.closes(title(path.length - 1).name);
             yield* Queue.offer(queue, { _tag: 'Ended', report });
           }).pipe(Effect.scoped, turns.withPermits(1)),
           queue,

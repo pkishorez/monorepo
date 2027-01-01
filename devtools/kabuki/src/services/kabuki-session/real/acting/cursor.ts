@@ -11,7 +11,7 @@ import {
 } from './motion.ts';
 import type { Point, Styles } from './motion.ts';
 
-export const GO = 300;
+export const GO = 420;
 const SIZE = 30;
 const TIP = 3.5;
 const INTO_FIELD = 56;
@@ -65,7 +65,7 @@ export const makeCursor = () => {
       if (isThere && target.isConnected) {
         const to = aimAt(target, act);
         const far = Math.hypot(to.x - from.x, to.y - from.y);
-        const travels = Math.min(GO, 180 + far * 0.3);
+        const travels = Math.min(GO, 240 + far * 0.4);
         at =
           phase === 'Goes' && !isStill()
             ? along(
