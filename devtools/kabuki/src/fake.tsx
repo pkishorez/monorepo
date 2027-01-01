@@ -1,5 +1,5 @@
 import { View } from '@kestack/kabuki/react';
-import { OverlayView, WIDTH } from './actor-overlay/index.ts';
+import { OverlayView } from './actor-overlay/index.ts';
 import { fakeApp } from './fake-app/index.ts';
 import { layer, world } from './world.ts';
 
@@ -9,7 +9,6 @@ const App = View.app(OverlayView, {
   layer,
   input: () => ({
     shown: 'Open',
-    width: WIDTH,
     button: { x: 0, y: 0.7 },
     shortcut: 'ctrl+.',
     isOutsideApp: false,

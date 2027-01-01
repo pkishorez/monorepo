@@ -1,4 +1,4 @@
-import { SlidersHorizontalIcon, XIcon } from 'lucide-react';
+import { ListVideoIcon, XIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -56,9 +56,9 @@ export function FloatingButton({
     <div className={ROOM_CLASS}>
       <button
         type="button"
-        aria-label={`${isOpen ? 'Hide' : 'Show'} DevTools${said(mark)}`}
+        aria-label={`${isOpen ? 'Hide' : 'Show'} the flows${said(mark)}`}
         aria-expanded={isOpen}
-        title={`DevTools (${shortcut})`}
+        title={`Flows (${shortcut})`}
         data-slot="devtools-button"
         style={{
           width: BUTTON,
@@ -95,7 +95,7 @@ export function FloatingButton({
         {isOpen ? (
           <XIcon aria-hidden className="size-4" />
         ) : (
-          <SlidersHorizontalIcon aria-hidden className="size-4" />
+          <ListVideoIcon aria-hidden className="size-4" />
         )}
         {mark._tag === 'Playing' && (
           <svg

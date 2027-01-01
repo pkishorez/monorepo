@@ -18,6 +18,7 @@ export const ListedFlows = Schema.Struct({
     Schema.Struct({
       id: Schema.String,
       name: Schema.String,
+      starts: Schema.optionalKey(Schema.NullOr(Schema.String)),
       at: Schema.String,
       gives: Words,
       do: Words,

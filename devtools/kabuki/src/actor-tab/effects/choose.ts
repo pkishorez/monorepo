@@ -135,19 +135,6 @@ const takeSwitch = ({ page, kept, show }: Choosing): string | undefined => {
   }
 };
 
-export const isSwitched = (
-  page: string = globalThis.location?.href ?? '',
-  kept: Kept = tabStorage(),
-): boolean => {
-  const url = URL.canParse(page) ? new URL(page) : undefined;
-  if (url?.searchParams.get(SWITCH)) return true;
-  try {
-    return Boolean(kept?.getItem(SWITCHED));
-  } catch {
-    return false;
-  }
-};
-
 const savedTarget = (saved: Kept, app: string): DialAsked => {
   try {
     const read: unknown = JSON.parse(saved?.getItem(savedKey(app)) ?? 'null');

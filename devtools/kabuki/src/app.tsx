@@ -1,14 +1,13 @@
 import { Suspense, lazy } from 'react';
-import type { ReactNode } from 'react';
 import { Effect, Layer } from 'effect';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime, Attachment } from '@kestack/kabuki/app/types';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import { isSwitched, linkCalls, makeLink } from './actor-tab/index.ts';
+import { linkCalls, makeLink } from './actor-tab/index.ts';
 import type { KabukiLink } from './actor-tab/index.ts';
 import { answered } from './server/rpc/session/real/index.ts';
 import { inPage, startRecorder } from './services/kabuki-session/real/index.ts';
-import { inPageLayer, keptFor, loadWorld, Over, OWN } from './over.tsx';
+import { inPageLayer, keptFor, loadWorld, OWN } from './over.tsx';
 import type { WorldGiven } from './over.tsx';
 
 export { makeLink };
@@ -56,16 +55,15 @@ const panelFor = keptFor();
 
 export interface KabukiPanelProps {
   readonly runtime: AppRuntime;
-  readonly world?: WorldGiven;
   readonly className?: string;
 }
 
-export function KabukiPanel({ runtime, world, className }: KabukiPanelProps) {
+export function KabukiPanel({ runtime, className }: KabukiPanelProps) {
   const Panel = panelFor(runtime, () =>
     lazy(async () => {
       const [{ PanelView }, session] = await Promise.all([
         import('./actor-panel/index.ts'),
-        inPageLayer(runtime, world),
+        inPageLayer(runtime),
       ]);
       return {
         default: View.app(PanelView, {
@@ -86,38 +84,5 @@ export function KabukiPanel({ runtime, world, className }: KabukiPanelProps) {
         <Panel />
       </Suspense>
     </div>
-  );
-}
-
-export interface KabukiDevtoolsProps {
-  readonly runtime: AppRuntime | null;
-  readonly world?: WorldGiven;
-  readonly storageKey: string;
-  readonly shortcut?: string;
-  readonly link?: KabukiLink;
-  readonly children?: ReactNode;
-}
-
-export function KabukiDevtools({
-  runtime,
-  world,
-  storageKey,
-  shortcut = 'ctrl+/',
-  link,
-  children,
-}: KabukiDevtoolsProps) {
-  return (
-    <>
-      {children}
-      {runtime !== null && (import.meta.env?.PROD !== true || isSwitched()) && (
-        <Over
-          runtime={runtime}
-          world={world}
-          storageKey={storageKey}
-          shortcut={shortcut}
-          link={link}
-        />
-      )}
-    </>
   );
 }

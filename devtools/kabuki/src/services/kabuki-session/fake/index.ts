@@ -98,7 +98,14 @@ const FLOWS: ListedFlows = {
     },
   ],
   openings: [
-    { id: 'opens', name: 'Opens the notes', at: NOTES, gives: [], do: [] },
+    {
+      id: 'opens',
+      name: 'Opens the notes',
+      starts: 'two notes',
+      at: NOTES,
+      gives: [],
+      do: [],
+    },
   ],
   steps: [
     {

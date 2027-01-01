@@ -4,10 +4,9 @@ import { Effect, Layer } from 'effect';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import { View } from '@kestack/kabuki/react';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import { linkCalls } from './actor-tab/index.ts';
-import type { KabukiLink } from './actor-tab/index.ts';
 import type { KabukiSession } from './services/kabuki-session/contract/index.ts';
 import { inPage } from './services/kabuki-session/real/index.ts';
+import { flowNotesAt } from './services/flow-notes/real/index.ts';
 import { keptUnder, pageWith } from './services/page/real/index.ts';
 
 export const OWN = '@kestack/devtools-kabuki:';
@@ -33,13 +32,10 @@ export const loadWorld = (
 
 export const inPageLayer = (
   runtime: AppRuntime,
-  world: WorldGiven | undefined,
-  link?: KabukiLink,
+  world?: WorldGiven,
 ): Promise<Layer.Layer<KabukiSession>> =>
   Effect.runPromise(
-    Effect.map(loadWorld(world), (given) =>
-      inPage(runtime, given, link && linkCalls(link)),
-    ),
+    Effect.map(loadWorld(world), (given) => inPage(runtime, given)),
   );
 
 export const keptFor = () => {
@@ -58,29 +54,30 @@ export function Over({
   world,
   storageKey,
   shortcut,
-  link,
 }: {
   readonly runtime: AppRuntime;
-  readonly world: WorldGiven | undefined;
+  readonly world: WorldGiven;
   readonly storageKey: string;
   readonly shortcut: string;
-  readonly link: KabukiLink | undefined;
 }) {
   const Overlay = overlayFor(runtime, () =>
     lazy(async () => {
-      const [{ OverlayView, PLACE, WIDTH }, session] = await Promise.all([
+      const [{ OverlayView, PLACE }, session] = await Promise.all([
         import('./actor-overlay/index.ts'),
-        inPageLayer(runtime, world, link),
+        inPageLayer(runtime, world),
       ]);
       const kept = keptUnder(storageKey);
-      const layer = Layer.merge(session, pageWith(storageKey));
+      const layer = Layer.mergeAll(
+        session,
+        pageWith(storageKey),
+        flowNotesAt(import.meta.env?.BASE_URL ?? '/'),
+      );
       return {
         default: View.app(OverlayView, {
           layer,
           name: `${OWN}${runtime.name}`,
           input: () => ({
             shown: kept?.shown ?? 'Closed',
-            width: kept?.width ?? WIDTH,
             button: kept?.button ?? PLACE,
             shortcut,
             isOutsideApp: true,

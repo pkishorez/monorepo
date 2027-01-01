@@ -1,25 +1,9 @@
 import { Actor } from '@kestack/kabuki';
 import { View, useChild } from '@kestack/kabuki/react';
-import type { InstanceOf } from '@kestack/kabuki/types';
-import {
-  Inspector,
-  InspectorView,
-  isCard,
-} from './children/actor-inspector/index.ts';
-import { Link, LinkView } from './children/actor-link/index.ts';
+import { Flows, FlowsView, isStrip } from './children/actor-flows/index.ts';
 import { keep } from './effects.ts';
 import { OverlayShape } from './shape.ts';
-import { widthWithin } from './shared/index.ts';
-import type { Kept } from './shared/index.ts';
 import { Body } from './view/index.ts';
-
-const turned = (
-  shown: Kept['shown'],
-  { width, button }: InstanceOf<typeof OverlayShape>['model'],
-) => ({
-  state: { _tag: shown },
-  command: keep({ shown, width, button }),
-});
 
 export const Overlay = OverlayShape.build({
   init: ({ shown, ...model }) => ({
@@ -27,58 +11,33 @@ export const Overlay = OverlayShape.build({
     state: { _tag: shown },
   }),
   on: {
-    Resized: ({ width }, { model, state }) => ({
-      model: { width: widthWithin(width) },
-      command: keep({
-        shown: state._tag,
-        width: widthWithin(width),
-        button: model.button,
-      }),
-    }),
-    Moved: ({ to }, { model, state }) => ({
+    Moved: ({ to }, { state }) => ({
       model: { button: to },
-      command: keep({
-        shown: state._tag,
-        width: model.width,
-        button: to,
-      }),
+      command: keep({ shown: state._tag, button: to }),
     }),
     Marked: ({ mark }) => ({ model: { mark } }),
   },
   children: {
-    link: Actor.child(Link, {
-      props: ({ state }) => ({ awake: state._tag !== 'Closed' }),
-    }),
-    inspector: Actor.child(Inspector, {
-      input: () => ({ tab: 'play', wide: 'page', floats: true }),
-      props: ({ state }) => ({ awake: state._tag !== 'Closed' }),
-      emits: {
-        Located: () => ({ _tag: 'SteppedAside' }),
-        Picking: () => ({ _tag: 'SteppedAside' }),
-        Acted: () => ({ _tag: 'SteppedAside' }),
-        Picked: () => ({ _tag: 'Returned' }),
-        Failed: () => ({ _tag: 'Returned' }),
-        Marked: ({ mark }) => ({ _tag: 'Marked', mark }),
-      },
+    flows: Actor.child(Flows, {
+      props: () => ({ isCard: true }),
+      emits: { Marked: ({ mark }) => ({ _tag: 'Marked', mark }) },
     }),
   },
   states: {
     Closed: {
       on: {
-        Opened: (_, { model }) => turned('Open', model),
+        Opened: (_, { model }) => ({
+          state: { _tag: 'Open' },
+          command: keep({ shown: 'Open', button: model.button }),
+        }),
       },
     },
     Open: {
       on: {
-        Closed: (_, { model }) => turned('Closed', model),
-        SteppedAside: (_, { model }) => turned('Aside', model),
-      },
-    },
-    Aside: {
-      on: {
-        Opened: (_, { model }) => turned('Open', model),
-        Returned: (_, { model }) => turned('Open', model),
-        Closed: (_, { model }) => turned('Closed', model),
+        Closed: (_, { model }) => ({
+          state: { _tag: 'Closed' },
+          command: keep({ shown: 'Closed', button: model.button }),
+        }),
       },
     },
   },
@@ -87,8 +46,7 @@ export const Overlay = OverlayShape.build({
 export const OverlayView = View.make(Overlay, (self) => (
   <Body
     {...self}
-    isCard={useChild(self.children.inspector, isCard) ?? false}
-    link={<LinkView instance={self.children.link} />}
-    inspector={<InspectorView instance={self.children.inspector} />}
+    isStrip={useChild(self.children.flows, isStrip) ?? false}
+    flows={<FlowsView instance={self.children.flows} />}
   />
 ));
