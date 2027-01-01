@@ -194,6 +194,8 @@ export const PartSchema = Schema.Union([
     type: Schema.Literal('named'),
     call: Schema.String,
     name: Schema.String,
+    server: Schema.optionalKey(Schema.String),
+    tool: Schema.optionalKey(Schema.String),
   }),
   ResultSchema,
   Schema.Struct({
@@ -251,7 +253,7 @@ export const PartSchema = Schema.Union([
   }),
 ]);
 
-export const PROJECTION = 1;
+export const PROJECTION = 2;
 
 export const MessageSchema = Schema.Struct({
   projection: Schema.Literal(PROJECTION),

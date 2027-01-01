@@ -5,11 +5,7 @@ import type {
   MemorySeen,
   ScheduleSeen,
 } from '../../../../../../replica/index.ts';
-import {
-  agentsSeen,
-  chatsSeen,
-  firstNeedsSignIn,
-} from '../../../shared/index.ts';
+import { agentsSeen, chatsSeen, noneSignedIn } from '../../../shared/index.ts';
 import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AssistantShape, Removed } from '../shape.ts';
 
@@ -83,8 +79,7 @@ export const listedNow = (seen: Seen) => {
 export const needsAnswer = (seen: Seen) =>
   chatsSeen(seen).some(({ status }) => status === 'Waiting');
 
-export const needsSignIn = (seen: Seen) =>
-  firstNeedsSignIn(agentsSeen(seen) ?? []);
+export const needsSignIn = (seen: Seen) => noneSignedIn(agentsSeen(seen) ?? []);
 
 export const chatLine = (
   { status, problem }: ChatSeen,
@@ -92,5 +87,5 @@ export const chatLine = (
 ) => {
   if (status === 'Waiting') return 'Waiting for your answer';
   if (status === 'Working') return 'Working…';
-  return problem ?? agent?.name ?? 'Its agent was removed';
+  return problem ?? agent?.name ?? 'Its account was removed';
 };

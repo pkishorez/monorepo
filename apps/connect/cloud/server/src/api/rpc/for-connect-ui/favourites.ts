@@ -10,14 +10,18 @@ export const favouritesHandlers = FavouritesCalls.toLayer({
       const favourites = yield* (yield* Favourites).list(yield* userId);
       return { favourites };
     }),
-  'Favourites.Add': (favourite) =>
+  'Favourites.Save': (favourite) =>
     Effect.gen(function* () {
       yield* (yield* Favourites)
-        .add(yield* userId, favourite)
+        .save(yield* userId, favourite)
         .pipe(Effect.mapError(refused));
     }),
-  'Favourites.Remove': (favourite) =>
+  'Favourites.Move': ({ to, ...which }) =>
     Effect.gen(function* () {
-      yield* (yield* Favourites).remove(yield* userId, favourite);
+      yield* (yield* Favourites).move(yield* userId, which, to);
+    }),
+  'Favourites.Remove': (which) =>
+    Effect.gen(function* () {
+      yield* (yield* Favourites).remove(yield* userId, which);
     }),
 });

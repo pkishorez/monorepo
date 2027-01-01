@@ -1,10 +1,12 @@
-import { firstSettings } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { AgentSeen } from '../../../../../../replica/index.ts';
 import {
   agentOf,
   agentsSeen,
   chatSeen,
+  favouritesOn,
+  favouritesSeen,
+  firstSetup,
   howLine,
   modelUsed,
   there,
@@ -31,30 +33,27 @@ export const titleNow = (now: Pick<Now, 'props' | 'data'>) =>
 const pickedHere = ({ props, model: { picked } }: Now) =>
   picked?.computerId === props.computer.computerId ? picked : null;
 
+export const favouritesHere = (now: Pick<Now, 'props' | 'data'>) =>
+  favouritesOn(now, now.props.computer.computerId, agentsSeen(now) ?? []);
+
+const firstHere = (now: Now) =>
+  firstSetup(favouritesHere(now), agentsSeen(now) ?? []);
+
 export const agentNow = (now: Now): AgentSeen | null => {
   if (now.props.chatId !== null) {
     const chat = chatNow(now);
     return chat === null ? null : agentOf(now, chat.agentId);
   }
-  const agents = agentsSeen(now) ?? [];
   const picked = pickedHere(now);
-  if (picked !== null)
-    return agents.find(({ agentId }) => agentId === picked.agentId) ?? null;
-  return agents.find(({ isFirst }) => isFirst) ?? agents[0] ?? null;
+  return picked === null
+    ? (firstHere(now)?.agent ?? null)
+    : agentOf(now, picked.agentId);
 };
 
-export const settingsNow = (now: Now) => {
-  if (now.props.chatId !== null) return chatNow(now)?.settings ?? null;
-  const agent = agentNow(now);
-  if (agent === null) return null;
-  const picked = pickedHere(now);
-  return picked?.settings._tag === agent.kind
-    ? picked.settings
-    : firstSettings(agent);
-};
-
-export const withoutNow = (now: Now): ReadonlyArray<string> =>
-  now.props.chatId === null ? now.model.without : (chatNow(now)?.without ?? []);
+export const settingsNow = (now: Now) =>
+  now.props.chatId === null
+    ? ((pickedHere(now) ?? firstHere(now))?.settings ?? null)
+    : (chatNow(now)?.settings ?? null);
 
 const isRunning = (now: Now) => {
   const status = chatNow(now)?.status;
@@ -69,8 +68,10 @@ const notReady = ({ name, status }: AgentSeen, computer: string) => {
     case undefined:
     case 'Ready':
       return null;
-    case 'NotInstalled':
+    case 'Missing':
       return `${name} isn’t installed on ${computer} yet.`;
+    case 'Outdated':
+      return `${name} needs an update on ${computer}.`;
     case 'SignedOut':
       return `${name} isn’t signed in on ${computer}.`;
     case 'Failed':
@@ -83,7 +84,7 @@ export const blockedBy = (now: Now) => {
   const agent = agentNow(now);
   if (isClosed(now))
     return {
-      why: `The agent of this chat was removed from ${computer}. Start a new chat.`,
+      why: `The account of this chat was removed from ${computer}. Start a new chat.`,
       fix: null,
     } as const;
   if (isRunning(now)) return null;
@@ -91,14 +92,14 @@ export const blockedBy = (now: Now) => {
   if (now.props.chatId === null && there(now.props) !== null) {
     if (agent === null && (known?.length ?? 0) > 0)
       return {
-        why: `The agent you picked isn’t on ${computer}.`,
+        why: `The account you picked isn’t on ${computer}.`,
         fix: 'PickAnother',
       } as const;
     const missing =
       agent === null
         ? known === null
           ? null
-          : `${computer} has no agent yet.`
+          : `${computer} has no account yet.`
         : notReady(agent, computer);
     if (missing !== null) return { why: missing, fix: 'SetUp' } as const;
   }
@@ -152,11 +153,12 @@ const SENDABLE: ReadonlyArray<Face> = ['Words', 'Talking', 'Finishing'];
 export const hasSend = (now: Now & Pick<Self, 'state'>) =>
   canSend(now) && !isSending(now) && SENDABLE.includes(faceNow(now));
 
-const isAgentKnown = (now: Now) =>
-  agentNow(now) !== null || agentsSeen(now) !== null;
+const isSetupKnown = (now: Now) =>
+  agentsSeen(now) !== null &&
+  (now.props.chatId !== null || favouritesSeen(now) !== null);
 
 export const modelNow = (now: Now) =>
-  isAgentKnown(now) ? modelUsed(agentNow(now), settingsNow(now)) : '…';
+  isSetupKnown(now) ? modelUsed(agentNow(now), settingsNow(now)) : '…';
 
 export const modelLine = (now: Now) => {
   const model = modelNow(now);
@@ -166,12 +168,4 @@ export const modelLine = (now: Now) => {
   const how = howLine(agent, settings);
   const uses = agent.name === model ? model : `${agent.name}, ${model}`;
   return how === '' ? uses : `${uses} · ${how}`;
-};
-
-export const appsNow = (now: Now) => {
-  const without = withoutNow(now);
-  return now.props.apps.map((app) => ({
-    ...app,
-    isOn: !without.includes(app.id),
-  }));
 };

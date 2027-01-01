@@ -5,6 +5,7 @@ export {
   NoSession,
   Unsupported,
 } from './contract/index.ts';
+export { effortsOf } from './adapters/index.ts';
 export { interrupted } from './interrupted.ts';
 export { makeAgent } from './make.ts';
 
@@ -13,7 +14,6 @@ export type {
   AgentService,
   Answer,
   AskInput,
-  Capabilities,
   Client,
   Clients,
   Effort,

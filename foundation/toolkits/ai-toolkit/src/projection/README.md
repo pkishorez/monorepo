@@ -1,6 +1,6 @@
 # @kestack/ai-toolkit/projection
 
-From an agent's stored records to a chat ready to draw, the same shape for Claude, Codex, OpenCode and Antigravity.
+From an agent's stored records to a chat ready to draw, the same shape for Claude and OpenCode.
 
 ## Big picture
 
@@ -30,9 +30,7 @@ See the [top README](../../README.md). Only `effect` is needed: the projectors i
 | `ReplySchema`   | The Effect Schema of a person's reply: choices and typed words per item, or `null`. |
 | `ChatSchema`    | The Effect Schema of the chat `view` gives.                                         |
 | `claude`        | Claude Code's projector: `raw`, `steered`, `ended`, `question` and `answer`.        |
-| `codex`         | Codex's projector, with the same functions.                                         |
 | `opencode`      | OpenCode's projector, with the same functions.                                      |
-| `antigravity`   | Antigravity's projector, with the same functions.                                   |
 
 ## Usage
 

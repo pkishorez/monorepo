@@ -128,9 +128,10 @@ export const cloudLayer = Layer.effect(Cloud)(
           ask(cloud['Favourites.Get']()),
           ({ favourites }) => favourites,
         ),
-        add: (favourite) => inOrder(ask(cloud['Favourites.Add'](favourite))),
-        remove: (favourite) =>
-          inOrder(ask(cloud['Favourites.Remove'](favourite))),
+        save: (favourite) => inOrder(ask(cloud['Favourites.Save'](favourite))),
+        move: (which, to) =>
+          inOrder(ask(cloud['Favourites.Move']({ ...which, to }))),
+        remove: (which) => inOrder(ask(cloud['Favourites.Remove'](which))),
       },
       release: {
         get: ask(cloud['Release.Get']()),

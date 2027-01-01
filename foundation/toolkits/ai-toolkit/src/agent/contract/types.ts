@@ -1,18 +1,8 @@
 import type { Duration, Effect } from 'effect';
 import type {
-  Antigravity,
-  ConfigValue,
-  Flags,
-} from '../../harness/antigravity/contract/index.ts';
-import type {
   Claude,
   ClaudeOptions,
 } from '../../harness/claude/contract/index.ts';
-import type {
-  Codex,
-  ThreadStartParams,
-  TurnInput,
-} from '../../harness/codex/contract/index.ts';
 import type {
   OpenCode,
   SessionOptions,
@@ -21,9 +11,7 @@ import type { Outcome, Question, Reply } from '../../projection/index.ts';
 
 export interface Clients {
   readonly claude: Claude['Service'];
-  readonly codex: Codex['Service'];
   readonly opencode: OpenCode['Service'];
-  readonly antigravity: Antigravity['Service'];
 }
 
 export type Harness = keyof Clients;
@@ -32,29 +20,12 @@ export type Client = Clients[Harness];
 
 export interface Natives {
   readonly claude: ClaudeOptions;
-  readonly codex: {
-    readonly thread?: Pick<
-      ThreadStartParams,
-      | 'cwd'
-      | 'config'
-      | 'sandbox'
-      | 'approvalPolicy'
-      | 'approvalsReviewer'
-      | 'model'
-      | 'developerInstructions'
-    >;
-    readonly turn?: Partial<TurnInput>;
-  };
   readonly opencode: SessionOptions;
-  readonly antigravity: {
-    readonly config?: ReadonlyArray<ConfigValue>;
-    readonly flags?: Flags;
-  };
 }
 
-export type Level = 'ask' | 'edits' | 'auto' | 'full';
-
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+
+export type Level = 'ask' | 'edits' | 'auto' | 'full';
 
 export type McpServer =
   | {
@@ -127,21 +98,6 @@ export interface Answer {
   readonly status: Outcome;
   readonly text: string;
   readonly error?: string;
-}
-
-export interface Capabilities {
-  readonly steer: boolean;
-  readonly fork: 'any' | 'last';
-  readonly jobs: boolean;
-  readonly always: boolean;
-  readonly elicitation: boolean;
-  readonly plan: boolean;
-  readonly levels: ReadonlyArray<Level>;
-  readonly clean: {
-    readonly settings: boolean;
-    readonly skills: boolean;
-    readonly mcp: boolean;
-  };
 }
 
 export interface Speed {

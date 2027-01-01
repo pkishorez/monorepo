@@ -1,42 +1,44 @@
 import { Effect, Schema } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { AddAgent } from '../../../../../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../../../../../services/connect-server/contract/index.ts';
 import { reachOf } from '../../../../../../../../shared/index.ts';
 import type { AgentsShape } from './shape.ts';
 
-const { agentId: _, ...NewAgent } = AddAgent.args.fields;
-
-const At = { address: Schema.String, key: Schema.String };
+const At = Schema.Struct({ address: Schema.String, key: Schema.String });
 
 const OneAgent = { agentId: Schema.String };
 
 const refused = ({ message }: { readonly message: string }) =>
   ({ _tag: 'Refused', why: message }) as const;
 
-const answered = Effect.match({
-  onSuccess: () => ({ _tag: 'Done' }) as const,
-  onFailure: refused,
-});
-
 export const addAgent = Command.make('addAgent', {
-  args: Schema.Struct(NewAgent),
-  run: (agent) =>
-    AddAgent.effect
-      .run({ ...agent, agentId: crypto.randomUUID() })
-      .pipe(answered),
-});
-
-export const addNewAgent = Command.make('addNewAgent', {
-  args: Schema.Struct({ ...At, kind: NewAgent.kind }),
-  run: ({ kind, ...at }) =>
+  args: Schema.Struct({ at: At, provider: Schema.String }),
+  run: ({ at, provider }) =>
     Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.addNew(at, { agentId: crypto.randomUUID(), kind }),
+      agents.add(at, { agentId: crypto.randomUUID(), provider }),
     ).pipe(
       Effect.match({
         onSuccess: ({ agentId }) => ({ _tag: 'Added', agentId }) as const,
         onFailure: refused,
+      }),
+    ),
+});
+
+export const giveKey = Command.make('giveKey', {
+  args: Schema.Struct({
+    at: At,
+    ...OneAgent,
+    key: Schema.String,
+  }),
+  run: ({ at, agentId, key }) =>
+    Effect.flatMap(ConnectServer, ({ agents }) =>
+      agents.useKey(at, agentId, key),
+    ).pipe(
+      Effect.match({
+        onSuccess: () => ({ _tag: 'KeyTaken' }) as const,
+        onFailure: ({ message }) =>
+          ({ _tag: 'KeyRefused', why: message }) as const,
       }),
     ),
 });
@@ -46,10 +48,14 @@ const Ask = Schema.Union([
   Schema.TaggedStruct('SignIn', OneAgent),
   Schema.TaggedStruct('GiveCode', { ...OneAgent, code: Schema.String }),
   Schema.TaggedStruct('StopSignIn', OneAgent),
+  Schema.TaggedStruct('InstallClaudeCode', {}),
+  Schema.TaggedStruct('UpdateClaudeCode', {}),
 ]);
 
+export type Ask = typeof Ask.Type;
+
 export const askAgent = Command.make('askAgent', {
-  args: Schema.Struct({ at: Schema.Struct(At), ask: Ask }),
+  args: Schema.Struct({ at: At, ask: Ask }),
   run: ({ at, ask }) =>
     Effect.flatMap(ConnectServer, ({ agents }) => {
       switch (ask._tag) {
@@ -61,8 +67,17 @@ export const askAgent = Command.make('askAgent', {
           return agents.giveCode(at, ask.agentId, ask.code);
         case 'StopSignIn':
           return agents.stopSignIn(at, ask.agentId);
+        case 'InstallClaudeCode':
+          return agents.installClaudeCode(at);
+        case 'UpdateClaudeCode':
+          return agents.updateClaudeCode(at);
       }
-    }).pipe(answered),
+    }).pipe(
+      Effect.match({
+        onSuccess: () => ({ _tag: 'Done' }) as const,
+        onFailure: refused,
+      }),
+    ),
 });
 
 export const checkShown = (self: SelfOf<typeof AgentsShape>, agentId: string) =>

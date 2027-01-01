@@ -10,7 +10,10 @@ export {
   Favourite,
   Favourites,
   FavouritesCalls,
-  isSameSetup,
+  isSameFavourite,
+  withFavourite,
+  withFavouriteAt,
+  withoutFavourite,
 } from './favourites.ts';
 export { LocalAppsCalls } from './local-apps.ts';
 export { Refused } from './refused.ts';
@@ -23,3 +26,5 @@ export const PROVIDED = { revision: REVISION, minRevision: 1 };
 export type { AppAbout } from './local-apps.ts';
 export type { App, AppInfo } from './apps.ts';
 export type { AppOnComputer, LocalInfo, Status } from './computers.ts';
+
+export type { WhichFavourite } from './favourites.ts';

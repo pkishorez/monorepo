@@ -1,5 +1,14 @@
 export { NotLive, OpenCodeError } from './errors.js';
 export { OpenCode } from './service.js';
+export type {
+  AccountModel,
+  LimitWindow,
+  OpenCodeAccounts,
+  PlanLimits,
+  Provider,
+  SignIn,
+  SignedIn,
+} from './accounts.js';
 export type { OpenCodeService } from './service.js';
 export type {
   Answer,

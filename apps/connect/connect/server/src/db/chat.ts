@@ -3,8 +3,55 @@ import { SessionSchema } from '@kestack/ai-toolkit/projection';
 import {
   ChatPrompt,
   ChatSettings,
+  Effort,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
+
+const SessionBefore = Schema.Struct({
+  ...SessionSchema.fields,
+  harness: Schema.Literals(['claude', 'codex', 'opencode', 'antigravity']),
+});
+
+const ModelBefore = {
+  model: Schema.NullOr(Schema.String),
+  effort: Schema.NullOr(Effort),
+};
+
+const PaceBefore = { speed: Schema.NullOr(Schema.String) };
+
+const SettingsBefore = Schema.Union([
+  Schema.Struct({
+    _tag: Schema.Literal('Claude'),
+    ...ModelBefore,
+    ...PaceBefore,
+  }),
+  Schema.Struct({
+    _tag: Schema.Literal('Codex'),
+    ...ModelBefore,
+    ...PaceBefore,
+    webSearch: Schema.NullOr(Schema.Boolean),
+  }),
+  Schema.Struct({ _tag: Schema.Literal('Antigravity'), ...ModelBefore }),
+]);
+
+const sessionNow = (session: typeof SessionBefore.Type | null) => {
+  if (session === null) return null;
+  const { harness, ...kept } = session;
+  return harness === 'claude' || harness === 'opencode'
+    ? { ...kept, harness }
+    : null;
+};
+
+const settingsNow = (
+  settings: typeof SettingsBefore.Type | null,
+): ChatSettings => ({
+  model: settings?.model ?? null,
+  effort: settings?.effort ?? null,
+  speed:
+    settings === null || settings._tag === 'Antigravity'
+      ? null
+      : settings.speed,
+});
 
 export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
   list: Schema.Literal('all'),
@@ -15,14 +62,27 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
   removedAt: Schema.NullOr(Schema.Finite),
   prompts: Schema.Array(ChatPrompt),
   begun: Schema.NullOr(ChatPrompt),
-  session: Schema.NullOr(SessionSchema),
+  session: Schema.NullOr(SessionBefore),
   problem: Schema.NullOr(Schema.String),
   without: Schema.Array(Schema.String),
 })
-  .evolve('v2', { settings: Schema.NullOr(ChatSettings) }, (before) => ({
+  .evolve('v2', { settings: Schema.NullOr(SettingsBefore) }, (before) => ({
     ...before,
     settings: null,
   }))
+  .evolve(
+    'v3',
+    {
+      without: null,
+      session: Schema.NullOr(SessionSchema),
+      settings: ChatSettings,
+    },
+    ({ without: _without, session, settings, ...kept }) => ({
+      ...kept,
+      session: sessionNow(session),
+      settings: settingsNow(settings),
+    }),
+  )
   .build();
 
 export type ChatRecord = typeof ChatRecord.Type;

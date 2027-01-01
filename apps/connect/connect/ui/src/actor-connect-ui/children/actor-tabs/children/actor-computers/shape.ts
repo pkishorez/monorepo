@@ -2,10 +2,8 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddAgent,
   AddApp,
   AddLocalApp,
-  ChangeAgent,
   BuildLocalApp,
   ChangeComputer,
   DeleteData,
@@ -14,13 +12,18 @@ import {
   KnownAgents,
   KnownComputers,
   KnownApps,
+  KnownFavourites,
   KnownNews,
   LocalAppsMade,
+  MoveFavourite,
   NewLocalApp,
+  ProvidersThere,
   RemoveAgent,
   RemoveApp,
+  RemoveFavourite,
+  RenameAgent,
+  SaveFavourite,
   ReduceMotion,
-  RestoreAgent,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
@@ -78,10 +81,13 @@ export const ComputersShape = Actor.define('Computers', {
       BuildLocalApp,
       HapticsOn,
       ReduceMotion,
-      AddAgent,
-      ChangeAgent,
+      KnownFavourites,
+      ProvidersThere,
+      RenameAgent,
       RemoveAgent,
-      RestoreAgent,
+      SaveFavourite,
+      MoveFavourite,
+      RemoveFavourite,
     ),
   ],
   props: {

@@ -64,8 +64,8 @@ import type {
   ScheduleRecord,
 } from '../services/assistant-data/contract/index.ts';
 import { assistantData } from '../services/assistant-data/fake/index.ts';
-import { CodingAgents } from '../services/coding-agents/contract/index.ts';
-import { codingAgents } from '../services/coding-agents/fake/index.ts';
+import { Accounts } from '@kestack/ai-toolkit/accounts';
+import { accounts } from '../services/accounts/fake/index.ts';
 import { appToolsLayer } from '../services/app-tools/real/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
@@ -310,7 +310,7 @@ export const connectOnFakeNet = <A, E>(
     folders,
     localApps,
     assistantData,
-    codingAgents,
+    accounts,
   ]);
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
@@ -330,7 +330,7 @@ export const connectOnFakeNet = <A, E>(
             Layer.effect(Folders)(Effect.service(Folders)),
             Layer.effect(LocalApps)(Effect.service(LocalApps)),
             Layer.effect(AssistantData)(Effect.service(AssistantData)),
-            Layer.effect(CodingAgents)(Effect.service(CodingAgents)),
+            Layer.effect(Accounts)(Effect.service(Accounts)),
             Layer.effect(FetchHttpClient.Fetch)(FetchHttpClient.Fetch),
             relayForwardingLayer,
           ),
@@ -390,13 +390,13 @@ export const connectOnFakeNet = <A, E>(
       pressFolders: (control, payload = {}) =>
         world.control('localApps', control, payload),
       pressAgents: (control, payload = {}) =>
-        world.control('codingAgents', control, payload),
+        world.control('accounts', control, payload),
       agentHas: (prompt) =>
         world.fakes.pipe(
           Stream.filter((fakes) =>
             fakes.some(
               ({ name, value }) =>
-                name === 'codingAgents' &&
+                name === 'accounts' &&
                 Schema.decodeUnknownSync(Handed)(value).handed.includes(prompt),
             ),
           ),

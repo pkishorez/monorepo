@@ -91,7 +91,7 @@ export const writePast = (
         list: 'all',
         title,
         agentId: 'claude',
-        settings: { _tag: 'Claude', model: null, effort: null, speed: null },
+        settings: { model: null, effort: null, speed: null },
         startedAt: saidAt,
         saidAt,
         removedAt: null,
@@ -99,7 +99,6 @@ export const writePast = (
         begun: null,
         session: null,
         problem: null,
-        without: [],
       };
       yield* keepChat(chat);
       const turns = at === 0 ? Math.ceil(messages / 2) : 1;

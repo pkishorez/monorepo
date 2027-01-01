@@ -294,7 +294,8 @@ describe('Files', () => {
               localApps: { add: () => Effect.die('not asked here') },
               favourites: {
                 get: Effect.die('not asked here'),
-                add: () => Effect.die('not asked here'),
+                move: () => Effect.die('not asked here'),
+                save: () => Effect.die('not asked here'),
                 remove: () => Effect.die('not asked here'),
               },
               release: {

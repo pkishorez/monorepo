@@ -33,17 +33,13 @@ import {
   addsWorkAccount,
   changesComputer,
   connectsStudio,
-  keepsOneOnStudio,
   keepsOpus,
-  picksLostOne,
+  picksClaudeInstead,
   picksWorkAccount,
-  picksWorkInstead,
-  seesItAway,
   sendsAndSwitches,
   sendsThere,
+  signsWorkOut,
   startsWithFavourite,
-  studioGoesAway,
-  studioSwapsClaude,
 } from './favourites.ts';
 import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import {
@@ -76,16 +72,13 @@ import {
   undoesRemoval,
 } from './schedules.ts';
 import {
-  addsAntigravity,
-  addsCodex,
+  addsChatGpt,
   addsTodos,
-  leavesTodosOutAndAsks,
-  letsTodosIn,
   opensOnItsOldModel,
   opusGoes,
   picksAnother,
   picksOpusAndAsks,
-  setsClaudeToOpus,
+  startsNewOnesWithOpus,
 } from './settings.ts';
 import {
   asks,
@@ -479,12 +472,6 @@ export const flows = Flow.group('Assistant', {
         asks(tenTodos),
         showsAll(tenTodos),
       ]),
-      'left-out': Flow.make('A chat starts without Todos, and gets it later', [
-        noChats,
-        addsTodos,
-        leavesTodosOutAndAsks(dinner),
-        letsTodosIn(dinner),
-      ]),
     }),
     deletes: Flow.group('Deleting in an App', {
       allowed: Flow.make('Claude asks to delete a todo, and you let it', [
@@ -518,17 +505,21 @@ export const flows = Flow.group('Assistant', {
 
   models: Flow.group('Models and Favourites', {
     favourites: Flow.group('Favourites, accounts and Computers', {
-      kept: Flow.make('Keeps a Favourite, and starts a chat with it', [
+      kept: Flow.make('Stars a model, and new chats start with it', [
         noChats,
         keepsOpus,
         startsWithFavourite(dinner),
       ]),
-      accounts: Flow.make('Picks between two Claude accounts', [
-        noChats,
-        addsWorkAccount,
-        picksWorkAccount,
-        asks(dinner),
-      ]),
+      accounts: Flow.make(
+        'Picks between two Claude accounts, and one is signed out',
+        [
+          noChats,
+          addsWorkAccount,
+          picksWorkAccount,
+          signsWorkOut,
+          picksClaudeInstead(dinner),
+        ],
+      ),
       'other-computer': Flow.make(
         'Picks another Computer, and keeps the words',
         [
@@ -538,23 +529,8 @@ export const flows = Flow.group('Assistant', {
           sendsThere(dinner),
         ],
       ),
-      away: Flow.make('Sees a Favourite whose Computer is away', [
-        noChats,
-        connectsStudio,
-        keepsOneOnStudio,
-        studioGoesAway,
-        seesItAway,
-      ]),
-      'agent-gone': Flow.make('Picks a Favourite whose agent is gone', [
-        noChats,
-        connectsStudio,
-        keepsOneOnStudio,
-        studioSwapsClaude,
-        picksLostOne(dinner.prompt),
-        picksWorkInstead(dinner),
-      ]),
     }),
-    choosing: Flow.group('Agents and models', {
+    choosing: Flow.group('Accounts and models', {
       'model-goes': Flow.make('A chat’s model is gone, and you pick another', [
         noChats,
         picksOpusAndAsks(dinner),
@@ -565,20 +541,19 @@ export const flows = Flow.group('Assistant', {
         says(thanks, { to: dinner }),
       ]),
       'keeps-its-own': Flow.make(
-        'Claude’s model changes, and a chat keeps its own',
+        'Another Favourite goes first, and a chat keeps its own model',
         [
           noChats,
           asks(dinner),
           leaves(dinner),
-          setsClaudeToOpus(dinner),
+          startsNewOnesWithOpus(dinner),
           opensOnItsOldModel(dinner),
         ],
       ),
-      codex: Flow.make('Codex answers', [noChats, addsCodex, asks(tests)]),
-      antigravity: Flow.make('Antigravity answers', [
+      'chat-gpt': Flow.make('ChatGPT answers', [
         noChats,
-        addsAntigravity,
-        asks(dinner),
+        addsChatGpt,
+        asks(tests),
       ]),
     }),
   }),

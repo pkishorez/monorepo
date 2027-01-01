@@ -1,5 +1,6 @@
 import { Effect, Layer, Queue, Redacted } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
+import type { Accounts } from '@kestack/ai-toolkit/accounts';
 import type { Downloads, Folder, Processes } from '@kestack/cli-platform';
 import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-server';
 import { compatibilityMessage } from '@kestack/connect-contracts/compatibility';
@@ -21,7 +22,6 @@ import { appToolsLayer } from './services/app-tools/real/index.ts';
 import { cloudLayer } from './services/cloud/real/index.ts';
 import { askSetup, launcherLayer } from './services/launcher/real/index.ts';
 import type { AssistantData } from './services/assistant-data/contract/index.ts';
-import type { CodingAgents } from './services/coding-agents/contract/index.ts';
 import type { Folders } from './services/folders/contract/index.ts';
 import type { Forwarding } from './services/forwarding/contract/index.ts';
 import type { LocalApps } from './services/local-apps/contract/index.ts';
@@ -39,7 +39,7 @@ export interface Given {
     setup: Setup,
   ) => Layer.Layer<
     | AssistantData
-    | CodingAgents
+    | Accounts
     | Downloads
     | Folder
     | Folders

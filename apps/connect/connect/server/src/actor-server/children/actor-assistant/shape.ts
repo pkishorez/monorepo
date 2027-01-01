@@ -17,7 +17,6 @@ const At = Schema.Finite.annotate({ examples: [1, 5] });
 const Title = Schema.String.annotate({ examples: ['My todos'] });
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
 
-const App = Schema.String.annotate({ examples: ['todos', 'library'] });
 const AskId = Schema.String.annotate({ examples: ['delete todos'] });
 
 const Input = { connect: Schema.String };
@@ -45,7 +44,6 @@ const Chat = Schema.Struct({
   begun: Schema.NullOr(ChatPrompt),
   session: Schema.NullOr(SessionSchema),
   problem: Schema.NullOr(Schema.String),
-  without: Schema.Array(App),
 });
 
 const Keeping = Schema.Struct({
@@ -61,7 +59,7 @@ const Prompt = { promptId: Schema.String, text: Schema.String };
 
 export const AssistantShape = Actor.define('Assistant', {
   description:
-    'The chats on this Computer: what each is called, the agent it stays with, its own settings, the Apps it does without, what was asked and not begun yet, how its agent is doing, and what it waits for the User to allow',
+    'The chats on this Computer: what each is called, the agent it stays with, its own settings, what was asked and not begun yet, how its agent is doing, and what it waits for the User to allow',
   requires: [AssistantData],
   input: Input,
   props: { computers: Schema.Array(NamedComputer) },
@@ -87,7 +85,6 @@ export const AssistantShape = Actor.define('Assistant', {
     PromptBegun: { chatId: Id, promptId: PromptId },
     SessionChanged: { chatId: Id, session: SessionSchema, at: At },
     ChangeAsked: { chatId: Id, settings: ChatSettings },
-    UseAsked: { chatId: Id, app: App, isOn: Schema.Boolean },
     LeaveAsked: { asked: Asked, call: Call },
     CallDropped: { chatId: Id, askId: AskId, call: Call },
     Decided: {
@@ -107,7 +104,6 @@ export const AssistantShape = Actor.define('Assistant', {
         ...OneChat,
         agentId: Schema.String,
         settings: ChatSettings,
-        without: Schema.Array(Schema.String),
         ...Prompt,
       },
       result: Schema.Void,
@@ -121,16 +117,6 @@ export const AssistantShape = Actor.define('Assistant', {
     change: {
       args: { ...OneChat, settings: ChatSettings },
       result: Schema.Void,
-      error: Refused,
-    },
-    use: {
-      args: { ...OneChat, app: Schema.String, isOn: Schema.Boolean },
-      result: Schema.Void,
-      error: Refused,
-    },
-    without: {
-      args: OneChat,
-      result: Schema.Array(Schema.String),
       error: Refused,
     },
     ask: {

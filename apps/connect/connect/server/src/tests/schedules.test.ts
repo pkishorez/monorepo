@@ -18,7 +18,7 @@ const CHAT: ChatRecord = {
   list: 'all',
   title: 'Errands',
   agentId: 'claude',
-  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
+  settings: { model: null, effort: null, speed: null },
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
@@ -26,7 +26,6 @@ const CHAT: ChatRecord = {
   begun: null,
   session: null,
   problem: null,
-  without: [],
 };
 
 const BEFORE: Session = {
@@ -272,7 +271,6 @@ describe('a schedule', () => {
           expect(chat).toMatchObject({
             title: 'Clean up my todos',
             agentId: 'claude',
-            without: ['videos'],
           });
           const all = yield* first(
             ui['Chats.Messages']({ chatId: chat?.chatId ?? '', after: null }),
@@ -288,7 +286,7 @@ describe('a schedule', () => {
           expect(yield* schedules()).toHaveLength(1);
         }),
       {
-        chats: [{ ...CHAT, without: ['videos'] }],
+        chats: [CHAT],
         schedules: [{ ...CLEANUP, nextAt: MONDAY }],
         startsAt: MONDAY - 500,
       },

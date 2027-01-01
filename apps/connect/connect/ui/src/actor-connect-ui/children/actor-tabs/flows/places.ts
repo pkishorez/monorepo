@@ -18,7 +18,7 @@ export const press = (name: string) => Act.click(button(name));
 export const onMacbook = (control: Parameters<typeof Act.on>[1]) =>
   Act.on(macbook.machine, control);
 
-export const CLAUDE = { home: '/Users/ada/.claude' };
+export const CLAUDE = { account: 'claude' };
 
 export const goesBack = address.do.PressBack();
 
@@ -93,8 +93,7 @@ export const facts = {
   todos: 'Todos on the Computer',
   pulse: 'Pulse on the Computer',
   signedOut: 'a Claude that is signed out',
-  codex: 'Codex for new chats',
-  antigravity: 'Antigravity for new chats',
+  chatGpt: 'ChatGPT for new chats',
   noLine: 'no line to the Computer',
   noMicrophone: 'no microphone',
   words: 'words that are not sent',

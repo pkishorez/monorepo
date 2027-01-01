@@ -7,7 +7,10 @@ const routes = Router.define({
   Settings: Route.at('/settings'),
   Computer: Route.at('/computers/:computerId', {
     children: {
-      Agent: Route.at('/agents/:agent'),
+      Agent: Route.at('/agents/:agent', {
+        children: { Models: Route.at('/models') },
+      }),
+      Models: Route.at('/models'),
       AppSettings: Route.at('/apps/:app'),
     },
   }),
@@ -18,11 +21,9 @@ const routes = Router.define({
           Chats: Route.at('/chats', {
             children: {
               Model: Route.at('/uses'),
-              Apps: Route.at('/apps'),
               Chat: Route.at('/:chatId', {
                 children: {
                   Model: Route.at('/uses'),
-                  Apps: Route.at('/apps'),
                 },
               }),
             },
@@ -49,6 +50,13 @@ const routeTo = (at: Place) => {
         computerId: at.computerId,
         agent: at.agent,
       });
+    case 'Models':
+      return at.agent === null
+        ? routes.Computer.Models({ computerId: at.computerId })
+        : routes.Computer.Agent.Models({
+            computerId: at.computerId,
+            agent: at.agent,
+          });
     case 'AppSettings':
       return routes.Computer.AppSettings({
         computerId: at.computerId,
@@ -61,10 +69,10 @@ const routeTo = (at: Place) => {
       if (chatId !== null)
         return drawer === null
           ? On.Chats.Chat({ computerId, chatId })
-          : On.Chats.Chat[drawer]({ computerId, chatId });
+          : On.Chats.Chat.Model({ computerId, chatId });
       return drawer === null
         ? On({ computerId })
-        : On.Chats[drawer]({ computerId });
+        : On.Chats.Model({ computerId });
     }
     case 'OpenApp':
       return at.thing === null
@@ -93,7 +101,13 @@ export const placeAt = (address: string): Place => {
       const { computerId } = route.params;
       switch (route.child?._tag) {
         case 'Agent':
-          return { _tag: 'Agent', computerId, ...route.child.params };
+          return {
+            _tag: route.child.child === null ? 'Agent' : 'Models',
+            computerId,
+            ...route.child.params,
+          };
+        case 'Models':
+          return { _tag: 'Models', computerId, agent: null };
         case 'AppSettings':
           return { _tag: 'AppSettings', computerId, ...route.child.params };
         default:

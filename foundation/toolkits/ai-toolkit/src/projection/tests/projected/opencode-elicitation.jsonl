@@ -1,12 +1,12 @@
-{"projection":1}
-{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
-{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"elicitation","images":[],"steered":false}]}
-{"projection":1,"id":"000009","session":"session-1","run":"run-1","at":9,"agent":null,"parts":[{"type":"named","call":"call_2","name":"execute"}]}
-{"projection":1,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"tool","id":"call_2","name":"execute","kind":"other","title":"return await tools.poc.poc_confirm({})","input":{"code":"return await tools.poc.poc_confirm({})"}}]}
-{"projection":1,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"question","kind":"question","title":"Pick a colour","items":[{"id":"colour","text":"colour","secret":false,"choices":[{"id":"red","label":"red"},{"id":"blue","label":"blue"}],"multiple":false,"other":false}],"request":"per_fake00000003","detail":"poc is requesting input"}]}
-{"projection":1,"id":"000015","session":"session-1","run":"run-1","at":15,"agent":null,"parts":[{"type":"answered","request":"per_fake00000003","reply":{"colour":{"choices":["red"]}}}]}
-{"projection":1,"id":"000018","session":"session-1","run":"run-1","at":18,"agent":null,"parts":[{"type":"result","call":"call_2","output":"elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033","truncated":false,"error":false}]}
-{"projection":1,"id":"000019","session":"session-1","run":"run-1","at":19,"agent":null,"parts":[{"type":"context","used":10}]}
-{"projection":1,"id":"000024","session":"session-1","run":"run-1","at":24,"agent":null,"parts":[{"type":"text","block":"msg_2600e2f90001g1cYo6RJEcrz2A:0","channel":"text","offset":0,"text":"TOOL RESULT: elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"}]}
-{"projection":1,"id":"000027","session":"session-1","run":"run-1","at":27,"agent":null,"parts":[{"type":"context","used":10}]}
-{"projection":1,"id":"000030","session":"session-1","run":"run-1","at":30,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2600e2f90001g1cYo6RJEcrz2A"}]}
+{"projection":2}
+{"projection":2,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
+{"projection":2,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"elicitation","images":[],"steered":false}]}
+{"projection":2,"id":"000009","session":"session-1","run":"run-1","at":9,"agent":null,"parts":[{"type":"named","call":"call_2","name":"execute"}]}
+{"projection":2,"id":"000011","session":"session-1","run":"run-1","at":11,"agent":null,"parts":[{"type":"tool","id":"call_2","name":"execute","kind":"other","title":"return await tools.poc.poc_confirm({})","input":{"code":"return await tools.poc.poc_confirm({})"}}]}
+{"projection":2,"id":"000014","session":"session-1","run":"run-1","at":14,"agent":null,"parts":[{"type":"question","kind":"question","title":"Pick a colour","items":[{"id":"colour","text":"colour","secret":false,"choices":[{"id":"red","label":"red"},{"id":"blue","label":"blue"}],"multiple":false,"other":false}],"request":"per_fake00000003","detail":"poc is requesting input"}]}
+{"projection":2,"id":"000015","session":"session-1","run":"run-1","at":15,"agent":null,"parts":[{"type":"answered","request":"per_fake00000003","reply":{"colour":{"choices":["red"]}}}]}
+{"projection":2,"id":"000018","session":"session-1","run":"run-1","at":18,"agent":null,"parts":[{"type":"result","call":"call_2","output":"elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033","truncated":false,"error":false}]}
+{"projection":2,"id":"000019","session":"session-1","run":"run-1","at":19,"agent":null,"parts":[{"type":"usage","usage":{"input":10,"output":5,"cacheRead":0,"cacheWrite":0}},{"type":"context","used":10}]}
+{"projection":2,"id":"000024","session":"session-1","run":"run-1","at":24,"agent":null,"parts":[{"type":"text","block":"msg_2600e2f90001g1cYo6RJEcrz2A:0","channel":"text","offset":0,"text":"TOOL RESULT: elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033"}]}
+{"projection":2,"id":"000027","session":"session-1","run":"run-1","at":27,"agent":null,"parts":[{"type":"usage","usage":{"input":10,"output":5,"cacheRead":0,"cacheWrite":0}},{"type":"context","used":10}]}
+{"projection":2,"id":"000030","session":"session-1","run":"run-1","at":30,"agent":null,"parts":[{"type":"end","status":"completed","at":"msg_2600e2f90001g1cYo6RJEcrz2A"}]}

@@ -1,8 +1,5 @@
 import { Schema } from 'effect';
-import {
-  AgentKind,
-  Effort,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { Effort } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { EntityESchema } from '@kestack/std-toolkit/eschema';
 
 export const AgentRecord = EntityESchema.make('Agent', 'agentId', {
@@ -16,7 +13,31 @@ export const AgentRecord = EntityESchema.make('Agent', 'agentId', {
   firstSince: Schema.NullOr(Schema.Finite),
   removedAt: Schema.NullOr(Schema.Finite),
 })
-  .evolve('v2', { kind: AgentKind }, (before) => before)
+  .evolve(
+    'v2',
+    { kind: Schema.Literals(['Claude', 'Codex', 'Antigravity']) },
+    (before) => before,
+  )
+  .evolve(
+    'v3',
+    {
+      kind: null,
+      model: null,
+      effort: null,
+      firstSince: null,
+      provider: Schema.String,
+    },
+    ({
+      kind,
+      model: _model,
+      effort: _effort,
+      firstSince: _first,
+      ...kept
+    }) => ({
+      ...kept,
+      provider: kind.toLowerCase(),
+    }),
+  )
   .build();
 
 export type AgentRecord = typeof AgentRecord.Type;

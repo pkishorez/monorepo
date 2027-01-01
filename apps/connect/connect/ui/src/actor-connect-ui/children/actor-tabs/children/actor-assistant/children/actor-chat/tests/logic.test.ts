@@ -12,12 +12,9 @@ import { duesIn, linesOf, ranLine, shownFrom } from '../shared/index.ts';
 
 const CLAUDE: AgentSeen = {
   agentId: 'claude',
-  kind: 'Claude',
+  provider: 'claude',
   name: 'Claude',
-  home: '/Users/ada/.claude',
-  model: null,
-  effort: null,
-  isFirst: true,
+  takesKey: false,
   isChecking: false,
   usage: null,
   signIn: null,
@@ -52,8 +49,7 @@ const chat = (status: ChatSeen['status'] = 'Resting'): ChatSeen => ({
   status,
   problem: null,
   prompts: [],
-  settings: { _tag: 'Claude', model: null, effort: null, speed: null },
-  without: [],
+  settings: { model: null, effort: null, speed: null },
   asks: [],
 });
 

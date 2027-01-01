@@ -1,5 +1,5 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
-import { codingAgents } from '../../../../fakes/index.ts';
+import { accounts } from '../../../../fakes/index.ts';
 import type { Ask, Endless, Lasting, Offer, Question } from './asks.ts';
 import {
   AWAY,
@@ -26,7 +26,7 @@ const isQuestion = (ask: Ask): ask is Question => 'replies' in ask;
 const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
   ...(answer.length === 0
     ? []
-    : [onMacbook(codingAgents.do.Answer({ parts: answer }))]),
+    : [onMacbook(accounts.do.Answer({ parts: answer }))]),
   Act.type(label(field), prompt),
   press(send),
 ];

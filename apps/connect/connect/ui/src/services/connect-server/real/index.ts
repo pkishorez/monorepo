@@ -111,13 +111,18 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
       apps: { watch: (at) => watch(at, (server) => server['Apps.Watch']()) },
       agents: {
         watch: (at) => watch(at, (server) => server['Agents.Watch']()),
+        providers: (at) =>
+          asked(at, TO_READ, (server) =>
+            Effect.map(
+              server['Agents.Providers'](),
+              ({ providers }) => providers,
+            ),
+          ),
         add: (at, agent) =>
           asked(at, TO_READ, (server) => server['Agents.Add'](agent)),
-        addNew: (at, agent) =>
-          asked(at, TO_READ, (server) => server['Agents.AddNew'](agent)),
-        change: (at, agentId, change) =>
+        rename: (at, agentId, name) =>
           asked(at, TO_READ, (server) =>
-            server['Agents.Change']({ agentId, change }),
+            server['Agents.Rename']({ agentId, name }),
           ),
         check: (at, agentId) =>
           asked(at, TO_FINISH, (server) => server['Agents.Check']({ agentId })),
@@ -133,10 +138,16 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Agents.StopSignIn']({ agentId }),
           ),
+        useKey: (at, agentId, key) =>
+          asked(at, TO_FINISH, (server) =>
+            server['Agents.UseKey']({ agentId, key }),
+          ),
         remove: (at, agentId) =>
           asked(at, TO_READ, (server) => server['Agents.Remove']({ agentId })),
-        restore: (at, agentId) =>
-          asked(at, TO_READ, (server) => server['Agents.Restore']({ agentId })),
+        installClaudeCode: (at) =>
+          asked(at, TO_READ, (server) => server['Agents.InstallClaudeCode']()),
+        updateClaudeCode: (at) =>
+          asked(at, TO_READ, (server) => server['Agents.UpdateClaudeCode']()),
       },
       chats: {
         watch: (at) => watch(at, (server) => server['Chats.Watch']()),
@@ -155,10 +166,6 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         change: (at, chatId, settings) =>
           asked(at, TO_READ, (server) =>
             server['Chats.Change']({ chatId, settings }),
-          ),
-        use: (at, chatId, app, isOn) =>
-          asked(at, TO_READ, (server) =>
-            server['Chats.Use']({ chatId, app, isOn }),
           ),
         decide: (at, chatId, askId, isYes, when) =>
           asked(at, TO_READ, (server) =>
@@ -218,9 +225,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           ),
       },
       folders: {
-        get: (at, path, lookingFor) =>
+        get: (at, path) =>
           ask(at, TO_READ, (server) =>
-            server['Folders.Get']({ path, lookingFor }).pipe(
+            server['Folders.Get']({ path }).pipe(
               Effect.catchTag('Refused', ({ why }) =>
                 Effect.fail(new FolderUnreadable({ message: why })),
               ),

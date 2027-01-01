@@ -1,15 +1,12 @@
 export {
   NOT_SAID,
-  agentAt,
   agentLine,
-  agentsSeen,
+  agentsHere,
   asksForYou,
-  hasOwnFolder,
-  kindsToAdd,
-  nameFor,
+  claudeCodeWork,
+  favouritesLine,
+  mainToAdd,
   needsYou,
-  shortPath,
-  toModel,
+  providerName,
+  providersThere,
 } from './agents.ts';
-export { installCommand } from './commands.ts';
-export { extraLine, usageRows } from './usage.ts';

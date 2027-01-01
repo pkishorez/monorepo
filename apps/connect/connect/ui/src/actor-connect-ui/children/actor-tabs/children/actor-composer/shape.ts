@@ -8,14 +8,17 @@ import {
   Computer,
   KnownAgents,
   KnownChats,
+  KnownFavourites,
+  RemoveFavourite,
+  SaveFavourite,
   SendToChat,
   StartChat,
-  UseApp,
 } from '../../../../../replica/index.ts';
+import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
 import { Account, Connections, TalkId } from '../../../../shared/index.ts';
-import { AssistantPlace, Went, YourApp } from '../../shared/index.ts';
+import { AssistantPlace, Went } from '../../shared/index.ts';
 
 const ChatId = Schema.String.annotate({ examples: ['a-chat', 'another'] });
 
@@ -41,16 +44,14 @@ const Why = Schema.String.annotate({
   examples: ['The disk of this Computer is full'],
 });
 
-const AgentId = Schema.String.annotate({ examples: ['claude', 'codex'] });
-
-const AppId = Schema.String.annotate({ examples: ['todos', 'library'] });
+const AgentId = Schema.String.annotate({ examples: ['claude', 'openai'] });
 
 const NoteId = Schema.String.annotate({ examples: ['a-note'] });
 
 const Settings = ChatSettings.annotate({
   examples: [
-    { _tag: 'Claude', model: 'opus', effort: 'high', speed: null },
-    { _tag: 'Codex', model: null, effort: null, speed: null, webSearch: false },
+    { model: 'opus', effort: 'high', speed: null },
+    { model: null, effort: null, speed: null },
   ],
 });
 
@@ -72,7 +73,6 @@ const Prompt = Schema.Struct({
   text: Text,
   agentId: AgentId,
   settings: Settings,
-  without: Schema.Array(AppId).annotate({ examples: [[], ['library']] }),
 });
 
 const NotSent = Schema.Struct({
@@ -97,8 +97,9 @@ const Said = { words: Words, draft: Words };
 
 export const ComposerShape = Actor.define('Composer', {
   description:
-    'What the User says next to the Assistant, in one chat or to start a new one: spoken, written down and sent, or typed. It keeps what is not sent yet while something else is shown, and says which agent, model and Apps it goes to',
+    'What the User says next to the Assistant, in one chat or to start a new one: spoken, written down and sent, or typed. It keeps what is not sent yet while something else is shown, and says which account and model it goes to',
   requires: [
+    Cloud,
     ConnectServer,
     Microphone,
     ...Replica.requires(
@@ -107,7 +108,9 @@ export const ComposerShape = Actor.define('Composer', {
       StartChat,
       SendToChat,
       ChangeChat,
-      UseApp,
+      KnownFavourites,
+      SaveFavourite,
+      RemoveFavourite,
     ),
   ],
   props: {
@@ -115,7 +118,6 @@ export const ComposerShape = Actor.define('Composer', {
     connections: Connections,
     computer: Computer,
     computers: Schema.Array(Computer),
-    apps: Schema.Array(YourApp),
     chatId: Schema.NullOr(Schema.String),
     isShown: Schema.Boolean,
     drawer: AssistantPlace.fields.drawer,
@@ -126,7 +128,6 @@ export const ComposerShape = Actor.define('Composer', {
     isTyping: Schema.Boolean,
     isUnfolded: Schema.Boolean,
     picked: Schema.NullOr(Setup),
-    without: Schema.Array(AppId),
     notice: Schema.NullOr(Notice),
     refused: Schema.NullOr(Why),
   },
@@ -184,26 +185,13 @@ export const ComposerShape = Actor.define('Composer', {
     DrawerShown: Schema.Struct({
       drawer: AssistantPlace.fields.drawer,
     }).annotate({
-      title: 'Open a drawer',
-      description:
-        'Shows the drawer with the model or the one with the Apps, or closes it.',
+      title: 'Open the drawer',
+      description: 'Shows the drawer with the model, or closes it.',
     }),
     SetupPicked: Setup.annotate({
-      title: 'Choose the agent and model',
+      title: 'Choose the account and model',
       description:
-        'From now on what is sent goes to this agent, with this model, thinking and the rest. An open chat keeps its agent.',
-    }),
-    AppSwitched: Schema.Struct({
-      app: AppId,
-      isOn: Schema.Boolean,
-    }).annotate({
-      title: 'Let it use an App',
-      description:
-        'Says whether this chat, or the next new one, may use an App.',
-    }),
-    AllAppsSwitched: Schema.Struct({ isOn: Schema.Boolean }).annotate({
-      title: 'Let it use all Apps, or none',
-      description: 'Switches every App at once.',
+        'From now on what is sent goes to this account, with this model, thinking and speed. An open chat keeps its account.',
     }),
     Heard: { ...Said, preparing: Preparing },
     Written: { words: Words, isCutOff: Schema.Boolean },
@@ -226,7 +214,11 @@ export const ComposerShape = Actor.define('Composer', {
     Settled: { promptId: PromptId },
     ChatGone: { chatId: ChatId },
   },
-  data: { agents: KnownAgents.data, chats: KnownChats.data },
+  data: {
+    agents: KnownAgents.data,
+    chats: KnownChats.data,
+    favourites: KnownFavourites.data,
+  },
 });
 
 export { ChatId, Prompt };

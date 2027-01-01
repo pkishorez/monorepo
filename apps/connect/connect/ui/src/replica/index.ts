@@ -5,12 +5,13 @@ import {
   Computer,
   Favourite,
   Favourites,
-  isSameSetup,
   Release,
+  withFavourite,
+  withFavouriteAt,
+  withoutFavourite,
 } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { LocalInfo } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import {
-  AgentChange,
   AgentSeen,
   AgentsSeen,
   ChatMessage,
@@ -18,8 +19,8 @@ import {
   ChatSettings,
   FolderList,
   FoundFolder,
-  LookingFor,
   MemorySeen,
+  Provider,
   ScheduleChange,
   ScheduleSeen,
   When,
@@ -117,38 +118,56 @@ export const KnownFavourites = Replica.single('favourites', {
     ),
 });
 
-const OneFavourite = Schema.Struct({ ...OfAccount, favourite: Favourite });
+const WhichFavourite = {
+  ...OfAccount,
+  computerId: Favourite.fields.computerId,
+  agentId: Favourite.fields.agentId,
+  model: Favourite.fields.model,
+};
 
-export const AddFavourite = Replica.mutation('AddFavourite', {
+export const SaveFavourite = Replica.mutation('SaveFavourite', {
   requires: { known: KnownFavourites },
-  args: OneFavourite,
+  args: Schema.Struct({ ...OfAccount, favourite: Favourite }),
   error: NotDone,
   optimistic: ({ account, favourite }, { known }) => {
     known.at({ account }).update((now) => {
-      now.favourites = [...now.favourites, favourite];
+      now.favourites = withFavourite(now.favourites, favourite);
     });
   },
   run: ({ favourite }) =>
-    Effect.flatMap(Cloud, ({ favourites }) => favourites.add(favourite)).pipe(
+    Effect.flatMap(Cloud, ({ favourites }) => favourites.save(favourite)).pipe(
+      Effect.mapError(notDone),
+    ),
+});
+
+export const MoveFavourite = Replica.mutation('MoveFavourite', {
+  requires: { known: KnownFavourites },
+  args: Schema.Struct({ ...WhichFavourite, to: Schema.Finite }),
+  error: NotDone,
+  optimistic: ({ account, to, ...which }, { known }) => {
+    known.at({ account }).update((now) => {
+      now.favourites = withFavouriteAt(now.favourites, which, to);
+    });
+  },
+  run: ({ account: _, to, ...which }) =>
+    Effect.flatMap(Cloud, ({ favourites }) => favourites.move(which, to)).pipe(
       Effect.mapError(notDone),
     ),
 });
 
 export const RemoveFavourite = Replica.mutation('RemoveFavourite', {
   requires: { known: KnownFavourites },
-  args: OneFavourite,
+  args: Schema.Struct(WhichFavourite),
   error: NotDone,
-  optimistic: ({ account, favourite }, { known }) => {
+  optimistic: ({ account, ...which }, { known }) => {
     known.at({ account }).update((now) => {
-      now.favourites = now.favourites.filter(
-        (one) => !isSameSetup(one, favourite),
-      );
+      now.favourites = withoutFavourite(now.favourites, which);
     });
   },
-  run: ({ favourite }) =>
-    Effect.flatMap(Cloud, ({ favourites }) =>
-      favourites.remove(favourite),
-    ).pipe(Effect.mapError(notDone)),
+  run: ({ account: _, ...which }) =>
+    Effect.flatMap(Cloud, ({ favourites }) => favourites.remove(which)).pipe(
+      Effect.mapError(notDone),
+    ),
 });
 
 export const WantedFile = Schema.Struct({
@@ -335,16 +354,12 @@ export const BuildLocalApp = Replica.mutation('BuildLocalApp', {
 });
 
 export const FoldersThere = Replica.single('folders-there', {
-  args: Schema.Struct({
-    ...Reach,
-    path: Schema.NullOr(Schema.String),
-    lookingFor: LookingFor,
-  }),
+  args: Schema.Struct({ ...Reach, path: Schema.NullOr(Schema.String) }),
   schema: FolderList,
   persist: false,
-  fetch: ({ address, key, path, lookingFor }) =>
+  fetch: ({ address, key, path }) =>
     Effect.flatMap(ConnectServer, ({ folders }) =>
-      folders.get({ address, key }, path, lookingFor),
+      folders.get({ address, key }, path),
     ),
 });
 
@@ -448,65 +463,33 @@ const OnComputer = {
 
 const OneAgent = { ...OnComputer, agentId: Schema.String };
 
-export const AddAgent = Replica.mutation('AddAgent', {
-  requires: { known: KnownAgents },
-  args: Schema.Struct({
-    ...OneAgent,
-    kind: AgentSeen.fields.kind,
-    name: Schema.String,
-    home: Schema.String,
-  }),
-  error: NotDone,
-  optimistic: ({ account, computer, ...asked }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.agents = [
-        ...now.agents,
-        {
-          agentId: asked.agentId,
-          kind: asked.kind,
-          name: asked.name,
-          home: asked.home,
-          model: null,
-          effort: null,
-          isFirst: false,
-          status: null,
-          isChecking: true,
-          usage: null,
-          signIn: null,
-        },
-      ];
-    });
-  },
-  run: ({ address, key, agentId, name, home }) =>
-    Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.add({ address, key }, { agentId, name, home }),
-    ).pipe(Effect.mapError(notDone)),
+export const ProvidersThere = Replica.single('providers-there', {
+  args: Schema.Struct({ at: Schema.NullOr(Schema.Struct(Reach)) }),
+  schema: Schema.Struct({ providers: Schema.Array(Provider) }),
+  persist: false,
+  staleTime: '1 hour',
+  fetch: ({ at }) =>
+    at === null
+      ? Effect.succeed({ providers: [] })
+      : Effect.flatMap(ConnectServer, ({ agents }) =>
+          Effect.map(agents.providers(at), (providers) => ({ providers })),
+        ),
 });
 
-export const ChangeAgent = Replica.mutation('ChangeAgent', {
+export const RenameAgent = Replica.mutation('RenameAgent', {
   requires: { known: KnownAgents },
-  args: Schema.Struct({ ...OneAgent, change: AgentChange }),
+  args: Schema.Struct({ ...OneAgent, name: Schema.String }),
   error: NotDone,
-  optimistic: ({ account, computer, agentId, change }, { known }) => {
+  optimistic: ({ account, computer, agentId, name }, { known }) => {
     known.at({ account, computer }).update((now) => {
       now.agents = now.agents.map((agent) =>
-        agent.agentId === agentId
-          ? {
-              ...agent,
-              ...change,
-              ...(change.home === undefined
-                ? {}
-                : { status: null, isChecking: true, usage: null }),
-            }
-          : change.isFirst === true
-            ? { ...agent, isFirst: false }
-            : agent,
+        agent.agentId === agentId ? { ...agent, name } : agent,
       );
     });
   },
-  run: ({ address, key, agentId, change }) =>
+  run: ({ address, key, agentId, name }) =>
     Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.change({ address, key }, agentId, change),
+      agents.rename({ address, key }, agentId, name),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -522,26 +505,6 @@ export const RemoveAgent = Replica.mutation('RemoveAgent', {
   run: ({ address, key, agentId }) =>
     Effect.flatMap(ConnectServer, ({ agents }) =>
       agents.remove({ address, key }, agentId),
-    ).pipe(Effect.mapError(notDone)),
-});
-
-export const RestoreAgent = Replica.mutation('RestoreAgent', {
-  requires: { known: KnownAgents },
-  args: Schema.Struct({ ...OnComputer, agent: AgentSeen }),
-  error: NotDone,
-  optimistic: ({ account, computer, agent }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.agents = [
-        ...now.agents.map((one) =>
-          agent.isFirst ? { ...one, isFirst: false } : one,
-        ),
-        agent,
-      ];
-    });
-  },
-  run: ({ address, key, agent }) =>
-    Effect.flatMap(ConnectServer, ({ agents }) =>
-      agents.restore({ address, key }, agent.agentId),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -625,7 +588,6 @@ export const chatAsked = ({
   chatId,
   agentId,
   settings,
-  without,
   promptId,
   text,
   at,
@@ -633,7 +595,6 @@ export const chatAsked = ({
   readonly chatId: string;
   readonly agentId: string;
   readonly settings: ChatSettings;
-  readonly without: ReadonlyArray<string>;
   readonly promptId: string;
   readonly text: string;
   readonly at: number;
@@ -646,7 +607,6 @@ export const chatAsked = ({
   problem: null,
   prompts: [{ promptId, text, at, due: null }],
   settings,
-  without,
   asks: [],
 });
 
@@ -664,15 +624,14 @@ export const StartChat = Replica.mutation('StartChat', {
     ...Said,
     agentId: Schema.String,
     settings: ChatSettings,
-    without: Schema.Array(Schema.String),
   }),
   error: NotDone,
   optimistic: ({ account, computer, ...asked }, { chats }) => {
     chats.at({ account, computer }).insert(chatAsked(asked));
   },
-  run: ({ chatId, agentId, settings, without, promptId, text, ...line }) =>
+  run: ({ chatId, agentId, settings, promptId, text, ...line }) =>
     onceThere(line, ({ chats }, at) =>
-      chats.start(at, { chatId, agentId, settings, without, promptId, text }),
+      chats.start(at, { chatId, agentId, settings, promptId, text }),
     ),
 });
 
@@ -715,26 +674,6 @@ export const ChangeChat = Replica.mutation('ChangeChat', {
   run: ({ address, key, chatId, settings }) =>
     Effect.flatMap(ConnectServer, ({ chats }) =>
       chats.change({ address, key }, chatId, settings),
-    ).pipe(Effect.mapError(notDone)),
-});
-
-export const UseApp = Replica.mutation('UseApp', {
-  requires: { chats: Chats },
-  args: Schema.Struct({
-    ...OneChat,
-    app: Schema.String,
-    isOn: Schema.Boolean,
-  }),
-  error: NotDone,
-  optimistic: ({ account, computer, chatId, app, isOn }, { chats }) => {
-    chats.at({ account, computer }).update(chatId, (chat) => {
-      const others = chat.without.filter((one) => one !== app);
-      chat.without = isOn ? others : [...others, app];
-    });
-  },
-  run: ({ address, key, chatId, app, isOn }) =>
-    Effect.flatMap(ConnectServer, ({ chats }) =>
-      chats.use({ address, key }, chatId, app, isOn),
     ).pipe(Effect.mapError(notDone)),
 });
 
@@ -995,13 +934,13 @@ export const replicaLayer = Replica.outbox(MESSAGES).pipe(
       HapticsOn.layer,
       ReduceMotion.layer,
       FoldersThere.layer,
+      ProvidersThere.layer,
       LocalAppsMade.layer,
     ),
   ),
 );
 
 export {
-  AgentChange,
   AgentSeen,
   AgentsSeen,
   Apps,
@@ -1011,6 +950,7 @@ export {
   Computer,
   Favourite,
   MemorySeen,
+  Provider,
   ReduceMotion,
   Release,
   ScheduleChange,

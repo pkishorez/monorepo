@@ -2,38 +2,46 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddAgent,
-  AgentChange,
-  AgentSeen,
-  ChangeAgent,
   Computer,
-  FoldersThere,
   KnownAgents,
+  KnownFavourites,
+  MoveFavourite,
+  ProvidersThere,
   RemoveAgent,
-  RestoreAgent,
+  RemoveFavourite,
+  RenameAgent,
+  SaveFavourite,
 } from '../../../../../../../../../replica/index.ts';
+import { Cloud } from '../../../../../../../../../services/cloud/contract/index.ts';
 import { ConnectServer } from '../../../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../../../shared/index.ts';
 import { Went } from '../../../../../../shared/index.ts';
 
-const AgentId = Schema.String.annotate({ examples: ['claude', 'codex'] });
+const AgentId = Schema.String.annotate({ examples: ['claude', 'openai'] });
 
 const Why = Schema.String.annotate({
-  examples: ['Claude already uses this folder.'],
+  examples: ['That key was not accepted.'],
 });
+
+const Adding = Schema.Literals(['Main', 'Another']);
+
+const Asking = Schema.Literals(['Name', 'Key', 'Code', 'SignOut']);
 
 export const AgentsShape = Actor.define('Agents', {
   description:
-    'The coding agents on one Computer, and one of them opened, with its account, how much of its plan is left, and how it works. It signs in to them, and adds another',
+    'The accounts the Assistant works with on one Computer, such as Claude or ChatGPT: signing in to one, what is left of its plan, its name, and signing out. It also installs and updates Claude Code there, and opens the page of the models',
   requires: [
+    Cloud,
     ConnectServer,
     ...Replica.requires(
       KnownAgents,
-      FoldersThere,
-      AddAgent,
-      ChangeAgent,
+      KnownFavourites,
+      ProvidersThere,
+      RenameAgent,
       RemoveAgent,
-      RestoreAgent,
+      SaveFavourite,
+      MoveFavourite,
+      RemoveFavourite,
     ),
   ],
   props: {
@@ -41,78 +49,98 @@ export const AgentsShape = Actor.define('Agents', {
     connections: Connections,
     computer: Computer,
     agent: Schema.NullOr(Schema.String),
+    isModelsShown: Schema.Boolean,
   },
   model: {
-    opened: Schema.Int,
+    adding: Schema.NullOr(Adding),
+    searched: Schema.String,
+    asking: Schema.NullOr(Asking),
+    givingKey: Schema.NullOr(AgentId),
     refused: Schema.NullOr(Why),
-    removed: Schema.NullOr(AgentSeen),
-  },
-  state: {
-    Still: {},
-    ChoosingHome: { agentId: Schema.NullOr(Schema.String) },
   },
   message: {
     Went,
-    AddAsked: Schema.Struct({ kind: AgentSeen.fields.kind }).annotate({
-      title: 'Add an agent',
+    AddingTurned: Schema.Struct({ to: Schema.NullOr(Adding) }).annotate({
+      title: 'Show what can be added',
       description:
-        'Adds one more agent of a kind, in a new home folder, and opens it to sign in.',
+        'Shows the accounts most people have, or every other provider that takes a key, or closes both.',
+    }),
+    Searched: Schema.Struct({
+      text: Schema.String.annotate({ examples: ['deep'] }),
+    }).annotate({
+      title: 'Search providers',
+      description: 'Shows only the providers with this in their name.',
+    }),
+    AddAsked: Schema.Struct({
+      provider: Schema.String.annotate({ examples: ['claude', 'openai'] }),
+    }).annotate({
+      title: 'Add an account',
+      description:
+        'Adds an account of this provider, and opens its page to sign in to it.',
     }),
     Added: { agentId: AgentId },
+    AskingTurned: Schema.Struct({ to: Schema.NullOr(Asking) }).annotate({
+      title: 'Ask for something',
+      description:
+        'Asks for the new name, the key or the code of the account shown, or whether to sign out of it, or closes the question.',
+    }),
     SignInAsked: Schema.Struct({ agentId: AgentId }).annotate({
       title: 'Sign in',
       description:
-        'Starts signing in to an agent. It answers with a link to open, and perhaps a code to type there.',
+        'Starts signing in to an account. It answers with a link to open, and perhaps a code to type there.',
     }),
     CodeGiven: Schema.Struct({
       agentId: AgentId,
       code: Schema.String.annotate({ examples: ['a-code'] }),
     }).annotate({
       title: 'Give the code',
-      description: 'Gives the agent the code the sign-in page showed.',
+      description: 'Gives the account the code the sign-in page showed.',
     }),
     SignInStopped: Schema.Struct({ agentId: AgentId }).annotate({
       title: 'Stop signing in',
       description: 'Gives up the sign-in that is under way.',
     }),
-    HomeAsked: Schema.Struct({ agentId: Schema.NullOr(AgentId) }).annotate({
-      title: 'Choose a home folder',
-      description:
-        'Looks through this Computer for a folder an agent is signed in with: for an agent, or to add another.',
-    }),
-    HomeDismissed: {},
-    HomeChosen: {
-      folder: Schema.String.annotate({ examples: ['/Users/ada/.claude-work'] }),
-      kind: AgentSeen.fields.kind,
-    },
-    AgentChanged: Schema.Struct({
+    KeyGiven: Schema.Struct({
       agentId: AgentId,
-      change: AgentChange.annotate({
-        examples: [{ model: 'opus' }, { isFirst: true }],
-      }),
+      key: Schema.String.annotate({ examples: ['a-key'] }),
     }).annotate({
-      title: 'Change an agent',
-      description:
-        'Changes an agent’s name, model or thinking, or uses it first.',
+      title: 'Give the key',
+      description: 'Signs in to an account with an API key.',
+    }),
+    KeyTaken: {},
+    KeyRefused: { why: Why },
+    Renamed: Schema.Struct({
+      agentId: AgentId,
+      name: Schema.String.annotate({ examples: ['Claude Work'] }),
+    }).annotate({
+      title: 'Rename an account',
+      description: 'Gives an account another name.',
     }),
     CheckAsked: Schema.Struct({ agentId: AgentId }).annotate({
-      title: 'Check an agent again',
-      description: 'Asks the agent again whether it is there and signed in.',
+      title: 'Check an account again',
+      description: 'Asks again whether the account is signed in.',
     }),
     RemoveAsked: Schema.Struct({ agentId: AgentId }).annotate({
-      title: 'Remove an agent',
+      title: 'Sign out',
       description:
-        'Takes the agent off the list. Its folder and its sign-in stay.',
+        'Signs out of an account for good, and takes it off the list.',
     }),
-    UndoAsked: Schema.Struct({}).annotate({
-      title: 'Undo',
-      description: 'Puts back the agent that was just removed.',
+    InstallAsked: Schema.Struct({}).annotate({
+      title: 'Install Claude',
+      description: 'Installs Claude Code on this Computer.',
+    }),
+    UpdateAsked: Schema.Struct({}).annotate({
+      title: 'Update Claude',
+      description: 'Updates Claude Code on this Computer to its newest.',
     }),
     Done: {},
     Refused: { why: Why },
-    NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },
-    NotRemoved: { why: Why },
+    NoticeGone: {},
   },
   emits: { Went },
-  data: { agents: KnownAgents.data },
+  data: {
+    agents: KnownAgents.data,
+    favourites: KnownFavourites.data,
+    providers: ProvidersThere.data,
+  },
 });

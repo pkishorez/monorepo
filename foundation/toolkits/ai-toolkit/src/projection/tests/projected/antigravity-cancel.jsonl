@@ -1,8 +1,0 @@
-{"projection":1}
-{"projection":1,"id":"000000","session":"session-1","run":"run-1","at":0,"agent":null,"parts":[{"type":"start","by":"user"}]}
-{"projection":1,"id":"000001","session":"session-1","run":"run-1","at":1,"agent":null,"parts":[{"type":"prompt","text":"cancel","images":[],"steered":false}]}
-{"projection":1,"id":"000003","session":"session-1","run":"run-1","at":3,"agent":null,"parts":[{"type":"context","used":16687,"size":1048576}]}
-{"projection":1,"id":"000004","session":"session-1","run":"run-1","at":4,"agent":null,"parts":[{"type":"tool","id":"call_18284208479453688421","name":"run_command","title":"sleep 20","kind":"command","command":"sleep 20","description":"Sleep 20 seconds"}]}
-{"projection":1,"id":"000006","session":"session-1","run":"run-1","at":6,"agent":null,"parts":[{"type":"question","kind":"approval","title":"sleep 20","items":[{"id":"decision","text":"sleep 20","choices":[{"id":"allow","label":"Allow"},{"id":"deny","label":"Deny"}],"multiple":false,"other":false,"secret":false}],"request":"0","call":"call_18284208479453688421"}]}
-{"projection":1,"id":"000007","session":"session-1","run":"run-1","at":7,"agent":null,"parts":[{"type":"expired","request":"0"}]}
-{"projection":1,"id":"000008","session":"session-1","run":"run-1","at":8,"agent":null,"parts":[{"type":"end","status":"cancelled"}]}

@@ -1,4 +1,5 @@
 import { Schema } from 'effect';
+import { Accounts } from '@kestack/ai-toolkit/accounts';
 import { ReplySchema, SessionSchema } from '@kestack/ai-toolkit/projection';
 import {
   ChatPrompt,
@@ -7,7 +8,7 @@ import {
 import { Actor } from '@kestack/kabuki';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
-import { CodingAgents } from '../../../../../services/coding-agents/contract/index.ts';
+import { Folders } from '../../../../../services/folders/contract/index.ts';
 import { NamedComputer } from '../../../../shared/index.ts';
 
 const Input = { chatId: Schema.String, connect: Schema.String };
@@ -20,13 +21,12 @@ const Stops = Schema.Finite.annotate({ examples: [1, 2] });
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with its agent: hands it each prompt, stop and answer in turn, and keeps every word it says before anyone sees it',
-  requires: [AppKeys, AssistantData, CodingAgents],
+  requires: [Accounts, AppKeys, AssistantData, Folders],
   input: Input,
   props: {
     computers: Schema.Array(NamedComputer),
     agentId: Schema.String,
     settings: ChatSettings,
-    without: Schema.Array(Schema.String),
     prompts: Schema.Array(ChatPrompt),
     session: Schema.NullOr(SessionSchema),
   },

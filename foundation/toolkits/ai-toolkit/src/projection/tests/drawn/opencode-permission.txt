@@ -91,7 +91,13 @@
    "at": 30,
    "type": "end",
    "status": "completed",
-   "fork": "msg_2606abe22001Kss9ZqrT7iBkwa"
+   "fork": "msg_2606abe22001Kss9ZqrT7iBkwa",
+   "usage": {
+    "input": 19747,
+    "output": 17,
+    "cacheRead": 12202,
+    "cacheWrite": 0
+   }
   }
  ],
  "queued": [],

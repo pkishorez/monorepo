@@ -24,7 +24,13 @@
    "at": 17,
    "type": "end",
    "status": "completed",
-   "fork": "msg_2606aac8b001ajjtJSTuTv24Sg"
+   "fork": "msg_2606aac8b001ajjtJSTuTv24Sg",
+   "usage": {
+    "input": 15945,
+    "output": 1,
+    "cacheRead": 0,
+    "cacheWrite": 0
+   }
   }
  ],
  "queued": [],

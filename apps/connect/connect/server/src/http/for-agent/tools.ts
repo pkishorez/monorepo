@@ -38,15 +38,8 @@ const askingFirst = (tool: McpSchema.Tool) =>
       })
     : tool;
 
-const hiddenApps = (server: RunningServer, chatId: string) =>
-  Effect.orElseSucceed(
-    server.children.assistant.operations.without({ chatId }),
-    (): ReadonlyArray<string> => [],
-  );
-
-export const listTools = (server: RunningServer, chatId: string) =>
+export const listTools = (server: RunningServer) =>
   Effect.gen(function* () {
-    const without = yield* hiddenApps(server, chatId);
     const here = (yield* onceStarted(server, LONGEST_START)).map(
       ({ tool }) => tool,
     );
@@ -68,10 +61,7 @@ export const listTools = (server: RunningServer, chatId: string) =>
         .toReversed()
         .map((tool) => [tool.name, tool]),
     );
-    const shown = [...tools.values()]
-      .toReversed()
-      .filter(({ name }) => !without.includes(appOf(name)));
-    return shown.map((tool) => {
+    return [...tools.values()].toReversed().map((tool) => {
       const has = places.filter(({ apps, isHere }) =>
         isHere
           ? here.some(({ name }) => name === tool.name)
@@ -96,9 +86,7 @@ export const callTool = (
       which,
       args: { [ASK]: question, ...args },
     } = whichAsked(given);
-    const { without, ask } = server.children.assistant.operations;
-    if ((yield* without({ chatId })).includes(app))
-      return failed(`There is no tool ${name}.`);
+    const { ask } = server.children.assistant.operations;
     const tools = yield* onceStarted(server, LONGEST_START, app);
     const here = tools.find(({ tool }) => tool.name === name);
     const places = namedComputers(server.model).filter(({ apps, isHere }) =>

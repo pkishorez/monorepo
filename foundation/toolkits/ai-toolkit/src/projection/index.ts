@@ -1,10 +1,4 @@
-export {
-  antigravity,
-  claude,
-  codex,
-  opencode,
-  project,
-} from './projectors/index.ts';
+export { claude, opencode, project } from './projectors/index.ts';
 export {
   EventSchema,
   MessageSchema,

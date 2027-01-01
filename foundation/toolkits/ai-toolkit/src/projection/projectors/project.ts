@@ -11,9 +11,7 @@ import {
   type Projected,
   type Projector,
 } from '../shared/index.ts';
-import { antigravity } from './antigravity/index.ts';
 import { claude } from './claude/index.ts';
-import { codex } from './codex/index.ts';
 import { opencode } from './opencode/index.ts';
 
 export interface Stored {
@@ -25,8 +23,6 @@ type Any = Projector<unknown, unknown, unknown, unknown, unknown>;
 
 const PROJECTORS: Readonly<Record<string, Any>> = {
   claude: claude as Any,
-  codex: codex as Any,
-  antigravity: antigravity as Any,
   opencode: opencode as Any,
 };
 

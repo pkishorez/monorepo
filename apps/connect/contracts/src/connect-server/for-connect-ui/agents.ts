@@ -2,7 +2,23 @@ import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
 import { Refused } from './refused.ts';
 
-export const AgentKind = Schema.Literals(['Claude', 'Codex', 'Antigravity']);
+const CLAUDE = {
+  id: 'claude',
+  name: 'Claude',
+  takesKey: false,
+} as const;
+
+export const MAIN_PROVIDERS = [
+  CLAUDE,
+  { id: 'openai', name: 'ChatGPT', takesKey: false },
+  { id: 'xai', name: 'Grok', takesKey: false },
+  { id: 'opencode-go', name: 'OpenCode Go', takesKey: false },
+  { id: 'github-copilot', name: 'GitHub Copilot', takesKey: false },
+  { id: 'google', name: 'Gemini', takesKey: true },
+] as const satisfies ReadonlyArray<Provider>;
+
+export const isClaude = ({ provider }: { readonly provider: string }) =>
+  provider === CLAUDE.id;
 
 export const Effort = Schema.Literals([
   'low',
@@ -23,7 +39,11 @@ const AgentModel = Schema.Struct({
 });
 
 export const AgentStatus = Schema.Union([
-  Schema.TaggedStruct('NotInstalled', {}),
+  Schema.TaggedStruct('Missing', {}),
+  Schema.TaggedStruct('Outdated', {
+    version: Schema.String,
+    canUpdate: Schema.Boolean,
+  }),
   Schema.TaggedStruct('SignedOut', {}),
   Schema.TaggedStruct('Failed', { why: Schema.String }),
   Schema.TaggedStruct('Ready', {
@@ -34,7 +54,7 @@ export const AgentStatus = Schema.Union([
 ]);
 
 const UsageWindow = Schema.Struct({
-  span: Schema.Literals(['now', 'week']),
+  span: Schema.Literals(['now', 'week', 'month']),
   about: Schema.NullOr(Schema.String),
   left: Schema.Finite,
   fullAt: Schema.NullOr(Schema.Finite),
@@ -62,53 +82,49 @@ export const AgentSignIn = Schema.Union([
   Schema.TaggedStruct('Failed', { why: Schema.String }),
 ]);
 
-const Settings = {
-  name: Schema.String,
-  home: Schema.String,
-  model: Schema.NullOr(Schema.String),
-  effort: Schema.NullOr(Effort),
-};
-
 export const AgentSeen = Schema.Struct({
   agentId: Schema.String,
-  kind: AgentKind,
-  ...Settings,
-  isFirst: Schema.Boolean,
+  provider: Schema.String,
+  name: Schema.String,
+  takesKey: Schema.Boolean,
   status: Schema.NullOr(AgentStatus),
   isChecking: Schema.Boolean,
   usage: Schema.NullOr(AgentUsage),
   signIn: Schema.NullOr(AgentSignIn),
 });
 
-export const AgentChange = Schema.Struct({
-  name: Schema.optionalKey(Settings.name),
-  home: Schema.optionalKey(Settings.home),
-  model: Schema.optionalKey(Settings.model),
-  effort: Schema.optionalKey(Settings.effort),
-  isFirst: Schema.optionalKey(Schema.Literal(true)),
-});
+export const ClaudeCodeWork = Schema.Union([
+  Schema.TaggedStruct('Installing', {}),
+  Schema.TaggedStruct('Updating', {}),
+  Schema.TaggedStruct('Failed', { why: Schema.String }),
+]);
 
 export const AgentsSeen = Schema.Struct({
-  userHome: Schema.String,
-  homes: Schema.Record(AgentKind, Schema.String),
   agents: Schema.Array(AgentSeen),
+  claudeCode: Schema.NullOr(ClaudeCodeWork),
+});
+
+export const Provider = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  takesKey: Schema.Boolean,
 });
 
 const OneAgent = { agentId: Schema.String };
 
 export const AgentsCalls = RpcGroup.make(
   Rpc.make('Watch', { success: AgentsSeen, error: Refused, stream: true }),
-  Rpc.make('Add', {
-    payload: { ...OneAgent, name: Schema.String, home: Schema.String },
+  Rpc.make('Providers', {
+    success: Schema.Struct({ providers: Schema.Array(Provider) }),
     error: Refused,
   }),
-  Rpc.make('AddNew', {
-    payload: { ...OneAgent, kind: AgentKind },
+  Rpc.make('Add', {
+    payload: { ...OneAgent, provider: Schema.String },
     success: Schema.Struct(OneAgent),
     error: Refused,
   }),
-  Rpc.make('Change', {
-    payload: { ...OneAgent, change: AgentChange },
+  Rpc.make('Rename', {
+    payload: { ...OneAgent, name: Schema.String },
     error: Refused,
   }),
   Rpc.make('Check', { payload: OneAgent, error: Refused }),
@@ -118,15 +134,20 @@ export const AgentsCalls = RpcGroup.make(
     error: Refused,
   }),
   Rpc.make('StopSignIn', { payload: OneAgent, error: Refused }),
+  Rpc.make('UseKey', {
+    payload: { ...OneAgent, key: Schema.String },
+    error: Refused,
+  }),
   Rpc.make('Remove', { payload: OneAgent, error: Refused }),
-  Rpc.make('Restore', { payload: OneAgent, error: Refused }),
+  Rpc.make('InstallClaudeCode', { error: Refused }),
+  Rpc.make('UpdateClaudeCode', { error: Refused }),
 ).prefix('Agents.');
 
-export type AgentKind = typeof AgentKind.Type;
+export type Provider = typeof Provider.Type;
 export type Effort = typeof Effort.Type;
 export type AgentStatus = typeof AgentStatus.Type;
 export type AgentUsage = typeof AgentUsage.Type;
 export type AgentSignIn = typeof AgentSignIn.Type;
 export type AgentSeen = typeof AgentSeen.Type;
-export type AgentChange = typeof AgentChange.Type;
+export type ClaudeCodeWork = typeof ClaudeCodeWork.Type;
 export type AgentsSeen = typeof AgentsSeen.Type;

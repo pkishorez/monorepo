@@ -1,7 +1,7 @@
 # The harness contract
 
 Every harness folder in `src/harness/` follows this page. A harness is one Coding
-Harness (Claude Code, Codex, OpenCode, Antigravity, any ACP agent) offered as
+Harness (Claude Code or OpenCode) offered as
 one Effect `Context.Service`, typed in that harness's own words. Nothing is
 shared between harness folders: no common types, no shared helpers, no
 imports across them. Each folder could be lifted out as its own package.
@@ -24,19 +24,14 @@ imports across them. Each folder could be lifted out as its own package.
 
 ## The Service
 
-Named for the harness: `Claude`, `Codex`, `OpenCode`, `Antigravity`,
+Named for the harness: `Claude`, `OpenCode`,
 keyed `'@kestack/ai-toolkit/<Name>'`. The Service value carries its
-`harness` name (`'claude'`, `'codex'`, …). `real/` and `fake/` each give
-`make<Name>(options)` (`makeClaude`, `makeCodex`, `makeOpenCode`,
-`makeAntigravity`), an `Effect<Service, never, Scope>` that needs nothing
+`harness` name (`'claude'`, `'opencode'`). `real/` and `fake/` each give
+`make<Name>(options)` (`makeClaude`, `makeOpenCode`), an `Effect<Service, never, Scope>` that needs nothing
 else and starts nothing until first used, so it succeeds even when the
 harness is not installed; and `layer(options)` for a Layer of the tag. A
 real `make` takes `home`, the harness's own config folder, where the harness
-has one. ACP is the exception: any number of
-agents speak it, so its `contract/` exports the Service's type, `AcpAgent`,
-and the app declares one plain `Context.Service` per agent; `real/` and
-`fake/` give `make(options)` for the Service value and `layer(tag, options)`
-for a Layer of that tag. Session verbs, where the harness can do them:
+has one. Session verbs, where the harness can do them:
 
 | Method                                | Returns                          | Meaning                                                           |
 | ------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
@@ -46,7 +41,7 @@ for a Layer of that tag. Session verbs, where the harness can do them:
 | `respond(session, requestId, answer)` | `Effect<void, NotLive \| Error>` | Answer a pending request (permission, question, elicitation).     |
 | `cancel(session)`                     | `Effect<void, NotLive>`          | Stop the Run in progress.                                         |
 | `stopJob(session, job)`               | `Effect<void, NotLive \| Error>` | Stop one background job, where the harness has jobs.              |
-| `close(session)`                      | `Effect<void, NotLive>`          | End the process and its jobs (`closeSession` on Antigravity).     |
+| `close(session)`                      | `Effect<void, NotLive>`          | End the process and its jobs.                                     |
 | `listen`                              | `Effect<Stream<Own>>`            | What happens outside the Runs the caller started, see below.      |
 | `watch(session)`                      | `Stream<Live>`                   | The live instance as it changes; ends when it goes.               |
 | `live`                                | `Effect<ReadonlyArray<Live>>`    | Every live instance now.                                          |
@@ -63,12 +58,8 @@ A steer that joined marks its `Started` with `joined: true`; without it, the
 steer is a Run of its own.
 
 A `send` that names settings gets them, live or not. Each harness does it its
-own way: per turn where it can (Codex's model, policy and folder), before the
-Run starts (OpenCode's `prepare`), or by restarting its process on the same
-session (Claude's `options`, Codex's `config` and instructions, Antigravity's
-`flags` and MCP servers). Claude restarts when that Run's turn comes. Codex
-and Antigravity restart only between Runs: sent during one, such a `send`
-fails rather than run with the old settings.
+own way: before the Run starts (OpenCode's `prepare`), or by restarting its
+process on the same session when that Run's turn comes (Claude's `options`).
 
 Then **harness-specific methods**: everything else the harness can answer,
 investigated per harness and added when real: context usage, rate limits or
@@ -146,15 +137,13 @@ alive, and `Live` shows it. `listen` gives, for every session:
 - `Out`: a record that belongs to no Run.
 - `Gone`: the process is gone, with `error` when it was not asked for.
 
-Claude Code runs jobs only with `background: true` on the input. Antigravity
-does not say what it runs in the background, so it has no jobs.
+Claude Code runs jobs only with `background: true` on the input.
 
 ## Escape hatch
 
 Where the harness has a raw channel, expose it, typed as the harness types
-it: Claude's whole SDK `Options`, Codex's raw JSON-RPC `request` on a live
-thread, OpenCode's SDK client, ACP's connection. Name it plainly
-(`options`, `request`, `client`).
+it: Claude's whole SDK `Options`, OpenCode's SDK client. Name it plainly
+(`options`, `client`).
 
 ## Folder
 
@@ -162,7 +151,7 @@ Each harness is one Service: its contract, a real implementation and a fake
 one. In `monoverse.json`, `shared/` is a door only inside the harness folder
 that holds it. Each `contract/` is a door to all of `src/`, since the Agent
 and the projection read it, and a restriction keeps each harness from
-importing any other. Monoverse checks every `contract/`: it exports the
+importing the other. Monoverse checks every `contract/`: it exports the
 Service tag and error classes as values, everything else as types.
 
 ```

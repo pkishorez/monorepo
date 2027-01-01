@@ -9,10 +9,10 @@ import { cliPlatform, processes } from '@kestack/cli-platform/fake';
 import { cloudLayer, connectProcess, runLauncher } from '@kestack/connect';
 import { localTunnelLayer, runServer } from '@kestack/connect-server';
 import {
+  Accounts,
+  accounts,
   AssistantData,
   assistantData,
-  CodingAgents,
-  codingAgents,
   Folders,
   folders,
   LocalApps,
@@ -28,8 +28,8 @@ import { runPretendApp } from './pretend-app.ts';
 export const signIn = signInFake({ startsAs: ada });
 
 type Machine =
+  | Accounts
   | AssistantData
-  | CodingAgents
   | Folder
   | Folders
   | LocalApps
@@ -50,7 +50,7 @@ export const computer = ({
   folders,
   localApps,
   assistantData,
-  codingAgents,
+  accounts,
   processes({
     host: address,
     gives: netServices,
@@ -62,8 +62,8 @@ export const computer = ({
       ...netServices,
       Folders,
       LocalApps,
+      Accounts,
       AssistantData,
-      CodingAgents,
       Folder,
       Downloads,
       Processes,

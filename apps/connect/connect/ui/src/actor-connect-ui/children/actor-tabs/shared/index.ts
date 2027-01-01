@@ -11,22 +11,28 @@ export {
   allApps,
   appAt,
   appFiles,
-  appsLine,
   appsOn,
   comingApps,
   computerStatus,
   failureMessage,
-  firstNeedsSignIn,
   hasNoComputer,
   isLoading,
   isReading,
   isSignedOut,
   isUnknown,
+  noneSignedIn,
   runningOn,
   YourApp,
   yourApps,
 } from './known.ts';
 export { agentOf, agentsSeen, chatSeen, chatsSeen } from './chats.ts';
+export {
+  favouriteFor,
+  favouritesOn,
+  favouritesSeen,
+  firstSetup,
+  isFavourite,
+} from './favourites.ts';
 export {
   AUTOMATIC,
   EFFORTS,
@@ -34,12 +40,12 @@ export {
   howLine,
   isModelGone,
   modelName,
-  modelsByAge,
-  modelsToChoose,
+  models,
   modelUsed,
   setupLine,
   shortSetup,
   speedsOf,
+  withModel,
 } from './models.ts';
 export {
   composerPlaces,
@@ -75,4 +81,6 @@ export {
   waitingUpdates,
   Which,
 } from './update.ts';
+export { extraLine, leftLine, usageRows, usedUpLine } from './usage.ts';
+export type { FavouriteShown } from './favourites.ts';
 export type { AppUpdate } from './update.ts';

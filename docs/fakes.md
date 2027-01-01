@@ -150,6 +150,6 @@ What each script means, and which an app has, is in [scripts.md](scripts.md).
 - **One Release.** Both sides run the same build, so version gaps between
   Code and a Connection cannot be shown.
 - **Agent replies are recordings.** Each reply replays a Turn recorded from
-  the real Claude Code or Codex, picked at random. A replay never pauses,
+  the real Claude Code or OpenCode, picked at random. A replay never pauses,
   so an Agent asks no questions and starts no Background Jobs, and what the
   recorded run wrote to disk does not reach the fake file system.

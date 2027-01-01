@@ -9,12 +9,7 @@ import {
   StarterSchema,
 } from './message.ts';
 
-export const HarnessSchema = Schema.Literals([
-  'claude',
-  'codex',
-  'opencode',
-  'antigravity',
-]);
+export const HarnessSchema = Schema.Literals(['claude', 'opencode']);
 
 export const DataSchema = Schema.Union([
   Schema.Struct({ type: Schema.Literal('started'), by: StarterSchema }),

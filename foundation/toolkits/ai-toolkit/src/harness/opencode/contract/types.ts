@@ -165,6 +165,8 @@ export interface McpInput {
         type: 'remote';
         url: string;
         headers?: Readonly<Record<string, string>>;
+        /** How long one of its tools may take, in milliseconds. */
+        timeout?: { readonly execution: number };
       }
   >;
 }

@@ -1,6 +1,5 @@
 export {
   agentNow,
-  appsNow,
   blockedBy,
   canSend,
   canTalk,
@@ -17,8 +16,7 @@ export {
   saidNow,
   settingsNow,
   titleNow,
-  withoutNow,
 } from './selectors.ts';
-export { goneModel, withModel } from './setup.ts';
+export { goneModel } from './setup.ts';
 export { joined, textOf } from './words.ts';
 export type { Face } from './selectors.ts';

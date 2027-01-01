@@ -4,32 +4,35 @@ import { Story } from '@kestack/kabuki/fake';
 import type { ExploreOptions, Steps } from '@kestack/kabuki/fake/types';
 import { Agents } from '../index.ts';
 import type { Agent } from '../shape.ts';
-import {
-  liveAgents,
-  seenAgents,
-  toCheck,
-  usualAgents,
-} from '../shared/index.ts';
+import { liveAgents, samePlace, seenAgents, toCheck } from '../shared/index.ts';
 
-const HOME = '/Users/ada';
+const CLAUDE: Agent = {
+  agentId: 'claude',
+  list: 'all',
+  provider: 'claude',
+  name: 'Claude',
+  home: 'claude',
+  addedAt: 0,
+  removedAt: null,
+};
 
-const USUAL = usualAgents({
-  Claude: `${HOME}/.claude`,
-  Codex: `${HOME}/.codex`,
-  Antigravity: `${HOME}/.gemini`,
-});
+const GPT: Agent = {
+  ...CLAUDE,
+  agentId: 'openai',
+  provider: 'openai',
+  name: 'ChatGPT',
+  home: 'opencode-1',
+  addedAt: 1,
+};
+
+const BOTH = [CLAUDE, GPT];
 
 const WORK: Agent = {
+  ...CLAUDE,
   agentId: 'work',
-  list: 'all',
-  kind: 'Claude',
   name: 'Claude work',
-  home: `${HOME}/.claude-work`,
-  model: null,
-  effort: null,
+  home: 'claude-1',
   addedAt: 5,
-  firstSince: null,
-  removedAt: null,
 };
 
 const READY = {
@@ -46,7 +49,7 @@ const story = (play: (s: Steps<typeof Agents>) => void) =>
 
 const recovered = (
   s: Steps<typeof Agents>,
-  agents: ReadonlyArray<Agent> = USUAL,
+  agents: ReadonlyArray<Agent> = BOTH,
 ) => s.resolve('recover', { _tag: 'Recovered', agents });
 
 const workers = (s: Steps<typeof Agents>) =>
@@ -54,8 +57,7 @@ const workers = (s: Steps<typeof Agents>) =>
     'key' in rest && rest.key !== undefined ? `${name} ${rest.key}` : name,
   );
 
-const first = (s: Steps<typeof Agents>) =>
-  seenAgents(s.model).find(({ isFirst }) => isFirst)?.agentId;
+const seen = (s: Steps<typeof Agents>) => seenAgents(s.model).agents;
 
 describe('Recovering', () => {
   it('reads what was kept, then asks each agent how it is', () =>
@@ -63,17 +65,21 @@ describe('Recovering', () => {
       expect(workers(s)).toEqual(['recover']);
       recovered(s);
       expect(s.state._tag).toBe('Ready');
-      expect(workers(s)).toEqual(['check claude#1', 'check codex#1']);
-      expect(seenAgents(s.model)).toMatchObject([
+      expect(workers(s)).toEqual([
+        'check claude#1',
+        'check openai#1',
+        'keepClaudeCodeUpdated',
+      ]);
+      expect(seen(s)).toMatchObject([
         { agentId: 'claude', status: null, isChecking: true },
-        { agentId: 'codex', status: null, isChecking: true },
+        { agentId: 'openai', status: null, isChecking: true },
       ]);
     }));
 
   it('leaves an agent out that was removed, and never asks it', () =>
     story((s) => {
-      recovered(s, [...USUAL, { ...WORK, removedAt: 9 }]);
-      expect(seenAgents(s.model)).toHaveLength(2);
+      recovered(s, [...BOTH, { ...WORK, removedAt: 9 }]);
+      expect(seen(s)).toHaveLength(2);
       expect(workers(s)).not.toContain('check work#1');
     }));
 });
@@ -97,61 +103,38 @@ describe('Ready', () => {
         turn: 1,
         why: 'full',
       });
-      expect(seenAgents(s.model)).toHaveLength(2);
+      expect(seen(s)).toHaveLength(2);
       expect(s.model.refused).toEqual({ work: 'full' });
     }));
 
-  it('takes a new agent out again when it is changed before it was kept, and that fails', () =>
+  it('takes a new agent out again when it is renamed before it was kept, and that fails', () =>
     story((s) => {
       recovered(s)
         .send({ _tag: 'AddAsked', agent: WORK })
-        .send({
-          _tag: 'ChangeAsked',
-          agentId: 'work',
-          change: { name: 'Two' },
-          at: 6,
-        });
+        .send({ _tag: 'RenameAsked', agentId: 'work', name: 'Two' });
       s.resolve('keep', 'work#2', {
         _tag: 'NotKept',
         agentId: 'work',
         turn: 2,
         why: 'full',
       });
-      expect(seenAgents(s.model)).toHaveLength(2);
+      expect(seen(s)).toHaveLength(2);
     }));
 
-  it('says why it dropped what is not possible any more', () =>
+  it('never holds one account twice, added or put back', () =>
     story((s) => {
-      recovered(s, [...USUAL, WORK])
-        .send({ _tag: 'AddAsked', agent: { ...WORK, agentId: 'again' } })
-        .send({
-          _tag: 'ChangeAsked',
-          agentId: 'claude',
-          change: { home: WORK.home },
-          at: 1,
-        });
-      expect(s.model.refused).toEqual({
-        again: 'Claude work already uses this folder.',
-        claude: 'Claude work already uses this folder.',
-      });
-      expect(s.model.agents).toHaveLength(3);
+      recovered(s, [...BOTH, { ...WORK, home: 'claude', removedAt: 9 }])
+        .send({ _tag: 'AddAsked', agent: { ...CLAUDE, agentId: 'again' } })
+        .send({ _tag: 'RestoreAsked', agentId: 'work' });
+      expect(Object.keys(s.model.refused)).toEqual(['again', 'work']);
+      expect(seen(s)).toHaveLength(2);
     }));
 
   it('goes back to what was kept when a second change fails before the first was kept', () =>
     story((s) => {
       recovered(s)
-        .send({
-          _tag: 'ChangeAsked',
-          agentId: 'claude',
-          change: { name: 'One' },
-          at: 1,
-        })
-        .send({
-          _tag: 'ChangeAsked',
-          agentId: 'claude',
-          change: { name: 'Two' },
-          at: 2,
-        });
+        .send({ _tag: 'RenameAsked', agentId: 'claude', name: 'One' })
+        .send({ _tag: 'RenameAsked', agentId: 'claude', name: 'Two' });
       expect(workers(s)).toContain('keep claude#2');
       s.resolve('keep', 'claude#2', {
         _tag: 'NotKept',
@@ -159,81 +142,81 @@ describe('Ready', () => {
         turn: 2,
         why: 'full',
       });
-      expect(seenAgents(s.model)[0]).toMatchObject({ name: 'Claude' });
+      expect(seen(s)[0]).toMatchObject({ name: 'Claude' });
     }));
 
-  it('asks again after a new home folder, and never shows the old account as its', () =>
+  it('never shows one put back as it was before it was removed', () =>
     story((s) => {
       recovered(s);
-      s.resolve('check', 'claude#1', {
+      s.resolve('check', 'openai#1', {
         _tag: 'Checked',
-        agentId: 'claude',
+        agentId: 'openai',
         asked: 1,
         status: READY,
       });
-      s.send({
-        _tag: 'ChangeAsked',
-        agentId: 'claude',
-        change: { home: WORK.home },
-        at: 1,
-      });
-      expect(seenAgents(s.model)[0]).toMatchObject({
-        home: WORK.home,
-        status: null,
-        isChecking: true,
-      });
+      s.send({ _tag: 'RemoveAsked', agentId: 'openai', at: 5 });
+      s.send({ _tag: 'RestoreAsked', agentId: 'openai' });
+      expect(seen(s)[1]).toMatchObject({ status: null, isChecking: true });
     }));
+});
 
-  it('never lets two agents use one home folder', () =>
+describe('removing an account', () => {
+  const removed = (s: Steps<typeof Agents>) =>
+    recovered(s).send({ _tag: 'RemoveAsked', agentId: 'openai', at: 9 });
+
+  it('signs out of it only once that is kept', () =>
     story((s) => {
-      recovered(s, [...USUAL, WORK]).send({
-        _tag: 'ChangeAsked',
-        agentId: 'claude',
-        change: { home: WORK.home },
-        at: 1,
-      });
-      expect(seenAgents(s.model)[0]?.home).toBe(`${HOME}/.claude`);
+      removed(s);
+      expect(workers(s)).not.toContain('signOut');
+      s.resolve('keep', 'openai#1', {
+        _tag: 'Kept',
+        agentId: 'openai',
+        turn: 1,
+      }).expectRunning('signOut');
     }));
 
-  it('uses the one chosen last first, and the one before it once that is removed', () =>
+  it('leaves it signed in when it is put back before that', () =>
     story((s) => {
-      recovered(s, [...USUAL, WORK]);
-      expect(first(s)).toBe('claude');
-      s.send({
-        _tag: 'ChangeAsked',
-        agentId: 'codex',
-        change: { isFirst: true },
-        at: 1,
-      });
-      s.send({
-        _tag: 'ChangeAsked',
-        agentId: 'work',
-        change: { isFirst: true },
-        at: 5,
-      });
-      expect(first(s)).toBe('work');
-      s.send({ _tag: 'RemoveAsked', agentId: 'work', at: 5 });
-      expect(first(s)).toBe('codex');
-      s.send({ _tag: 'RestoreAsked', agentId: 'work' });
-      expect(first(s)).toBe('work');
+      removed(s).send({ _tag: 'RestoreAsked', agentId: 'openai' });
+      s.send({ _tag: 'Kept', agentId: 'openai', turn: 1 });
+      expect(workers(s)).not.toContain('signOut');
     }));
+});
 
-  it('uses one that is ready first, until one is chosen', () =>
+describe('Claude Code', () => {
+  const asked = (s: Steps<typeof Agents>, work: 'Installing' | 'Updating') =>
+    s.send({ _tag: 'ClaudeCodeAsked', work });
+
+  it('is worked on once at a time, and then each Claude is asked again', () =>
     story((s) => {
       recovered(s);
-      s.resolve('check', 'claude#1', {
-        _tag: 'Checked',
-        agentId: 'claude',
-        asked: 1,
-        status: { _tag: 'SignedOut' },
+      asked(asked(s, 'Installing'), 'Updating');
+      expect(workers(s)).toContain('claudeCode Installing');
+      expect(workers(s)).not.toContain('claudeCode Updating');
+      s.resolve('claudeCode', 'Installing', { _tag: 'ClaudeCodeReady' });
+      expect(s.model.claudeCode).toBeNull();
+      expect(workers(s)).toContain('check claude#2');
+      expect(workers(s)).toContain('check openai#1');
+    }));
+
+  it('is asked again after it was updated by itself, and work goes on', () =>
+    story((s) => {
+      asked(recovered(s), 'Updating');
+      s.send({ _tag: 'ClaudeCodeUpdated' });
+      expect(workers(s)).toContain('claudeCode Updating');
+      expect(workers(s)).toContain('check claude#2');
+    }));
+
+  it('says why it could not be worked on, and can be tried again', () =>
+    story((s) => {
+      asked(recovered(s), 'Updating');
+      s.resolve('claudeCode', 'Updating', {
+        _tag: 'ClaudeCodeFailed',
+        why: 'offline',
       });
-      s.resolve('check', 'codex#1', {
-        _tag: 'Checked',
-        agentId: 'codex',
-        asked: 1,
-        status: READY,
-      });
-      expect(first(s)).toBe('codex');
+      expect(s.model.claudeCode).toEqual({ _tag: 'Failed', why: 'offline' });
+      asked(s, 'Updating');
+      expect(workers(s)).toContain('claudeCode Updating');
     }));
 });
 
@@ -260,7 +243,7 @@ describe('usage', () => {
       s.send({ _tag: 'CheckAsked', agentId: 'claude' });
       checked(s, 2);
       expect(workers(s)).toContain('usage claude#2');
-      expect(seenAgents(s.model)[0]?.usage).toEqual(USAGE);
+      expect(seen(s)[0]?.usage).toEqual(USAGE);
     }));
 });
 
@@ -276,7 +259,7 @@ describe('signing in', () => {
       code: null,
       wantsCode,
     });
-  const step = (s: Steps<typeof Agents>) => seenAgents(s.model)[0]?.signIn;
+  const step = (s: Steps<typeof Agents>) => seen(s)[0]?.signIn;
 
   it('shows a link, takes a code, and asks the agent how it is once it is done', () =>
     story((s) => {
@@ -342,12 +325,9 @@ describe('every order of events', () => {
   const rules = {
     invariant: ({ state, model }) => {
       const live = liveAgents(model);
-      expect(new Set(live.map(({ home }) => home)).size).toBe(live.length);
+      for (const one of live)
+        expect(live.filter((other) => samePlace(one, other))).toHaveLength(1);
       if (state._tag === 'Recovering') return;
-      const seen = seenAgents(model);
-      expect(seen.filter(({ isFirst }) => isFirst)).toHaveLength(
-        live.length === 0 ? 0 : 1,
-      );
       const homeless = Object.keys(model.signIns).filter(
         (id) => !live.some(({ agentId }) => agentId === id),
       );
@@ -366,8 +346,8 @@ describe('every order of events', () => {
         ...rules,
         workers: {
           recover: [
-            { _tag: 'Recovered', agents: [...USUAL, WORK] },
-            { _tag: 'Recovered', agents: USUAL },
+            { _tag: 'Recovered', agents: [...BOTH, WORK] },
+            { _tag: 'Recovered', agents: BOTH },
           ],
           check: (key = '') => {
             const [agentId = '', asked = ''] = key.split('#');
@@ -388,6 +368,11 @@ describe('every order of events', () => {
               { _tag: 'NotSignedIn', agentId, turn: Number(turn), why: 'no' },
             ];
           },
+          claudeCode: [
+            { _tag: 'ClaudeCodeReady' },
+            { _tag: 'ClaudeCodeFailed', why: 'no' },
+          ],
+          keepClaudeCodeUpdated: [],
           keep: (key = '') => {
             const [agentId = '', turn = ''] = key.split('#');
             return [
@@ -398,12 +383,7 @@ describe('every order of events', () => {
         },
         messages: [
           { _tag: 'AddAsked', agent: { ...WORK, agentId: 'new' } },
-          {
-            _tag: 'ChangeAsked',
-            agentId: 'claude',
-            change: { home: WORK.home, isFirst: true },
-            at: 3,
-          },
+          { _tag: 'RenameAsked', agentId: 'claude', name: 'Mine' },
           { _tag: 'RemoveAsked', agentId: 'work', at: 4 },
           { _tag: 'RestoreAsked', agentId: 'work' },
           { _tag: 'SignInAsked', agentId: 'work' },

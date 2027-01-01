@@ -1,6 +1,5 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { AgentKind } from './agents.ts';
 import { Refused } from './refused.ts';
 
 const AppFound = Schema.Struct({
@@ -19,7 +18,6 @@ export const FoundFolder = Schema.Struct({
     Plain: {},
     App: { app: AppFound },
     Unready: { missing: Schema.String },
-    Agent: { agent: AgentKind },
   }),
 });
 
@@ -29,14 +27,9 @@ export const FolderList = Schema.Struct({
   folders: Schema.Array(FoundFolder),
 });
 
-export const LookingFor = Schema.Literals(['Apps', 'Agents']);
-
 export const FoldersCalls = RpcGroup.make(
   Rpc.make('Get', {
-    payload: {
-      path: Schema.NullOr(Schema.String),
-      lookingFor: LookingFor,
-    },
+    payload: { path: Schema.NullOr(Schema.String) },
     success: FolderList,
     error: Refused,
   }),
@@ -44,5 +37,4 @@ export const FoldersCalls = RpcGroup.make(
 
 export type AppFound = typeof AppFound.Type;
 export type FolderList = typeof FolderList.Type;
-export type LookingFor = typeof LookingFor.Type;
 export type FoundFolder = typeof FoundFolder.Type;

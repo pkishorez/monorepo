@@ -1,5 +1,5 @@
 import { Flow, Locator } from '@kestack/kabuki/fake';
-import { codingAgents, macbook } from '../../../../../../fakes/index.ts';
+import { accounts, macbook } from '../../../../../../fakes/index.ts';
 import { computers, facts, onMacbook } from './places.ts';
 
 const { text } = Locator;
@@ -10,13 +10,39 @@ export const oneComputer = Flow.opens('Opens Connect, with one Computer', {
   see: [text(macbook.name), text('Give it something to do')],
 });
 
-export const claudeSignedOut = Flow.opens(
-  'Opens Connect, with Claude signed out',
-  {
-    starts: 'Ada signed in, Claude signed out',
+const opensWith = (
+  what: string,
+  control: Parameters<typeof onMacbook>[0],
+  gives: string,
+) =>
+  Flow.opens(`Opens Connect, with ${what}`, {
+    starts: `Ada signed in, ${what}`,
     at: computers,
-    do: [onMacbook(codingAgents.do.SignOut({ home: '/Users/ada/.claude' }))],
+    do: [onMacbook(control)],
     see: [text(macbook.name)],
-    gives: [facts.signedOut],
-  },
+    gives: [gives],
+  });
+
+export const claudeSignedOut = opensWith(
+  'Claude signed out',
+  accounts.do.SignOut({ account: 'claude' }),
+  facts.signedOut,
+);
+
+export const noClaudeCode = opensWith(
+  'no Claude Code on the Computer',
+  accounts.do.TakeClaudeCodeAway(),
+  facts.missing,
+);
+
+export const oldClaudeCode = opensWith(
+  'a Claude Code that is too old',
+  accounts.do.MakeClaudeCodeOld(),
+  facts.old,
+);
+
+export const oldClaudeCodeElsewhere = opensWith(
+  'an old Claude Code that Homebrew updates',
+  accounts.do.MakeClaudeCodeOldElsewhere(),
+  facts.oldElsewhere,
 );

@@ -1,5 +1,10 @@
 import { Effect, Layer } from 'effect';
-import { isSameSetup } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
+import {
+  isSameFavourite,
+  withFavourite,
+  withFavouriteAt,
+  withoutFavourite,
+} from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import type { Favourite } from '@kestack/connect-contracts/cloud-server/for-connect-ui';
 import { because, connectTable } from '../../../db/index.ts';
 import type { ConnectTable } from '../../../db/index.ts';
@@ -18,11 +23,9 @@ const clippedOrNone = (text: string | null) =>
 const clippedFavourite = (favourite: Favourite): Favourite => ({
   computerId: clipped(favourite.computerId),
   agentId: clipped(favourite.agentId),
-  kind: clipped(favourite.kind),
-  model: clippedOrNone(favourite.model),
+  model: clipped(favourite.model),
   effort: clippedOrNone(favourite.effort),
   speed: clippedOrNone(favourite.speed),
-  webSearch: favourite.webSearch,
   seenAs: {
     agent: clipped(favourite.seenAs.agent),
     model: clipped(favourite.seenAs.model),
@@ -61,25 +64,28 @@ export const favouritesLayer = Layer.effect(Favourites)(
           Effect.orDie,
           Effect.provide(table),
         ),
-      add: (userId, favourite) => {
-        const added = clippedFavourite(favourite);
+      save: (userId, favourite) => {
+        const saved = clippedFavourite(favourite);
+        const isThere = (now: ReadonlyArray<Favourite>) =>
+          now.some((one) => isSameFavourite(one, saved));
         return change(userId, (now) =>
-          now.length >= MOST || now.some((one) => isSameSetup(one, added))
-            ? now
-            : [...now, added],
+          now.length >= MOST && !isThere(now) ? now : withFavourite(now, saved),
         ).pipe(
-          Effect.filterOrFail(
-            (now) => now.some((one) => isSameSetup(one, added)),
-            () => new TooManyFavourites(),
-          ),
+          Effect.filterOrFail(isThere, () => new TooManyFavourites()),
           Effect.asVoid,
           Effect.provide(table),
         );
       },
-      remove: (userId, favourite) =>
-        change(userId, (now) =>
-          now.filter((one) => !isSameSetup(one, favourite)),
-        ).pipe(Effect.asVoid, Effect.provide(table)),
+      move: (userId, which, to) =>
+        change(userId, (now) => withFavouriteAt(now, which, to)).pipe(
+          Effect.asVoid,
+          Effect.provide(table),
+        ),
+      remove: (userId, which) =>
+        change(userId, (now) => withoutFavourite(now, which)).pipe(
+          Effect.asVoid,
+          Effect.provide(table),
+        ),
     };
   }),
 );

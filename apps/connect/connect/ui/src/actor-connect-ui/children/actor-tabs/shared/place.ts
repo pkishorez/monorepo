@@ -11,7 +11,7 @@ export const ThingOrNone = Schema.NullOr(Thing).annotate({
 export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
   chatId: Schema.NullOr(Schema.String),
-  drawer: Schema.NullOr(Schema.Literals(['Model', 'Apps'])),
+  drawer: Schema.NullOr(Schema.Literal('Model')),
 });
 
 export const Place = Schema.Union([
@@ -21,6 +21,10 @@ export const Place = Schema.Union([
   Schema.TaggedStruct('Agent', {
     computerId: Schema.String,
     agent: Schema.String,
+  }),
+  Schema.TaggedStruct('Models', {
+    computerId: Schema.String,
+    agent: Schema.NullOr(Schema.String),
   }),
   Schema.TaggedStruct('AppSettings', {
     computerId: Schema.String,
@@ -37,6 +41,8 @@ export const Place = Schema.Union([
     { _tag: 'Settings' },
     { _tag: 'Computer', computerId: 'ada-macbook' },
     { _tag: 'Agent', computerId: 'ada-macbook', agent: 'claude' },
+    { _tag: 'Models', computerId: 'ada-macbook', agent: null },
+    { _tag: 'Models', computerId: 'ada-macbook', agent: 'claude' },
     { _tag: 'AppSettings', computerId: 'ada-macbook', app: 'todos' },
     {
       _tag: 'Assistant',
@@ -66,7 +72,7 @@ export const Place = Schema.Union([
       _tag: 'Assistant',
       computerId: 'ada-macbook',
       chatId: null,
-      drawer: 'Apps',
+      drawer: 'Model',
     },
     { _tag: 'OpenApp', app: 'todos', thing: null },
     {
@@ -82,11 +88,13 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, the settings of one of its agents or Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model or the Apps that chat or a new one uses, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model that chat or a new one uses, or an App, perhaps on one thing of it.',
 });
 
 export const placeAbove = (at: Place): Place => {
-  if (at._tag === 'Agent' || at._tag === 'AppSettings')
+  if (at._tag === 'Models' && at.agent !== null)
+    return { _tag: 'Agent', computerId: at.computerId, agent: at.agent };
+  if (at._tag === 'Agent' || at._tag === 'Models' || at._tag === 'AppSettings')
     return { _tag: 'Computer', computerId: at.computerId };
   if (at._tag === 'Assistant' && at.drawer !== null)
     return { ...at, drawer: null };

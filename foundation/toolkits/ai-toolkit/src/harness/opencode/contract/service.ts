@@ -1,4 +1,5 @@
 import { Context, type Effect, type Scope, type Stream } from 'effect';
+import type { OpenCodeAccounts } from './accounts.js';
 import type { NotLive, OpenCodeError } from './errors.js';
 import type {
   Answer,
@@ -41,6 +42,7 @@ export interface OpenCodeService extends Methods {
   readonly addMcp: (
     input: McpInput,
   ) => Effect.Effect<void, OpenCodeError, Scope.Scope>;
+  readonly accounts: OpenCodeAccounts;
   readonly client: Effect.Effect<Client, OpenCodeError>;
 }
 

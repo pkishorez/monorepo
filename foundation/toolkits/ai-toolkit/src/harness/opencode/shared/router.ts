@@ -150,6 +150,7 @@ export const makeRouter = (options: RouterOptions = {}) =>
         Effect.forEach([...registry.values()], (i) => i.live),
       ).pipe(Effect.map((found) => found.flatMap(Option.toArray))),
       addMcp: driver.addMcp,
+      accounts: driver.accounts,
       client: driver.client,
     };
     return service;

@@ -1,25 +1,27 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { AgentSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { MAIN_PROVIDERS } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type {
+  AgentSeen,
+  AgentsSeen,
+  ClaudeCodeWork,
+} from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { keepKey } from '../../../shared/index.ts';
 import type { AgentsShape, Agent } from '../shape.ts';
 
 type Model = InstanceOf<typeof AgentsShape>['model'];
 
-export const usualAgents = (
-  homes: Readonly<Record<Agent['kind'], string>>,
-): ReadonlyArray<Agent> =>
-  (['Claude', 'Codex'] as const).map((kind) => ({
-    agentId: kind.toLowerCase(),
-    list: 'all',
-    kind,
-    name: kind,
-    home: homes[kind],
-    model: null,
-    effort: null,
-    addedAt: 0,
-    firstSince: null,
-    removedAt: null,
-  }));
+export const samePlace = (
+  one: Pick<Agent, 'provider' | 'home'>,
+  other: Pick<Agent, 'provider' | 'home'>,
+) => one.provider === other.provider && one.home === other.home;
+
+export const mainProvider = (provider: string) =>
+  MAIN_PROVIDERS.find(({ id }) => id === provider);
+
+export const isWorking = (
+  work: ClaudeCodeWork | null,
+): work is Exclude<ClaudeCodeWork, { readonly _tag: 'Failed' }> =>
+  work !== null && work._tag !== 'Failed';
 
 export const put = (
   agents: ReadonlyArray<Agent>,
@@ -65,52 +67,33 @@ export const without = <A>(all: Readonly<Record<string, A>>, id: string) => {
 export const checkKey = ({ checks }: Model, { agentId }: Agent) =>
   `${agentId}#${checks[agentId]?.asked ?? 0}`;
 
-const usedFirst = (model: Model) => {
-  const agents = liveAgents(model);
-  const chosen = agents
-    .filter(({ firstSince }) => firstSince !== null)
-    .toSorted((one, other) => (other.firstSince ?? 0) - (one.firstSince ?? 0));
-  return (
-    chosen[0] ??
-    agents.find(
-      ({ agentId }) => model.checks[agentId]?.status?._tag === 'Ready',
-    ) ??
-    agents[0]
-  )?.agentId;
-};
-
-export const seenAgents = (model: Model): ReadonlyArray<AgentSeen> => {
-  const first = usedFirst(model);
-  return liveAgents(model).map((agent) => ({
-    agentId: agent.agentId,
-    kind: agent.kind,
-    name: agent.name,
-    home: agent.home,
-    model: agent.model,
-    effort: agent.effort,
-    isFirst: agent.agentId === first,
-    status: model.checks[agent.agentId]?.status ?? null,
-    isChecking: isChecking(model, agent.agentId),
+const seenAgent = (model: Model, { agentId, provider, name }: Agent) => {
+  const status = model.checks[agentId]?.status ?? null;
+  return {
+    agentId,
+    provider,
+    name,
+    takesKey: mainProvider(provider)?.takesKey ?? true,
+    status,
+    isChecking: isChecking(model, agentId),
     usage:
-      model.checks[agent.agentId]?.status?._tag === 'Ready'
-        ? (model.usages[agent.agentId]?.usage ?? null)
-        : null,
-    signIn: model.signIns[agent.agentId]?.step ?? null,
-  }));
+      status?._tag === 'Ready' ? (model.usages[agentId]?.usage ?? null) : null,
+    signIn: model.signIns[agentId]?.step ?? null,
+  } satisfies AgentSeen;
 };
 
-const homesInUse = ({ agents, keeping }: Pick<Model, 'agents' | 'keeping'>) =>
-  [
-    ...agents,
-    ...Object.values(keeping).flatMap(({ before }) => before ?? []),
-  ].filter(({ removedAt }) => removedAt === null);
+export const seenAgents = (model: Model): AgentsSeen => ({
+  agents: liveAgents(model).map((agent) => seenAgent(model, agent)),
+  claudeCode: model.claudeCode,
+});
 
-export const whyNotUsable = (
-  model: Pick<Model, 'agents' | 'keeping'>,
-  { home, except }: { readonly home: string; readonly except: string | null },
-) => {
-  const user = homesInUse(model).find(
-    (agent) => agent.home === home && agent.agentId !== except,
-  );
-  return user === undefined ? null : `${user.name} already uses this folder.`;
-};
+export const waitingFor = (model: Model, provider: string) =>
+  liveAgents(model).find(({ agentId, provider: its }) => {
+    const status = model.checks[agentId]?.status;
+    return (
+      its === provider &&
+      (status?._tag === 'SignedOut' ||
+        status?._tag === 'Missing' ||
+        status?._tag === 'Outdated')
+    );
+  });

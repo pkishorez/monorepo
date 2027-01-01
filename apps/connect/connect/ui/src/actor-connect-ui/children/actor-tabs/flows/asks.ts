@@ -1,8 +1,8 @@
-import type { codingAgents } from '../../../../fakes/index.ts';
+import type { accounts } from '../../../../fakes/index.ts';
 import { facts } from './places.ts';
 import type { Chat } from './places.ts';
 
-type Answer = Parameters<(typeof codingAgents.do)['Answer']>[0]['parts'];
+type Answer = Parameters<(typeof accounts.do)['Answer']>[0]['parts'];
 
 export interface Ask extends Chat {
   readonly about: string;
@@ -128,7 +128,7 @@ export const helper: Ask = {
   about: 'Claude starts another agent, and tells what it said',
   answer: [{ plays: 'subagent' }],
   ends: 'The Haiku subagent replied "banana".',
-  unless: [facts.signedOut, facts.codex, facts.antigravity],
+  unless: [facts.signedOut, facts.chatGpt],
 };
 
 export const buildJob: Endless = {
@@ -144,7 +144,7 @@ export const buildJob: Endless = {
     },
   ],
   ends: 'I looked at every page.',
-  unless: [facts.signedOut, facts.codex, facts.antigravity],
+  unless: [facts.signedOut, facts.chatGpt],
 };
 
 export const overloadedInbox: Lasting = {
@@ -174,7 +174,7 @@ export const whileSignedOut: Ask = {
   prompt: 'And tomorrow?',
   about: 'Claude is signed out, and may not answer',
   answer: [],
-  ends: 'Claude is not signed in. Sign in with it in a terminal.',
+  ends: 'This account is not signed in.',
   needs: [facts.signedOut],
   unless: [],
 };

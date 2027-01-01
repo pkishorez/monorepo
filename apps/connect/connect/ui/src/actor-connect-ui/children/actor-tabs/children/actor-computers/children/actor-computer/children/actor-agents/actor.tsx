@@ -1,19 +1,18 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import {
-  ChangeAgent,
   KnownAgents,
+  KnownFavourites,
+  ProvidersThere,
   RemoveAgent,
-  RestoreAgent,
+  RenameAgent,
 } from '../../../../../../../../../replica/index.ts';
 import { reachOf } from '../../../../../../../../shared/index.ts';
-import {
-  ChooseHome,
-  ChooseHomeView,
-} from './children/actor-choose-home/index.ts';
-import { addAgent, addNewAgent, askAgent, checkShown } from './effects.ts';
+import { Models, ModelsView } from './children/actor-models/index.ts';
+import { addAgent, askAgent, checkShown, giveKey } from './effects.ts';
+import type { Ask } from './effects.ts';
 import { AgentsShape } from './shape.ts';
-import { agentAt, agentsSeen, nameFor } from './shared/index.ts';
+import { agentsHere } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 type Props = Parameters<typeof reachOf>[0] & {
@@ -37,38 +36,25 @@ const ANSWERED = {
     ({ _tag: 'Refused', why: message }) as const,
 };
 
-const NOTHING_SAID = { refused: null, removed: null };
+const QUIET = { adding: null, searched: '', asking: null, refused: null };
 
-const changed = (
-  props: Props,
-  agentId: string,
-  change: Parameters<typeof ChangeAgent.run>[0]['change'],
-) => {
-  const at = there(props);
-  return at === null
-    ? {}
-    : {
-        model: NOTHING_SAID,
-        command: ChangeAgent.run({ ...at, agentId, change }, ANSWERED),
-      };
-};
-
-const asked = (props: Props, ask: Parameters<typeof askAgent>[0]['ask']) => {
+const asked = (props: Props, ask: Ask) => {
   const at = reachOf(props);
-  return at === null
-    ? {}
-    : { model: NOTHING_SAID, command: askAgent({ at, ask }) };
+  return at === null ? {} : { model: QUIET, command: askAgent({ at, ask }) };
 };
 
 export const Agents = AgentsShape.build({
-  init: () => ({
-    model: { opened: 0, ...NOTHING_SAID },
-    state: { _tag: 'Still' },
-  }),
+  init: () => ({ model: { ...QUIET, givingKey: null } }),
   data: {
     agents: KnownAgents.read(({ props }) => ({
       account: props.account.id,
       computer: props.computer.computerId,
+    })),
+    favourites: KnownFavourites.read(({ props }) => ({
+      account: props.account.id,
+    })),
+    providers: ProvidersThere.read(({ props, model }) => ({
+      at: model.adding === 'Another' ? reachOf(props) : null,
     })),
   },
   workers: {
@@ -79,14 +65,15 @@ export const Agents = AgentsShape.build({
     },
   },
   on: {
-    Went: ({ to }) => ({ model: NOTHING_SAID, emit: { _tag: 'Went', to } }),
-    AgentChanged: ({ agentId, change }, { props }) =>
-      changed(props, agentId, change),
-    AddAsked: ({ kind }, { props }) => {
+    Went: ({ to }) => ({ model: QUIET, emit: { _tag: 'Went', to } }),
+    AddingTurned: ({ to }) => ({ model: { ...QUIET, adding: to } }),
+    Searched: ({ text }) => ({ model: { searched: text } }),
+    AskingTurned: ({ to }) => ({ model: { ...QUIET, asking: to } }),
+    AddAsked: ({ provider }, { props }) => {
       const at = reachOf(props);
       return at === null
         ? {}
-        : { model: NOTHING_SAID, command: addNewAgent({ ...at, kind }) };
+        : { model: QUIET, command: addAgent({ at, provider }) };
     },
     Added: ({ agentId }, { props: { computer } }) => ({
       emit: {
@@ -100,91 +87,58 @@ export const Agents = AgentsShape.build({
       asked(props, { _tag: 'GiveCode', agentId, code }),
     SignInStopped: ({ agentId }, { props }) =>
       asked(props, { _tag: 'StopSignIn', agentId }),
-    CheckAsked: ({ agentId }, { props }) =>
-      asked(props, { _tag: 'Check', agentId }),
-    RemoveAsked: ({ agentId }, self) => {
-      const at = there(self.props);
-      const removed = agentAt(self, agentId);
-      return at === null || removed === null
+    KeyGiven: ({ agentId, key }, { props }) => {
+      const at = reachOf(props);
+      return at === null
         ? {}
         : {
-            model: { refused: null, removed },
-            command: RemoveAgent.run(
-              { ...at, agentId },
-              {
-                ...ANSWERED,
-                failed: ({ message }) => ({ _tag: 'NotRemoved', why: message }),
-              },
-            ),
+            model: { ...QUIET, givingKey: agentId },
+            command: giveKey({ at, agentId, key }),
+          };
+    },
+    KeyTaken: () => ({ model: { givingKey: null } }),
+    KeyRefused: ({ why }) => ({ model: { givingKey: null, refused: why } }),
+    Renamed: ({ agentId, name }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: QUIET,
+            command: RenameAgent.run({ ...at, agentId, name }, ANSWERED),
+          };
+    },
+    CheckAsked: ({ agentId }, { props }) =>
+      asked(props, { _tag: 'Check', agentId }),
+    RemoveAsked: ({ agentId }, { props }) => {
+      const at = there(props);
+      return at === null
+        ? {}
+        : {
+            model: QUIET,
+            command: RemoveAgent.run({ ...at, agentId }, ANSWERED),
             emit: {
               _tag: 'Went',
               to: { _tag: 'Computer', computerId: at.computer },
             },
           };
     },
-    UndoAsked: (_, { props, model: { removed } }) => {
-      const at = there(props);
-      return at === null || removed === null
-        ? {}
-        : {
-            model: NOTHING_SAID,
-            command: RestoreAgent.run({ ...at, agent: removed }, ANSWERED),
-          };
-    },
+    InstallAsked: (_, { props }) => asked(props, { _tag: 'InstallClaudeCode' }),
+    UpdateAsked: (_, { props }) => asked(props, { _tag: 'UpdateClaudeCode' }),
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
-    NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
-    NotRemoved: ({ why }) => ({ model: { refused: why, removed: null } }),
-  },
-  states: {
-    Still: {
-      on: {
-        HomeAsked: ({ agentId }, { model }) => ({
-          model: { opened: model.opened + 1 },
-          state: { _tag: 'ChoosingHome', agentId },
-        }),
-      },
-    },
-    ChoosingHome: {
-      on: {
-        HomeDismissed: () => ({ state: { _tag: 'Still' } }),
-        HomeChosen: ({ folder, kind }, { state: { agentId }, props }) => {
-          const at = there(props);
-          if (at === null) return { state: { _tag: 'Still' } };
-          return agentId === null
-            ? {
-                model: NOTHING_SAID,
-                state: { _tag: 'Still' },
-                command: addAgent({
-                  ...at,
-                  kind,
-                  name: nameFor(folder, kind),
-                  home: folder,
-                }),
-              }
-            : {
-                ...changed(props, agentId, { home: folder }),
-                state: { _tag: 'Still' },
-              };
-        },
-      },
-    },
+    NoticeGone: () => ({ model: { refused: null } }),
   },
   children: {
-    chooseHome: Actor.child(ChooseHome, {
-      each: ({ model }) => (model.opened === 0 ? [] : [`${model.opened}`]),
+    models: Actor.child(Models, {
+      while: ({ props }) => props.isModelsShown,
       props: (self) => ({
-        computer: self.props.computer.name,
-        reach: reachOf(self.props),
-        taken: (agentsSeen(self)?.agents ?? []).map(({ home }) => home),
-        kind:
-          self.state._tag === 'ChoosingHome' && self.state.agentId !== null
-            ? (agentAt(self, self.state.agentId)?.kind ?? null)
-            : null,
+        account: self.props.account,
+        connections: self.props.connections,
+        computer: self.props.computer,
+        agents: agentsHere(self),
+        agent: self.props.agent,
       }),
-      emits: {
-        Chosen: ({ folder, kind }) => ({ _tag: 'HomeChosen', folder, kind }),
-      },
+      emits: { Went: ({ to }) => ({ _tag: 'Went', to }) },
     }),
   },
 });
@@ -192,8 +146,10 @@ export const Agents = AgentsShape.build({
 export const AgentsView = View.make(Agents, (self) => (
   <Body
     {...self}
-    chooseHome={self.children.chooseHome.map((one) => (
-      <ChooseHomeView key={one.key} instance={one} />
-    ))}
+    models={
+      self.children.models === undefined ? null : (
+        <ModelsView instance={self.children.models} />
+      )
+    }
   />
 ));

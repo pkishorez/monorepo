@@ -2,9 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@effect/vitest';
 import { Effect, type Scope } from 'effect';
-import { makeAntigravity } from '../../harness/antigravity/fake/index.ts';
 import { makeClaude } from '../../harness/claude/fake/index.js';
-import { makeCodex } from '../../harness/codex/fake/index.ts';
 import { makeOpenCode } from '../../harness/opencode/fake/index.ts';
 import type { AgentRecord } from '../../projection/index.ts';
 import { checkRecords, unfinished } from '../../projection/tests/check.ts';
@@ -29,25 +27,9 @@ const AGENTS: Readonly<
       'subagent',
     ],
   ],
-  codex: [
-    Effect.flatMap(makeCodex(), makeAgent) as Making,
-    [
-      'create',
-      'approval',
-      'answers',
-      'cancel',
-      'steer',
-      'background',
-      'subagent',
-    ],
-  ],
   opencode: [
     Effect.flatMap(makeOpenCode(), makeAgent) as Making,
     ['create', 'permission', 'elicitation', 'cancel', 'background', 'subagent'],
-  ],
-  antigravity: [
-    Effect.flatMap(makeAntigravity(), makeAgent) as Making,
-    ['create', 'permission', 'question', 'cancel', 'background', 'subagent'],
   ],
 };
 

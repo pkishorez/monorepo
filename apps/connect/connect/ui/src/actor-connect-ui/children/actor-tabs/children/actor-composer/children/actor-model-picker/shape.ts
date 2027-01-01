@@ -2,12 +2,12 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  AddFavourite,
   AgentSeen,
   ChatSettings,
   Computer,
   KnownFavourites,
   RemoveFavourite,
+  SaveFavourite,
 } from '../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
@@ -20,10 +20,10 @@ const Tab = Schema.String.annotate({ examples: ['favourites', 'claude'] });
 
 export const ModelPickerShape = Actor.define('ModelPicker', {
   description:
-    'The drawer to choose which agent, model and Computer a message goes to, with the setups the User keeps as favourites',
+    'The drawer to choose which account, model and Computer a message goes to, with the models the User keeps as Favourites first',
   requires: [
     Cloud,
-    ...Replica.requires(KnownFavourites, AddFavourite, RemoveFavourite),
+    ...Replica.requires(KnownFavourites, SaveFavourite, RemoveFavourite),
   ],
   props: {
     account: Account,
@@ -40,20 +40,24 @@ export const ModelPickerShape = Actor.define('ModelPicker', {
   message: {
     Went,
     SetupPicked: Setup.annotate({
-      title: 'Choose a setup',
+      title: 'Choose a model',
       description:
-        'What is sent next goes to this agent, with this model, thinking and the rest.',
+        'What is sent next goes to this account, with this model, thinking and speed.',
     }),
     TabPicked: Schema.Struct({ tab: Tab }).annotate({
       title: 'Show another tab',
       description:
-        'Shows the favourites, or the models of one agent by its id.',
+        'Shows the Favourites, or the models of one account by its id.',
     }),
     Opened: {},
-    FavouriteSwitched: Schema.Struct({ isOn: Schema.Boolean }).annotate({
+    FavouriteSwitched: Schema.Struct({
+      agentId: Schema.String.annotate({ examples: ['claude'] }),
+      model: Schema.String.annotate({ examples: ['opus'] }),
+      isOn: Schema.Boolean,
+    }).annotate({
       title: 'Keep in Favourites',
       description:
-        'Keeps what is chosen now as a favourite on all devices, or takes it out.',
+        'Keeps a model as a Favourite on all devices, or takes it out.',
     }),
     Closed: Schema.Struct({}).annotate({
       title: 'Done',

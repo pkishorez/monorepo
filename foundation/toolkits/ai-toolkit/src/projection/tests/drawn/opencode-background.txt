@@ -48,7 +48,13 @@
    "at": 29,
    "type": "end",
    "status": "completed",
-   "fork": "msg_2bd9ba798001fAi6Tj1mcb2OR7"
+   "fork": "msg_2bd9ba798001fAi6Tj1mcb2OR7",
+   "usage": {
+    "input": 20,
+    "output": 10,
+    "cacheRead": 0,
+    "cacheWrite": 0
+   }
   },
   {
    "id": "000039",
@@ -64,7 +70,13 @@
    "at": 45,
    "type": "end",
    "status": "completed",
-   "fork": "msg_2bd9bb766001BCofF0Ea67Wdm9"
+   "fork": "msg_2bd9bb766001BCofF0Ea67Wdm9",
+   "usage": {
+    "input": 10,
+    "output": 5,
+    "cacheRead": 0,
+    "cacheWrite": 0
+   }
   }
  ],
  "queued": [],

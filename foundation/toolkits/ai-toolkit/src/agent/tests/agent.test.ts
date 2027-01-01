@@ -425,18 +425,6 @@ describe('the Agent over the fake Claude', () => {
     }).pipe(agent),
   );
 
-  it.effect('the Agent names its harness and what it can do', () =>
-    Effect.gen(function* () {
-      const service = yield* Agent;
-      expect(service.harness).toBe('claude');
-      expect(service.capabilities).toMatchObject({
-        elicitation: true,
-        fork: 'any',
-        jobs: true,
-      });
-    }).pipe(agent),
-  );
-
   it.effect('status shows Claude installed with its models', () =>
     Effect.gen(function* () {
       const service = yield* Agent;

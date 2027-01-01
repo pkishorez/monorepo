@@ -1,33 +1,36 @@
-import { useState } from 'react';
+import { ArrowUpRightIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
-import {
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@kestack/web-platform/ui/components/dialog';
-import { Field, FieldLabel } from '@kestack/web-platform/ui/components/field';
-import { Input } from '@kestack/web-platform/ui/components/input';
-import { Spinner } from '@kestack/web-platform/ui/components/spinner';
 import type { AgentSeen } from '../../../../../../../../../../replica/index.ts';
+import { Act, Busy, Todo, Trouble } from './todo.tsx';
 
-type Asked = NonNullable<AgentSeen['signIn']>;
+type Waiting = Extract<
+  NonNullable<AgentSeen['signIn']>,
+  { readonly _tag: 'Waiting' }
+>;
 
-export function SignIn({
-  kind,
+export function SignIn(props: Parameters<typeof Step>[0]) {
+  return (
+    <Todo title={`Sign in to ${props.provider}`}>
+      <Step {...props} />
+    </Todo>
+  );
+}
+
+function Step({
+  provider,
   computer,
   signIn,
-  isAway,
+  isOff,
   onSignIn,
-  onCode,
+  onEnterCode,
   onStop,
-}: Pick<AgentSeen, 'kind' | 'signIn'> & {
+}: Pick<AgentSeen, 'signIn'> & {
+  readonly provider: string;
   readonly computer: string;
-  readonly isAway: boolean;
+  readonly isOff: boolean;
   readonly onSignIn: () => void;
-  readonly onCode: (code: string) => void;
+  readonly onEnterCode: () => void;
   readonly onStop: () => void;
 }) {
   switch (signIn?._tag) {
@@ -35,104 +38,102 @@ export function SignIn({
       return (
         <>
           <p>
-            You sign in on {kind}’s own page. The sign-in stays on {computer}.
+            You sign in on {provider}’s own page. The sign-in stays on{' '}
+            {computer}.
           </p>
-          <Button
-            size="sm"
-            className="self-start"
-            disabled={isAway}
-            onClick={onSignIn}
-          >
-            Sign in
-          </Button>
+          <Act name="Sign in" isOff={isOff} onPress={onSignIn} />
         </>
       );
     case 'Starting':
-      return <Busy line={`Asking ${kind} for its page…`} onStop={onStop} />;
+      return <Busy line={`Asking ${provider} for its page…`} onStop={onStop} />;
     case 'Checking':
       return <Busy line="Checking the code…" onStop={onStop} />;
     case 'Waiting':
-      return (
-        <Waiting kind={kind} {...signIn} onCode={onCode} onStop={onStop} />
+      return signIn.wantsCode || signIn.code === null ? (
+        <BringsCode
+          provider={provider}
+          {...signIn}
+          onEnterCode={onEnterCode}
+          onStop={onStop}
+        />
+      ) : (
+        <TakesCode
+          provider={provider}
+          link={signIn.link}
+          code={signIn.code}
+          onStop={onStop}
+        />
       );
     case 'Failed':
       return (
         <>
-          <p role="alert" className="wrap-anywhere text-destructive">
-            {signIn.why}
-          </p>
-          <Button
-            size="sm"
-            className="self-start"
-            disabled={isAway}
-            onClick={onSignIn}
-          >
-            Try again
-          </Button>
+          <Trouble>{signIn.why}</Trouble>
+          <Act name="Try again" isOff={isOff} onPress={onSignIn} />
         </>
       );
   }
 }
 
-function Busy({
-  line,
+function TakesCode({
+  provider,
+  link,
+  code,
   onStop,
-}: {
-  readonly line: string;
+}: Pick<Waiting, 'link'> & {
+  readonly provider: string;
+  readonly code: string;
   readonly onStop: () => void;
 }) {
   return (
-    <div className="flex min-h-11 items-center gap-2">
-      <Spinner />
-      <p role="status" className="flex-1">
-        {line}
-      </p>
-      <Button variant="quiet" size="sm" flush="end" onClick={onStop}>
-        Cancel
+    <>
+      <p>Paste this code on {provider}’s page.</p>
+      <div className="flex items-center gap-2 rounded-card bg-muted py-1.5 pr-1.5 pl-4 text-foreground">
+        <code className="flex-1 font-mono text-lede tracking-wide">{code}</code>
+        <CopyButton text={code} label="Copy the code" variant="surface">
+          Copy
+        </CopyButton>
+      </div>
+      <Button
+        render={<a href={link} target="_blank" rel="noreferrer" />}
+        onClick={() => {
+          void navigator.clipboard?.writeText(code).catch(() => undefined);
+        }}
+      >
+        Copy code and open {provider}
+        <ArrowUpRightIcon aria-hidden />
       </Button>
-    </div>
+      <Busy line="Waiting for you to approve…" onStop={onStop} />
+    </>
   );
 }
 
-function Waiting({
-  kind,
+function BringsCode({
+  provider,
   link,
-  code,
   wantsCode,
-  onCode,
+  onEnterCode,
   onStop,
-}: Pick<AgentSeen, 'kind'> &
-  Omit<Extract<Asked, { readonly _tag: 'Waiting' }>, '_tag'> & {
-    readonly onCode: (code: string) => void;
-    readonly onStop: () => void;
-  }) {
-  const [isTyping, setTyping] = useState(false);
+}: Waiting & {
+  readonly provider: string;
+  readonly onEnterCode: () => void;
+  readonly onStop: () => void;
+}) {
   return (
     <>
       <p>
         {wantsCode
-          ? 'Sign in on its page. It gives you a code to bring back here.'
-          : 'Sign in on its page, and type this code there. This page goes on by itself.'}
+          ? `Sign in on ${provider}’s page. It gives you a code to bring back here.`
+          : `Sign in on ${provider}’s page. This one goes on by itself.`}
       </p>
-      {code !== null && (
-        <div className="flex items-center gap-2 rounded-card bg-muted py-1.5 pr-1.5 pl-4 text-foreground">
-          <code className="flex-1 font-mono text-lede tracking-wide">
-            {code}
-          </code>
-          <CopyButton text={code} label="Copy the code" variant="surface">
-            Copy
-          </CopyButton>
-        </div>
-      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
           render={<a href={link} target="_blank" rel="noreferrer" />}
         >
-          Open {kind}’s page
+          Open {provider}’s page
         </Button>
         {wantsCode && (
-          <Button variant="secondary" size="sm" onClick={() => setTyping(true)}>
+          <Button variant="secondary" size="sm" onClick={onEnterCode}>
             Enter the code
           </Button>
         )}
@@ -140,54 +141,6 @@ function Waiting({
           Cancel
         </Button>
       </div>
-      <Dialog phone="top" open={isTyping} onOpenChange={setTyping}>
-        <DialogContent>
-          <CodeForm
-            kind={kind}
-            onDone={(typed) => {
-              setTyping(false);
-              onCode(typed);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
     </>
-  );
-}
-
-function CodeForm({
-  kind,
-  onDone,
-}: Pick<AgentSeen, 'kind'> & { readonly onDone: (code: string) => void }) {
-  const [typed, setTyped] = useState('');
-  const code = typed.trim();
-  return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (code !== '') onDone(code);
-      }}
-    >
-      <DialogTitle>Enter the code</DialogTitle>
-      <DialogDescription>
-        {kind}’s page shows it once you signed in.
-      </DialogDescription>
-      <Field>
-        <FieldLabel>Code</FieldLabel>
-        <Input
-          value={typed}
-          autoComplete="one-time-code"
-          autoCapitalize="off"
-          spellCheck={false}
-          onChange={(event) => setTyped(event.currentTarget.value)}
-        />
-      </Field>
-      <DialogActions>
-        <Button type="submit" disabled={code === ''}>
-          Sign in
-        </Button>
-      </DialogActions>
-    </form>
   );
 }

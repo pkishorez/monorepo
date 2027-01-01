@@ -40,9 +40,7 @@ export const toolsForAgent = (server: LiveInstance<typeof Server>) =>
       ],
       registrations: Layer.mergeAll(
         McpServer.toolSource({
-          list: Effect.flatMap(askingChat, (chatId) =>
-            listTools(server, chatId),
-          ),
+          list: Effect.flatMap(askingChat, () => listTools(server)),
           call: (name, args) =>
             Effect.flatMap(askingChat, (chatId) =>
               callTool(server, chatId, name, args),

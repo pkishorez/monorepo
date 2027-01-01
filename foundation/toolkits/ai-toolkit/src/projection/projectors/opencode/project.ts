@@ -17,7 +17,7 @@ import {
   type Projected,
   type Question,
 } from '../../shared/index.ts';
-import { resultOf, toolOf } from './tools.ts';
+import { namedOf, resultOf, toolOf } from './tools.ts';
 
 type Field = FormCreated['data']['form']['fields'][number];
 
@@ -181,11 +181,7 @@ export const raw = (
           });
     }
     case 'session.tool.input.started':
-      return one({
-        type: 'named',
-        call: record.data.id,
-        name: record.data.name,
-      });
+      return one(namedOf(record.data.id, record.data.name));
     case 'session.tool.called':
       return one(toolOf(record.data.id, record.data.input));
     case 'session.tool.progress': {
@@ -210,10 +206,22 @@ export const raw = (
     case 'session.step.ended': {
       const tokens = record.data.tokens;
       if (tokens === undefined) return undefined;
-      return one({
-        type: 'context',
-        used: tokens.input + tokens.cache.read + tokens.cache.write,
-      });
+      const { input, output, cache } = tokens;
+      return {
+        agent,
+        parts: [
+          {
+            type: 'usage',
+            usage: {
+              input,
+              output,
+              cacheRead: cache.read,
+              cacheWrite: cache.write,
+            },
+          },
+          { type: 'context', used: input + cache.read + cache.write },
+        ],
+      };
     }
     case 'session.execution.succeeded':
       return agent === null

@@ -18,7 +18,6 @@ import { claude } from '../../projection/index.ts';
 import {
   Failed,
   NoSession,
-  type Capabilities,
   type McpServer,
   type Policy,
   type AgentError,
@@ -28,17 +27,6 @@ import {
 } from '../contract/index.ts';
 import { Step, type Adapter, type Piece } from './adapter.ts';
 import { makeTranslation } from './translate.ts';
-
-const capabilities: Capabilities = {
-  steer: true,
-  fork: 'any',
-  jobs: true,
-  always: true,
-  elicitation: true,
-  plan: true,
-  levels: ['ask', 'edits', 'auto', 'full'],
-  clean: { settings: true, skills: true, mcp: true },
-};
 
 const MODES: Readonly<Record<Policy['level'], PermissionMode>> = {
   ask: 'default',
@@ -306,7 +294,6 @@ export const claudeAdapter = (service: ClaudeService): Adapter<'claude'> => {
   });
   return {
     harness: 'claude',
-    capabilities,
     start: (input, background) => steps(service.run(runOf(input, background))),
     send: (input) =>
       steps(
