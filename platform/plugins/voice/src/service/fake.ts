@@ -21,7 +21,7 @@ import {
 } from './voice.ts';
 
 const PACE_MS = 90;
-const LATE_MS = 900;
+const LATE_MS = 500;
 const DRAFTS = 2;
 const PEAKS_KEPT = 2000 / PEAK_MS;
 const SAMPLE = 'Remind me to water the plants on Friday';
