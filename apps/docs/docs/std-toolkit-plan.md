@@ -64,10 +64,33 @@ Also:
 - Where there are two answers, both look alike until both are told. Then the one
   not taken turns hollow, and no line leaves it.
 - A topic always has the same place, so people learn where things are.
-- It is not a video. Each moment is a state of the page. There is no bar to drag,
-  only 5 seconds back or forward, and a button that shows the whole map.
+- The camera takes 0.5 to 0.8 seconds, ease in and out.
 - One recording for a desktop, where the map goes across, and a phone, where it
   goes down.
+
+### Listening, or going step by step
+
+It is one story with two paces, not a video and a text. A **step** is one
+sentence. Either the voice moves it on, or the person does. People choose when it
+opens, and can switch at any step without losing their place.
+
+- **Listen**: the voice speaks, each word darkens as it is said, and the parts of
+  the picture come in on their own words. It stops at the end of each topic.
+- **Step by step**: the whole sentence is there at once, and the same parts come
+  in by themselves, one after the other. Nothing moves on until Next.
+
+There is no page to read beside it: text that scrolls away from its picture loses
+the parts that come in on a word.
+
+Two kinds of control, kept apart:
+
+- **On the picture, where to go**: any block in sight, the topic above at the top
+  left, and the one after at the top right, for someone who knows this one.
+- **Below it, how it goes on**: back, play or pause, and on, one sentence at a
+  time; the voice, on or off; and a small live map, which shows what is told and
+  where you are, and opens the whole map.
+
+Keys: left and right for a step, up for the topic above, space to pause.
 
 The map, with what goes deeper in brackets:
 
