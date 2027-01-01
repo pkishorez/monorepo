@@ -15,18 +15,22 @@ const partId = Schema.String.annotate({
   examples: ['opens', 'notes/writes', 'writing/saves'],
 });
 
+const Tab = Schema.Literals(['flows', 'states']);
+export type Tab = typeof Tab.Type;
+
 const flowId = Schema.String.annotate({
   examples: ['notes', 'notes/keeps-one', 'changed:', 'changed:notes/keeps-one'],
 });
 
 export const FlowsShape = Actor.define('Flows', {
   description:
-    'What a person does with the app, step by step: picked and played, those an agent changed first, or put together from the steps there are',
+    'What a person does with the app, step by step, and each state of its components: picked and played, those an agent changed first, or put together from the steps there are',
   requires: [KabukiSession, FlowNotes],
   model: {
     listed: Schema.NullOr(ListedFlows),
     notes: Schema.NullOr(NotedFlows),
     seen: Schema.Array(Schema.String),
+    tab: Tab,
     flow: Schema.NullOr(Schema.String),
     within: Schema.NullOr(Schema.String),
     isAutoplay: Schema.Boolean,
@@ -43,6 +47,7 @@ export const FlowsShape = Actor.define('Flows', {
     Playing: {
       run: Schema.Number,
       from: Schema.Number,
+      stops: Schema.Array(Schema.Number),
       at: Schema.NullOr(FlowAt),
       isPaused: Schema.Boolean,
     },
@@ -60,6 +65,11 @@ export const FlowsShape = Actor.define('Flows', {
       description:
         'Shows or hides the steps that may be added; with no flow open it begins a new one',
     }),
+    TabPicked: Schema.Struct({ tab: Tab }).annotate({
+      title: 'Show flows or states',
+      description:
+        'Shows the flows, or the components with all the states each can be in',
+    }),
     Left: Schema.Struct({}).annotate({
       title: 'Back to the flows',
       description: 'Closes the flow, and shows the list of them',
@@ -67,21 +77,22 @@ export const FlowsShape = Actor.define('Flows', {
     FlowOpened: Schema.Struct({ id: flowId }).annotate({
       title: 'Open a flow',
       description:
-        'Shows the steps of this flow, without playing it; with “changed:” before its id, the next one is the next an agent changed',
+        'Shows the steps of this flow, or the states of this component, without playing it; with “changed:” before its id, the next one is the next an agent changed',
     }),
     PickPlayed: Schema.Struct({ id: flowId }).annotate({
       title: 'Play from the list',
       description:
-        'Plays this flow, or those of a group one after another; “changed:” is all an agent changed, from the first not ticked off',
+        'Plays this flow, or those of a group one after another, or goes through a component’s states; “changed:” is all an agent changed, from the first not ticked off',
     }),
     NextPlayed: Schema.Struct({}).annotate({
       title: 'Play the next flow',
-      description: 'Plays the flow after this one',
+      description:
+        'Plays the flow after this one; of a component, the change to its next state, and after the last the next component',
     }),
     AutoplayTurned: Schema.Struct({ isOn: Schema.Boolean }).annotate({
       title: 'Turn autoplay on or off',
       description:
-        'Whether the next flow plays by itself once this one went well',
+        'Whether the next flow, or the next state, plays by itself once this one went well',
     }),
     Ticked: Schema.Struct({ id: flowId, isSeen: Schema.Boolean }).annotate({
       title: 'Tick a changed flow off',
@@ -105,14 +116,15 @@ export const FlowsShape = Actor.define('Flows', {
     }),
     Played: Schema.Struct({}).annotate({
       title: 'Play the flow',
-      description: 'Opens the app anew on fresh Fakes and plays the flow',
+      description:
+        'Opens the app anew on fresh Fakes and plays the flow; of a component, goes through its states, or plays the last change again',
     }),
     Sought: Schema.Struct({
       to: Schema.Number.annotate({ examples: [0, 1, 2] }),
     }).annotate({
       title: 'Go to a step',
       description:
-        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there',
+        'Opens the app anew, gets to where this step begins at once, and plays on from there; paused, it stands still there. Of a component, it gets to this state at once, and stands still in it',
     }),
     Paused: Schema.Struct({}).annotate({
       title: 'Pause',
@@ -121,6 +133,10 @@ export const FlowsShape = Actor.define('Flows', {
     Resumed: Schema.Struct({}).annotate({
       title: 'Resume',
       description: 'Lets the time of the app go on',
+    }),
+    Stopped: Schema.Struct({}).annotate({
+      title: 'Stop',
+      description: 'Stops playing, and shows its steps or states',
     }),
     SoundKnown: { isOn: Schema.Boolean },
     Reached: { at: FlowAt },
@@ -169,6 +185,7 @@ export interface FlowRow {
   readonly isGroup: boolean;
   readonly isOpen: boolean;
   readonly count: number;
+  readonly states: number;
   readonly mark: FlowMark;
   readonly isSeen: boolean | null;
 }

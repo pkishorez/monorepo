@@ -62,6 +62,38 @@ const keepsTheContract = (layer: Layer.Layer<KabukiSession>) => {
         expect(refused).toMatchObject({ _tag: 'FlowRefused' });
       }).pipe(Effect.provide(layer)),
     ));
+
+  it('stands still in each state of a component, from the one asked for, until given a speed', () =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const { flows, playFlow, setFlowSpeed } = yield* KabukiSession;
+        const { story, states = [] } = (yield* flows()).flows.find(
+          ({ kind }) => kind === 'states',
+        )!;
+        const stops = states.map(({ step }) => step).slice(1);
+        const news = yield* playFlow({
+          story,
+          speed: 1,
+          from: stops[0]! + 1,
+          stops,
+        }).pipe(
+          Stream.tap((one) =>
+            one._tag === 'At' && one.at.isStill
+              ? setFlowSpeed({ speed: 20 })
+              : Effect.void,
+          ),
+          Stream.filter(
+            (one) =>
+              one._tag === 'Ended' ||
+              (one._tag === 'At' && one.at.isStill === true),
+          ),
+          Stream.runCollect,
+        );
+        expect(
+          [...news].map((one) => (one._tag === 'At' ? one.at.step : one._tag)),
+        ).toEqual([...stops, 'Ended']);
+      }).pipe(Effect.provide(layer)),
+    ));
 };
 
 describe('the Fake', () => keepsTheContract(FakeWorld.make([session]).layer));

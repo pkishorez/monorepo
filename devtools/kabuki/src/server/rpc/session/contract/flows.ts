@@ -3,15 +3,32 @@ import { FlowSound } from './heard.ts';
 
 const Words = Schema.Array(Schema.String);
 
+const Spot = Schema.Struct({
+  by: Schema.Literals(['role', 'label', 'text']),
+  value: Schema.String,
+  name: Schema.optionalKey(Schema.String),
+});
+
 export const ListedFlows = Schema.Struct({
   flows: Schema.Array(
     Schema.Struct({
       id: Schema.String,
-      kind: Schema.Literals(['group', 'flow']),
+      kind: Schema.Literals(['group', 'flow', 'states']),
       name: Schema.String,
       depth: Schema.Number,
       parent: Schema.NullOr(Schema.String),
       story: Words,
+      states: Schema.optionalKey(
+        Schema.Array(
+          Schema.Struct({
+            id: Schema.String,
+            name: Schema.String,
+            about: Schema.NullOr(Schema.String),
+            step: Schema.Number,
+          }),
+        ),
+      ),
+      of: Schema.optionalKey(Schema.Array(Spot)),
     }),
   ),
   openings: Schema.Array(
@@ -51,6 +68,7 @@ export const FlowAsked = Schema.Struct({
   story: Words,
   speed: FlowSpeed,
   from: Schema.optionalKey(Schema.Number),
+  stops: Schema.optionalKey(Schema.Array(Schema.Number)),
 });
 export type FlowAsked = typeof FlowAsked.Type;
 
@@ -79,6 +97,7 @@ export const FlowAt = Schema.Struct({
   step: Schema.Number,
   act: Schema.NullOr(Schema.Number),
   at: Schema.Number,
+  isStill: Schema.optionalKey(Schema.Literal(true)),
 });
 export type FlowAt = typeof FlowAt.Type;
 

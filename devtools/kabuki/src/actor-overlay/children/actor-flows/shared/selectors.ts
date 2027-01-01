@@ -8,9 +8,15 @@ import type {
   NextFlow,
   PartMark,
   PartRow,
+  Tab,
 } from '../shape.ts';
 
 type Data = Pick<InstanceOf<typeof FlowsShape>, 'model' | 'state'>;
+
+type Playing = Pick<
+  InstanceOf<typeof FlowsShape, 'Playing'>,
+  'model' | 'state'
+>;
 
 type Listed = NonNullable<Data['model']['listed']>;
 
@@ -22,6 +28,13 @@ const listedFlows = ({ model }: Data): Listed => model.listed ?? NONE;
 
 export const isListed = ({ model }: Data): boolean =>
   model.listed !== null && model.notes !== null;
+
+const flowNow = (data: Data) =>
+  listedFlows(data).flows.find(({ id }) => id === data.model.flow);
+
+const statesNow = (data: Data) => flowNow(data)?.states ?? [];
+
+export const isComponent = (data: Data): boolean => statesNow(data).length > 0;
 
 const SHORTEST_SAID = 0.5;
 
@@ -92,7 +105,7 @@ export const flowName = (data: Data): string => {
   return (
     listedFlows(data).flows.find(
       (one) =>
-        one.kind === 'flow' &&
+        one.kind !== 'group' &&
         one.story.length === story.length &&
         one.story.every((id, index) => id === story[index]),
     )?.name ?? 'New flow'
@@ -104,8 +117,24 @@ export const isPlaying = ({ state }: Data): boolean => state._tag === 'Playing';
 export const isPaused = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.isPaused;
 
-export const isStep = ({ model }: Data, at: number): boolean =>
-  model.story[at] !== undefined;
+const rowCount = (data: Data): number =>
+  isComponent(data) ? statesNow(data).length : data.model.story.length;
+
+export const isStep = (data: Data, at: number): boolean =>
+  Number.isInteger(at) && at >= 0 && at < rowCount(data);
+
+export const playedFrom = (
+  data: Data,
+  at: number,
+  isSeen: boolean,
+): { readonly from: number; readonly stops: ReadonlyArray<number> } => {
+  if (!isComponent(data)) return { from: at, stops: [] };
+  const steps = statesNow(data).map(({ step }) => step);
+  return {
+    from: (isSeen ? (steps[at - 1] ?? -1) : steps[at]!) + 1,
+    stops: steps.slice(at),
+  };
+};
 
 const hasPlayed = (data: Data): boolean =>
   isPlaying(data) || data.model.report !== null;
@@ -116,10 +145,50 @@ export const hasPassed = ({ model }: Data): boolean =>
 export const isCurrent = ({ mark }: Pick<PartRow, 'mark'>): boolean =>
   mark === 'Now' || mark === 'Failed';
 
-const currentStep = ({ model, state }: Data): number =>
+const storyStep = ({ model, state }: Data): number =>
   state._tag === 'Playing'
-    ? (state.at?.step ?? state.from)
+    ? (state.at?.step ?? state.stops[0] ?? state.from)
     : (model.report?.failure?.step ?? model.story.length);
+
+export const currentStep = (data: Data): number => {
+  const at = storyStep(data);
+  if (!isComponent(data)) return at;
+  const index = statesNow(data).findIndex(({ step }) => step >= at);
+  return index === -1 ? rowCount(data) : index;
+};
+
+export const isStill = ({ state }: Data): boolean =>
+  state._tag === 'Playing' && state.at?.isStill === true;
+
+const isLastState = (data: Data): boolean =>
+  currentStep(data) === statesNow(data).length - 1;
+
+export const isSeenThrough = (data: Data): boolean =>
+  isComponent(data) && isStill(data) && isLastState(data);
+
+export const hasNextState = (data: Data): boolean =>
+  isComponent(data) && isPlaying(data) && !isLastState(data);
+
+export const canGoOn = (data: Data): boolean =>
+  hasNextState(data) || nextFlow(data) !== null;
+
+export const isResting = (data: Data): boolean =>
+  data.model.isAutoplay &&
+  (isStill(data) || (!isPlaying(data) && hasPassed(data))) &&
+  canGoOn(data);
+
+export const goingOn = ({ state }: Playing): Playing['state'] =>
+  state.at === null
+    ? state
+    : {
+        ...state,
+        at: { step: state.at.step + 1, act: null, at: state.at.at },
+      };
+
+export const componentShown = (
+  data: Data,
+): NonNullable<Listed['flows'][number]['of']> | null =>
+  isPlaying(data) ? (flowNow(data)?.of ?? null) : null;
 
 const partMark = (data: Data, index: number): PartMark => {
   if (!hasPlayed(data)) return 'None';
@@ -134,12 +203,20 @@ const actsDone = ({ state }: Data, count: number): number => {
   return state.at.act ?? count;
 };
 
+const rowParts = (data: Data): ReadonlyArray<Pick<PartRow, 'name' | 'about'>> =>
+  isComponent(data)
+    ? statesNow(data)
+    : storyParts(data).map((part) => ({
+        name: part.name,
+        about: partAbout(part),
+      }));
+
 export const partRows = (data: Data): ReadonlyArray<PartRow> =>
-  storyParts(data).map((part, index) => {
+  rowParts(data).map(({ name, about }, index) => {
     const mark = partMark(data, index);
     return {
-      name: part.name,
-      about: partAbout(part),
+      name,
+      about,
       mark,
       why:
         mark === 'Failed' ? (data.model.report?.failure?.reason ?? null) : null,
@@ -148,9 +225,13 @@ export const partRows = (data: Data): ReadonlyArray<PartRow> =>
 
 export const markPlaying = (data: Data) => {
   const at = currentStep(data);
-  const total = data.model.story.length;
+  const total = rowCount(data);
   const count = storyParts(data)[at]?.do.length ?? 0;
-  const share = count === 0 ? 0 : actsDone(data, count) / count;
+  const share = isComponent(data)
+    ? Number(isStill(data))
+    : count === 0
+      ? 0
+      : actsDone(data, count) / count;
   return {
     _tag: 'Marked',
     mark: { _tag: 'Playing', at, total, done: (at + share) / total },
@@ -158,12 +239,15 @@ export const markPlaying = (data: Data) => {
 };
 
 export const flowSaid = (data: Data): string | null => {
-  const { report, story } = data.model;
+  const { report } = data.model;
+  const total = rowCount(data);
+  const one = isComponent(data) ? 'state' : 'step';
   if (isPlaying(data))
-    return `Step ${currentStep(data) + 1} of ${story.length}`;
-  if (report === null)
-    return story.length === 0 ? null : `${story.length} steps`;
-  if (!report.ok) return `Failed at step ${currentStep(data) + 1}`;
+    return isComponent(data)
+      ? `${currentStep(data) + 1} of ${total}`
+      : `Step ${currentStep(data) + 1} of ${total}`;
+  if (report === null) return total === 0 ? null : `${total} ${one}s`;
+  if (!report.ok) return `Failed at ${one} ${currentStep(data) + 1}`;
   const seconds = report.steps.findLast(({ to }) => to !== null)?.to ?? 0;
   return seconds < SHORTEST_SAID
     ? 'Passed'
@@ -186,10 +270,21 @@ export const isFlagged = ({ model }: Data, id: string): boolean =>
 const isSeen = ({ model }: Data, id: string): boolean =>
   model.seen.includes(id);
 
+const shownKinds = { flows: 'flow', states: 'states' } as const;
+
+export const tabOf = (data: Data, id: string): Tab =>
+  listedFlows(data).flows.find((one) => one.id === id)?.kind === 'states'
+    ? 'states'
+    : 'flows';
+
 const flowsIn = (data: Data, row: string | null): ReadonlyArray<string> => {
+  const listed = listedFlows(data);
+  const shown = shownKinds[data.model.tab];
   const ids = Flow.under(
-    listedFlows(data),
+    listed,
     row === null ? null : flowOfRow(row) || null,
+  ).filter((id) =>
+    listed.flows.some((one) => one.id === id && one.kind === shown),
   );
   return row !== null && isOfChanged(row)
     ? ids.filter((id) => isFlagged(data, id))
@@ -197,11 +292,20 @@ const flowsIn = (data: Data, row: string | null): ReadonlyArray<string> => {
 };
 
 export const firstIn = (data: Data, row: string): string | undefined => {
+  if (!isGroup(data, row)) return flowOfRow(row);
   const ids = flowsIn(data, row);
   return isOfChanged(row)
     ? (ids.find((id) => !isSeen(data, id)) ?? ids[0])
     : ids[0];
 };
+
+export const hasStates = (data: Data): boolean =>
+  listedFlows(data).flows.some(({ kind }) => kind === 'states');
+
+export const leftIn = (data: Data, tab: Tab): number =>
+  flowsIn({ ...data, model: { ...data.model, tab } }, CHANGED).filter(
+    (id) => !isSeen(data, id),
+  ).length;
 
 export const isGroup = (data: Data, row: string): boolean =>
   flowStory(data, flowOfRow(row)).length === 0;
@@ -251,14 +355,17 @@ const groupsAbove = (
     : [...groupsAbove({ flows }, group.parent), group.id];
 };
 
+const isUnfolded = ({ model }: Data, row: string): boolean =>
+  model.folds[row] ?? model.tab === 'states';
+
 const rowsOf = (data: Data, list: string): ReadonlyArray<FlowRow> => {
   const listed = listedFlows(data);
   const ofChanged = isOfChanged(list);
   return listed.flows.flatMap((one) => {
     const id = `${list}${one.id}`;
     const ids = flowsIn(data, id);
-    const isShown = groupsAbove(listed, one.parent).every(
-      (above) => data.model.folds[`${list}${above}`] === true,
+    const isShown = groupsAbove(listed, one.parent).every((above) =>
+      isUnfolded(data, `${list}${above}`),
     );
     if (ids.length === 0 || !isShown) return [];
     const isGroup = one.kind === 'group';
@@ -269,10 +376,11 @@ const rowsOf = (data: Data, list: string): ReadonlyArray<FlowRow> => {
       why: isGroup ? null : (flowWhy(data.model, one.id) ?? null),
       depth: ofChanged ? one.depth + 1 : one.depth,
       isGroup,
-      isOpen: data.model.folds[id] === true,
+      isOpen: isUnfolded(data, id),
       count: ofChanged
         ? ids.filter((flow) => !isSeen(data, flow)).length
         : ids.length,
+      states: one.states?.length ?? 0,
       mark: flowMark(data, ids),
       isSeen: ofChanged ? isAllSeen : null,
     };
@@ -285,7 +393,7 @@ export const flowRows = (data: Data): ReadonlyArray<FlowRow> =>
 export const changedRows = (data: Data): ReadonlyArray<FlowRow> => {
   const ids = flowsIn(data, CHANGED);
   if (ids.length === 0) return [];
-  const isOpen = data.model.folds[CHANGED] === true;
+  const isOpen = isUnfolded(data, CHANGED);
   const left = ids.filter((id) => !isSeen(data, id)).length;
   return [
     {
@@ -296,6 +404,7 @@ export const changedRows = (data: Data): ReadonlyArray<FlowRow> => {
       isGroup: true,
       isOpen,
       count: left,
+      states: 0,
       mark: flowMark(data, ids),
       isSeen: left === 0,
     },

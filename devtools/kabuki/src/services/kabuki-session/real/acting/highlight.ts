@@ -6,9 +6,10 @@ import type { Styles } from './motion.ts';
 const BLOOM = 10;
 
 const isFrame = (element: Element) => {
-  const { borderTopWidth, borderTopLeftRadius } = getComputedStyle(element);
+  const { borderTopWidth, borderTopLeftRadius, boxShadow } =
+    getComputedStyle(element);
   return (
-    Number.parseFloat(borderTopWidth) > 0 &&
+    (Number.parseFloat(borderTopWidth) > 0 || boxShadow.includes('inset')) &&
     Number.parseFloat(borderTopLeftRadius) > 0
   );
 };

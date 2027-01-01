@@ -2,7 +2,11 @@ import { Act, Flow, Locator } from '@kestack/kabuki/fake';
 import { flowNotes } from '../../services/flow-notes/fake/index.ts';
 import { session } from '../../services/kabuki-session/fake/index.ts';
 import { Flows } from '../children/actor-flows/index.ts';
-import { isInFlow, isPlaying } from '../children/actor-flows/shared/index.ts';
+import {
+  isComponent,
+  isInFlow,
+  isPlaying,
+} from '../children/actor-flows/shared/index.ts';
 
 const { role, text } = Locator;
 
@@ -19,6 +23,7 @@ const facts = {
   own: 'a flow of their own',
   going: 'changed flows playing one after another',
   failed: 'a flow that failed',
+  states: 'the states of a component',
 };
 
 const list = Flow.place(Flows, 'the flows', (flows) => !isInFlow(flows));
@@ -29,7 +34,17 @@ const opened = Flow.place(
   (flows) => isInFlow(flows) && !isPlaying(flows),
 );
 
-const underWay = Flow.place(Flows, 'a flow that plays', isPlaying);
+const underWay = Flow.place(
+  Flows,
+  'a flow that plays',
+  (flows) => isPlaying(flows) && !isComponent(flows),
+);
+
+const inState = Flow.place(
+  Flows,
+  'a component in one of its states',
+  (flows) => isPlaying(flows) && isComponent(flows),
+);
 
 const isHidden = button('Hide the flows').absent();
 
@@ -184,4 +199,42 @@ export const goesBackToFlows = opened.step('Goes back to the flows', {
   to: list,
   see: [button('New flow')],
   ends: [facts.own],
+});
+
+export const opensStates = list.step('Opens the states of a component', {
+  about: 'All the states it can be in are listed',
+  do: [Act.click(role('radio', { name: 'States' })), press('The page')],
+  to: opened,
+  see: [button('Empty'), button('Written'), button('Saved')],
+  gives: [facts.states],
+  unless: [facts.changed],
+});
+
+export const picksState = opened.step('Picks one', {
+  about: 'The app is in it at once, and a strip says which it is',
+  do: [press('Written')],
+  to: inState,
+  see: [text('2 of 3'), button('Hide the flows').absent()],
+  needs: [facts.states],
+});
+
+export const goesToNextState = inState.step('Goes on to the next state', {
+  do: [press('Next')],
+  see: [text('3 of 3'), button('Next').disabled()],
+});
+
+export const hidesStrip = inState.step('Hides the strip, and shows it again', {
+  about: 'It is where it was: in the same state',
+  do: [
+    press('Hide the states'),
+    Act.waitFor(text('3 of 3').absent()),
+    press('Show the flows, step 3 of 3'),
+  ],
+  see: [text('3 of 3')],
+});
+
+export const goesBackToStates = inState.step('Goes back to all its states', {
+  do: [press('Back to all its states')],
+  to: opened,
+  see: [button('Play all')],
 });

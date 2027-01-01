@@ -43,12 +43,14 @@ interface Held {
 
 export function FloatingButton({
   mark,
+  isHiding,
   place,
   shortcut,
   onPress,
   onMove,
 }: {
   readonly mark: Mark;
+  readonly isHiding: boolean;
   readonly place: Place;
   readonly shortcut: string;
   readonly onPress: () => void;
@@ -72,7 +74,7 @@ export function FloatingButton({
     <div className={ROOM_CLASS}>
       <button
         type="button"
-        aria-label={`Show the flows${said(mark)}`}
+        aria-label={`${isHiding ? 'Put away' : 'Show'} the flows${said(mark)}`}
         title={`Flows (${shortcut})`}
         data-slot="devtools-button"
         style={{

@@ -1,6 +1,11 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
-import { Flows, FlowsView } from './children/actor-flows/index.ts';
+import { useChild, View } from '@kestack/kabuki/react';
+import {
+  componentShown,
+  Flows,
+  FlowsView,
+  StripView,
+} from './children/actor-flows/index.ts';
 import { keep } from './effects.ts';
 import { OverlayShape } from './shape.ts';
 import { Body } from './view/index.ts';
@@ -49,5 +54,10 @@ export const Overlay = OverlayShape.build({
 });
 
 export const OverlayView = View.make(Overlay, (self) => (
-  <Body {...self} flows={<FlowsView instance={self.children.flows} />} />
+  <Body
+    {...self}
+    flows={<FlowsView instance={self.children.flows} />}
+    strip={<StripView instance={self.children.flows} />}
+    component={useChild(self.children.flows, componentShown) ?? null}
+  />
 ));

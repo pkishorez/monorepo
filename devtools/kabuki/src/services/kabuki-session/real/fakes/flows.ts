@@ -6,7 +6,7 @@ import { FlowRefused } from '../../../../server/rpc/session/contract/index.ts';
 import type { FlowNews } from '../../../../server/rpc/session/contract/index.ts';
 import type { KabukiSessionCalls } from '../../contract/index.ts';
 import { runtimeOf } from '../app/time/running.ts';
-import { acting } from '../acting/acting.ts';
+import { acting, NO_HANDS } from '../acting/acting.ts';
 import { hasSound, keepSound, play } from '../acting/sounds.ts';
 
 type FlowCalls = Pick<
@@ -43,7 +43,7 @@ export const flowCalls = (
   const { stage, turns } = stageFor(app, world);
   return {
     flows: () => Effect.sync(() => Flow.list(world)),
-    playFlow: ({ story, speed, from = 0 }) =>
+    playFlow: ({ story, speed, from = 0, stops = [] }) =>
       Stream.callback<FlowNews, FlowRefused>((queue) =>
         Queue.into(
           Effect.gen(function* () {
@@ -54,14 +54,15 @@ export const flowCalls = (
                   reason: error instanceof Error ? error.message : `${error}`,
                 }),
             });
-            if (!Number.isInteger(from) || path[from] === undefined)
+            const last = stops.length > 0 ? path.length : path.length - 1;
+            if (!Number.isInteger(from) || from < 0 || from > last)
               return yield* new FlowRefused({
                 reason: `The flow has no step ${from}`,
               });
             yield* runtimeOf(app);
-            const onTouch =
+            const hands =
               speed === 'instant'
-                ? () => Effect.void
+                ? NO_HANDS
                 : yield* acting(stage.clock, (sound, tune) => {
                     play(sound, tune);
                     Queue.offerUnsafe(queue, { _tag: 'Heard', sound, tune });
@@ -69,9 +70,13 @@ export const flowCalls = (
             const report = yield* Flow.play(stage, path, {
               speed,
               from,
-              onTouch,
+              stops,
+              onTouch: hands.acts,
               onProgress: (at) =>
-                Effect.asVoid(Queue.offer(queue, { _tag: 'At', at })),
+                Effect.andThen(
+                  at.isStill ? hands.rest : Effect.void,
+                  Effect.asVoid(Queue.offer(queue, { _tag: 'At', at })),
+                ),
             });
             yield* Queue.offer(queue, { _tag: 'Ended', report });
           }).pipe(Effect.scoped, turns.withPermits(1)),

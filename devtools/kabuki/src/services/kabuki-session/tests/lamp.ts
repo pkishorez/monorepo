@@ -7,7 +7,7 @@ import {
   SubscriptionRef,
 } from 'effect';
 import { Actor } from '@kestack/kabuki';
-import { Fake, FakeWorld, Flow } from '@kestack/kabuki/fake';
+import { Fake, FakeWorld, Flow, Locator } from '@kestack/kabuki/fake';
 
 export class Lights extends Context.Service<
   Lights,
@@ -94,6 +94,13 @@ export const lampFlows = {
     'on-and-off': Flow.make('On, then off', [plugged, goesOn, goesOff]),
     lit: Flow.make('Is lit from the start', [pluggedWhileLit]),
     'stays-on': Flow.make('Stays on', [plugged, goesOn, staysOn]),
+  }),
+  lamp: Flow.states('The lamp', {
+    of: [Locator.role('img')],
+    states: {
+      dark: Flow.state('Dark', plugged),
+      lit: Flow.state('Lit', goesOn),
+    },
   }),
 };
 

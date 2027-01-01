@@ -44,10 +44,12 @@ function Lead({
 function Step({
   row,
   number,
+  title,
   onPlay,
 }: {
   readonly row: PartRow;
   readonly number: number;
+  readonly title: string;
   readonly onPlay: () => void;
 }) {
   const { name, about, mark, why } = row;
@@ -64,7 +66,7 @@ function Step({
         type="button"
         aria-label={name}
         aria-current={mark === 'Now' ? 'step' : undefined}
-        title="Play from here"
+        title={title}
         onClick={onPlay}
         className={cn(
           rowClass(),
@@ -97,19 +99,24 @@ function Step({
 }
 
 export function Steps({
+  label,
+  title,
   rows,
   onPlayFrom,
 }: {
+  readonly label: string;
+  readonly title: string;
   readonly rows: ReadonlyArray<PartRow>;
   readonly onPlayFrom: (step: number) => void;
 }) {
   return (
-    <List card navigable aria-label="Steps">
+    <List card navigable aria-label={label}>
       {rows.map((row, index) => (
         <Step
           key={index}
           row={row}
           number={index + 1}
+          title={title}
           onPlay={() => onPlayFrom(index)}
         />
       ))}

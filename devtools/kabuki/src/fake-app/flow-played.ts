@@ -11,7 +11,7 @@ export const flowPlayed = (
 ): Promise<Answer> =>
   Effect.gen(function* () {
     const { flows } = Flow.list(world);
-    const found = flows.find((one) => one.id === id && one.kind === 'flow');
+    const found = flows.find((one) => one.id === id && one.kind !== 'group');
     if (found === undefined) return `No Flow has the id ${id}`;
     const { failure, steps } = yield* Flow.play(
       Flow.stage(app, world),

@@ -12,11 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@kestack/web-platform/ui/components/select';
-import { Switch } from '@kestack/web-platform/ui/components/switch';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import type { FlowSpeed } from '../../../../server/rpc/session/contract/index.ts';
 import {
   hasPassed,
+  isComponent,
   isOwn,
   isPaused,
   isPlaying,
@@ -24,6 +24,8 @@ import {
   placeInList,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
+import { Autoplay } from './autoplay.tsx';
+import { StatesPlayer } from './states-player.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
 
@@ -113,23 +115,28 @@ function Next(self: Self) {
   );
 }
 
-function Autoplay({ model, send }: Self) {
+function PlayAll({ send }: Self) {
   return (
-    <label className="flex h-11 cursor-pointer items-center gap-2 text-label pointer-fine:h-9">
-      Autoplay
-      <Switch
-        aria-label="Autoplay"
-        checked={model.isAutoplay}
-        onCheckedChange={(isOn) => send({ _tag: 'AutoplayTurned', isOn })}
-      />
-    </label>
+    <Button onClick={() => send({ _tag: 'Played' })}>
+      <PlayIcon aria-hidden />
+      Play all
+    </Button>
   );
 }
 
+const FOOT_CLASS =
+  'flex shrink-0 flex-col gap-2 border-t-(length:--hairline) border-border px-4 pt-3 pb-[max(1rem,var(--safe-bottom,0px))]';
+
 export function Player(self: Self) {
   const isReady = !isOwn(self);
+  if (isComponent(self))
+    return (
+      <div className={FOOT_CLASS}>
+        {isPlaying(self) ? <StatesPlayer {...self} /> : <PlayAll {...self} />}
+      </div>
+    );
   return (
-    <div className="flex shrink-0 flex-col gap-2 border-t-(length:--hairline) border-border px-4 pt-3 pb-[max(1rem,var(--safe-bottom,0px))]">
+    <div className={FOOT_CLASS}>
       <div className="flex gap-2">
         <Play {...self} />
         {isReady && <Next {...self} />}
