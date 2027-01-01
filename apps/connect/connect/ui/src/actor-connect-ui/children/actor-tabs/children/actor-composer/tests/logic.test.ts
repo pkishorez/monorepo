@@ -532,6 +532,28 @@ describe('what can be sent', () => {
     expect(settingsNow(now({ favourites: both }))).toEqual(AUTOMATICALLY);
   });
 
+  it('waits for the Favourites before it starts a chat, unless one is picked or they can’t be read', () => {
+    const reading = (
+      value: object,
+      picked: Parameters<typeof now>[0]['picked'] = null,
+    ) => {
+      const self = now({ given: props(), picked });
+      const data = { ...self.data, favourites: { value } };
+      return { ...self, data } as typeof self;
+    };
+    const pending = { _tag: 'Pending' };
+    expect(canSend(reading(pending))).toBe(false);
+    expect(blockedBy(reading(pending))).toBeNull();
+    const picked = {
+      computerId: 'ada-mini',
+      agentId: 'claude',
+      settings: ON_OPUS,
+    };
+    expect(canSend(reading(pending, picked))).toBe(true);
+    const failed = { _tag: 'Failure', error: { message: 'away' } };
+    expect(canSend(reading(failed))).toBe(true);
+  });
+
   it('goes to no other account when the one that was picked is gone', () => {
     const picked = {
       computerId: 'ada-mini',

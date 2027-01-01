@@ -37,7 +37,9 @@ export const favouritesHere = (now: Pick<Now, 'props' | 'data'>) =>
   favouritesOn(now, now.props.computer.computerId, agentsSeen(now) ?? []);
 
 const firstHere = (now: Now) =>
-  firstSetup(favouritesHere(now), agentsSeen(now) ?? []);
+  favouritesSeen(now) === null
+    ? null
+    : firstSetup(favouritesHere(now), agentsSeen(now) ?? []);
 
 export const agentNow = (now: Now): AgentSeen | null => {
   if (now.props.chatId !== null) {
@@ -90,14 +92,15 @@ export const blockedBy = (now: Now) => {
   if (isRunning(now)) return null;
   const known = agentsSeen(now);
   if (now.props.chatId === null && there(now.props) !== null) {
-    if (agent === null && (known?.length ?? 0) > 0)
+    const isLeft = (known?.length ?? 0) > 0;
+    if (agent === null && isLeft && pickedHere(now) !== null)
       return {
         why: `The account you picked isn’t on ${computer}.`,
         fix: 'PickAnother',
       } as const;
     const missing =
       agent === null
-        ? known === null
+        ? known === null || isLeft
           ? null
           : `${computer} has no account yet.`
         : notReady(agent, computer);
