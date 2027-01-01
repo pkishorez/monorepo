@@ -32,10 +32,39 @@ describe('Flow', () => {
       ['asking/two-at-once', 'group', 1],
       ['asking/two-at-once/back-to-the-first', 'flow', 2],
       ['asking/two-at-once/back-to-the-second', 'flow', 2],
+      ['the-desk', 'states', 0],
     ]);
-    expect(Flow.under(listed, null)).toHaveLength(3);
+    expect(Flow.under(listed, null)).toHaveLength(4);
     expect(Flow.under(listed, 'asking/two-at-once')).toHaveLength(2);
     expect(Flow.under(listed, 'asking/two')).toEqual([]);
+  });
+
+  it('says after which part of its story a component is in each state', () => {
+    const desk = listed.flows.find(({ id }) => id === 'the-desk')!;
+    expect(desk.states?.map(({ id, step }) => [id, step])).toEqual([
+      ['empty', 0],
+      ['writing', 1],
+      ['answered', 2],
+      ['waking', 3],
+      ['listed', 5],
+    ]);
+    expect(desk.story).toHaveLength(6);
+    expect(Flow.pathThrough(world, desk.story)).toHaveLength(6);
+  });
+
+  it('refuses component states that begin nowhere, or can’t follow each other', () => {
+    const states = (...by: Parameters<typeof Flow.state>[1][]) =>
+      Flow.states('The desk', {
+        of: [],
+        states: Object.fromEntries(
+          by.map((part, at) => [`${at}`, Flow.state(`${at}`, part)]),
+        ),
+      });
+    expect(() => states(leaves)).toThrow('must begin with how the app opens');
+    expect(() => states(start, leaves)).toThrow('it starts from');
+    expect(() =>
+      states(start, asks('tea', 1), start, asks('tea', 1)),
+    ).not.toThrow();
   });
 
   it('makes a new story from the ids of any Steps that may follow each other', () => {

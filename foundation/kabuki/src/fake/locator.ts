@@ -33,6 +33,9 @@ export interface Locator {
   hasValue(value: string): Check;
 }
 
+/** What a Locator finds by, as plain data. */
+export type Spot = Pick<Locator, 'by' | 'value' | 'name'>;
+
 /** What a Step's `see` lists: a Locator, there, or one of its checks. */
 export type Seen = Locator | Check;
 
@@ -60,29 +63,6 @@ const clean = (text: string | null | undefined) =>
 const TEXTBOX = new Set(['text', 'email', 'search', 'tel', 'url']);
 const BUTTON = new Set(['button', 'submit', 'reset']);
 
-const roleOf = (element: Element): string | undefined => {
-  const given = element.getAttribute('role');
-  if (given) return given.trim().split(/\s+/)[0];
-  const tag = element.tagName.toLowerCase();
-  if (tag === 'button') return 'button';
-  if (tag === 'a') return element.hasAttribute('href') ? 'link' : undefined;
-  if (tag === 'textarea') return 'textbox';
-  if (/^h[1-6]$/.test(tag)) return 'heading';
-  if (tag === 'dialog') return 'dialog';
-  if (tag === 'output') return 'status';
-  if (tag !== 'input') return undefined;
-  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
-  if (type === 'checkbox') return 'checkbox';
-  if (BUTTON.has(type)) return 'button';
-  return TEXTBOX.has(type) ? 'textbox' : undefined;
-};
-
-const spoken = (node: Node): string => {
-  if (node.nodeType === node.TEXT_NODE) return node.nodeValue ?? '';
-  if ((node as Element).getAttribute?.('aria-hidden') === 'true') return '';
-  return [...node.childNodes].map(spoken).join('');
-};
-
 const labelOf = (element: Element): string | undefined => {
   const aria = element.getAttribute('aria-label');
   if (aria) return clean(aria);
@@ -101,6 +81,30 @@ const labelOf = (element: Element): string | undefined => {
   return undefined;
 };
 
+const roleOf = (element: Element): string | undefined => {
+  const given = element.getAttribute('role');
+  if (given) return given.trim().split(/\s+/)[0];
+  const tag = element.tagName.toLowerCase();
+  if (tag === 'button') return 'button';
+  if (tag === 'a') return element.hasAttribute('href') ? 'link' : undefined;
+  if (tag === 'textarea') return 'textbox';
+  if (/^h[1-6]$/.test(tag)) return 'heading';
+  if (tag === 'dialog') return 'dialog';
+  if (tag === 'output') return 'status';
+  if (tag === 'form') return labelOf(element) && 'form';
+  if (tag !== 'input') return undefined;
+  const type = (element.getAttribute('type') ?? 'text').toLowerCase();
+  if (type === 'checkbox') return 'checkbox';
+  if (BUTTON.has(type)) return 'button';
+  return TEXTBOX.has(type) ? 'textbox' : undefined;
+};
+
+const spoken = (node: Node): string => {
+  if (node.nodeType === node.TEXT_NODE) return node.nodeValue ?? '';
+  if ((node as Element).getAttribute?.('aria-hidden') === 'true') return '';
+  return [...node.childNodes].map(spoken).join('');
+};
+
 const nameOf = (element: Element): string => {
   const label = labelOf(element);
   if (label !== undefined) return label;
@@ -112,7 +116,7 @@ const nameOf = (element: Element): string => {
   return clean(spoken(element));
 };
 
-const matches = (element: Element, locator: Locator): boolean => {
+const matches = (element: Element, locator: Spot): boolean => {
   if (locator.by === 'role')
     return (
       roleOf(element) === locator.value &&
@@ -141,7 +145,7 @@ const isOutside = (screen: ParentNode, element: Element) =>
 
 export const findAll = (
   screen: ParentNode,
-  locator: Locator,
+  locator: Spot,
 ): ReadonlyArray<Element> =>
   [...screen.querySelectorAll('*')].filter(
     (element) =>
@@ -311,4 +315,7 @@ export const Locator = {
     made('role', role, options.name),
   label: (text: string): Locator => made('label', text),
   text: (text: string): Locator => made('text', text),
+  /** What is on the screen at a Locator: for whoever shows it, such as DevTools. */
+  on: (screen: ParentNode, spot: Spot): ReadonlyArray<Element> =>
+    findAll(screen, spot),
 };

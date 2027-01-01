@@ -187,6 +187,38 @@ describe('playing a Flow', () => {
     expect(stage.clock.now()).toBeGreaterThan(at);
   });
 
+  it('stands still in each state of a component until time goes on, also after the last', async () => {
+    const desk = Flow.list(world).flows.find(({ id }) => id === 'the-desk')!;
+    const path = Flow.pathThrough(world, desk.story);
+    const stops = desk.states!.map(({ step }) => step);
+    const stage = Flow.stage(app, world);
+    const stoodAt: Array<number> = [];
+    const walk = (from: number, at: ReadonlyArray<number>) =>
+      Effect.runPromise(
+        Flow.play(stage, path, {
+          speed: 20,
+          from,
+          stops: at,
+          onProgress: ({ step, isStill }) =>
+            Effect.sync(() => void (isStill && stoodAt.push(step))),
+        }),
+      );
+    const all = walk(0, stops);
+    for (const [index] of stops.entries()) {
+      await expect.poll(() => stoodAt).toEqual(stops.slice(0, index + 1));
+      expect(stage.clock.speed()).toBe(0);
+      stage.clock.setSpeed(20);
+    }
+    expect(await all).toMatchObject({ ok: true });
+
+    stoodAt.length = 0;
+    const last = walk(path.length, stops.slice(-1));
+    await expect.poll(() => stoodAt).toEqual(stops.slice(-1));
+    expect(element.textContent).toContain('Desk');
+    stage.clock.setSpeed(1);
+    expect(await last).toMatchObject({ ok: true });
+  });
+
   it('stands still at an opening that takes time', async () => {
     const told: Array<number> = [];
     const stage = Flow.stage(app, world);

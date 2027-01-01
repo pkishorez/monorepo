@@ -7,7 +7,8 @@ import { stage } from './stage.ts';
 /**
  * Flows: what a person does with the app, from opening it.
  *
- * `place`, `opens`, `make` and `group` write them, as docs/flows.md says.
+ * `place`, `opens`, `make` and `group` write them, as docs/flows.md says. `states`
+ * and `state` write what one component can look like, in the same parts.
  * `list` gives all of a world as plain data, `under` the ids in a group,
  * `following` what may come next, and `pathThrough` the path some ids make.
  * `stage` makes the Stage of an app in a browser, and `play` plays a path on it.
@@ -29,15 +30,18 @@ export type {
   Facts,
   Flows,
   Follows,
+  ComponentState,
   Group,
   Path as FlowPath,
   Place as FlowPlace,
+  States as FlowStates,
   Step as FlowStep,
 } from './flow.ts';
 export type {
   Listed,
   ListedFlow,
   ListedOpening,
+  ListedState,
   ListedStep,
 } from './listed.ts';
 export type { FlowReport, PlayedStep, Progress, Speed, Touch } from './play.ts';
