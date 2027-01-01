@@ -19,7 +19,6 @@ const App = Schema.Struct({
   broken: Schema.Record(Schema.String, Schema.String),
   link: Link,
   stepsLet: Schema.Number,
-  isStill: Schema.Boolean,
   hasSound: Schema.Boolean,
 });
 
@@ -103,13 +102,8 @@ const FLOWS: ListedFlows = {
       name: 'The page',
       depth: 1,
       parent: 'notes',
-      story: ['opens', 'notes/writes', 'writing/saves'],
-      states: [
-        { id: 'empty', name: 'Empty', about: null, step: 0 },
-        { id: 'written', name: 'Written', about: 'Not saved yet', step: 1 },
-        { id: 'saved', name: 'Saved', about: null, step: 2 },
-      ],
-      of: [{ by: 'role', value: 'article' }],
+      story: ['the-page/empty', 'the-page/written', 'the-page/saved'],
+      states: ['Empty', 'Written', 'Saved'],
     },
   ],
   openings: [
@@ -210,7 +204,6 @@ export const session = Fake.make({
     broken: {},
     link: named('notes'),
     stepsLet: 0,
-    isStill: false,
     hasSound: false,
   },
   controls: {
@@ -266,54 +259,37 @@ export const session = Fake.make({
       startOver: () => Effect.void,
       link: () => Stream.map(SubscriptionRef.changes(state), (app) => app.link),
       flows: () => Effect.succeed(FLOWS),
-      playFlow: ({ story, speed, from = 0, stops = [] }) =>
+      playFlow: ({ story, speed, from = 0 }) =>
         Stream.callback((queue) =>
           Queue.into(
             Effect.gen(function* () {
-              const known = [...FLOWS.openings, ...FLOWS.steps];
-              if (!story.every((id) => known.some((one) => one.id === id)))
+              const known = [
+                ...[...FLOWS.openings, ...FLOWS.steps].map(({ id }) => id),
+                ...FLOWS.flows.flatMap((one) => one.story),
+              ];
+              if (!story.every((id) => known.includes(id)))
                 return yield* new FlowRefused({ reason: 'No such step' });
               yield* SubscriptionRef.update(state, (app) => ({
                 ...app,
                 stepsLet: from,
-                isStill: false,
               }));
-              const stand = (step: number) =>
-                Effect.gen(function* () {
-                  if (!stops.includes(step)) return;
-                  yield* SubscriptionRef.update(state, (app) => ({
-                    ...app,
-                    isStill: true,
-                  }));
-                  yield* Queue.offer(queue, {
-                    _tag: 'At',
-                    at: { step, act: null, at: step, isStill: true },
-                  });
-                  yield* Fake.until(state, ({ isStill }) => !isStill);
-                });
               const { broken } = yield* SubscriptionRef.get(state);
               const report = reported(story, broken);
               const last = report.failure?.step ?? story.length - 1;
-              yield* stand(from - 1);
               for (let step = from; step <= last; step++) {
                 yield* Queue.offer(queue, {
                   _tag: 'At',
                   at: { step, act: null, at: step },
                 });
-                if (speed !== 'instant' && stops.length === 0)
+                if (speed !== 'instant')
                   yield* Fake.until(state, ({ stepsLet }) => stepsLet > step);
-                if (step !== report.failure?.step) yield* stand(step);
               }
               yield* Queue.offer(queue, { _tag: 'Ended', report });
             }),
             queue,
           ),
         ),
-      setFlowSpeed: ({ speed }) =>
-        SubscriptionRef.update(state, (app) => ({
-          ...app,
-          isStill: app.isStill && speed === 0,
-        })),
+      setFlowSpeed: () => Effect.void,
       flowSound: () =>
         Effect.map(SubscriptionRef.get(state), ({ hasSound }) => hasSound),
       setFlowSound: ({ isOn }) =>

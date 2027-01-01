@@ -5,7 +5,7 @@ import {
   RemoveFavourite,
 } from '../../../../../../../replica/index.ts';
 import { ModelPickerShape } from './shape.ts';
-import { favouriteNow } from './shared/index.ts';
+import { favouriteNow, firstTab } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const KEPT = {
@@ -15,7 +15,13 @@ const KEPT = {
 };
 
 export const ModelPicker = ModelPickerShape.build({
-  init: () => ({ model: { refused: null } }),
+  init: () => ({ model: { tab: null, refused: null } }),
+  workers: {
+    opened: {
+      while: ({ props }) => props.isOpen,
+      run: ({ send }) => send({ _tag: 'Opened' }),
+    },
+  },
   data: {
     favourites: KnownFavourites.read(({ props }) => ({
       account: props.account.id,
@@ -26,6 +32,8 @@ export const ModelPicker = ModelPickerShape.build({
     SetupPicked: ({ computerId, agentId, settings }) => ({
       emit: { _tag: 'Picked', computerId, agentId, settings },
     }),
+    Opened: (_, self) => ({ model: { tab: firstTab(self) } }),
+    TabPicked: ({ tab }) => ({ model: { tab } }),
     FavouriteSwitched: ({ isOn }, { props }) => {
       const favourite = favouriteNow(props);
       if (favourite === null) return {};

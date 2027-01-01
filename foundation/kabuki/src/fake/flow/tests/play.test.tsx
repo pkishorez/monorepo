@@ -10,7 +10,9 @@ import {
   asks,
   backToTheFirst,
   button,
+  DeskLive,
   DeskView,
+  flows,
   list,
   start,
   startsSlowly,
@@ -240,65 +242,6 @@ describe('playing a Flow', () => {
     expect(stage.clock.now()).toBeGreaterThan(at);
   });
 
-  it('stands still in each state of a component until time goes on, also after the last', async () => {
-    const desk = Flow.list(world).flows.find(({ id }) => id === 'the-desk')!;
-    const path = Flow.pathThrough(world, desk.story);
-    const stops = desk.states!.map(({ step }) => step);
-    const stage = Flow.stage(app, world);
-    const stoodAt: Array<number> = [];
-    const walk = (from: number, at: ReadonlyArray<number>) =>
-      Effect.runPromise(
-        Flow.play(stage, path, {
-          speed: 20,
-          from,
-          stops: at,
-          onProgress: ({ step, isStill }) =>
-            Effect.sync(() => void (isStill && stoodAt.push(step))),
-        }),
-      );
-    const all = walk(0, stops);
-    for (const [index] of stops.entries()) {
-      await expect.poll(() => stoodAt).toEqual(stops.slice(0, index + 1));
-      expect(stage.clock.speed()).toBe(0);
-      stage.clock.setSpeed(20 + index);
-    }
-    expect(await all).toMatchObject({ ok: true });
-
-    stoodAt.length = 0;
-    const last = walk(path.length, stops.slice(-1));
-    await expect.poll(() => stoodAt).toEqual(stops.slice(-1));
-    expect(element.textContent).toContain('Desk');
-    stage.clock.setSpeed(1);
-    expect(await last).toMatchObject({ ok: true });
-  });
-
-  it('gets to the last Step before a stop at once, and shows only that one', async () => {
-    const desk = Flow.list(world).flows.find(({ id }) => id === 'the-desk')!;
-    const path = Flow.pathThrough(world, desk.story);
-    const last = desk.states!.at(-1)!.step;
-    const stage = Flow.stage(app, world);
-    const settingUp = new Set<number>();
-    const watched = new Set<number>();
-    const touched = new Set<string>();
-    const playing = Effect.runPromise(
-      Flow.play(stage, path, {
-        speed: 20,
-        from: last - 2,
-        stops: [last],
-        onProgress: ({ step, isSettingUp }) =>
-          Effect.sync(() => void (isSettingUp ? settingUp : watched).add(step)),
-        onTouch: ({ element: { textContent } }) =>
-          Effect.sync(() => void touched.add(textContent ?? '')),
-      }),
-    );
-    await expect.poll(() => [...watched]).toEqual([last]);
-    await expect.poll(() => stage.clock.speed()).toBe(0);
-    expect([...settingUp]).toEqual([last - 2, last - 1]);
-    expect([...touched]).toEqual(['Back']);
-    stage.clock.setSpeed(20);
-    expect(await playing).toMatchObject({ ok: true });
-  });
-
   it('stands still at an opening that takes time', async () => {
     const told: Array<number> = [];
     const stage = Flow.stage(app, world);
@@ -360,4 +303,64 @@ describe('playing a Flow', () => {
       [false, true],
     ]);
   }, 20_000);
+});
+
+describe('showing a component in its states', () => {
+  const desk = flows['the-desk'];
+
+  const standsIn = (stage: ReturnType<typeof Flow.stage>, from: number) =>
+    Effect.runFork(Flow.play(stage, desk, { speed: 0, from }));
+
+  const field = () => element.querySelector('input')!;
+
+  it('shows each in order, opens the app once, and changes what is there', async () => {
+    const stage = Flow.stage(app, world);
+    const told: Array<number> = [];
+    const report = await Effect.runPromise(
+      Flow.play(stage, desk, {
+        speed: 20,
+        onProgress: ({ step }) => Effect.sync(() => void told.push(step)),
+      }),
+    );
+    expect(report).toMatchObject({ ok: true, failure: null });
+    expect(told).toEqual([0, 1, 2]);
+    expect(element.textContent).toContain('Writing');
+
+    const opened = app.runtime;
+    const empty = standsIn(stage, 0);
+    await expect.poll(() => element.textContent).toContain('Desk');
+    const same = field();
+    await Effect.runPromise(Fiber.interrupt(empty));
+    const typing = standsIn(stage, 1);
+    await expect.poll(() => field().value).toBe('tea');
+    expect(field()).toBe(same);
+    expect(app.runtime).toBe(opened);
+    await Effect.runPromise(Fiber.interrupt(typing));
+  });
+
+  it('answers a tap with the Actor’s own Update, and runs no work', async () => {
+    const stage = Flow.stage(app, world);
+    const typing = standsIn(stage, 1);
+    await expect.poll(() => field()?.value).toBe('tea');
+    element.querySelector('button')!.click();
+    await expect.poll(() => element.textContent).toContain('Writing');
+    stage.clock.forward(60_000);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(element.textContent).not.toContain('About tea');
+    await Effect.runPromise(Fiber.interrupt(typing));
+  });
+
+  it('fails at a state its Actor can’t hold', async () => {
+    const broken = Flow.states('The desk', DeskLive, {
+      at: start,
+      states: [
+        { name: 'Empty' },
+        { name: 'Broken', model: { draft: 3 as never } },
+      ],
+    });
+    const { ok, failure } = await play(broken);
+    expect(ok).toBe(false);
+    expect(failure?.step).toBe(1);
+    expect(failure?.reason).toContain('the Model put at Desk');
+  });
 });

@@ -317,6 +317,22 @@ describe('Composer', () => {
     s.expectRunning('forget');
   });
 
+  it('stops typing when the bar is put away, and folds up for a new recording', () => {
+    const away = start(null, { isShown: false });
+    away
+      .send({ _tag: 'TypingTurned', isOn: true })
+      .resolve('putAway', { _tag: 'TypingTurned', isOn: false });
+    expect(away.model.isTyping).toBe(false);
+    const s = start();
+    s.send({ _tag: 'TypingTurned', isOn: true }).send({
+      _tag: 'Unfolded',
+      isOn: true,
+    });
+    expect(commands(s)).not.toContain('putAway');
+    talking(s);
+    expect(s.model).toMatchObject({ isTyping: false, isUnfolded: false });
+  });
+
   it('records nothing without a microphone', () => {
     const s = start(null, { hasMicrophone: false });
     s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });

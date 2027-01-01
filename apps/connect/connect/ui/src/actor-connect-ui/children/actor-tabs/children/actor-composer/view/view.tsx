@@ -92,6 +92,8 @@ export function Body({
             canSend={maySend}
             isSending={isSending(self)}
             text={model.text}
+            isTyping={model.isTyping}
+            isUnfolded={model.isUnfolded}
             {...saidNow(self)}
             preparing={state._tag === 'Talking' ? state.preparing : null}
             talkId={state._tag === 'Talking' ? state.talkId : null}
@@ -113,6 +115,8 @@ export function Body({
               drop: () => send({ _tag: 'DropAsked' }),
               again: () => send({ _tag: 'WriteAsked' }),
               type: (text) => send({ _tag: 'Typed', text }),
+              typing: (isOn) => send({ _tag: 'TypingTurned', isOn }),
+              unfold: (isOn) => send({ _tag: 'Unfolded', isOn }),
               send: sendNow,
             }}
           />

@@ -4,7 +4,6 @@ import type { SelfOf } from '@kestack/kabuki/types';
 import { AGAIN } from '../../../server/rpc/contract/index.ts';
 import { FlowNotes } from '../../../services/flow-notes/contract/index.ts';
 import { KabukiSession } from '../../../services/kabuki-session/contract/index.ts';
-import { statesPace } from './shared/index.ts';
 import type { FlowsShape } from './shape.ts';
 
 type Self = SelfOf<typeof FlowsShape>;
@@ -41,15 +40,13 @@ export const playStory = (self: Self) => {
     const { model, state } = yield* self.get;
     if (state._tag !== 'Playing') return;
     const { story, speed } = model;
-    const { from, stops, isPaused } = state;
-    const pace = stops.length > 0 ? statesPace({ model }) : speed;
+    const { from, isPaused } = state;
     const session = yield* KabukiSession;
     yield* Stream.runForEach(
       session.playFlow({
         story,
-        speed: isPaused ? 0 : pace,
+        speed: isPaused ? 0 : speed,
         from,
-        stops,
       }),
       (news) => {
         switch (news._tag) {
@@ -84,6 +81,13 @@ export const keepSound = Command.make('keepSound', {
     Effect.flatMap(KabukiSession, (session) =>
       session.setFlowSound(asked),
     ).pipe(Effect.ignoreCause),
+});
+
+export const startOver = Command.make('startOver', {
+  run: () =>
+    Effect.flatMap(KabukiSession, (session) => session.startOver()).pipe(
+      Effect.ignoreCause,
+    ),
 });
 
 export const setSpeed = Command.make('setSpeed', {

@@ -59,7 +59,7 @@ import {
   talksInNewOne,
   undoesAndReturns,
 } from './moving.ts';
-import { bar, reply, stop } from './states.ts';
+import { bar } from './states.ts';
 import { lisbon, manyChats, noChats, noMicrophone } from './openings.ts';
 import {
   asksToSchedule,
@@ -144,8 +144,6 @@ const forTwo = 'And for two people?';
 
 export const flows = Flow.group('Assistant', {
   bar,
-  reply,
-  stop,
   voice: Flow.group('Voice', {
     talking: Flow.group('Talking out loud', {
       'straight-away': Flow.make('Talks, and sends it straight away', [

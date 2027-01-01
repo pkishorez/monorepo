@@ -55,12 +55,8 @@ const LISTED = {
       name: 'The page',
       depth: 1,
       parent: 'notes',
-      story: ['opens', 'writes', 'saves'],
-      states: [
-        { id: 'empty', name: 'Empty', about: null, step: 0 },
-        { id: 'saved', name: 'Saved', about: null, step: 2 },
-      ],
-      of: [{ by: 'role' as const, value: 'article' }],
+      story: ['page/empty', 'page/typed', 'page/saved'],
+      states: ['Empty', 'Typed', 'Saved'],
     },
   ],
   openings: [
@@ -151,14 +147,7 @@ const marked = (at: number, done = at) =>
       at,
       total: 3,
       done: done / 3,
-      isPreparing: false,
     },
-  }) as const;
-
-const preparing = (at: number) =>
-  ({
-    _tag: 'Marked',
-    mark: { ...marked(at).mark, isPreparing: true },
   }) as const;
 
 const started = { _tag: 'Started' } as const;
@@ -169,7 +158,7 @@ const ended = (isOk: boolean) =>
 const plays = (s: Steps<typeof Flows>, id = 'notes/saves') =>
   s
     .send({ _tag: 'PickPlayed', id })
-    .emitted(preparing(0))
+    .emitted(marked(0))
     .emitted(started)
     .expectRunning('story');
 
@@ -313,7 +302,7 @@ describe('What an agent changed', () => {
       s.send({ _tag: 'SpeedPicked', speed: 1 })
         .send({ _tag: 'Left' })
         .send({ _tag: 'PickPlayed', id: 'notes/saves' })
-        .emitted(preparing(0))
+        .emitted(marked(0))
         .emitted(started)
         .send({ _tag: 'Ended', report: report() })
         .emitted(ended(true))
@@ -333,7 +322,7 @@ describe('One after another', () => {
         .emitted(ended(true))
         .expectRunning('keepSeen')
         .resolve('rest', { _tag: 'Rested' })
-        .emitted(preparing(0))
+        .emitted(marked(0))
         .expectRunning('story');
       expect(s.model.flow).toBe('notes/drops');
       expect(nextFlow(seen(s))).toBeNull();
@@ -367,7 +356,7 @@ describe('One after another', () => {
     story((s) => {
       plays(s)
         .send({ _tag: 'NextPlayed' })
-        .emitted(preparing(0))
+        .emitted(marked(0))
         .emitted(started)
         .expectRunning('story');
       expect(s.model.flow).toBe('notes/drops');
@@ -391,7 +380,7 @@ describe('Playing', () => {
       expect(s.state).toEqual({ _tag: 'Idle' });
       expect(marks(s)).toEqual(['None', 'None', 'None']);
       s.send({ _tag: 'Played' })
-        .emitted(preparing(0))
+        .emitted(marked(0))
         .emitted(started)
         .send({ _tag: 'Ended', report: report(1) })
         .emitted(ended(false))
@@ -418,7 +407,7 @@ describe('Playing', () => {
         _tag: 'Reached',
         at: { step: 0, act: null, at: 0, isSettingUp: true },
       })
-        .emitted(preparing(0))
+        .emitted(marked(0))
         .send({ _tag: 'Paused' });
       expect(flowSaid(seen(s))).toBe('Step 1 of 3');
       expect(s.state).toMatchObject({ isPaused: true });
@@ -453,7 +442,7 @@ describe('Playing', () => {
         .send(at(2))
         .emitted(marked(2))
         .send(goesTo(1))
-        .emitted(preparing(1))
+        .emitted(marked(1))
         .emitted(started);
       expect(s.state).toMatchObject({ from: 1, at: null, isPaused: false });
       expect(marks(s)).toEqual(['Done', 'Now', 'None']);
@@ -463,7 +452,7 @@ describe('Playing', () => {
         .send(goesTo(7));
       expect(s.state).toEqual({ _tag: 'Idle' });
       s.send(goesTo(2))
-        .emitted(preparing(2))
+        .emitted(marked(2))
         .emitted(started)
         .expectRunning('story');
       expect(marks(s)).toEqual(['Done', 'Done', 'Now']);
@@ -477,7 +466,7 @@ describe('Playing', () => {
         .send({ _tag: 'Paused' })
         .resolve('setSpeed', undefined)
         .send(goesTo(2))
-        .emitted(preparing(2))
+        .emitted(marked(2))
         .emitted(started);
       expect(s.state).toMatchObject({ from: 2, isPaused: true });
       s.send({ _tag: 'Resumed' }).emitted(started).send({ _tag: 'Paused' });
@@ -508,24 +497,24 @@ describe('Playing', () => {
 describe('The states of a component', () => {
   const PAGE = 'notes/page';
 
-  const isIn = (at: number, done: number, isPreparing = false) =>
-    ({
-      _tag: 'Marked',
-      mark: { _tag: 'Playing', at, total: 2, done: done / 2, isPreparing },
-    }) as const;
+  const isIn = (at: number) => marked(at, at + 1);
 
-  const still = (step: number) =>
-    ({
-      _tag: 'Reached',
-      at: { step, act: null, at: step, isStill: true },
-    }) as const;
+  const goes = (to: number) => ({ _tag: 'Sought', to }) as const;
 
-  const picks = (s: Steps<typeof Flows>, to: number) =>
-    s
-      .send({ _tag: 'FlowOpened', id: PAGE })
-      .send({ _tag: 'Sought', to })
-      .emitted(isIn(to, to, true))
-      .expectRunning('story');
+  const sets = (s: Steps<typeof Flows>, speed: number) => {
+    expect(s.running).toContainEqual({
+      kind: 'command',
+      name: 'setSpeed',
+      args: { speed },
+    });
+    s.resolve('setSpeed', undefined);
+  };
+
+  const flaggedPage = {
+    ...noted,
+    notes: { flagged: { at: 7, flows: [PAGE] }, tested: {} },
+    seen: [],
+  };
 
   it('have a tab of their own, unfolded, apart from the flows', () =>
     story((s) => {
@@ -538,95 +527,77 @@ describe('The states of a component', () => {
       expect(names()).toEqual(['Notes', 'saves', 'drops']);
     }));
 
-  it('are each played when picked, and the card never makes way for the app alone', () =>
+  it('are each shown when picked, and stay until told to go on', () =>
     story((s) => {
-      picks(s, 1);
-      expect(s.state).toMatchObject({ from: 1, stops: [2] });
-      expect(marks(s)).toEqual(['Done', 'Now']);
-      s.send({ _tag: 'Sought', to: 0 }).emitted(isIn(0, 0, true));
-      expect(s.state).toMatchObject({ from: 0, stops: [0, 2] });
+      s.send({ _tag: 'FlowOpened', id: PAGE })
+        .send(goes(1))
+        .emitted(isIn(1))
+        .expectRunning('story');
+      expect(s.state).toMatchObject({ from: 1, isPaused: true });
+      expect(marks(s)).toEqual(['Done', 'Now', 'None']);
+      s.send(at(1)).emitted(isIn(1)).send({ _tag: 'Resumed' }).emitted(isIn(2));
+      expect(s.state).toMatchObject({ from: 2, isPaused: false });
+      s.send(at(2)).emitted(isIn(2)).send(goes(0)).emitted(isIn(0));
+      expect(s.state).toMatchObject({ from: 0, isPaused: true });
+      s.send(at(0)).emitted(isIn(0)).send(goes(2)).emitted(isIn(2));
+      s.send({ _tag: 'Resumed' }).emitted(isIn(0));
+      expect(s.state).toMatchObject({ from: 0, isPaused: false });
       s.expectRunning('story');
     }));
 
-  it('go on to the next when told to, and play the last change again', () =>
+  it('play over and over, and are ticked off once all were shown', () =>
     story((s) => {
-      picks(s, 0)
-        .send(still(0))
-        .emitted(isIn(0, 1))
-        .send({ _tag: 'NextPlayed' })
-        .emitted(isIn(1, 1));
-      expect(s.running).toContainEqual({
-        kind: 'command',
-        name: 'setSpeed',
-        args: { speed: 1 },
-      });
-      expect(flowSaid(seen(s))).toBe('2 of 2');
-      s.resolve('setSpeed', undefined).send(still(2)).emitted(isIn(1, 2));
-      expect(flowSaid(seen(s))).toBe('2 of 2');
-      s.send({ _tag: 'Played' }).emitted(isIn(1, 1, true));
-      expect(s.state).toMatchObject({ from: 1, stops: [2] });
-      s.send({ _tag: 'Stopped' }).emitted(unmarked);
-      expect(s.model.flow).toBe(PAGE);
-    }));
-
-  it('play at the speed picked, which never wakes one that stands still', () =>
-    story((s) => {
-      picks(s, 0);
-      const { run } = s.state as { run: number };
-      s.send({ _tag: 'SpeedPicked', speed: 2 }).emitted(isIn(0, 0, true));
-      expect(s.state).toMatchObject({ run: 1 - run, from: 0, stops: [0, 2] });
-      s.send(still(0))
-        .emitted(isIn(0, 1))
-        .send({ _tag: 'SpeedPicked', speed: 0.5 });
-      expect(s.running.map(({ name }) => name)).not.toContain('setSpeed');
-      s.send({ _tag: 'NextPlayed' }).emitted(isIn(1, 1));
-      const sets = (speed: number) =>
-        expect(s.running).toContainEqual({
-          kind: 'command',
-          name: 'setSpeed',
-          args: { speed },
-        });
-      sets(0.5);
-      s.resolve('setSpeed', undefined).send({ _tag: 'SpeedPicked', speed: 3 });
-      sets(3);
-      s.resolve('setSpeed', undefined);
-    }));
-
-  it('are not ticked off when only the last was looked at', () =>
-    story((s) => {
-      s.resolve('notes', {
-        ...noted,
-        notes: { flagged: { at: 7, flows: [PAGE] }, tested: {} },
-        seen: [],
-      });
-      picks(s, 1).send(still(2)).emitted(isIn(1, 2));
+      s.resolve('notes', flaggedPage);
+      s.send({ _tag: 'FlowOpened', id: PAGE })
+        .send(goes(1))
+        .emitted(isIn(1))
+        .send({ _tag: 'Resumed' })
+        .emitted(isIn(2))
+        .send({ _tag: 'Ended', report: report() })
+        .emitted(isIn(0));
       expect(s.model.seen).toEqual([]);
-      s.send({ _tag: 'Sought', to: 0 })
-        .emitted(isIn(0, 0, true))
-        .send(still(0))
-        .emitted(isIn(0, 1))
+      s.send({ _tag: 'Ended', report: report() })
+        .emitted(isIn(0))
         .expectRunning('keepSeen');
       expect(s.model.seen).toEqual([PAGE]);
+      expect(playing(s)).toEqual(['story']);
+      expect(flowSaid(seen(s))).toBe('1 of 3');
     }));
 
-  it('go through them all by themselves, and then are ticked off', () =>
+  it('are never shown at Instant, and keep to the speed picked', () =>
     story((s) => {
-      s.resolve('notes', {
-        ...noted,
-        notes: { flagged: { at: 7, flows: [PAGE] }, tested: {} },
-        seen: [],
-      })
+      s.send({ _tag: 'SpeedPicked', speed: 'instant' })
         .send({ _tag: 'PickPlayed', id: PAGE })
-        .emitted(isIn(0, 0, true))
-        .send(still(0))
-        .emitted(isIn(0, 1))
-        .resolve('rest', { _tag: 'Rested' })
-        .emitted(isIn(1, 1))
-        .resolve('setSpeed', undefined);
-      expect(s.model.seen).toEqual([]);
-      s.send(still(2)).emitted(isIn(1, 2)).expectRunning('keepSeen');
-      expect(s.model.seen).toEqual([PAGE]);
+        .emitted(isIn(0));
+      expect(s.model.speed).toBe(1);
+      s.send(at(0)).emitted(isIn(0)).send({ _tag: 'SpeedPicked', speed: 2 });
+      sets(s, 2);
+      s.send({ _tag: 'Paused' });
+      sets(s, 0);
+      s.send({ _tag: 'SpeedPicked', speed: 3 });
       expect(playing(s)).toEqual(['story']);
+    }));
+
+  it('leave the app as it opens once they stop, and when one can’t be shown', () =>
+    story((s) => {
+      const begins = () =>
+        s.send({ _tag: 'PickPlayed', id: PAGE }).emitted(isIn(0));
+      begins()
+        .send({ _tag: 'Stopped' })
+        .emitted(unmarked)
+        .expectRunning('startOver')
+        .resolve('startOver', undefined);
+      expect(s.model.flow).toBe(PAGE);
+      begins()
+        .send({ _tag: 'Left' })
+        .emitted(unmarked)
+        .expectRunning('startOver')
+        .resolve('startOver', undefined);
+      begins()
+        .send({ _tag: 'Ended', report: report(1) })
+        .emitted(ended(false))
+        .expectRunning('startOver');
+      expect(marks(s)).toEqual(['Done', 'Failed', 'None']);
     }));
 });
 
@@ -666,44 +637,5 @@ describe('its rules', () => {
         },
       ).closed,
     ).toBe(true);
-  });
-
-  it('rests only in a state it stands still in, never closed as each change is one more Command', () => {
-    expect(() =>
-      Story.explore(
-        Flows,
-        {},
-        {
-          messages: [
-            { _tag: 'FlowsListed', listed: LISTED },
-            { _tag: 'TabPicked', tab: 'states' },
-            { _tag: 'PickPlayed', id: 'notes/page' },
-            { _tag: 'Sought', to: 1 },
-            { _tag: 'Played' },
-            { _tag: 'NextPlayed' },
-            { _tag: 'Rested' },
-            { _tag: 'Paused' },
-            { _tag: 'Resumed' },
-            { _tag: 'SpeedPicked', speed: 2 },
-            { _tag: 'AutoplayTurned', isOn: false },
-            { _tag: 'Stopped' },
-            { _tag: 'Left' },
-            { _tag: 'Refused', why: 'gone' },
-            {
-              _tag: 'Reached',
-              at: { step: 0, act: null, at: 0, isStill: true },
-            },
-            {
-              _tag: 'Reached',
-              at: { step: 2, act: null, at: 2, isStill: true },
-            },
-          ],
-          invariant: ({ running, state }) =>
-            running.every(({ name }) => name !== 'rest') ||
-            (state._tag === 'Playing' && state.at?.isStill === true),
-          depth: 7,
-        },
-      ),
-    ).not.toThrow();
   });
 });

@@ -6,7 +6,6 @@ export const Mark = Schema.TaggedUnion({
     at: Schema.Number,
     total: Schema.Number,
     done: Schema.Number,
-    isPreparing: Schema.Boolean,
   },
   Ended: { isOk: Schema.Boolean },
 });

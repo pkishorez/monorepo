@@ -63,35 +63,19 @@ const keepsTheContract = (layer: Layer.Layer<KabukiSession>) => {
       }).pipe(Effect.provide(layer)),
     ));
 
-  it('stands still in each state of a component, from the one asked for, until given a speed', () =>
+  it('shows a component in each of its states, from the one asked for', () =>
     Effect.runPromise(
       Effect.gen(function* () {
-        const { flows, playFlow, setFlowSpeed } = yield* KabukiSession;
-        const { story, states = [] } = (yield* flows()).flows.find(
+        const { flows, playFlow } = yield* KabukiSession;
+        const { story } = (yield* flows()).flows.find(
           ({ kind }) => kind === 'states',
         )!;
-        const stops = states.map(({ step }) => step).slice(1);
-        const news = yield* playFlow({
-          story,
-          speed: 1,
-          from: stops[0]! + 1,
-          stops,
-        }).pipe(
-          Stream.tap((one) =>
-            one._tag === 'At' && one.at.isStill
-              ? setFlowSpeed({ speed: 20 })
-              : Effect.void,
-          ),
-          Stream.filter(
-            (one) =>
-              one._tag === 'Ended' ||
-              (one._tag === 'At' && one.at.isStill === true),
-          ),
-          Stream.runCollect,
+        const news = yield* Stream.runCollect(
+          playFlow({ story, speed: 'instant', from: 1 }),
         );
         expect(
           [...news].map((one) => (one._tag === 'At' ? one.at.step : one._tag)),
-        ).toEqual([...stops, 'Ended']);
+        ).toEqual([1, 2, 'Ended']);
       }).pipe(Effect.provide(layer)),
     ));
 };

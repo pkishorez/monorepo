@@ -57,8 +57,6 @@ export const whileWriting = (chat: Chat) =>
 export const onCard = ({ prompt }: Chat) =>
   Flow.place(Assistant, `the open card of “${prompt}”`, inChat({ prompt }).is);
 
-export type BarState = Lowercase<Face>;
-
 const saying = (what: string, face: Face) => ({
   forNew: Flow.place(
     Composer,
@@ -82,16 +80,6 @@ const saying = (what: string, face: Face) => ({
 export const talking = saying('while you talk', 'Talking');
 
 export const words = saying('with words not sent yet', 'Words');
-
-export const finishing = saying(
-  'while the words are written down',
-  'Finishing',
-);
-
-export const rewriting = saying(
-  'while the words are written down again',
-  'Rewriting',
-);
 
 export const unwritten = saying('with words not written down', 'Unwritten');
 

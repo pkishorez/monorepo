@@ -1,6 +1,9 @@
 import { View } from '@kestack/kabuki/react';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import type { FlowReport } from '../../../server/rpc/session/contract/index.ts';
+import type {
+  FlowReport,
+  FlowSpeed,
+} from '../../../server/rpc/session/contract/index.ts';
 import {
   keepSeen,
   keepSound,
@@ -10,14 +13,13 @@ import {
   readSound,
   rest,
   setSpeed,
+  startOver,
 } from './effects.ts';
 import { FlowsShape } from './shape.ts';
 import {
   canGoOnWith,
   currentStep,
   firstIn,
-  goingOn,
-  hasNextState,
   flowOfRow,
   flowStory,
   isComponent,
@@ -25,20 +27,17 @@ import {
   isGroup,
   isPreparing,
   isResting,
-  isSeenThrough,
-  statesStood,
   isStep,
-  isStill,
   listOfRow,
   markPlaying,
   nextFlow,
-  playedFrom,
-  statesPace,
   tabOf,
 } from './shared/index.ts';
 import { Body, Strip } from './view/index.ts';
 
 type Data = InstanceOf<typeof FlowsShape>;
+
+type Playing = InstanceOf<typeof FlowsShape, 'Playing'>;
 
 const unmarked = { _tag: 'Marked', mark: { _tag: 'Nothing' } } as const;
 
@@ -51,7 +50,6 @@ const NO_STORY = {
   story: [],
   flow: null,
   within: null,
-  stood: [],
   isAutoplay: false,
 };
 
@@ -62,35 +60,34 @@ interface Going {
 
 const START: Going = { run: 0, isPaused: false };
 
+const upNext = ({ state }: Playing): Going => ({
+  run: 1 - state.run,
+  isPaused: false,
+});
+
 const startPlaying = (self: Data, at: number, going: Going) => {
   const state = {
     _tag: 'Playing' as const,
     ...going,
-    ...playedFrom(self, at),
+    from: at,
     at: null,
   };
   return { state, model: FRESH, emit: markPlaying({ ...self, state }) };
 };
 
-const byPerson = <Playing extends ReturnType<typeof startPlaying>>(
-  playing: Playing,
-) => ({
-  ...playing,
-  emit:
-    playing.state.stops.length > 0 ? [playing.emit] : [playing.emit, started],
-});
+const byPerson = <Started extends ReturnType<typeof startPlaying>>(
+  playing: Started,
+) => ({ ...playing, emit: [playing.emit, started] });
+
+const watched = (speed: FlowSpeed) => (speed === 'instant' ? 1 : speed);
 
 const goTo = (self: Data, to: number, going: Going) => {
   if (!isStep(self, to)) return {};
-  if (isComponent(self)) {
-    const playing = startPlaying(self, to, going);
-    return { ...playing, model: { ...FRESH, isAutoplay: false } };
-  }
-  const { speed } = self.model;
-  return byPerson({
+  const playing = {
     ...startPlaying(self, to, going),
-    model: { ...FRESH, speed: speed === 'instant' ? 1 : speed },
-  });
+    model: { ...FRESH, speed: watched(self.model.speed) },
+  };
+  return isComponent(self) ? playing : byPerson(playing);
 };
 
 const playFlow = (
@@ -106,7 +103,6 @@ const playFlow = (
     ...self.model,
     ...FRESH,
     ...opened,
-    stood: [],
     tab: tabOf(self, opened.flow),
     story: flowStory(self, opened.flow),
   };
@@ -124,17 +120,9 @@ const playNext = (self: Data, run: number) => {
     : playFlow(self, { flow: next.id, within, isAutoplay }, run);
 };
 
-const goOn = (self: InstanceOf<typeof FlowsShape, 'Playing'>) => {
-  const run = 1 - self.state.run;
-  if (!hasNextState(self)) return playNext(self, run);
-  if (!isStill(self))
-    return startPlaying(self, currentStep(self) + 1, { run, isPaused: false });
-  const state = goingOn(self);
-  return {
-    state,
-    emit: markPlaying({ ...self, state }),
-    command: setSpeed({ speed: statesPace(self) }),
-  };
+const nextByPerson = (self: Data, run: number) => {
+  const playing = isComponent(self) ? null : playNext(self, run);
+  return playing === null ? {} : byPerson(playing);
 };
 
 const ticking = (self: Data, id: string, isSeen: boolean) => {
@@ -148,19 +136,25 @@ const ticking = (self: Data, id: string, isSeen: boolean) => {
   };
 };
 
-const ending = (self: Data, report: FlowReport) => {
-  const { flow, speed, results } = self.model;
-  const isWatched =
-    flow !== null && report.ok && speed !== 'instant' && isFlagged(self, flow);
-  const ticked = isWatched ? ticking(self, flow, true) : {};
+const remembered = (self: Data, report: FlowReport) => {
+  const { flow, speed, results, seen } = self.model;
+  if (flow === null) return { model: {} };
+  const isWatched = report.ok && speed !== 'instant' && isFlagged(self, flow);
+  const ticked =
+    isWatched && !seen.includes(flow) ? ticking(self, flow, true) : {};
   return {
     ...ticked,
+    model: { ...ticked.model, results: { ...results, [flow]: report } },
+  };
+};
+
+const ending = (self: Data, report: FlowReport) => {
+  const kept = remembered(self, report);
+  return {
+    ...kept,
+    ...(isComponent(self) && { command: startOver() }),
     state: { _tag: 'Idle' as const },
-    model: {
-      ...ticked.model,
-      report,
-      ...(flow !== null && { results: { ...results, [flow]: report } }),
-    },
+    model: { ...kept.model, report },
     emit: {
       _tag: 'Marked' as const,
       mark: { _tag: 'Ended' as const, isOk: report.ok },
@@ -168,23 +162,19 @@ const ending = (self: Data, report: FlowReport) => {
   };
 };
 
-const seenThrough = (self: Data, flow: string) => {
-  const ticked = isFlagged(self, flow) ? ticking(self, flow, true) : {};
-  const passed: FlowReport = { ok: true, steps: [], failure: null };
-  return {
-    ...ticked,
-    model: {
-      ...ticked.model,
-      results: { ...self.model.results, [flow]: passed },
-    },
-  };
+const shownAgain = (self: Playing, report: FlowReport) => {
+  const again = startPlaying(self, 0, upNext(self));
+  const kept = self.state.from === 0 ? remembered(self, report) : { model: {} };
+  return { ...again, ...kept, model: { ...again.model, ...kept.model } };
 };
 
-const paced = (
-  self: InstanceOf<typeof FlowsShape, 'Playing'>,
-  speed: number,
-  isPaused: boolean,
-) => ({
+const stopping = (self: Data) => ({
+  state: { _tag: 'Idle' as const },
+  emit: unmarked,
+  ...(isComponent(self) && { command: startOver() }),
+});
+
+const paced = (self: Playing, speed: number, isPaused: boolean) => ({
   state: {
     ...self.state,
     isPaused,
@@ -194,26 +184,6 @@ const paced = (
     command: setSpeed({ speed: isPaused ? 0 : speed }),
   }),
 });
-
-const replayed = (self: InstanceOf<typeof FlowsShape, 'Playing'>) =>
-  startPlaying(self, currentStep(self), {
-    run: 1 - self.state.run,
-    isPaused: false,
-  });
-
-const statesAtSpeed = (
-  self: InstanceOf<typeof FlowsShape, 'Playing'>,
-  speed: number,
-) => {
-  if (isPreparing(self)) {
-    const again = replayed(self);
-    return { ...again, model: { ...again.model, speed } };
-  }
-  return {
-    model: { speed },
-    ...(!isStill(self) && { command: setSpeed({ speed }) }),
-  };
-};
 
 export const Flows = FlowsShape.build({
   init: () => ({
@@ -292,82 +262,61 @@ export const Flows = FlowsShape.build({
         PickPlayed: ({ id }, self) => {
           const flow = firstIn(self, id);
           if (flow === undefined) return {};
-          const isAll = isGroup(self, id);
-          const isAutoplay = isAll || tabOf(self, flow) === 'states';
-          const within = isAll ? id : listOfRow(id);
-          return byPerson(playFlow(self, { flow, within, isAutoplay }, 0));
+          const isAutoplay = isGroup(self, id);
+          const within = isAutoplay ? id : listOfRow(id);
+          const playing = playFlow(self, { flow, within, isAutoplay }, 0);
+          const { model } = playing;
+          return tabOf(self, flow) === 'states'
+            ? { ...playing, model: { ...model, speed: watched(model.speed) } }
+            : byPerson(playing);
         },
-        NextPlayed: (_, self) => {
-          const playing = playNext(self, 0);
-          return playing === null ? {} : byPerson(playing);
-        },
+        NextPlayed: (_, self) => nextByPerson(self, 0),
         Rested: (_, self) => playNext(self, 0) ?? {},
         SpeedPicked: ({ speed }) => ({ model: { speed } }),
-        Played: (_, self) =>
-          isComponent(self)
-            ? {
-                ...startPlaying(self, 0, START),
-                model: { ...FRESH, isAutoplay: true },
-              }
-            : goTo(self, 0, START),
-        Sought: ({ to }, self) => goTo(self, to, START),
+        Played: (_, self) => goTo(self, 0, START),
+        Sought: ({ to }, self) =>
+          goTo(self, to, { run: 0, isPaused: isComponent(self) }),
       },
     },
     Playing: {
       on: {
         Reached: ({ at }, self) => {
           const state = { ...self.state, at };
-          const now = { ...self, state };
-          const { flow } = self.model;
-          const through =
-            flow !== null && isSeenThrough(now) ? seenThrough(now, flow) : null;
-          return {
-            ...through,
-            model: { ...through?.model, stood: statesStood(now) },
-            state,
-            emit: markPlaying(now),
-          };
+          return { state, emit: markPlaying({ ...self, state }) };
         },
         Sought: ({ to }, self) =>
           goTo(self, to, {
             run: 1 - self.state.run,
-            isPaused: self.state.isPaused,
+            isPaused: isComponent(self) || self.state.isPaused,
           }),
-        Played: (_, self) => (isComponent(self) ? replayed(self) : {}),
-        SpeedPicked: ({ speed }, self) => {
-          if (speed === 'instant') return {};
-          if (isComponent(self)) return statesAtSpeed(self, speed);
-          if (self.model.speed === 'instant') return {};
-          return {
-            model: { speed },
-            ...(!self.state.isPaused && paced(self, speed, false)),
-          };
-        },
+        SpeedPicked: ({ speed }, self) =>
+          speed === 'instant' || self.model.speed === 'instant'
+            ? {}
+            : {
+                model: { speed },
+                ...(!self.state.isPaused && paced(self, speed, false)),
+              },
         Paused: (_, self) =>
-          isComponent(self) || self.model.speed === 'instant'
+          self.model.speed === 'instant'
             ? {}
             : paced(self, self.model.speed, true),
-        Resumed: (_, self) =>
-          isComponent(self) || self.model.speed === 'instant'
-            ? {}
-            : { ...paced(self, self.model.speed, false), emit: started },
-        NextPlayed: (_, self) => {
-          if (isComponent(self)) return goOn(self) ?? {};
-          const playing = playNext(self, 1 - self.state.run);
-          return playing === null ? {} : byPerson(playing);
+        Resumed: (_, self) => {
+          const { speed, story } = self.model;
+          if (speed === 'instant') return {};
+          return isComponent(self)
+            ? goTo(self, (currentStep(self) + 1) % story.length, upNext(self))
+            : { ...paced(self, speed, false), emit: started };
         },
-        Rested: (_, self) => (isComponent(self) ? (goOn(self) ?? {}) : {}),
-        Stopped: () => ({
-          state: { _tag: 'Idle' },
+        NextPlayed: (_, self) => nextByPerson(self, 1 - self.state.run),
+        Stopped: (_, self) => ({
+          ...stopping(self),
           model: { isAutoplay: false },
-          emit: unmarked,
         }),
-        Left: () => ({
-          state: { _tag: 'Idle' },
-          model: NO_STORY,
-          emit: unmarked,
-        }),
-        Ended: ({ report }, self) => ending(self, report),
+        Left: (_, self) => ({ ...stopping(self), model: NO_STORY }),
+        Ended: ({ report }, self) =>
+          isComponent(self) && report.ok
+            ? shownAgain(self, report)
+            : ending(self, report),
         Refused: ({ why }, self) =>
           ending(self, {
             ok: false,

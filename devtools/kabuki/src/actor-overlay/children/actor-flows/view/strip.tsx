@@ -1,4 +1,4 @@
-import { ChevronLeftIcon } from 'lucide-react';
+import { ChevronLeftIcon, PauseIcon, PlayIcon } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -7,15 +7,15 @@ import {
   SegmentedControlItem,
 } from '@kestack/web-platform/ui/components/segmented-control';
 import {
-  componentShown,
   currentStep,
   flowName,
   flowSaid,
+  isInStates,
+  isPaused,
   partRows,
 } from '../shared/index.ts';
 import type { FlowsShape } from '../shape.ts';
 import { Speed } from './speed.tsx';
-import { StatesPlayer } from './states-player.tsx';
 
 type Self = ViewPropsOf<typeof FlowsShape>;
 
@@ -55,7 +55,8 @@ function States(self: Self) {
 }
 
 export function Strip(self: Self) {
-  if (componentShown(self) === null) return null;
+  if (!isInStates(self)) return null;
+  const paused = isPaused(self);
   return (
     <div className="flex flex-col gap-2 p-3 pt-1">
       <div className="flex h-11 items-center gap-1 pe-(--close-room,0px)">
@@ -75,10 +76,17 @@ export function Strip(self: Self) {
         >
           {flowSaid(self)}
         </span>
-        <Speed {...self} className="ms-auto w-24" />
+        <Speed {...self} className="ms-auto w-20" />
+        <Button
+          size="icon"
+          aria-label={paused ? 'Play' : 'Pause'}
+          title={paused ? 'Play' : 'Pause'}
+          onClick={() => self.send({ _tag: paused ? 'Resumed' : 'Paused' })}
+        >
+          {paused ? <PlayIcon aria-hidden /> : <PauseIcon aria-hidden />}
+        </Button>
       </div>
       <States {...self} />
-      <StatesPlayer {...self} />
     </div>
   );
 }

@@ -40,7 +40,9 @@ from the one before.
 
 **A Snapshot is drawn through a Runtime in `mode: 'snapshot'`.** Its
 Instances never change and nothing can be Sent to them, so a View draws a
-live app and a past Snapshot with the same code.
+live app and a past Snapshot with the same code. Only an app told
+`seek(snapshot, { answers: true })` plays what is Sent in it, and its Emits, with no
+Worker or Command: how component states answer a tap.
 
 ## The app
 

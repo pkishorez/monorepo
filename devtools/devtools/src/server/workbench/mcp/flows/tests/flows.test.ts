@@ -56,11 +56,7 @@ const listed: ListedFlows = {
     {
       ...flow('orders/till', 'The till', 1),
       kind: 'states' as const,
-      states: [
-        { id: 'open', name: 'Open', about: null, step: 1 },
-        { id: 'shut', name: 'Shut', about: null, step: 2 },
-      ],
-      of: [{ by: 'role' as const, value: 'form' }],
+      states: ['Open', 'Shut'],
     },
     group('people', 'People'),
     group('people/in', 'Signing in', 'people'),

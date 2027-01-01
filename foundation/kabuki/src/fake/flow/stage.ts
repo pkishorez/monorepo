@@ -1,5 +1,5 @@
 import { Clock, Context, Effect, Layer, Scheduler } from 'effect';
-import type { Runtime } from '../../core/index.ts';
+import type { Runtime, Snapshot } from '../../core/index.ts';
 import { makeClock } from '../clock.ts';
 import type { WorldClock } from '../clock.ts';
 import { makeQueue } from '../queue.ts';
@@ -34,6 +34,10 @@ export interface FlowStage {
   ) => Effect.Effect<Runtime<any>, string>;
   /** Draws the app `open` opened. */
   readonly draw: () => void;
+  /** Draws a Snapshot over it, where a tap is answered and no work runs. */
+  readonly look: (snapshot: Snapshot<any>) => void;
+  /** The app as it is open now. */
+  readonly runtime: () => Runtime<any> | null;
 }
 
 /** What a Stage needs of the app: its `AppRuntime`, as `@kestack/kabuki/app` gives it. */
@@ -45,6 +49,8 @@ export interface Reopens {
     readonly drawn?: boolean;
   }): Promise<Runtime<any>>;
   draw(): void;
+  readonly runtime: Runtime<any> | null;
+  seek(snapshot: Snapshot<any>, options: { readonly answers: boolean }): void;
 }
 
 const messageOf = (error: unknown) =>
@@ -75,6 +81,8 @@ export const stage = (app: Reopens, world: Controlled): FlowStage => {
     queue,
     clock,
     draw: () => app.draw(),
+    look: (snapshot) => app.seek(snapshot, { answers: true }),
+    runtime: () => app.runtime,
     ...(typeof document === 'undefined' ? {} : { screen: document }),
     open: (before) =>
       Effect.gen(function* () {

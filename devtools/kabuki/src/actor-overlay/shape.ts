@@ -7,7 +7,7 @@ import { Kept, Mark, Place } from './shared/index.ts';
 
 export const OverlayShape = Actor.define('Overlay', {
   description:
-    'The Flows of an app on its fakes and the states of its components, in a card over the app, and the floating button that shows and hides it; while states play, a strip with the component lit',
+    'The Flows of an app on its fakes and the states of its components, in a card over the app, and the floating button that shows and hides it; while states play, a strip with their names',
   requires: [KabukiSession, FlowNotes, Page],
   input: {
     ...Kept.fields,

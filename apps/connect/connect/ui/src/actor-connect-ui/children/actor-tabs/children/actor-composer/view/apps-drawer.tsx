@@ -39,7 +39,7 @@ export function AppsDrawer({
         if (!open) onClose();
       }}
     >
-      <DrawerContent hasClose={false}>
+      <DrawerContent hasClose={false} finalFocus="[data-opens=apps]">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <DrawerTitle className="py-0 pr-0 text-title">Apps</DrawerTitle>

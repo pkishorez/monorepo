@@ -363,7 +363,7 @@ What a person does with the app, from opening it to where the story ends, as `Fl
 _Avoid_: scenario (that is the real apps together), journey, Scene and Move (its old names)
 
 **Component states**:
-One component of an app in each state it can be in, in order, as `Flow.states` makes them of `Flow.state`s: a name, where it is on the screen, and the Steps to each state. They stand among the Flows, and played Instant they are a test. Flow asks whether a person can do something; these ask whether one piece looks and moves right.
+One Actor in each state it can be in, in order, as `Flow.states` makes them: a name, and what differs in its Model, State, Props or Children. They stand among the Flows, and played Instant they are a test. Flow asks whether a person can do something; these ask whether one piece looks and moves right.
 _Avoid_: State alone (an Actor's), variants, Case, Scene
 
 **Place**:

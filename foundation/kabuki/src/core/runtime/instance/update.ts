@@ -10,6 +10,7 @@ import type { Change, Instance, Path, Snapshot } from '../../snapshot/index.ts';
 import type { DataSetEntry, From, MessageEntry } from '../../snapshot/index.ts';
 import { commit, plan } from './children.ts';
 import type { Plan } from './children.ts';
+import { listOf } from './instance.ts';
 import type { Live } from './instance.ts';
 
 /** What came of one entry played on an Instance. */
@@ -173,6 +174,35 @@ export const keep = (live: Live, entry: DataSetEntry): Played => {
     ),
     { outcome: 'handled', ...NOTHING },
   );
+};
+
+/** What an Instance is to hold in place of what it holds: each part left out stays. */
+export interface Put {
+  readonly model?: object | undefined;
+  readonly state?: Tagged | undefined;
+  readonly props?: unknown;
+  /** The same for its Children, by their slots. */
+  readonly children?: { readonly [slot: string]: Put | undefined } | undefined;
+}
+
+export const put = (live: Live, given: Put): void => {
+  const { definition } = live;
+  const model = merged(live.model, given.model);
+  const state = given.state ?? live.state;
+  const props = merged(live.props, given.props);
+  definition.check.model(model, () => `the Model put at ${live.path}`);
+  definition.check.state(state, () => `the State put at ${live.path}`);
+  definition.check.props(props, () => `the Props put at ${live.path}`);
+  const isElsewhere = state._tag !== live.state._tag;
+  commit(plan(live, { model, state, props, kept: live.kept }, isElsewhere));
+  for (const [slot, below] of Object.entries(given.children ?? {})) {
+    const [child] = listOf(live.children[slot]);
+    if (child === undefined)
+      throw new TypeError(
+        `[@kestack/kabuki] ${live.path} has no Child ${slot} in ${state._tag}`,
+      );
+    put(child, below ?? {});
+  }
 };
 
 export class Committed {

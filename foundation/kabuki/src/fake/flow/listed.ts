@@ -1,10 +1,10 @@
 import { labelOf } from '../act.ts';
-import type { Spot } from '../locator.ts';
-import { canHappen, factsAfter, partId, refusal } from './flow.ts';
+import { canHappen, factsAfter, partId, refusal, stateIds } from './flow.ts';
 import type {
   Facts,
   Flow,
   Flows,
+  Group,
   Opening,
   Path,
   States,
@@ -38,15 +38,6 @@ export interface ListedStep extends Required<Facts> {
   readonly do: ReadonlyArray<string>;
 }
 
-/** One state of a component, as plain data. */
-export interface ListedState {
-  readonly id: string;
-  readonly name: string;
-  readonly about: string | null;
-  /** The part of its story after which the component is in it. */
-  readonly step: number;
-}
-
 /** One Flow, a component's states, or a group of them, as plain data: `parent` is the id of the group it is in. */
 export interface ListedFlow {
   readonly id: string;
@@ -54,12 +45,10 @@ export interface ListedFlow {
   readonly name: string;
   readonly depth: number;
   readonly parent: string | null;
-  /** The ids of its opening and its Steps: none for a group. */
+  /** The ids of its opening and its Steps, or of a component's states: none for a group. */
   readonly story: ReadonlyArray<string>;
-  /** Of a component's states only: each of them, in order. */
-  readonly states?: ReadonlyArray<ListedState>;
-  /** Of a component's states only: where the component is on the screen. */
-  readonly of?: ReadonlyArray<Spot>;
+  /** Of a component's states only: their names, in order. */
+  readonly states?: ReadonlyArray<string>;
 }
 
 /** Everything a world's flows hold: the named ones, and what others can be made of. */
@@ -74,28 +63,15 @@ interface Found {
   readonly flow: Flow | States | null;
 }
 
-const listedStates = ({
-  of,
-  states,
-}: States): Required<Pick<ListedFlow, 'of' | 'states'>> => {
-  let step = -1;
-  return {
-    of: of.map(({ by, value, name }) => ({
-      by,
-      value,
-      ...(name !== undefined && { name }),
-    })),
-    states: Object.entries(states).map(([id, { name, by }]) => {
-      step += by.length;
-      const last = by.at(-1)!;
-      return {
-        id: checkedId(id),
-        name,
-        about: last._tag === 'Step' ? last.about : null,
-        step,
-      };
-    }),
-  };
+const storyOf = (one: Flow | States | Group): ReadonlyArray<string> => {
+  switch (one._tag) {
+    case 'Group':
+      return [];
+    case 'States':
+      return stateIds(one);
+    case 'Flow':
+      return one.path.map(partId);
+  }
 };
 
 const KINDS = { Flow: 'flow', States: 'states', Group: 'group' } as const;
@@ -119,8 +95,10 @@ const walk = (flows: Flows, parent: ListedFlow | null): ReadonlyArray<Found> =>
       name: one.name,
       depth: parent === null ? 0 : parent.depth + 1,
       parent: parent?.id ?? null,
-      story: one._tag === 'Group' ? [] : one.path.map(partId),
-      ...(one._tag === 'States' && listedStates(one)),
+      story: storyOf(one),
+      ...(one._tag === 'States' && {
+        states: one.states.map(({ name }) => name),
+      }),
     };
     return one._tag === 'Group'
       ? [{ listed, flow: null }, ...walk(one.flows, listed)]
@@ -160,7 +138,7 @@ const partsOf = (found: ReadonlyArray<Found>) => {
   const openings = new Map<string, Opening>();
   const steps = new Map<string, Step>();
   for (const { flow } of found) {
-    if (flow === null) continue;
+    if (flow?._tag !== 'Flow') continue;
     for (const part of flow.path)
       if (part._tag === 'Opening')
         keep(openings, partId(part), part, openingSignature);
@@ -240,19 +218,32 @@ export const following = (
   return steps.filter((step) => refusal(at, facts, step) === undefined);
 };
 
-/** The path these ids of an opening and Steps make, or why they make none. */
+const statesIn = (found: ReadonlyArray<Found>, ids: ReadonlyArray<string>) =>
+  found
+    .flatMap(({ flow }) => (flow?._tag === 'States' ? [flow] : []))
+    .find((one) => stateIds(one).join() === ids.join());
+
+/**
+ * What these ids stand for: the path an opening and Steps make, or a component's states.
+ *
+ * It throws why they are neither.
+ */
 export const pathThrough = (
   { flows }: Holding,
-  [first, ...rest]: ReadonlyArray<string>,
-): Path => {
-  const { openings, steps } = partsOf(walk(flows, null));
+  ids: ReadonlyArray<string>,
+): Path | States => {
+  const found = walk(flows, null);
+  const states = statesIn(found, ids);
+  if (states !== undefined) return states;
+  const [first, ...rest] = ids;
+  const { openings, steps } = partsOf(found);
   const opening = first === undefined ? undefined : openings.get(first);
   if (opening === undefined)
     throw new Error(`[@kestack/kabuki] Flow: no opening has the id ${first}`);
   return canHappen([
     opening,
     ...rest.map((id) => {
-      const step = steps.get(id) ?? openings.get(id);
+      const step = steps.get(id);
       if (step === undefined)
         throw new Error(`[@kestack/kabuki] Flow: no Step has the id ${id}`);
       return step;

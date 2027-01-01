@@ -13,11 +13,6 @@ import type {
 
 type Data = Pick<InstanceOf<typeof FlowsShape>, 'model' | 'state'>;
 
-type Playing = Pick<
-  InstanceOf<typeof FlowsShape, 'Playing'>,
-  'model' | 'state'
->;
-
 type Listed = NonNullable<Data['model']['listed']>;
 
 type Part = Listed['openings'][number] | Listed['steps'][number];
@@ -117,23 +112,8 @@ export const isPlaying = ({ state }: Data): boolean => state._tag === 'Playing';
 export const isPaused = ({ state }: Data): boolean =>
   state._tag === 'Playing' && state.isPaused;
 
-const rowCount = (data: Data): number =>
-  isComponent(data) ? statesNow(data).length : data.model.story.length;
-
 export const isStep = (data: Data, at: number): boolean =>
-  Number.isInteger(at) && at >= 0 && at < rowCount(data);
-
-export const playedFrom = (
-  data: Data,
-  at: number,
-): { readonly from: number; readonly stops: ReadonlyArray<number> } => {
-  if (!isComponent(data)) return { from: at, stops: [] };
-  const steps = statesNow(data).map(({ step }) => step);
-  return {
-    from: (steps[at - 1] ?? -1) + 1,
-    stops: steps.slice(at),
-  };
-};
+  Number.isInteger(at) && at >= 0 && at < data.model.story.length;
 
 const hasPlayed = (data: Data): boolean =>
   isPlaying(data) || data.model.report !== null;
@@ -144,67 +124,23 @@ export const hasPassed = ({ model }: Data): boolean =>
 export const isCurrent = ({ mark }: Pick<PartRow, 'mark'>): boolean =>
   mark === 'Now' || mark === 'Failed';
 
-const storyStep = ({ model, state }: Data): number =>
+export const currentStep = ({ model, state }: Data): number =>
   state._tag === 'Playing'
-    ? (state.at?.step ?? state.stops[0] ?? state.from)
+    ? (state.at?.step ?? state.from)
     : (model.report?.failure?.step ?? model.story.length);
-
-export const currentStep = (data: Data): number => {
-  const at = storyStep(data);
-  if (!isComponent(data)) return at;
-  const index = statesNow(data).findIndex(({ step }) => step >= at);
-  return index === -1 ? rowCount(data) : index;
-};
 
 export const isPreparing = ({ state }: Data): boolean =>
   state._tag === 'Playing' &&
   (state.at === null || state.at.isSettingUp === true);
 
-export const statesPace = ({ model }: Pick<Data, 'model'>): number =>
-  model.speed === 'instant' ? 1 : model.speed;
-
-export const isStill = ({ state }: Data): boolean =>
-  state._tag === 'Playing' && state.at?.isStill === true;
-
-const isLastState = (data: Data): boolean =>
-  currentStep(data) === statesNow(data).length - 1;
-
-export const statesStood = (data: Data): ReadonlyArray<number> => {
-  const { stood } = data.model;
-  const at = currentStep(data);
-  return isComponent(data) && isStill(data) && !stood.includes(at)
-    ? [...stood, at].toSorted((a, b) => a - b)
-    : stood;
-};
-
-export const isSeenThrough = (data: Data): boolean =>
-  isComponent(data) &&
-  isStill(data) &&
-  statesStood(data).length === statesNow(data).length;
-
-export const hasNextState = (data: Data): boolean =>
-  isComponent(data) && isPlaying(data) && !isLastState(data);
-
-export const canGoOn = (data: Data): boolean =>
-  hasNextState(data) || nextFlow(data) !== null;
+export const isInStates = (data: Data): boolean =>
+  isPlaying(data) && isComponent(data);
 
 export const isResting = (data: Data): boolean =>
   data.model.isAutoplay &&
-  (isStill(data) || (!isPlaying(data) && hasPassed(data))) &&
-  canGoOn(data);
-
-export const goingOn = ({ state }: Playing): Playing['state'] =>
-  state.at === null
-    ? state
-    : {
-        ...state,
-        at: { step: state.at.step + 1, act: null, at: state.at.at },
-      };
-
-export const componentShown = (
-  data: Data,
-): NonNullable<Listed['flows'][number]['of']> | null =>
-  isPlaying(data) ? (flowNow(data)?.of ?? null) : null;
+  !isPlaying(data) &&
+  hasPassed(data) &&
+  nextFlow(data) !== null;
 
 const partMark = (data: Data, index: number): PartMark => {
   if (!hasPlayed(data)) return 'None';
@@ -221,7 +157,7 @@ const actsDone = ({ state }: Data, count: number): number => {
 
 const rowParts = (data: Data): ReadonlyArray<Pick<PartRow, 'name' | 'about'>> =>
   isComponent(data)
-    ? statesNow(data)
+    ? statesNow(data).map((name) => ({ name, about: null }))
     : storyParts(data).map((part) => ({
         name: part.name,
         about: partAbout(part),
@@ -241,10 +177,10 @@ export const partRows = (data: Data): ReadonlyArray<PartRow> =>
 
 export const markPlaying = (data: Data) => {
   const at = currentStep(data);
-  const total = rowCount(data);
+  const total = data.model.story.length;
   const count = storyParts(data)[at]?.do.length ?? 0;
   const share = isComponent(data)
-    ? Number(isStill(data))
+    ? 1
     : count === 0
       ? 0
       : actsDone(data, count) / count;
@@ -255,14 +191,13 @@ export const markPlaying = (data: Data) => {
       at,
       total,
       done: (at + share) / total,
-      isPreparing: isPreparing(data),
     },
   } as const;
 };
 
 export const flowSaid = (data: Data): string | null => {
   const { report } = data.model;
-  const total = rowCount(data);
+  const total = data.model.story.length;
   const one = isComponent(data) ? 'state' : 'step';
   if (isPlaying(data))
     return `${isComponent(data) ? '' : 'Step '}${currentStep(data) + 1} of ${total}`;

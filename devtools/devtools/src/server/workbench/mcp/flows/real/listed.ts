@@ -56,7 +56,7 @@ export const flowsText = (
   const mark = (id: string) =>
     !(id in tested) ? '' : tested[id] === null ? '  ✓' : '  ✗';
   const line = ({ id, name, states }: ListedFlow) =>
-    `${id}  ${name}${states === undefined ? '' : `  (component states: ${states.map((state) => state.name).join(', ')})`}${mark(id)}`;
+    `${id}  ${name}${states === undefined ? '' : `  (component states: ${states.join(', ')})`}${mark(id)}`;
   const changed = listed.flows.filter(({ id }) => isFlagged.has(id));
   return [
     `${counted(Flow.under(listed, null).length)}. An id is of one flow, or of a group for all in it.`,

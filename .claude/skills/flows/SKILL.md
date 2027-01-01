@@ -6,7 +6,7 @@ description: How to show, list, test, record or share the Flows of an app in thi
 # Flows
 
 A Flow is what a person does in an app, step by step, on its fakes. **Component states**
-are one component in each state it can be in, on the same fakes. For anything about
+are one Actor in each state it can be in, shown one after another. For anything about
 either use only the `flows_*` tools of the `devtools` MCP server: they need no
 app running, no browser and no sign-in. What each takes is in its own description.
 

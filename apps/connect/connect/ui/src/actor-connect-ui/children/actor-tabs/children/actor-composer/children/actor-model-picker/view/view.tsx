@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StarIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -22,10 +21,13 @@ import { reachOf } from '../../../../../../../shared/index.ts';
 import { howLine, modelName } from '../../../../../shared/index.ts';
 import type { ModelPickerShape } from '../shape.ts';
 import {
+  agentsShown,
+  FAVOURITES,
   favouritesShown,
   isFavourite,
   noAgentSaid,
   settingsFor,
+  tabNow,
 } from '../shared/index.ts';
 import { AgentSetup } from './agent-setup.tsx';
 import { ComputerMenu } from './computer-menu.tsx';
@@ -33,8 +35,6 @@ import { Favourites } from './favourites.tsx';
 import { AgentMark } from '../../../view/shared/index.ts';
 
 type Self = ViewPropsOf<typeof ModelPickerShape>;
-
-const FAVOURITES = 'favourites';
 
 const PANEL_CLASS =
   'flex flex-col gap-3 [scrollbar-width:none] px-5 pt-3.5 pb-8 [mask-image:linear-gradient(black_calc(100%-2.5rem),transparent)] [&::-webkit-scrollbar]:hidden';
@@ -49,7 +49,7 @@ export function Body(self: Self) {
           if (!isOpen) send({ _tag: 'Closed' });
         }}
       >
-        <DrawerContent hasClose={false}>
+        <DrawerContent hasClose={false} finalFocus="[data-opens=model]">
           <Choosing {...self} />
         </DrawerContent>
       </Drawer>
@@ -66,18 +66,10 @@ export function Body(self: Self) {
 
 function Choosing(self: Self) {
   const { props, send } = self;
-  const { computer, computers, connections, agents, agent, isNew } = props;
+  const { computer, computers, connections, agent, isNew } = props;
   const { computerId } = computer;
   const isKept = isFavourite(self);
-  const shown = isNew || agent === null ? agents : [agent];
-  const [tab, setTab] = useState(
-    isKept || agent === null ? FAVOURITES : agent.agentId,
-  );
-  const now = shown.some(({ agentId }) => agentId === tab)
-    ? tab
-    : tab === FAVOURITES || agent === null
-      ? FAVOURITES
-      : agent.agentId;
+  const shown = agentsShown(props);
   return (
     <>
       <div className="flex items-center gap-3.5">
@@ -107,8 +99,8 @@ function Choosing(self: Self) {
       </div>
       <Tabs
         fill
-        value={now}
-        onValueChange={(next) => setTab(String(next))}
+        value={tabNow(self)}
+        onValueChange={(next) => send({ _tag: 'TabPicked', tab: String(next) })}
         className="-mx-5 h-[min(27.5rem,58dvh)] flex-none gap-0"
       >
         <TabsList look="line" aria-label="What to choose from" className="px-5">

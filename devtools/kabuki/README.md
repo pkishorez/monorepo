@@ -382,10 +382,11 @@ How it works:
   none without a FakeWorld. `control` runs `world.control` and answers
   `'done'`, or `ControlRefused` with the reason.
 - `flows()` gives the FakeWorld's Flows, openings and Steps as plain data; none
-  without a FakeWorld. `playFlow({ story, speed, from, stops })` opens the app anew and plays
+  without a FakeWorld. `playFlow({ story, speed, from })` opens the app anew and plays
   the opening and Steps with those ids, streaming the Step and act it is at, and
   last its Report. Given `from`, it gets to that Step at once, and plays from
-  there. Given `stops`, the app's time stands still after each of those Steps. It fails with `FlowRefused` when the story can't be told. It
+  there. The story of a component's states shows each of them instead, in an app opened once, which
+  stays so until `startOver` or another Flow. It fails with `FlowRefused` when the story can't be told. It
   stops when its stream is let go. `setFlowSpeed({ speed })` changes the speed as
   it plays, and 0 pauses.
 - A call made before the app has its Runtime waits for it. A Step no longer
