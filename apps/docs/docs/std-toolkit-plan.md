@@ -6,13 +6,22 @@ words come later. Every other package follows the same form.
 Three parts, each with its own shape.
 
 - **Big picture**: what is this? A building, from the ground up.
-- **Journeys**: how do I work with it? A timeline of five steps.
+- **The workflow**: how do I work with it? A timeline of five steps.
 - **Explainers**: how does this one thing work? One question, three minutes.
 
 ## The page for the library
 
-One sentence on what it is, a few quiet pictures, then "Start here" with the
-three parts.
+A pitch, told by one scene. The words and the blocks change as you scroll, and
+go back as you scroll back.
+
+1. Your app's data, looked after.
+2. Say what you keep.
+3. Keep it anywhere: change the database, not your code.
+4. Change your mind: add a field, and old rows follow along.
+5. Let agents help: an edit to a shipped version is refused.
+
+Then "Start here", with a card for each part: a quiet picture, its name and one
+line.
 
 The header says only "std-toolkit". The sidebar has the kestack logo on top,
 which leads to the homepage, then the library to read about, then the three
@@ -49,7 +58,7 @@ What the blocks say:
 
 Still to work out: how each block looks inside, and how one turns into the next.
 
-## Journeys
+## The workflow
 
 After each step the reader chooses: go deeper here, or on to the next step.
 
