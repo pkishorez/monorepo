@@ -29,6 +29,8 @@ export const tabNow = (self: Self): string => {
 export const mostRows = (self: Self) =>
   Math.max(
     3,
-    favouritesShown(self).length,
-    ...agentsShown(self.props).map((agent) => models(agent).length + 1),
+    favouritesShown(self).length * 1.25,
+    ...agentsShown(self.props).map(
+      (agent) => models(agent).length + (agent.usage === null ? 0 : 1.75),
+    ),
   );

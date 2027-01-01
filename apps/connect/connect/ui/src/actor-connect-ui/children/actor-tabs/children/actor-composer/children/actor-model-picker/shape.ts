@@ -11,6 +11,7 @@ import {
 } from '../../../../../../../replica/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
+import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
 import { Went } from '../../../../shared/index.ts';
 import { Setup } from '../../shape.ts';
@@ -25,6 +26,7 @@ export const ModelPickerShape = Actor.define('ModelPicker', {
   requires: [
     Cloud,
     CloudUi,
+    ConnectServer,
     ...Replica.requires(KnownFavourites, SaveFavourite, RemoveFavourite),
   ],
   props: {

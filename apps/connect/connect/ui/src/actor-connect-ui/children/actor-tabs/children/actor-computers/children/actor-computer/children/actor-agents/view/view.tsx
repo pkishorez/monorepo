@@ -31,6 +31,7 @@ import {
 } from '../../../../../../../shared/index.ts';
 import type { Place } from '../../../../../../../shared/index.ts';
 import {
+  useNow,
   AccountMark,
   Rename,
   RowSaving,
@@ -51,7 +52,6 @@ import { AccountPage } from './account-page.tsx';
 import { AddAccount, AddAnother } from './add-account.tsx';
 import { AskDialog } from './ask-dialog.tsx';
 import { SignOut } from './sign-out.tsx';
-import { useNow } from './use-now.ts';
 
 type Self = ViewPropsOf<typeof AgentsShape>;
 

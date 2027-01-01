@@ -89,7 +89,13 @@ export {
   waitingUpdates,
   Which,
 } from './update.ts';
-export { extraLine, leftLine, usageRows, usedUpLine } from './usage.ts';
+export {
+  extraLine,
+  leftLine,
+  shortLeft,
+  usageRows,
+  usedUpLine,
+} from './usage.ts';
 export type { AddSeen, SavingSeen } from './changes.ts';
 export type { FavouriteShown } from './favourites.ts';
 export type { AppUpdate } from './update.ts';

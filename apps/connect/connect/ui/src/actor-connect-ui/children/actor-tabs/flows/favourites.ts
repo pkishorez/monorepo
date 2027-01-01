@@ -107,6 +107,7 @@ export const picksWorkAccount = chats.step('Picks the work account', {
   do: [
     press(newChatUses(AUTOMATIC)),
     looksAtTab(WORK),
+    Act.waitFor(label(`What is left of ${WORK}`)),
     picks(`${WORK}, Sonnet`),
     goesBack,
   ],

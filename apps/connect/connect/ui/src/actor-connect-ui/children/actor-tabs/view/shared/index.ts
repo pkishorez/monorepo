@@ -14,4 +14,5 @@ export {
   useAdds,
 } from './saving.tsx';
 export { Star } from './star.tsx';
+export { useNow } from './use-now.ts';
 export { ValueRow } from './value-row.tsx';
