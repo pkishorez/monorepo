@@ -160,7 +160,9 @@ const hand = (
   Effect.gen(function* () {
     const begun = yield* Effect.raceFirst(
       Effect.result(
-        session === null ? live.start(input) : live.send({ ...input, session }),
+        session === null
+          ? live.start(input)
+          : live.send({ ...input, session, mode: 'steer' }),
       ),
       Effect.as(
         self.until(({ model }) => model.stops > stops),

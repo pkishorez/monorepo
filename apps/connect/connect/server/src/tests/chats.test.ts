@@ -228,19 +228,46 @@ describe('a chat', () => {
       }),
     ));
 
-  it('takes a second prompt while it works on the first', () =>
+  it('takes what is said meanwhile into the reply it is writing', () =>
     connect(({ pressAgents, start, send, drawn }) =>
       Effect.gen(function* () {
         yield* pressAgents('HoldReplies');
         yield* start('One');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
         yield* send('Two');
+        yield* Effect.sleep('30 millis');
         yield* pressAgents('LetRepliesGo');
-        expect(lines(yield* drawn(ends(2)))).toEqual([
+        expect(lines(yield* drawn(ends(1)))).toEqual([
           '> One',
           'You said: One',
-          'completed',
           '> Two',
-          'You said: Two',
+          'completed',
+        ]);
+      }),
+    ));
+
+  it('stops with one Stop, also what was said meanwhile', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* send('Two');
+        yield* Effect.sleep('30 millis');
+        yield* ui['Chats.Stop']({ chatId: 'todos' });
+        yield* is('Resting');
+        yield* pressAgents('LetRepliesGo');
+        yield* send('Three');
+        expect(
+          lines(yield* drawn(ends(3))).filter(
+            (line) => !line.startsWith('You said: '),
+          ),
+        ).toEqual([
+          '> One',
+          'cancelled',
+          '> Two',
+          'cancelled',
+          '> Three',
           'completed',
         ]);
       }),
