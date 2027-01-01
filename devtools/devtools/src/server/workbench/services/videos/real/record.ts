@@ -16,7 +16,6 @@ import type { Heard } from './sound.js';
 const LONGEST_DIAL = '30 seconds';
 const LONGEST_VIDEO = '30 minutes';
 
-const OPENING_LEFT_OUT = 1 * FRAMES_A_SECOND;
 const HELD_AT_THE_END = 1.25 * FRAMES_A_SECOND;
 
 const WENT_AWAY = failed('The app went away while it was recorded.');
@@ -47,7 +46,7 @@ export const recordVideo =
 
       const heard: Array<Heard> = [];
       let isBegun = false;
-      let frames = -OPENING_LEFT_OUT;
+      let frames = 0;
       const takeFrame = yield* camera.holdStill;
       const playing = yield* sessions
         .ask(session, (client) =>
@@ -55,7 +54,7 @@ export const recordVideo =
             client.playFlow({ story, speed: 1 }),
             (): FlowReport | null => null,
             (report, news) => {
-              isBegun = true;
+              if (news._tag === 'At' && !news.at.isSettingUp) isBegun = true;
               if (news._tag === 'Heard')
                 heard.push({ ...news, at: frames / FRAMES_A_SECOND });
               return news._tag === 'Ended' ? news.report : report;
@@ -75,7 +74,7 @@ export const recordVideo =
         const frame = yield* takeFrame;
         if (playing.pollUnsafe() !== undefined) left--;
         if (!isBegun) continue;
-        if (frames >= 0) yield* video.add(frame);
+        yield* video.add(frame);
         frames++;
       }
       const report = yield* Fiber.join(playing);
@@ -86,10 +85,7 @@ export const recordVideo =
       if (hasSound)
         yield* withSound({
           picture,
-          wave: waveOf(
-            heard.filter(({ at }) => at >= 0),
-            seconds,
-          ),
+          wave: waveOf(heard, seconds),
           file,
         });
       else yield* Effect.sync(() => renameSync(picture, file));
