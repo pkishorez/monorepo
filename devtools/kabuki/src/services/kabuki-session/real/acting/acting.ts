@@ -8,10 +8,11 @@ import type { Styles } from './motion.ts';
 import type { FlowSound } from '../../../../server/rpc/session/contract/index.ts';
 import { DOWN, makePress } from './press.ts';
 import { makeRipple } from './ripple.ts';
+import { makeReading } from './reading.ts';
 import { glideTo } from './scroll.ts';
 
 const PRESS = { Click: 200, Type: 200, Hold: 600 };
-const PART = 250;
+const PART = 320;
 const BEFORE_TYPING = 100;
 const GONE = 180;
 
@@ -128,6 +129,7 @@ const acted =
   (
     clock: FlowStage['clock'],
     page: ReturnType<typeof drawn>,
+    reads: Effect.Effect<void>,
     onSound: OnSound,
   ) =>
   (touch: Touch): Effect.Effect<void> => {
@@ -136,9 +138,9 @@ const acted =
     const shown = Effect.sync(() => page.shows(touch));
     switch (phase) {
       case 'Seeks':
-        return Effect.andThen(shown, glideTo(clock, element));
+        return Effect.andThen(reads, glideTo(clock, element));
       case 'Goes':
-        return Effect.andThen(shown, wait(GO));
+        return reads.pipe(Effect.andThen(shown), Effect.andThen(wait(GO)));
       case 'Presses':
         return Effect.gen(function* () {
           yield* shown;
@@ -162,10 +164,17 @@ const acted =
 
 interface Hands {
   readonly acts: (touch: Touch) => Effect.Effect<void>;
+  readonly reads: Effect.Effect<void>;
+  readonly knows: Effect.Effect<void>;
   readonly rest: Effect.Effect<void>;
 }
 
-export const NO_HANDS: Hands = { acts: () => Effect.void, rest: Effect.void };
+export const NO_HANDS: Hands = {
+  acts: () => Effect.void,
+  reads: Effect.void,
+  knows: Effect.void,
+  rest: Effect.void,
+};
 
 export const acting = (
   clock: FlowStage['clock'],
@@ -178,8 +187,13 @@ export const acting = (
           Effect.sync(() => drawn(clock)),
           ({ stop }) => Effect.sync(stop),
         ),
-        (page) => ({
-          acts: acted(clock, page, onSound),
-          rest: Effect.sync(page.rests),
-        }),
+        (page) => {
+          const { reads, knows } = makeReading(clock);
+          return {
+            acts: acted(clock, page, reads, onSound),
+            reads,
+            knows,
+            rest: Effect.sync(page.rests),
+          };
+        },
       );

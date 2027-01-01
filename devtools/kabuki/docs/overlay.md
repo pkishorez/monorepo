@@ -66,6 +66,11 @@ two screens, the list and one Flow, and nothing on either moves by itself.
   everything else is dimmed, the button and the strip too. Under it the app starts afresh. It
   stays for 1.5 seconds, or for as long as the app needs, and only then the playing begins.
 - **Preparing**, just above the button, counts the seconds for as long as the title is there.
+- **A caption says each step**, at the top: its name before it begins, and again with a ✓ once
+  all it must show is there. After the last it says **Done**, with the flow's name. For a
+  component it says the state. It goes under a dialog, so that the dialog can be read.
+- **What is new is read first.** Before the cursor goes to the next thing, it rests for as long as the
+  new words on the screen take to read, 1.5 seconds at most.
 - **A component's states** go on from one to the next where a person could. Where that
   needs a fresh start, the title comes between them. The strip says **Preparing**,
   then **Playing**, and which state it is, such as 3 of 10, once it stands still. Its
