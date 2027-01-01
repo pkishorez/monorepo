@@ -5,5 +5,5 @@ export default defineApp({
   id: 'app.kishore.connect',
   name: 'Connect',
   url: 'https://connect.kishore.app',
-  mobile: defineMobile({ build: 11 }),
+  mobile: defineMobile({ build: 12 }),
 });

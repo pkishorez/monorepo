@@ -723,6 +723,9 @@ importers:
       '@kestack/plugin-haptics':
         specifier: workspace:*
         version: link:../../../../platform/plugins/haptics
+      '@kestack/plugin-voice':
+        specifier: workspace:*
+        version: link:../../../../platform/plugins/voice
       '@kestack/plugin-web-update':
         specifier: workspace:*
         version: link:../../../../platform/plugins/web-update
