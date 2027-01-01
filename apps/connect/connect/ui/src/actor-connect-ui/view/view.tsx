@@ -10,10 +10,10 @@ import type { ConnectUiShape } from '../shape.ts';
 import { Talking } from './shared/index.ts';
 
 const ABOVE_TAB_BAR =
-  'max-md:mb-[calc(5.25rem+max(0.75rem,var(--safe-bottom)))]';
+  'max-md:mb-[calc(4.75rem+max(0.75rem,var(--safe-bottom)))]';
 
 const ABOVE_COMPOSER =
-  'max-md:group-has-data-composing/connect:mb-[calc(18rem+max(0.75rem,var(--safe-bottom)))]';
+  'group-has-data-composing/connect:mb-[calc(18rem+max(0.75rem,var(--safe-bottom)))] md:group-has-data-composing/connect:mb-42';
 
 export function Body({
   root,

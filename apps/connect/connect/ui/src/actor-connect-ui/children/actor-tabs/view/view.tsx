@@ -162,10 +162,11 @@ export function Body({
             isAway && AWAY_CLASS,
           )}
         >
-          <TabBarGroup>
+          <TabBarGroup className="h-14">
             {tabs.map(({ id, name, icon, isCurrent, news, onPress }) => (
               <TabBarItem
                 key={id}
+                className="w-16"
                 aria-label={name}
                 aria-description={news ?? undefined}
                 current={isCurrent}

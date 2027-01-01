@@ -11,10 +11,13 @@ import {
   appsNow,
   blockedBy,
   canSend,
+  canTalk,
   faceNow,
-  hasSaid,
+  hasSend,
   isClosed,
+  isSending,
   modelLine,
+  modelNow,
   saidNow,
   unsentHere,
 } from '../shared/index.ts';
@@ -29,7 +32,7 @@ export function Body({
   ...self
 }: ViewPropsOf<typeof ComposerShape> & { readonly modelPicker: ReactNode }) {
   const { root, props, model, state, send } = self;
-  const { computer, connections, chatId, hasMicrophone, drawer } = props;
+  const { computer, connections, chatId, drawer } = props;
   const { computerId } = computer;
   const isNew = chatId === null;
   const away = awayLine(connections, computer);
@@ -37,11 +40,13 @@ export function Body({
   const apps = appsNow(self);
   const agent = agentNow(self);
   const blocked = away === null ? blockedBy(self) : null;
-  const isSendOff = !canSend(self) || !hasSaid(self);
+  const face = faceNow(self);
+  const mayTalk = canTalk(self);
+  const maySend = hasSend(self);
   const show = (which: typeof drawer) =>
     send({ _tag: 'DrawerShown', drawer: which });
   const sendNow = () => {
-    if (isSendOff) return;
+    if (!maySend) return;
     feedback('sent');
     send({
       _tag: 'SendAsked',
@@ -78,37 +83,39 @@ export function Body({
         aria-label={isNew ? 'New chat' : 'Reply in this chat'}
         onSend={sendNow}
       >
-        <Bar
-          face={faceNow(self)}
-          isNew={isNew}
-          hasMicrophone={hasMicrophone}
-          isClosed={isClosed(self)}
-          text={model.text}
-          {...saidNow(self)}
-          preparing={state._tag === 'Talking' ? state.preparing : null}
-          talkId={state._tag === 'Talking' ? state.talkId : null}
-          sendLabel={away ?? (isNew ? 'Start a chat' : 'Send reply')}
-          isSendOff={isSendOff}
-          on={{
-            talk: () =>
-              send({ _tag: 'TalkAsked', talkId: crypto.randomUUID() }),
-            accept: () => send({ _tag: 'AcceptAsked' }),
-            drop: () => send({ _tag: 'DropAsked' }),
-            again: () => send({ _tag: 'WriteAsked' }),
-            form: (form) => send({ _tag: 'FormChosen', form }),
-            type: (text) => send({ _tag: 'Typed', text }),
-            send: sendNow,
-          }}
-        />
-        <Choices
-          title={isNew ? 'A new chat uses' : 'This chat uses'}
-          line={modelLine(self)}
-          apps={apps}
-          appsTitle={isNew ? 'A new chat may use' : 'This chat may use'}
-          appsLine={appsLine(apps.filter(({ isOn }) => isOn))}
-          onModel={() => show('Model')}
-          onApps={() => show('Apps')}
-        />
+        {!(isClosed(self) && face === 'Empty') && (
+          <Bar
+            face={face}
+            isShown={props.isShown}
+            isNew={isNew}
+            canTalk={mayTalk}
+            canSend={maySend}
+            isSending={isSending(self)}
+            text={model.text}
+            {...saidNow(self)}
+            preparing={state._tag === 'Talking' ? state.preparing : null}
+            talkId={state._tag === 'Talking' ? state.talkId : null}
+            choices={
+              <Choices
+                model={modelNow(self)}
+                modelLabel={`${isNew ? 'A new chat uses' : 'This chat uses'}: ${modelLine(self)}`}
+                apps={apps}
+                appsLabel={`${isNew ? 'A new chat may use' : 'This chat may use'}: ${appsLine(apps.filter(({ isOn }) => isOn))}`}
+                onModel={() => show('Model')}
+                onApps={() => show('Apps')}
+              />
+            }
+            on={{
+              talk: () =>
+                send({ _tag: 'TalkAsked', talkId: crypto.randomUUID() }),
+              accept: () => send({ _tag: 'AcceptAsked' }),
+              drop: () => send({ _tag: 'DropAsked' }),
+              again: () => send({ _tag: 'WriteAsked' }),
+              type: (text) => send({ _tag: 'Typed', text }),
+              send: sendNow,
+            }}
+          />
+        )}
         {blocked !== null && (
           <p className="pb-1 text-center text-caption text-pretty text-muted-foreground">
             {blocked.fix === null ? (

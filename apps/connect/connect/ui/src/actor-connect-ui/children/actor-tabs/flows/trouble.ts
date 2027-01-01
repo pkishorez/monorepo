@@ -20,7 +20,7 @@ export const lineDrops = (chat: Chat) =>
   whileWriting(chat).step(`The line to ${macbook.name} drops`, {
     do: lines.map((line) => net.do.Cut(line)),
     to: inChat(chat),
-    see: [text(away), button(away).disabled()],
+    see: [text(away), button('Send reply').absent()],
     gives: [facts.noLine],
   });
 
@@ -35,7 +35,7 @@ export const computerTurnsOff = (chat: Chat) =>
   whileWriting(chat).step(`${macbook.name} is turned off`, {
     do: [onMacbook(macbook.power.do.TurnOff())],
     to: inChat(chat),
-    see: [text(away), button(away).disabled()],
+    see: [text(away), button('Send reply').absent()],
     gives: [facts.noPower],
   });
 

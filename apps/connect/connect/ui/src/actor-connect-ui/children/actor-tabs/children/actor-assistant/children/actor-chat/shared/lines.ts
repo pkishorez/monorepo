@@ -159,6 +159,9 @@ const stepOf = (
   }
 };
 
+const isIdle = (last: ChatItem | undefined) =>
+  last === undefined || last.type === 'end';
+
 const doing = (last: ChatItem | undefined, apps: Apps) =>
   last?.type === 'tool' && last.status === 'running'
     ? toolTitle(last, apps)
@@ -267,13 +270,15 @@ export const linesOf = (
   for (const prompt of waiting) say(prompt.text, prompt.at, prompt.due);
   for (const ask of asks)
     lines.push({ key: `ask/${ask.askId}`, kind: 'Ask', ask });
-  const newest = lines.at(-1);
-  if (isWorking && !(newest?.kind === 'Reply' && newest.isWriting))
+  const isWriting = lines.some(
+    (line) => line.kind === 'Reply' && line.isWriting,
+  );
+  if (isWorking && !isWriting)
     lines.push({
       key: 'doing',
       kind: 'Doing',
-      text: waiting.length > 0 ? 'Starting…' : doing(last, apps),
-      since: workingSince(items, waiting[0]),
+      text: isIdle(last) ? 'Starting…' : doing(last, apps),
+      since: workingSince(items, isIdle(last) ? waiting[0] : undefined),
     });
   return withOldFolded(withNewestCards(lines));
 };

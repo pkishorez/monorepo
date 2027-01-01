@@ -14,9 +14,9 @@ Computers    no Computer: how to bring one · one: its page, right here · more:
   the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
 Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
-  the Composer talk first; the keyboard is one press away
-  its model    bottom left → Drawer · Favourites and each agent as tabs, thinking, speed, web search; the Computer beside Done
-  its Apps     bottom right → Drawer · a grid, All or None
+  the Composer one bar: its field, its model, its Apps, and Talk
+  its model    in the bar → Drawer · Favourites and each agent as tabs, thinking, speed, web search; the Computer beside Done
+  its Apps     in the bar → Drawer · a grid, All or None
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
@@ -32,7 +32,7 @@ an App       the App itself, on the whole screen
    can have it, and Back with it.
 3. **A setting lives on the thing it changes**, and opens in the Trail from
    wherever it is needed. An App's is on that App's page, an agent's on that agent's.
-   A chat's are under its Composer: its model at the left, its Apps at the right, each
+   A chat's are in its Composer: its model and its Apps side by side, each
    in a Drawer of its own. Each names only what was changed.
    Settings holds only what is for all of Connect: the accounts, this device
    (theme, reduce motion, haptics) and Connect's own update.
@@ -121,18 +121,26 @@ The landing does not go away: it turns into the opening.
 
 ## Talking to the Assistant
 
-- **Talk is the one blue button**, and nothing listens before it, or the dots beside it, are
-  pressed. Going back to the voice form does not start it either.
-- **Nothing is sent by itself**, however long it is quiet. The User may talk while the
-  Assistant answers, and sends once it is done.
-- **The Composer grows upward**, to the last two lines while talking or typing, and to four
-  when they are pressed. The model and the Apps stay under it.
+- **The bar has three looks**, the same whether the Assistant works or not. Empty: the field,
+  the model, the Apps and **Talk**. Recording: ✕, the sound, ✓ and **Send**. With words: the
+  words above, **Talk** to say more, and **Send**.
+- **Spoken and typed words are one text**, in one field. Pressing the words edits them.
+- **Nothing listens before Talk is pressed**, and nothing is sent by itself, however long it
+  is quiet.
+- **Send is there from the moment Talk is pressed.** It never waits for the words: they are
+  sent once they are written down. With nothing said, nothing is sent.
+- **A button that can do nothing is not there**, rather than grey. Send is gone while the
+  Computer is away, and while the Assistant waits for an answer to its question.
+- **What is said while the Assistant works reaches it at its next step.** It is never queued.
+  **Stop**, above the bar, ends all of it, what was said meanwhile included.
+- **The model and the Apps can be changed at any time**, but not while recording. A new model
+  starts with the next reply.
+- **The bar grows upward**, to two lines with words in it, and to four while a long text is
+  typed or the words of a recording are pressed.
 - **✕ throws away only what was just said**, with **Undo**. ✓ stops listening and keeps the
-  words, to send, to say more, or to change with the keyboard.
-- **The phone's keyboard rises only when the field is tapped**, never by changing the form.
-- **A computer starts with the keyboard, a phone with the voice.** After that it stays as it
-  was last used. Where there is no microphone, or the app is too old for one, there is only
-  the keyboard.
+  words.
+- **The phone's keyboard rises only when the field is tapped.**
+- **Without a microphone**, or in an app too old for one, there is no Talk.
 - **Words that could not be written down are not lost**: **Try again** uses the sound that
   was kept.
 - **One Microphone for all of Connect.** Leaving the chat does not stop it: a pill says where
@@ -142,7 +150,7 @@ The landing does not go away: it turns into the opening.
   is removed while it listens stops listening, and Undo brings its words back too.
 - **Sending never moves the User.** Words still being written down when they leave are sent
   behind, and not at all when a new chat is by then on another Computer: they stay unsent.
-- **Firm is felt for Talk, Say more and Send**, success for ✓, light for the rest.
+- **Firm is felt for Talk and Send**, success for ✓, light for the rest.
 
 ## What happens without asking
 

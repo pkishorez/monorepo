@@ -37,7 +37,6 @@ src/
 │   ├── app-frames/                draws an App in its sandboxed frame
 │   ├── app-storage/               each App's rows, apart from every other's
 │   ├── address/                   the browser's address, Back and Forward
-│   ├── pointer/                   a finger or a mouse
 │   └── …                          haptics, the voice, and what of the screen the phone covers
 └── replica/                   the Computers, the Apps and every change to them
 ```

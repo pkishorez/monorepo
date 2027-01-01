@@ -1,64 +1,67 @@
-import { ChevronDownIcon } from 'lucide-react';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { AppIcon } from '../../../view/shared/index.ts';
 import type { appsNow } from '../shared/index.ts';
 
-const MOST_ICONS = 3;
+const MOST_ICONS = 2;
+
+const CHOICE_CLASS =
+  'h-12 min-w-11 rounded-full px-2 text-label font-normal text-muted-foreground';
 
 const ICON_CLASS =
-  'grid size-6.5 place-items-center rounded-control bg-foreground/10 text-[0.6875rem] font-semibold text-foreground [&>svg]:size-3.5';
+  'grid size-5.5 place-items-center rounded-inset bg-foreground/10 text-[0.6875rem] font-semibold text-foreground [&>svg]:size-3.5';
 
 export function Choices({
-  title,
-  line,
+  model,
+  modelLabel,
   apps,
-  appsTitle,
-  appsLine,
+  appsLabel,
   onModel,
   onApps,
 }: {
-  readonly title: string;
-  readonly line: string;
+  readonly model: string;
+  readonly modelLabel: string;
   readonly apps: ReturnType<typeof appsNow>;
-  readonly appsTitle: string;
-  readonly appsLine: string;
+  readonly appsLabel: string;
   readonly onModel: () => void;
   readonly onApps: () => void;
 }) {
   const used = apps.filter(({ isOn }) => isOn);
+  const shown = used.slice(0, used.length > MOST_ICONS ? 1 : MOST_ICONS);
   return (
-    <div className="flex h-11 items-center justify-between gap-2 px-1">
+    <div className="flex min-w-0 shrink items-center">
       <Button
         type="button"
         variant="quiet"
-        className="min-w-0 rounded-full px-3 font-normal"
-        aria-label={`${title}: ${line}`}
+        className={`${CHOICE_CLASS} max-w-28 shrink`}
+        aria-label={modelLabel}
         onClick={onModel}
       >
-        <span className="truncate">{line}</span>
-        <ChevronDownIcon aria-hidden />
+        <span className="truncate">{model}</span>
       </Button>
       {apps.length > 0 && (
         <Button
           type="button"
           variant="quiet"
-          className="rounded-full px-3 font-normal"
-          aria-label={`${appsTitle}: ${appsLine}`}
+          className={CHOICE_CLASS}
+          aria-label={appsLabel}
           onClick={onApps}
         >
-          {used.length === 0 && 'No Apps'}
-          <span className="flex gap-1 empty:hidden">
-            {used.slice(0, MOST_ICONS).map(({ id, icon }) => (
-              <span key={id} className={ICON_CLASS}>
-                <AppIcon icon={icon} />
-              </span>
-            ))}
-            {used.length > MOST_ICONS && (
-              <span className={ICON_CLASS}>+{used.length - MOST_ICONS}</span>
-            )}
-          </span>
-          {used.length === 1 && appsLine}
-          <ChevronDownIcon aria-hidden />
+          {used.length === 0 ? (
+            'No Apps'
+          ) : (
+            <span className="flex gap-1">
+              {shown.map(({ id, icon }) => (
+                <span key={id} className={ICON_CLASS}>
+                  <AppIcon icon={icon} />
+                </span>
+              ))}
+              {used.length > shown.length && (
+                <span className={ICON_CLASS}>
+                  +{used.length - shown.length}
+                </span>
+              )}
+            </span>
+          )}
         </Button>
       )}
     </div>

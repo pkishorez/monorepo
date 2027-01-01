@@ -43,6 +43,8 @@ export const week: Lasting = {
   ends: 'The weekend is free.',
 };
 
+export const sunday: Chat = { prompt: 'Keep Sunday free' };
+
 export const summer: Lasting = {
   prompt: 'Plan my summer',
   about: 'The answer is very long, and still written at the end',

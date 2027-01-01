@@ -114,7 +114,7 @@ One conversation with the Assistant. It lives on one Computer, stays with one ag
 _Avoid_: thread, session, conversation
 
 **Composer**:
-Where the User says or types what a chat is asked, with what the chat uses under it. Each chat has one, and a new chat has one, each with its own unsent words.
+Where the User says or types what a chat is asked, with what the chat uses beside it. Each chat has one, and a new chat has one, each with its own unsent words.
 _Avoid_: input, text field, prompt box
 
 **Microphone**:

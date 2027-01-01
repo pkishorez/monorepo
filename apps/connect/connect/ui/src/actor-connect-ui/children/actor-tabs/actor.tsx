@@ -148,8 +148,8 @@ export const Tabs = TabsShape.build({
         ? { model: { at: { _tag: 'OpenApp', app, thing } } }
         : {},
     JustClosedLeft: () => ({ model: { justClosed: null } }),
-    Sending: ({ chatId, promptId, form }) => ({
-      model: { sending: { chatId, promptId, form } },
+    Sending: ({ chatId, promptId }) => ({
+      model: { sending: { chatId, promptId } },
     }),
     Settled: ({ promptId }, { model: { sending } }) =>
       sending?.promptId === promptId ? { model: { sending: null } } : {},
@@ -262,9 +262,6 @@ export const Tabs = TabsShape.build({
     composers: Actor.child(Composer, {
       each: (self) => composerPlaces(self, shownComputer(self)),
       key: ({ key }) => key,
-      input: ({ row, model: { sending } }) => ({
-        form: sending?.chatId === row.chatId ? sending.form : null,
-      }),
       props: (self) => {
         const { computer, chatId } = self.row;
         const isShown =
@@ -281,16 +278,14 @@ export const Tabs = TabsShape.build({
           isShown,
           drawer: isShown ? shownDrawer(self) : null,
           hasMicrophone: self.props.hasMicrophone,
-          isTouch: self.props.isTouch,
         };
       },
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
-        Sending: ({ chatId, promptId, form }) => ({
+        Sending: ({ chatId, promptId }) => ({
           _tag: 'Sending',
           chatId,
           promptId,
-          form,
         }),
         Settled: ({ promptId }) => ({ _tag: 'Settled', promptId }),
         ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),

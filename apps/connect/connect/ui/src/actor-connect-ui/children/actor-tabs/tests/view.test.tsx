@@ -19,7 +19,6 @@ const props = {
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
   hasMicrophone: true,
-  isTouch: false,
 };
 
 const answered = <A,>(value: A) => ({

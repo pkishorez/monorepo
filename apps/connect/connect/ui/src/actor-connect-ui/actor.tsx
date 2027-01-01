@@ -7,7 +7,6 @@ import { Files } from './children/actor-files/index.ts';
 import { Tabs, TabsView } from './children/actor-tabs/index.ts';
 import {
   followMicrophone,
-  followPointer,
   followReduceMotion,
   open,
   sayReady,
@@ -32,7 +31,6 @@ export const ConnectUi = ConnectUiShape.build({
             connections: { connectServer, computers: {} },
             downloads: [],
             hasMicrophone: false,
-            isTouch: false,
             talk: null,
           },
         }),
@@ -48,7 +46,6 @@ export const ConnectUi = ConnectUiShape.build({
       workers: {
         accounts: { run: watchAccounts },
         microphone: { run: followMicrophone },
-        pointer: { run: followPointer },
       },
       on: {
         AccountsTold: ({ who }, { state }) => ({ state: { ...state, who } }),
@@ -67,9 +64,6 @@ export const ConnectUi = ConnectUiShape.build({
         }),
         MicrophoneTold: ({ isThere }, { state }) => ({
           state: { ...state, hasMicrophone: isThere },
-        }),
-        PointerTold: ({ isTouch }, { state }) => ({
-          state: { ...state, isTouch },
         }),
         TalkBegan: ({ talk }, { state }) => ({
           state: { ...state, talk: began(talk) },
@@ -113,7 +107,7 @@ export const ConnectUi = ConnectUiShape.build({
         tabs: Actor.child(Tabs, {
           input: ({ state: { address } }) => ({ address }),
           props: ({
-            state: { who, connections, downloads, hasMicrophone, isTouch },
+            state: { who, connections, downloads, hasMicrophone },
           }) => ({
             account: who.account,
             accounts: who.accounts,
@@ -122,7 +116,6 @@ export const ConnectUi = ConnectUiShape.build({
             connections,
             downloads,
             hasMicrophone,
-            isTouch,
           }),
         }),
       },

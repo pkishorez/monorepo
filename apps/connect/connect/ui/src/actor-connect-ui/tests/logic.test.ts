@@ -18,7 +18,6 @@ const opened = {
   connections: { connectServer: 'connect-1', computers: {} },
   downloads: [],
   hasMicrophone: false,
-  isTouch: false,
   talk: null,
 };
 

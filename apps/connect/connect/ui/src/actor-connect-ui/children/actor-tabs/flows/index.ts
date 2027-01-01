@@ -7,6 +7,7 @@ import {
   overloadedInbox,
   pausingStory,
   summer,
+  sunday,
   tenTodos,
   tests,
   thanks,
@@ -53,13 +54,7 @@ import {
   talksInNewOne,
   undoesAndReturns,
 } from './moving.ts';
-import {
-  lisbon,
-  manyChats,
-  noChats,
-  noChatsOnPhone,
-  noMicrophone,
-} from './openings.ts';
+import { lisbon, manyChats, noChats, noMicrophone } from './openings.ts';
 import {
   asksToSchedule,
   doesNotSchedule,
@@ -95,6 +90,7 @@ import {
   picks,
   readsOn,
   says,
+  saysMeanwhile,
   seesWaiting,
   skips,
   startsReading,
@@ -110,19 +106,19 @@ import {
 } from './trouble.ts';
 import {
   accepts,
-  fixesByKeyboard,
+  fixesWords,
   isCalled,
   mayNotListen,
   saysMore,
   sendsAndStartsReading,
+  sendsAtOnce,
   sendsIt,
-  sendsOnceRead,
+  sendsMeanwhile,
   sendsWhatIsKept,
   talks,
   talksMeanwhile,
   throwsAway,
   triesAgain,
-  typesInstead,
   undoesIt,
   wordsFail,
 } from './voice.ts';
@@ -139,28 +135,32 @@ export const flows = Flow.group('Assistant', {
   voice: Flow.group('Voice', {
     talking: Flow.group('Talking out loud', {
       'straight-away': Flow.make('Talks, and sends it straight away', [
-        noChatsOnPhone,
+        noChats,
         talks(dinner.prompt),
         sendsIt(dinner),
       ]),
+      'before-the-words': Flow.make('Sends before the words are there', [
+        noChats,
+        sendsAtOnce(dinner),
+      ]),
       'says-more': Flow.make('Accepts it, says more, and sends both', [
-        noChatsOnPhone,
+        noChats,
         talks(firstHalf),
         accepts,
         saysMore(secondHalf, { whole: both }),
         sendsIt(dinner),
       ]),
-      'fixes-a-word': Flow.make('Fixes a word with the keyboard, and sends', [
-        noChatsOnPhone,
+      'fixes-a-word': Flow.make('Fixes a word, and sends', [
+        noChats,
         talks('What can I book tonight?'),
         accepts,
-        fixesByKeyboard(dinner.prompt),
+        fixesWords(dinner.prompt),
         sendsWhatIsKept(dinner),
       ]),
       'throws-away': Flow.make(
         'Throws the second part away, and takes it back',
         [
-          noChatsOnPhone,
+          noChats,
           talks(firstHalf),
           accepts,
           saysMore(secondHalf, { whole: both }),
@@ -169,22 +169,19 @@ export const flows = Flow.group('Assistant', {
           sendsWhatIsKept(dinner),
         ],
       ),
-      meanwhile: Flow.make(
-        'Talks while Claude writes, and sends when it is done',
-        [
-          noChatsOnPhone,
-          talks(week.prompt),
-          sendsAndStartsReading(week),
-          talksMeanwhile(dinner.prompt, week),
-          sendsOnceRead(dinner, week),
-        ],
-      ),
+      meanwhile: Flow.make('Talks while Claude writes, and it listens', [
+        noChats,
+        talks(week.prompt),
+        sendsAndStartsReading(week),
+        talksMeanwhile(sunday.prompt, week),
+        sendsMeanwhile(sunday, week),
+      ]),
     }),
     moving: Flow.group('Moving around while you talk', {
       'comes-back': Flow.make(
         'Leaves while talking, and comes back by the pill',
         [
-          noChatsOnPhone,
+          noChats,
           talks(dinner.prompt),
           leavesForComputers,
           returnsByPill,
@@ -194,7 +191,7 @@ export const flows = Flow.group('Assistant', {
       'two-chats': Flow.make(
         'Talks in a second chat, and the first keeps its words',
         [
-          noChatsOnPhone,
+          noChats,
           talks(dinner.prompt),
           sendsIt(dinner),
           talksIn(dinner, forTwo),
@@ -206,7 +203,7 @@ export const flows = Flow.group('Assistant', {
         ],
       ),
       'in-an-app': Flow.make('Opens an App while talking', [
-        noChatsOnPhone,
+        noChats,
         addsTodos,
         talks(dinner.prompt),
         opensTodos,
@@ -217,7 +214,7 @@ export const flows = Flow.group('Assistant', {
       'closes-the-pill': Flow.make(
         'Throws it away from the pill, and takes it back',
         [
-          noChatsOnPhone,
+          noChats,
           talks(dinner.prompt),
           leavesForComputers,
           closesPill,
@@ -228,7 +225,7 @@ export const flows = Flow.group('Assistant', {
       'chat-removed': Flow.make(
         'Removes the chat while talking in it, and brings both back',
         [
-          noChatsOnPhone,
+          noChats,
           talks(dinner.prompt),
           sendsIt(dinner),
           talksIn(dinner, forTwo),
@@ -240,12 +237,12 @@ export const flows = Flow.group('Assistant', {
     }),
     trouble: Flow.group('When talking goes wrong', {
       refused: Flow.make('The microphone is refused, and you type', [
-        noChatsOnPhone,
+        noChats,
         mayNotListen,
-        typesInstead(dinner),
+        asks(dinner),
       ]),
       call: Flow.make('A phone call comes, and the words are kept', [
-        noChatsOnPhone,
+        noChats,
         talks(dinner.prompt),
         isCalled,
         sendsWhatIsKept(dinner),
@@ -253,7 +250,7 @@ export const flows = Flow.group('Assistant', {
       'not-written': Flow.make(
         'The words can’t be written down, until you try again',
         [
-          noChatsOnPhone,
+          noChats,
           talks(dinner.prompt),
           wordsFail,
           triesAgain({ sees: dinner.prompt }),
@@ -277,6 +274,13 @@ export const flows = Flow.group('Assistant', {
       stopped: Flow.make('Stops Claude, and asks for something else', [
         noChats,
         startsReading(week),
+        stops(week),
+        says(dinner, { to: week }),
+      ]),
+      steers: Flow.make('Says more while Claude writes, and stops it all', [
+        noChats,
+        startsReading(week),
+        saysMeanwhile(sunday, week),
         stops(week),
         says(dinner, { to: week }),
       ]),

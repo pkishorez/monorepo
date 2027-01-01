@@ -6,20 +6,19 @@ import {
   button,
   chats,
   facts,
-  held,
   inChat,
+  kept,
   onMacbook,
   press,
   talking,
   unwritten,
   whileWriting,
+  words as written,
 } from './places.ts';
 import type { Chat } from './places.ts';
 import { isRead, waitsFor } from './talking.ts';
 
 const { label, role, text } = Locator;
-
-const SAID = 'words that are not sent';
 
 const MORE = 'two parts that are not sent';
 
@@ -42,9 +41,8 @@ export const talks = (words: string) =>
     do: [says(words), press('Talk'), waitsFor(words)],
     to: talking.forNew,
     see: WHILE_TALKING,
-    needs: [facts.voice],
-    unless: [SAID],
-    gives: [SAID],
+    unless: [facts.noMicrophone, facts.words],
+    gives: [facts.words],
   });
 
 export const sendsIt = (ask: Ask) =>
@@ -53,10 +51,10 @@ export const sendsIt = (ask: Ask) =>
     do: [answers(ask), press('Start a chat'), waitsFor(ask.ends)],
     to: inChat(ask),
     see: [...isRead(ask), button('Talk in this chat')],
-    needs: [SAID],
+    needs: [facts.words],
     unless: AWAY,
     gives: [facts.chat(ask)],
-    ends: [SAID],
+    ends: [facts.words],
   });
 
 export const sendsAndStartsReading = (ask: Lasting) =>
@@ -65,26 +63,44 @@ export const sendsAndStartsReading = (ask: Lasting) =>
     do: [answers(ask), press('Start a chat'), waitsFor(ask.begins)],
     to: whileWriting(ask),
     see: [button('Stop the Assistant'), button('Talk in this chat')],
-    needs: [SAID],
+    needs: [facts.words],
     unless: AWAY,
     gives: [facts.chat(ask), facts.busy(ask)],
-    ends: [SAID],
+    ends: [facts.words],
+  });
+
+export const sendsAtOnce = (ask: Ask) =>
+  chats.step(`Says “${ask.prompt}”, and sends before the words show`, {
+    about: 'It is sent as soon as the words are there',
+    do: [
+      voice.do.WriteLate(),
+      says(ask.prompt),
+      answers(ask),
+      press('Talk'),
+      press('Start a chat'),
+      waitsFor('Sending…'),
+      waitsFor(ask.ends),
+    ],
+    to: inChat(ask),
+    see: [...isRead(ask), button('Talk in this chat')],
+    unless: [...AWAY, facts.noMicrophone, facts.words],
+    gives: [facts.chat(ask)],
   });
 
 export const accepts = talking.forNew.step('Accepts what was said', {
   about: 'Nothing is sent yet',
   do: [press('Accept')],
-  to: held.forNew,
-  see: [button('Say more'), button('Start a chat'), button('Keyboard')],
-  needs: [SAID],
+  to: written.forNew,
+  see: [button('Talk'), button('Start a chat')],
+  needs: [facts.words],
 });
 
 export const saysMore = (
   words: string,
   { whole }: { readonly whole: string },
 ) =>
-  held.forNew.step(`Says more: “${words}”`, {
-    do: [says(words), press('Say more'), waitsFor(whole)],
+  written.forNew.step(`Says more: “${words}”`, {
+    do: [says(words), press('Talk'), waitsFor(whole)],
     to: talking.forNew,
     see: WHILE_TALKING,
     unless: [MORE],
@@ -92,10 +108,10 @@ export const saysMore = (
   });
 
 export const sendsWhatIsKept = (ask: Ask) =>
-  held.forNew.step(`Sends “${ask.prompt}”`, {
+  written.forNew.step(`Sends “${ask.prompt}”`, {
     about: ask.about,
     do: [
-      Act.waitFor(text(ask.prompt)),
+      Act.waitFor(kept('Ask the Assistant', ask.prompt)),
       answers(ask),
       press('Start a chat'),
       waitsFor(ask.ends),
@@ -104,92 +120,64 @@ export const sendsWhatIsKept = (ask: Ask) =>
     see: [...isRead(ask), button('Talk in this chat')],
     unless: AWAY,
     gives: [facts.chat(ask)],
-    ends: [SAID],
+    ends: [facts.words],
   });
 
-export const fixesByKeyboard = (words: string) =>
-  held.forNew.step(`Makes it “${words}” with the keyboard`, {
-    about: 'Going back to the voice form does not start to record',
-    do: [
-      press('Keyboard'),
-      Act.type(label('Ask the Assistant'), words),
-      press('Voice'),
-    ],
-    see: [text(words), button('Say more'), button('Accept').absent()],
+export const fixesWords = (fixed: string) =>
+  written.forNew.step(`Makes it “${fixed}”`, {
+    about: 'What was said is text like any other',
+    do: [Act.type(label('Ask the Assistant'), fixed)],
+    see: [kept('Ask the Assistant', fixed), button('Accept').absent()],
+    needs: [facts.words],
   });
 
 export const throwsAway = ({ keeps }: { readonly keeps: string }) =>
   talking.forNew.step('Throws away what was just said', {
     about: 'What was there before stays',
     do: [press('Throw away'), Act.waitFor(text('Thrown away'))],
-    to: held.forNew,
-    see: [text(keeps)],
+    to: written.forNew,
+    see: [kept('Ask the Assistant', keeps)],
     needs: [MORE],
   });
 
 export const undoesIt = ({ sees }: { readonly sees: string }) =>
-  held.forNew.step('Takes it back', {
+  written.forNew.step('Takes it back', {
     do: [press('Undo')],
-    see: [text(sees)],
+    see: [kept('Ask the Assistant', sees)],
     needs: [MORE],
   });
 
 export const talksMeanwhile = (words: string, chat: Chat) =>
   whileWriting(chat).step(`Talks meanwhile: “${words}”`, {
-    about: 'It can be sent once the answer is there',
+    about: 'Claude goes on writing',
     do: [says(words), press('Talk in this chat'), waitsFor(words)],
     to: talking.inChat(chat),
-    see: [...WHILE_TALKING, button('Send reply').disabled()],
-    needs: [facts.voice],
-    unless: AWAY,
+    see: [...WHILE_TALKING, button('Send reply')],
+    unless: [...AWAY, facts.noMicrophone],
   });
 
-export const sendsOnceRead = (ask: Ask, chat: Ask) =>
-  talking.inChat(chat).step(`Sends “${ask.prompt}” once the answer is there`, {
-    about: ask.about,
-    do: [
-      waitsFor(chat.ends),
-      answers(ask),
-      press('Send reply'),
-      waitsFor(ask.ends),
-    ],
+export const sendsMeanwhile = (more: Chat, chat: Ask) =>
+  talking.inChat(chat).step(`Sends “${more.prompt}” while it writes`, {
+    about: 'Claude reads it at its next step, and goes on to the end',
+    do: [press('Send reply'), waitsFor(more.prompt), waitsFor(chat.ends)],
     to: inChat(chat),
-    see: isRead(ask),
+    see: isRead(chat),
     needs: [facts.busy(chat)],
     unless: AWAY,
-    gives: [facts.said(ask, chat)],
+    gives: [facts.said(more, chat)],
     ends: [facts.busy(chat)],
   });
 
 export const mayNotListen = chats.step('Talks, but the microphone is refused', {
   do: [voice.do.RefuseMicrophone(), press('Talk')],
   see: [text(`That didn’t work: ${REFUSED}`), button('Talk')],
-  needs: [facts.voice],
-  unless: [SAID],
+  unless: [facts.noMicrophone, facts.words],
 });
-
-export const typesInstead = (ask: Ask) =>
-  chats.step(`Types “${ask.prompt}” instead`, {
-    about: ask.about,
-    do: [
-      press('Keyboard'),
-      Act.type(label('Ask the Assistant'), ask.prompt),
-      answers(ask),
-      press('Start a chat'),
-      waitsFor(ask.ends),
-    ],
-    to: inChat(ask),
-    see: [...isRead(ask), label('Reply')],
-    needs: [facts.voice],
-    unless: [...AWAY, SAID],
-    gives: [facts.chat(ask)],
-    ends: [facts.voice],
-  });
 
 export const isCalled = talking.forNew.step('A phone call takes over', {
   do: [voice.do.TakeMicrophoneAway()],
-  to: held.forNew,
-  see: [text(CUT_OFF), button('Say more')],
+  to: written.forNew,
+  see: [text(CUT_OFF), button('Talk')],
 });
 
 export const wordsFail = talking.forNew.step(
@@ -204,7 +192,11 @@ export const wordsFail = talking.forNew.step(
 
 export const triesAgain = ({ sees }: { readonly sees: string }) =>
   unwritten.forNew.step('Tries again, and the words are there', {
-    do: [voice.do.MendWriting(), press('Try again'), waitsFor(sees)],
-    to: held.forNew,
+    do: [
+      voice.do.MendWriting(),
+      press('Try again'),
+      Act.waitFor(kept('Ask the Assistant', sees)),
+    ],
+    to: written.forNew,
     see: [button('Start a chat')],
   });

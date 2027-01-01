@@ -7,6 +7,7 @@ import {
   chatSeen,
   chatsSeen,
   setupLine,
+  shortSetup,
   there,
 } from '../../../shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
@@ -59,14 +60,6 @@ export const settingsNow = (now: Now) => {
 export const withoutNow = (now: Now): ReadonlyArray<string> =>
   now.props.chatId === null ? now.model.without : (chatNow(now)?.without ?? []);
 
-export const formNow = ({
-  props: { hasMicrophone, isTouch },
-  model: { form },
-}: Pick<Now, 'props' | 'model'>) => {
-  if (!hasMicrophone) return 'Typing';
-  return form ?? (isTouch ? 'Voice' : 'Typing');
-};
-
 const isRunning = (now: Now) => {
   const status = chatNow(now)?.status;
   return status !== undefined && status !== 'Resting';
@@ -114,7 +107,7 @@ export const blockedBy = (now: Now) => {
 export const canSend = (now: Now) =>
   there(now.props) !== null &&
   blockedBy(now) === null &&
-  !isRunning(now) &&
+  chatNow(now)?.status !== 'Waiting' &&
   (now.props.chatId === null ? agentNow(now) : chatNow(now)) !== null;
 
 export const unsentHere = ({ props, model }: Pick<Now, 'props' | 'model'>) =>
@@ -139,22 +132,15 @@ export const notSent = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   return joined(model.text, said) || (model.unsent[0]?.text ?? '');
 };
 
-export const faceNow = ({
-  props,
-  model,
-  state,
-}: Pick<Self, 'props' | 'model' | 'state'>) => {
+export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   switch (state._tag) {
     case 'Talking':
     case 'Finishing':
     case 'Rewriting':
     case 'Unwritten':
       return state._tag;
-    case 'Still': {
-      const form = formNow({ props, model });
-      if (form === 'Typing') return form;
-      return model.text.trim() === '' ? 'Rest' : 'Held';
-    }
+    case 'Still':
+      return model.text.trim() === '' ? 'Empty' : 'Words';
   }
 };
 
@@ -169,17 +155,24 @@ export const saidNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   };
 };
 
-export const hasSaid = (self: Pick<Self, 'model' | 'state'>) => {
-  const { sure, draft } = saidNow(self);
-  return sure !== '' || draft !== '';
-};
+export const canTalk = (now: Now) => now.props.hasMicrophone && !isClosed(now);
 
-export const modelLine = (now: Now) => {
-  const agent = agentNow(now);
-  return agent === null && agentsSeen(now) === null
-    ? '…'
-    : setupLine(agent, settingsNow(now));
-};
+export const isSending = ({ state }: Pick<Self, 'state'>) =>
+  state._tag === 'Finishing' && state.next._tag === 'Send';
+
+const SENDABLE: ReadonlyArray<Face> = ['Words', 'Talking', 'Finishing'];
+
+export const hasSend = (now: Now & Pick<Self, 'state'>) =>
+  canSend(now) && !isSending(now) && SENDABLE.includes(faceNow(now));
+
+const isAgentKnown = (now: Now) =>
+  agentNow(now) !== null || agentsSeen(now) !== null;
+
+export const modelLine = (now: Now) =>
+  isAgentKnown(now) ? setupLine(agentNow(now), settingsNow(now)) : '…';
+
+export const modelNow = (now: Now) =>
+  isAgentKnown(now) ? shortSetup(agentNow(now), settingsNow(now)) : '…';
 
 export const appsNow = (now: Now) => {
   const without = withoutNow(now);

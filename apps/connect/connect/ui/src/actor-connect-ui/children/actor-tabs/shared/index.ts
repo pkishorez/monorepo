@@ -37,6 +37,7 @@ export {
   modelsByAge,
   modelsToChoose,
   setupLine,
+  shortSetup,
   speedsOf,
 } from './models.ts';
 export {

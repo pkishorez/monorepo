@@ -122,7 +122,7 @@ export const changesComputer = (words: string) =>
       button(newChatUses('Claude')),
     ],
     needs: [SEVERAL],
-    unless: [...AWAY, facts.voice, ON_STUDIO],
+    unless: [...AWAY, facts.words, ON_STUDIO],
     gives: [ON_STUDIO],
   });
 

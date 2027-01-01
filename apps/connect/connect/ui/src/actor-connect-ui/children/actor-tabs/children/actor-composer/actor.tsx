@@ -25,9 +25,8 @@ import type { Prompt, Setup } from './shape.ts';
 import {
   agentNow,
   canSend,
-  formNow,
+  canTalk,
   isChatGone,
-  isClosed,
   joined,
   nowThere,
   settingsNow,
@@ -59,12 +58,7 @@ const sending = (self: Self, prompt: Prompt) => {
   const { chatId, promptId, computerId } = prompt;
   const { account, address, key } = at;
   const args = { account, address, key, prompt };
-  const said = {
-    _tag: 'Sending',
-    chatId,
-    promptId,
-    form: formNow(self),
-  } as const;
+  const said = { _tag: 'Sending', chatId, promptId } as const;
   const model = {
     refused: null,
     notice: null,
@@ -163,10 +157,9 @@ const thrownAway = (text: string) => ({
 });
 
 export const Composer = ComposerShape.build({
-  init: ({ form }) => ({
+  init: () => ({
     model: {
       text: '',
-      form,
       picked: null,
       without: [],
       unsent: [],
@@ -262,9 +255,9 @@ export const Composer = ComposerShape.build({
     Still: {
       on: {
         TalkAsked: ({ talkId }, self) =>
-          self.props.hasMicrophone && !isClosed(self)
+          canTalk(self)
             ? {
-                model: { form: 'Voice', notice: null, refused: null },
+                model: { notice: null, refused: null },
                 state: {
                   _tag: 'Talking',
                   talkId,
@@ -273,7 +266,6 @@ export const Composer = ComposerShape.build({
                 },
               }
             : {},
-        FormChosen: ({ form }) => ({ model: { form } }),
         Typed: ({ text }) => ({ model: { text } }),
         SendAsked: (asked, self) =>
           sendingText(self, self.model.text.trim(), asked),

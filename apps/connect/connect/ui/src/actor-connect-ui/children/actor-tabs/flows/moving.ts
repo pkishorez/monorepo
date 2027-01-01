@@ -6,10 +6,11 @@ import {
   elsewhere,
   facts,
   goesBack,
-  held,
   inChat,
+  kept,
   press,
   talking,
+  words as written,
 } from './places.ts';
 import type { Chat } from './places.ts';
 import { waitsFor } from './talking.ts';
@@ -62,13 +63,11 @@ export const closesPill = elsewhere.step('Throws the recording away', {
 export const undoesAndReturns = ({ sees }: { readonly sees: string }) =>
   elsewhere.step('Takes it back, and returns to the Assistant', {
     do: [press('Undo'), press('Assistant')],
-    to: held.forNew,
-    see: [text(sees), button('Start a chat')],
+    to: written.forNew,
+    see: [kept('Ask the Assistant', sees), button('Start a chat')],
     needs: ['a recording that was thrown away'],
     ends: ['a recording that was thrown away'],
   });
-
-const talksHere = ({ prompt }: Chat) => `a recording in “${prompt}”`;
 
 export const talksIn = (chat: Chat, words: string) =>
   inChat(chat).step(`Talks in this chat: “${words}”`, {
@@ -79,8 +78,8 @@ export const talksIn = (chat: Chat, words: string) =>
     ],
     to: talking.inChat(chat),
     see: [button('Accept')],
-    needs: [facts.voice],
-    gives: [talksHere(chat)],
+    unless: [facts.noMicrophone],
+    gives: [facts.recording(chat)],
   });
 
 export const leavesTalking = (chat: Chat) =>
@@ -88,7 +87,7 @@ export const leavesTalking = (chat: Chat) =>
     do: [goesBack],
     to: chats,
     see: [pill(chat.prompt), text('Listening…')],
-    needs: [talksHere(chat)],
+    needs: [facts.recording(chat)],
   });
 
 export const talksInNewOne = (
@@ -100,9 +99,9 @@ export const talksInNewOne = (
     do: [voice.do.SayNext({ text: words }), press('Talk'), waitsFor(words)],
     to: talking.forNew,
     see: [text(`Kept in ${before.prompt}`), pill(before.prompt).absent()],
-    needs: [talksHere(before)],
-    ends: [talksHere(before)],
-    gives: [`words kept in “${before.prompt}”`, 'words that are not sent'],
+    needs: [facts.recording(before)],
+    ends: [facts.recording(before)],
+    gives: [`words kept in “${before.prompt}”`, facts.words],
   });
 
 export const removesWhileTalking = (chat: Chat) =>
@@ -115,8 +114,8 @@ export const removesWhileTalking = (chat: Chat) =>
     ],
     to: chats,
     see: [pill(chat.prompt).absent(), text('Listening…').absent()],
-    needs: [talksHere(chat)],
-    ends: [talksHere(chat), facts.chat(chat)],
+    needs: [facts.recording(chat)],
+    ends: [facts.recording(chat), facts.chat(chat)],
     gives: [`“${chat.prompt}”, removed`],
   });
 
@@ -131,7 +130,7 @@ export const bringsBack = (chat: Chat) =>
 export const findsKept = (chat: Chat, words: string) =>
   chats.step(`Opens “${chat.prompt}”, where the words waited`, {
     do: [Act.click(text(chat.prompt))],
-    to: held.inChat(chat),
-    see: [text(words), button('Send reply')],
+    to: written.inChat(chat),
+    see: [kept('Reply', words), button('Send reply')],
     needs: [`words kept in “${chat.prompt}”`],
   });
