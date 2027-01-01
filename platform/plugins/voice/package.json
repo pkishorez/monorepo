@@ -1,0 +1,90 @@
+{
+  "name": "@kestack/plugin-voice",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A voice recorded and written down as an Effect Layer: words as they are spoken, on the device, in browsers and in the iOS and Android apps.",
+  "keywords": [
+    "capacitor",
+    "capacitor-plugin",
+    "effect",
+    "microphone",
+    "speech",
+    "transcription"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pkishorez/monorepo",
+    "directory": "platform/plugins/voice"
+  },
+  "type": "module",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "docs/",
+    "dist/",
+    "ios/",
+    "Package.swift",
+    "android/src/main/",
+    "android/build.gradle",
+    "android/proguard-rules.pro"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  },
+  "kestack": {
+    "plugin": {
+      "ios": {
+        "plistKeys": [
+          "NSMicrophoneUsageDescription"
+        ]
+      }
+    }
+  },
+  "exports": {
+    ".": {
+      "@kestack/source": "./src/service/index.ts",
+      "types": "./dist/service/index.d.ts",
+      "default": "./dist/service/index.js"
+    },
+    "./fake": {
+      "@kestack/source": "./src/service/fake.ts",
+      "types": "./dist/service/fake.d.ts",
+      "default": "./dist/service/fake.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "vp check && pnpm lint:tsc && monoverse lint",
+    "lint:tsc": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "effect": "^4.2.2"
+  },
+  "peerDependenciesMeta": {
+    "@kestack/kabuki": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@capacitor/core": "catalog:",
+    "@kestack/kabuki": "workspace:*",
+    "@kestack/monoverse": "workspace:*",
+    "@kestack/web-platform": "workspace:*",
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "fake-indexeddb": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

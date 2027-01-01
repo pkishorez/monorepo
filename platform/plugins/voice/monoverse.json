@@ -1,0 +1,4 @@
+{
+  "$schema": "../../../devtools/monoverse/schema.json",
+  "covers": ["src"]
+}

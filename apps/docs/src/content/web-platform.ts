@@ -392,6 +392,11 @@ const TABLE = [
             summary: 'A live state as a dot, beside the words that say it.',
           },
           {
+            slug: 'voice-field',
+            title: 'Voice field',
+            summary: 'Dots that move with a voice, while the app listens.',
+          },
+          {
             slug: 'freshness',
             title: 'Freshness',
             summary: 'How long ago, said the way a phone says it.',

@@ -2502,6 +2502,39 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
 
+  platform/plugins/voice:
+    devDependencies:
+      '@capacitor/core':
+        specifier: 'catalog:'
+        version: 9.2.1
+      '@kestack/kabuki':
+        specifier: workspace:*
+        version: link:../../../foundation/kabuki
+      '@kestack/monoverse':
+        specifier: workspace:*
+        version: link:../../../devtools/monoverse
+      '@kestack/web-platform':
+        specifier: workspace:*
+        version: link:../../web-platform
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      effect:
+        specifier: 4.2.2
+        version: 4.2.2
+      fake-indexeddb:
+        specifier: 'catalog:'
+        version: 6.2.9
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.4.5000
+        version: '@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)'
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@31.3.0(@noble/hashes@2.5.1))(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)
+
   platform/plugins/web-update:
     devDependencies:
       '@capacitor/core':
