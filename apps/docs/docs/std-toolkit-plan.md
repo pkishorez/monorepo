@@ -20,15 +20,15 @@ go back as you scroll back.
 The topics, with the deeper ones in brackets:
 
 - std-toolkit
-  - Database (data, database system)
-  - Tables
-    - Many tables: as in most of SQL. Not taken, and told only briefly.
-    - One table: taken. By Rick Houlihan, from the principles of DynamoDB.
+  - Database: what your app keeps, and what looks after it
+    - Many tables: as in SQLite. Not taken, and told only briefly.
+    - One table: taken, as in DynamoDB. Single table design.
       - Entities (just one, many)
       - Access patterns (keys, index)
       - Versions (evolution, snapshot)
 
-Still to work out: the words, and the picture inside each topic.
+It is made, in
+[big-picture/](../src/client/views/package/std-toolkit/big-picture/topics/index.ts).
 
 ## The workflow
 

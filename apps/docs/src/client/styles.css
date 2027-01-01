@@ -1,26 +1,21 @@
 @import '@fontsource-variable/google-sans-flex/rond.css';
 @import '@kestack/web-platform/ui/styles.css';
-
-[data-ui-theme] {
-  --primary: #fff8f1;
-  --primary-foreground: #3a2b27;
-}
+@import './views/shared/colours/colours.css';
 
 [data-ui-theme='light'] {
   --night: 0;
-  --foreground: #2b211f;
 }
 
 [data-ui-theme='dark'] {
   --night: 1;
-  --foreground: #fdf7f0;
 }
 
-[data-ui-theme].dusk,
-.calm {
+[data-ui-theme].dusk {
   --written: calc(clamp(0, var(--night) * 2.5 - 0.75, 1) * 100%);
   --background: color-mix(in srgb, #e6edf4, #1a1613 calc(var(--night) * 100%));
   --foreground: color-mix(in srgb, #2b211f, #fdf7f0 var(--written));
+  --primary: #fff8f1;
+  --primary-foreground: #3a2b27;
   --accent: color-mix(in srgb, var(--foreground) 8%, transparent);
   --accent-foreground: var(--foreground);
   --muted-foreground: color-mix(
@@ -35,29 +30,15 @@
   --background: color-mix(in srgb, #fff, #ebe2d8 calc(var(--night) * 100%));
 }
 
-/* A page to read in peace, in the colours of the pictures on it. */
-.calm {
-  --background: color-mix(in srgb, #f7f4ef, #211c18 calc(var(--night) * 100%));
-  --color-background: var(--background);
-  --card: color-mix(in srgb, #ffffff, #2b2521 calc(var(--night) * 100%));
-  --color-card: var(--card);
-  --stage: color-mix(in srgb, #efe9e0, #171210 calc(var(--night) * 100%));
-  --primary: var(--foreground);
-  --primary-foreground: var(--background);
-  --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);
-  --muted: color-mix(in srgb, var(--foreground) 8%, transparent);
-  --border: color-mix(in srgb, var(--foreground) 12%, transparent);
-}
-
-body:has(.calm) {
-  background: light-dark(#f7f4ef, #211c18);
-}
-
 @custom-variant short (@media (max-height: 30rem));
 
 @layer base {
   html {
     overscroll-behavior-y: none;
+  }
+  html,
+  body {
+    background-color: var(--background) !important;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;

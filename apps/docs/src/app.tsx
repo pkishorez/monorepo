@@ -4,7 +4,7 @@ import { document } from '@kestack/web-platform/app/document';
 import { routes } from './routes.ts';
 import { Frame, Theme } from './client/views/shared/frame/index.ts';
 import { FactoryView } from './client/views/factory/index.ts';
-import { LessonView, PackageView } from './client/views/package/index.ts';
+import { BigPictureView, PackageView } from './client/views/package/index.ts';
 import './client/styles.css';
 
 const NotFound = () => (
@@ -22,9 +22,9 @@ export const App = Router.mount(routes, {
       view: PackageView,
       props: ({ params }) => ({ name: params.name }),
       routes: {
-        Lesson: {
-          view: LessonView,
-          props: ({ params }) => ({ name: params.name, lesson: params.lesson }),
+        BigPicture: {
+          view: BigPictureView,
+          props: ({ params }) => ({ name: params.name }),
         },
       },
     },

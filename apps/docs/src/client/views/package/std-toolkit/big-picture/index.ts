@@ -1,18 +1,20 @@
-import type { Lesson } from '../../../shared/story/index.ts';
-import { aBigChange } from './lessons/a-big-change/index.ts';
-import { aWrongChange } from './lessons/a-wrong-change/index.ts';
-import { addAProject } from './lessons/add-a-project/index.ts';
-import { anotherDatabase } from './lessons/another-database/index.ts';
-import { findByProject } from './lessons/find-by-project/index.ts';
-import { onAScreen } from './lessons/on-a-screen/index.ts';
-import { saveATask } from './lessons/save-a-task/index.ts';
+import {
+  type BigPictureParts,
+  voiceIn,
+} from '../../../shared/big-picture/index.ts';
+import { END } from './end.ts';
+import { topics } from './topics/index.ts';
+import told from './voice/voice.json';
 
-export const bigPicture: readonly Lesson[] = [
-  saveATask,
-  addAProject,
-  findByProject,
-  aWrongChange,
-  aBigChange,
-  anotherDatabase,
-  onAScreen,
-];
+export const stdToolkit: BigPictureParts = {
+  topics,
+  end: END,
+  voice: voiceIn(
+    told,
+    import.meta.glob<string>('./voice/*.m4a', {
+      eager: true,
+      query: '?url',
+      import: 'default',
+    }),
+  ),
+};

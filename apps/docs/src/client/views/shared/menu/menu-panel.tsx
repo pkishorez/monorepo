@@ -26,7 +26,7 @@ export function MenuPanel({
       aria-label="Sidebar"
       className={
         isBeside
-          ? 'md:w-64 md:shrink-0 md:border-r-(length:--hairline) md:border-border'
+          ? 'md:w-68 md:shrink-0 md:border-r-(length:--hairline) md:border-border'
           : ''
       }
     >

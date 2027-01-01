@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from '@kestack/kabuki/react';
 import { Router } from '@kestack/kabuki/react/routing';
 import { GestureZone } from '@kestack/use-gesture';
@@ -5,23 +6,39 @@ import {
   Sidebar,
   SidebarContent,
 } from '@kestack/web-platform/ui/blocks/sidebar';
+import { BigPictureRoom } from '../shared/big-picture/index.ts';
 import { PACKAGES } from '../shared/packages/index.ts';
-import { StoryRoom } from '../shared/story/index.ts';
 import { PackagePage } from './actor.ts';
+import { bigPictureFor } from './big-pictures.ts';
+import { Landing } from './landing.tsx';
 import { PackageMenu } from './package-menu.tsx';
-import { Overview } from './overview.tsx';
 
-export default View.make(PackagePage, ({ props }) => {
-  const shown = PACKAGES.find(({ name }) => name === props.name);
+function Room({
+  name,
+  children,
+}: {
+  readonly name: string;
+  readonly children: ReactNode;
+}) {
+  const picture = bigPictureFor(name);
+  return picture ? (
+    <BigPictureRoom picture={picture}>{children}</BigPictureRoom>
+  ) : (
+    children
+  );
+}
+
+export default View.make(PackagePage, ({ props: { name } }) => {
+  const shown = PACKAGES.find((one) => one.name === name);
   return (
-    <StoryRoom>
+    <Room name={name}>
       <GestureZone className="h-dvh">
         <Sidebar effect="stage">
-          <div className="flex h-dvh overflow-hidden bg-background">
-            <PackageMenu name={props.name} />
+          <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+            <PackageMenu name={name} />
             <SidebarContent className="flex-1">
               {shown ? (
-                <Router.Outlet fallback={<Overview shown={shown} />} />
+                <Router.Outlet fallback={<Landing shown={shown} />} />
               ) : (
                 <p className="p-6 text-lede">Nothing here.</p>
               )}
@@ -29,6 +46,6 @@ export default View.make(PackagePage, ({ props }) => {
           </div>
         </Sidebar>
       </GestureZone>
-    </StoryRoom>
+    </Room>
   );
 });

@@ -16,24 +16,22 @@ export function PackageDrawer({ children }: { readonly children: ReactNode }) {
     <GestureZone>
       <Sidebar breakpoint="none">
         {children}
-        <div className="calm">
-          <MenuPanel label="Packages">
-            {GROUPS.map((group) => (
-              <SidebarSection key={group.name} title={group.name}>
-                <SidebarGroup>
-                  {group.packages.map(({ name }) => (
-                    <SidebarLink
-                      key={name}
-                      render={<Router.Link to={routes.Package({ name })} />}
-                    >
-                      {name}
-                    </SidebarLink>
-                  ))}
-                </SidebarGroup>
-              </SidebarSection>
-            ))}
-          </MenuPanel>
-        </div>
+        <MenuPanel label="Packages">
+          {GROUPS.map((group) => (
+            <SidebarSection key={group.name} title={group.name}>
+              <SidebarGroup>
+                {group.packages.map(({ name }) => (
+                  <SidebarLink
+                    key={name}
+                    render={<Router.Link to={routes.Package({ name })} />}
+                  >
+                    {name}
+                  </SidebarLink>
+                ))}
+              </SidebarGroup>
+            </SidebarSection>
+          ))}
+        </MenuPanel>
       </Sidebar>
     </GestureZone>
   );

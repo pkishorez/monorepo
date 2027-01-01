@@ -16,9 +16,8 @@ export const routes = Router.define(
     Package: Route.at('/:name', {
       metadata: ({ params: { name } }) => titled(name),
       children: {
-        Lesson: Route.at('/:lesson', {
-          metadata: ({ params: { lesson } }) =>
-            titled(lesson.replaceAll('-', ' ')),
+        BigPicture: Route.at('/big-picture', {
+          metadata: titled('Big picture'),
         }),
       },
     }),

@@ -4,15 +4,19 @@
   "folders": {
     "src/client/views/shared": {
       "for": "*",
-      "why": "The page frame, the menu, the list of packages and the lessons, used by every view."
-    },
-    "src/client/views/package/std-toolkit/big-picture/shared": {
-      "for": "*",
-      "why": "The things its pictures are made of, such as a card and a table."
+      "why": "The page frame, the menu, the list of packages, the colours, the big picture and the parts of a film, used by every view."
     },
     "src/routes.ts": {
       "for": "*",
       "why": "The Routes, so a view can link to another page."
+    },
+    "src/client/views/shared/big-picture/story": {
+      "for": ["src/client/views/shared/big-picture"],
+      "why": "The topics and the order they are told in, read by the stage and the player."
+    },
+    "src/client/views/shared/big-picture/testing.ts": {
+      "for": ["src/client/views/package"],
+      "why": "The one test every big picture needs, which also renders its films."
     }
   }
 }

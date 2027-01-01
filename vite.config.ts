@@ -91,23 +91,7 @@ export default defineConfig({
     ],
     overrides: [
       {
-        files: [
-          'apps/docs/src/client/views/*/articles/**/components/**',
-          'apps/docs/src/client/views/*/articles/**/run/**',
-          'apps/docs/src/client/views/kabuki/articles/demos/*/app/**',
-          'apps/docs/src/client/views/kabuki/articles/routing/shop/**',
-          'apps/docs/src/client/views/kabuki/demos/opening-an-app/app.tsx',
-          'apps/docs/src/client/views/kabuki/demos/opening-an-app/story/**',
-          'apps/docs/src/client/views/std-toolkit/articles/entities/board/**',
-        ],
-        rules: { 'monoverse/no-comments': 'off' },
-      },
-      {
-        files: [
-          'apps/docs/src/client/views/*/demos/**',
-          'apps/docs/src/client/views/*/articles/**',
-          'foundation/kabuki/src/**',
-        ],
+        files: ['foundation/kabuki/src/**'],
         rules: {
           'no-restricted-imports': [
             'error',
@@ -151,6 +135,7 @@ export default defineConfig({
       '.claude/worktrees/**',
       'dist/**',
       '*.gen.ts',
+      '**/voice/voice.json',
       '**/__tests__/fixtures/**',
       '**/test/fixtures/**',
       '**/package.json',

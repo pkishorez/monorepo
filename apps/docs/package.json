@@ -7,6 +7,7 @@
   "scripts": {
     "build": "vp build",
     "dev": "TSX_TSCONFIG_PATH=../../tsconfig.json NODE_OPTIONS='--conditions=@kestack/source --import=tsx' portless run --force vp dev",
+    "generate:voice": "node --import=tsx scripts/voice/index.ts",
     "lint": "vp check && pnpm lint:tsc && monoverse lint",
     "lint:tsc": "tsc --noEmit",
     "test": "vitest run"

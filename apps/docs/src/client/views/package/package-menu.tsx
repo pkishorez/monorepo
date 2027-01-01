@@ -4,6 +4,7 @@ import {
   SidebarGroup,
   SidebarLink,
   SidebarSection,
+  useSidebarState,
 } from '@kestack/web-platform/ui/blocks/sidebar';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import {
@@ -16,9 +17,10 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { routes } from '../../../routes.ts';
+import { TopicList, useRoom } from '../shared/big-picture/index.ts';
 import { MenuPanel } from '../shared/menu/index.ts';
 import { GROUPS } from '../shared/packages/index.ts';
-import { partsIn } from './parts.ts';
+import { hasBigPicture } from './big-pictures.ts';
 
 function PackageSwitcher({ name }: { readonly name: string }) {
   const { push } = Router.useRouter<typeof routes>();
@@ -57,40 +59,40 @@ function PackageSwitcher({ name }: { readonly name: string }) {
   );
 }
 
+function BigPictureTopics({ name }: { readonly name: string }) {
+  const { push } = Router.useRouter<typeof routes>();
+  const { setOpen } = useSidebarState();
+  const { player } = useRoom();
+  return (
+    <section aria-label="Big picture" className="flex flex-col gap-1">
+      <h2 className="px-2 text-label font-semibold">Big picture</h2>
+      <TopicList
+        onPick={(topic) => {
+          player.startAt(topic);
+          setOpen(false);
+          void push(routes.Package.BigPicture({ name }));
+        }}
+      />
+    </section>
+  );
+}
+
 export function PackageMenu({ name }: { readonly name: string }) {
   const { route } = Router.useRouter<typeof routes>();
-  const page = route?._tag === 'Package' ? route.child : undefined;
+  const isLanding = route?._tag === 'Package' && route.child === null;
   return (
     <MenuPanel isBeside label={name} top={<PackageSwitcher name={name} />}>
       <SidebarSection title="Start here">
         <SidebarGroup>
           <SidebarLink
-            current={page === null}
+            current={isLanding}
             render={<Router.Link to={routes.Package({ name })} />}
           >
             Overview
           </SidebarLink>
         </SidebarGroup>
       </SidebarSection>
-      {partsIn(name).map((part) => (
-        <SidebarSection key={part.name} title={part.name}>
-          <SidebarGroup {...(!part.lessons.length && { title: 'To do' })}>
-            {part.lessons.map((lesson, i) => (
-              <SidebarLink
-                key={lesson.id}
-                current={page?.params.lesson === lesson.id}
-                render={
-                  <Router.Link
-                    to={routes.Package.Lesson({ name, lesson: lesson.id })}
-                  />
-                }
-              >
-                {i + 1}. {lesson.name}
-              </SidebarLink>
-            ))}
-          </SidebarGroup>
-        </SidebarSection>
-      ))}
+      {hasBigPicture(name) && <BigPictureTopics name={name} />}
     </MenuPanel>
   );
 }

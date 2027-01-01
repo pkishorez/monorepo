@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { Start } from '@kestack/kabuki/start/static';
-import { lessonsIn } from './client/views/package/index.ts';
+import { hasBigPicture } from './client/views/package/index.ts';
 import { PACKAGES } from './client/views/shared/packages/index.ts';
 import { routes } from './routes.ts';
 
@@ -9,11 +9,11 @@ export default Start.static(routes, {
     Package: {
       paths: () => Effect.succeed(PACKAGES.map(({ name }) => ({ name }))),
     },
-    'Package.Lesson': {
+    'Package.BigPicture': {
       paths: () =>
         Effect.succeed(
-          PACKAGES.flatMap(({ name }) =>
-            lessonsIn(name).map(({ id }) => ({ name, lesson: id })),
+          PACKAGES.filter(({ name }) => hasBigPicture(name)).map(
+            ({ name }) => ({ name }),
           ),
         ),
     },

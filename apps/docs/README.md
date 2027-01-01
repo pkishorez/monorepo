@@ -106,7 +106,7 @@ ships: visitors of the old site still have its Service Worker.
 `shared/packages/` lists the packages the site knows, in groups. The icon at the
 top left opens the sidebar. On the homepage it is a drawer with that list
 (`factory/package-drawer.tsx`). On a package's pages it stays beside the page on a
-wide window, and shows that package's own lessons; the button at its top switches
+wide window, and shows that package's own pages and topics; the button at its top switches
 to another package (`package/package-menu.tsx`). Both are one `MenuPanel` from
 `shared/menu/`.
 
@@ -117,62 +117,20 @@ and a swipe is heard at any moment.
 
 ## How a package is explained
 
-A package has one page, in three parts: **Big picture** says what it is,
-**Workflow** how you use it, and **Internals** how it works. Each part is a series
-of lessons, and `package/parts.ts` says which lessons each package has. A part
-with none is listed as to do. Only the big picture of `std-toolkit` is made; it is
-the model for the others.
+A package has a landing page, such as `/std-toolkit`, and a **big picture**, at
+`/std-toolkit/big-picture`: a map of topics that a voice travels through. Only
+std-toolkit has one; it is the model for the others.
 
-A series builds one small thing, a step at a time: here, a to-do list. A lesson
-is one question about it, such as `/std-toolkit/a-wrong-change`, with the question
-as its title. It opens with the answer in a sentence or two, and then does it in
-about four numbered steps.
+What a big picture is, the rules for its words, voice, pictures and colours, where
+its code is, and how to add a topic or a package are in the
+[docs skill](../../.claude/skills/docs/SKILL.md). What std-toolkit's says is in
+[its plan](docs/std-toolkit-plan.md).
 
-**Watch** tells the lesson in a video of under a minute, with play, a time slider,
-sound, and a button for each step that goes there. **Read** is the same words as a
-short post, with a silent, moving picture beside each step, one moving at a time.
-What is picked stays picked from lesson to lesson.
-
-The video starts by itself when someone comes from another page, and waits for
-Play when the browser or reduced motion asks for it. It never goes on to the next
-lesson alone.
-
-- `views/shared/story/` tells any lesson: `<Story lesson={…}>`, `<WatchOrRead>` to
-  pick how, and `<FilmStill>` for its picture, all inside one `<StoryRoom>`.
-  `playback.ts` keeps the pictures on the time of the voice, and `clips.ts` plays
-  the silent ones. `phrases.ts` breaks what is said into what fits on the screen.
-  `telling.ts` gives every scene its time. `plan.ts` works out how each box gets
-  from one scene to the next, and `draw.ts` puts them on the page, as plain HTML.
-- `StoryRoom` holds the one `<audio>` every lesson plays in. An iPhone lets an
-  element play by itself only after a tap has started it once.
-- `big-picture/lessons/` has a folder for each lesson: its question and pictures,
-  its `voice.m4a`, and `script.json`, whose lines are the paragraphs of the post,
-  with a time for every word. A line with a `step` starts that step. `*Stars*` mark
-  the words that matter. A `beat` says on which word a picture is shown:
-  `on: 'part.sqlite:2'` is the second "SQLite" of the line `part`, and `-0.1` after
-  it is a little sooner. Every line has at least one, for its picture in the post.
-  What is shown is drawn once, on a sheet 340 wide around its centre, and made to
-  fit a phone and a wide window.
-- A box's part is named after what it sits on, `task.name` on `task`, and goes
-  where it goes. A box in two scenes glides from one to the other; `from` grows it
-  out of another box, and `into` sends it into one.
-- To leave a lesson out, delete its folder and its line in `big-picture/index.ts`.
-  To leave a package out, delete its line in `shared/packages/packages.ts` and, if
-  it has lessons, its folder and its line in `parts.ts`.
-
-The rules every page keeps:
-
-- **One idea at a time.** Each lesson goes on with what the last one made, and
-  opens by answering its question in a full sentence.
-- **What is said is what moves, on the word that says it.** Nothing moves for show.
-- **A thing keeps its shape.** What becomes something else glides into it, so the
-  eye never has to look for it again. It eases in and out, and never bounces.
-- **A colour means one thing.** Green is new or safe, yellow a way to find
-  things, red refused, and grey asleep.
-- **Everything said is true.** It was checked against the package first.
-
-The voice is made outside this repo. A line that changes needs a new recording
-in its lesson's `voice.m4a` and new times in its `script.json`.
+- `BigPictureRoom` holds the one `<audio>` every sentence plays in, around both
+  pages. An iPhone lets an element play by itself only after a tap has started it
+  once.
+- Each block is moved and scaled straight on the page by `stage/draw.ts`, once a
+  frame, outside React.
 
 ## Usage
 
@@ -180,6 +138,7 @@ in its lesson's `voice.m4a` and new times in its `script.json`.
 pnpm --filter docs dev     # dev server
 pnpm --filter docs build   # static pages, in apps/docs/dist
 pnpm --filter docs lint
+pnpm --filter docs generate:voice std-toolkit   # record sentences that changed
 ```
 
 How it is deployed is in [docs/ci.md](../../docs/ci.md#staging-and-production).

@@ -17,9 +17,9 @@ What a package's pages say is in its own plan, such as
 holds only what is the same for all of them. How the site is built is in its
 [README](../../../apps/docs/README.md).
 
-**Where it stands.** The form below is agreed in a prototype and is not built
-yet. The lessons now in `apps/docs/src` are the form before it, and the
-README still describes those. Build new pages in the form below.
+**What is made.** The big picture, with std-toolkit as the model to copy. The
+landing page is still a title and three cards, and the workflow and the
+explainers are not designed yet.
 
 ## A package's pages
 
@@ -74,6 +74,25 @@ What else is in sight: where you came from and what stood beside it, very
 faint, and nothing at all while inside. A block that holds more only says how
 many topics it has.
 
+### What is shared, and what is free
+
+The line between them is the most important rule of the code.
+
+| Shared by every package: `shared/big-picture/` | Owned by each topic: its own folder     |
+| ---------------------------------------------- | --------------------------------------- |
+| Playing the voice, and what comes next         | Its sentences                           |
+| Going in, out and on to the next               | Its **film**: what happens in its block |
+| The block around a film, and its name          | What the colours in that film stand for |
+| The map, small and open                        | The topics under it                     |
+
+- A film may show anything, in any way. The shared part only tells it which
+  words have been said, and never looks inside.
+- Something only one topic needs stays in that topic. Never add a setting to
+  the shared part for one film.
+- `shared/film/` is a small box of pieces a film may use: a sheet, a part that
+  glides and fades, a slab, words, a line. A film that needs something else
+  draws it itself.
+
 ### How it plays
 
 - It plays by itself, from the first main topic to the last, with a rest of
@@ -87,7 +106,7 @@ many topics it has.
   behind it and plays on, with the sentence and the pause button still clear.
   Picking a topic closes the list and starts the voice there. The button, a
   press beside the rows, or Esc closes it. Space pauses.
-- At the end the whole map stays in sight, with the way on to the workflow.
+- At the end the whole map stays in sight.
 - One recording serves a phone and a desktop. Only the place of each topic
   differs: across on a desktop, down on a phone.
 
@@ -141,13 +160,70 @@ designed yet.
 
 ## Colours
 
-- Two themes, light and dark, both warm. A theme changes the shades and never
-  which colour something has.
-- A colour means one thing. A topic has one colour on the map, in the sidebar
-  and in its picture, and red is only for what is refused.
+- Two themes, light and dark, both warm. Never pure black or pure white behind
+  a page. A theme changes the shades and never which colour something has.
+- There are seven: `clay`, `honey`, `leaf`, `sky`, `plum`, `rose` and `stone`,
+  each strong and soft, in `shared/colours/`. Use only these, by name, never a
+  value of your own. `rose` is only for what is refused or lost.
+- **On the map** a topic has one colour, the same in the sidebar and around its
+  film. Topics side by side differ.
+- **In a film** colours have their own meaning, its vocabulary. Write it at the
+  top of the film, such as `{ tasks: 'clay', projects: 'sky' }`, and use each
+  colour for that thing only, from the first word to the last. Three or four
+  are enough. The next film may start again.
 - Words: 4.5:1 against what is behind them, or 3:1 when large.
 - Buttons, sidebars, dialogs and menus are web-platform's. What is missing there
   is added there, never drawn here.
+
+## Where it is
+
+```
+apps/docs/src/client/views/
+├── shared/
+│   ├── colours/        the seven colours, in both themes
+│   ├── film/           pieces a film may use
+│   └── big-picture/    what every big picture shares
+│       ├── story/        the order things are said in, and what is in sight
+│       ├── stage/        the blocks, and moving between them
+│       └── player/       the voice, and the list of topics
+└── package/
+    ├── big-pictures.ts   which packages have one
+    └── std-toolkit/big-picture/
+        ├── topics/       one folder a topic, nested as the map is
+        │   └── database/
+        │       ├── index.ts        name, colour, sentences, topics under it
+        │       ├── film.tsx        what happens inside
+        │       ├── many-tables/
+        │       └── one-table/      entities/, access-patterns/, versions/
+        ├── end.ts        the last sentence
+        └── voice/        one clip a sentence, and voice.json: made, never typed
+```
+
+To move a topic, move its folder. To remove one, delete its folder and its line
+in the topic above.
+
+### Add a topic
+
+1. Make its folder under the topic it belongs to, with an `index.ts`, and add
+   it there: to `topics` when it is a main one, to `deeper` when it is not.
+2. Write its sentences: `inside`, and `back` and `open` when they are needed.
+   Mark the words that move something, as in
+   `'To answer a question, you [join] them again.'`. Where the mark needs
+   another name, write `[many tables|kinds]`.
+3. Make `film.tsx`. `reached('join')` is true from that word on. Something is
+   in the picture from the first words, never an empty card.
+4. Record what is new, in `apps/docs`:
+   `OPENROUTER_API_KEY=… WHISPER_PYTHON=… pnpm generate:voice std-toolkit`. It
+   records only sentences that changed, and deletes clips no longer said. It
+   needs a Python with Whisper in it.
+5. `pnpm -F docs test` fails on a sentence with no recording, a marked word no
+   film uses, and a word a film waits for that nobody says.
+
+### Add a package
+
+Copy the shape of `std-toolkit/big-picture/`, and add one line to
+`big-pictures.ts`. Nothing in `shared/big-picture/` should have to change. If
+it does, say why first.
 
 ## Before it is done
 

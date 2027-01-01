@@ -1,0 +1,61 @@
+[data-ui-theme='light'] {
+  --background: #f7f4ef;
+  --foreground: #2b211f;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted-foreground: #6b5a52;
+  --line: #c9bfb2;
+
+  --clay: #f07f4a;
+  --clay-soft: #fbdccd;
+  --honey: #f5bb6b;
+  --honey-soft: #fae6c0;
+  --leaf: #93c282;
+  --leaf-soft: #d8eacf;
+  --sky: #8db9d8;
+  --sky-soft: #d7e6f1;
+  --plum: #c19fce;
+  --plum-soft: #ecdff1;
+  --rose: #b01f35;
+  --rose-soft: #fbdfe3;
+  --stone: #cfc8bf;
+  --stone-soft: #ece6dd;
+}
+
+[data-ui-theme='dark'] {
+  --background: #211c18;
+  --foreground: #fdf7f0;
+  --card: #2b2521;
+  --popover: #2f2824;
+  --muted-foreground: #bdb3ab;
+  --line: #655a51;
+
+  --clay: #e87a45;
+  --clay-soft: #5a3322;
+  --honey: #efb163;
+  --honey-soft: #4e3f20;
+  --leaf: #8bb97b;
+  --leaf-soft: #33452d;
+  --sky: #7faecd;
+  --sky-soft: #293e4d;
+  --plum: #b392c0;
+  --plum-soft: #44334c;
+  --rose: #ff8496;
+  --rose-soft: #4f262d;
+  --stone: #968d84;
+  --stone-soft: #3b332d;
+}
+
+[data-ui-theme] {
+  --on-colour: #2a1610;
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --accent: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --accent-foreground: var(--foreground);
+  --border: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
