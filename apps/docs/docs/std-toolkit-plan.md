@@ -3,33 +3,53 @@
 What each part of std-toolkit's documentation is, and what it will say. The
 words come later. Every other package follows the same form.
 
-Three parts, each with its own shape and its own sidebar.
+Three parts, each with its own shape.
 
-| Part           | Shape                       | Its sidebar    | Answers                 |
-| -------------- | --------------------------- | -------------- | ----------------------- |
-| **Map**        | A tree that builds itself   | The same tree  | What is this?           |
-| **Workflow**   | A timeline of five steps    | The timeline   | How do I work with it?  |
-| **Explainers** | One question, three minutes | Small pictures | How does this one work? |
+- **Big picture**: what is this? A building, from the ground up.
+- **Journeys**: how do I work with it? A timeline of five steps.
+- **Explainers**: how does this one thing work? One question, three minutes.
 
-The name **Explainers** is a suggestion, not yet agreed.
+## The page for the library
+
+One sentence on what it is, a few quiet pictures, then "Start here" with the
+three parts.
 
 The header says only "std-toolkit". The sidebar has the kestack logo on top,
-which leads to the homepage, then the library to read about, then the part.
+which leads to the homepage, then the library to read about, then the three
+parts, which fold. One is open at a time. A folded part that holds the page
+being read still shows that one entry: you are here.
 
-## Map
+## Big picture
 
-It starts with everything hidden but the database, and adds one idea at a
-time, each opened by the last. The reader can stop, go back, or press any part.
+A building, never broken down further: a database as the foundation, one table
+on it, then entities, access patterns and versions side by side, and your app
+on top.
 
-1. A database: what it is, and what we do with it.
-2. A database system: what looks after it. It is a lot to take in, so make it
-   simpler.
-3. Two ways. Many tables, the usual SQL way, only briefly. One table, by Rick
-   Houlihan, from the principles of DynamoDB. This is the way we go.
-4. How one table works: entities, keys, access patterns, indexes, versions.
-5. The whole map, with the part std-toolkit does for you.
+- The same building is on the library's page, is the first frame of the
+  explanation, and is where a reader picks what to learn: press a block to step
+  inside. After a block the building comes back, with the next one marked. It
+  never goes on by itself.
+- It is not a video. Each moment is a state of the page, and the blocks move
+  from one state to the next. There is no bar to drag, only 5 seconds back or
+  forward.
+- One voice, two stagings. On a desktop the building steps aside and the idea
+  opens beside it. On a phone the block becomes the ground, and the idea stands
+  on it.
 
-## Workflow
+What the blocks say:
+
+1. **Database.** What it is, and what we do with it. A database system looks
+   after it. Two ways to arrange it: many tables, the usual SQL way, only
+   briefly, or one table, by Rick Houlihan, from the principles of DynamoDB.
+   This is the way we go.
+2. **One table.** Everything in one place, each row with a key.
+3. **Entities.** Many of a thing, or just one.
+4. **Access patterns.** The questions, and the index behind each.
+5. **Versions.** Evolutions, and the snapshot that refuses a wrong change.
+
+Still to work out: how each block looks inside, and how one turns into the next.
+
+## Journeys
 
 After each step the reader chooses: go deeper here, or on to the next step.
 
