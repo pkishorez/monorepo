@@ -237,6 +237,33 @@ describe('playing a Flow', () => {
     expect(await last).toMatchObject({ ok: true });
   });
 
+  it('gets to the last Step before a stop at once, and shows only that one', async () => {
+    const desk = Flow.list(world).flows.find(({ id }) => id === 'the-desk')!;
+    const path = Flow.pathThrough(world, desk.story);
+    const last = desk.states!.at(-1)!.step;
+    const stage = Flow.stage(app, world);
+    const settingUp = new Set<number>();
+    const watched = new Set<number>();
+    const touched = new Set<string>();
+    const playing = Effect.runPromise(
+      Flow.play(stage, path, {
+        speed: 20,
+        from: last - 2,
+        stops: [last],
+        onProgress: ({ step, isSettingUp }) =>
+          Effect.sync(() => void (isSettingUp ? settingUp : watched).add(step)),
+        onTouch: ({ element: { textContent } }) =>
+          Effect.sync(() => void touched.add(textContent ?? '')),
+      }),
+    );
+    await expect.poll(() => [...watched]).toEqual([last]);
+    await expect.poll(() => stage.clock.speed()).toBe(0);
+    expect([...settingUp]).toEqual([last - 2, last - 1]);
+    expect([...touched]).toEqual(['Back']);
+    stage.clock.setSpeed(20);
+    expect(await playing).toMatchObject({ ok: true });
+  });
+
   it('stands still at an opening that takes time', async () => {
     const told: Array<number> = [];
     const stage = Flow.stage(app, world);

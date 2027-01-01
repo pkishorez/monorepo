@@ -209,6 +209,9 @@ sleep on it.
 - **Watching is almost instant.** In every moment something happens. Only what
   really takes time is waited for, such as an animation, an answer that streams, or
   a line that connects again.
+- **What is not watched is not shown as if it were.** To get to a component's state the app
+  may open anew and do several Steps. Only the last one, the change itself, is played;
+  the others are over at once, told as `isSettingUp`.
 - **Typing never takes more than 1.5 seconds**, however long the text. It comes in three
   parts at most, never letter by letter.
 - **A Step ends the same at every speed.** When what it sees depends on how soon it
