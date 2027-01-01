@@ -1,20 +1,28 @@
 import { Actor } from '@kestack/kabuki';
-import { View } from '@kestack/kabuki/react';
+import { View, useChild } from '@kestack/kabuki/react';
 import {
-  Inspector,
-  InspectorView,
-} from '../actor-overlay/children/actor-inspector/index.ts';
+  Actors,
+  ActorsView,
+  actorsHeard,
+} from './children/actor-actors/index.ts';
+import { Console, ConsoleView } from './children/actor-console/index.ts';
 import { PanelShape } from './shape.ts';
+import { Body } from './view/index.ts';
 
 export const Panel = PanelShape.build({
+  init: () => ({ model: { tab: 'actors' } }),
+  on: { Switched: ({ tab }) => ({ model: { tab } }) },
   children: {
-    inspector: Actor.child(Inspector, {
-      input: () => ({ tab: 'actors', wide: 'page', floats: false }),
-      props: () => ({ awake: true }),
-    }),
+    actors: Actor.child(Actors),
+    console: Actor.child(Console),
   },
 });
 
-export const PanelView = View.make(Panel, ({ children }) => (
-  <InspectorView instance={children.inspector} />
+export const PanelView = View.make(Panel, (self) => (
+  <Body
+    {...self}
+    isHeard={useChild(self.children.actors, actorsHeard) ?? false}
+    actors={<ActorsView instance={self.children.actors} />}
+    console={<ConsoleView instance={self.children.console} />}
+  />
 ));

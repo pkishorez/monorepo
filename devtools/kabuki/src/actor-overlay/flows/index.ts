@@ -4,104 +4,67 @@ import {
   beginsNew,
   breaksOnTheWay,
   bringsBack,
-  changesUrl,
-  findsActor,
   goesBackOne,
   goesBackToFlows,
   goesBackToSteps,
-  goesToDefault,
   goesToLast,
-  looksAtOne,
-  losesName,
-  makesSmall,
-  opensAll,
-  opensAlone,
+  leavesToFlows,
+  opensChanged,
   opensNotes,
-  opensOlder,
-  opensTaken,
+  playsAnother,
+  playsChanged,
   playsIt,
+  playsOwn,
   putsAway,
-  readsActor,
-  readsAlone,
-  readsRefused,
-  readsTaken,
+  readsWhatFailed,
   runsAll,
-  runsCode,
-  runsControl,
   runsGroup,
-  takesNewName,
-  takesOver,
+  ticksItOff,
 } from './steps.ts';
 
 export const flows = {
-  card: Flow.group('The card, with the flows', {
-    watches: Flow.make('Watches one, back a step and on to its end', [
+  changed: Flow.group('What an agent changed', {
+    checks: Flow.make('Plays a changed one, and ticks it off', [
+      opensChanged,
+      playsChanged,
+      goesToLast,
+      leavesToFlows,
+      ticksItOff,
+    ]),
+    failed: Flow.make('Sees which one failed when the agent played it', [
+      opensChanged,
+      readsWhatFailed,
+    ]),
+  }),
+  playing: Flow.group('Picking and playing', {
+    watches: Flow.make('Plays one, back a step and on to its end', [
       opensNotes,
-      looksAtOne,
       playsIt,
       goesBackOne,
       goesToLast,
-      goesBackToSteps,
+      leavesToFlows,
+      playsAnother,
     ]),
-    runs: Flow.make('Puts DevTools away and back, and runs them all', [
+    runs: Flow.make('Hides the flows and shows them, and runs them all', [
       opensNotes,
       putsAway,
       bringsBack,
       runsAll,
     ]),
-    own: Flow.make('Puts one of their own together', [
+    own: Flow.make('Puts one of their own together, and plays it', [
       opensNotes,
       beginsNew,
       addsSteps,
+      playsOwn,
+      goesBackToSteps,
       goesBackToFlows,
     ]),
-    trouble: Flow.group('Trouble', {
-      one: Flow.make('One stops on the way, and says why', [
-        opensNotes,
-        looksAtOne,
-        breaksOnTheWay,
-      ]),
-      group: Flow.make('A group has one that fails', [opensNotes, runsGroup]),
-    }),
   }),
-  whole: Flow.group('All of DevTools', {
-    inside: Flow.make('Looks inside the app, and makes it small again', [
+  trouble: Flow.group('Trouble', {
+    one: Flow.make('One stops on the way, and says why', [
       opensNotes,
-      opensAll,
-      runsControl,
-      readsActor,
-      runsCode,
-      makesSmall,
+      breaksOnTheWay,
     ]),
-    pick: Flow.make('Picks an Actor on the page', [
-      opensNotes,
-      opensAll,
-      runsControl,
-      readsActor,
-      findsActor,
-    ]),
-    trouble: Flow.group('Trouble', {
-      name: Flow.make('Another tab has the name, and gives it up', [
-        opensTaken,
-        readsTaken,
-        takesOver,
-        losesName,
-      ]),
-      renamed: Flow.make('Another tab has the name, and keeps it', [
-        opensTaken,
-        readsTaken,
-        takesNewName,
-      ]),
-      alone: Flow.make('No DevTools runs, so they point it elsewhere', [
-        opensAlone,
-        readsAlone,
-        changesUrl,
-        goesToDefault,
-      ]),
-      older: Flow.make('DevTools refuses an older page', [
-        opensOlder,
-        readsRefused,
-      ]),
-    }),
+    group: Flow.make('A group has one that fails', [opensNotes, runsGroup]),
   }),
 };

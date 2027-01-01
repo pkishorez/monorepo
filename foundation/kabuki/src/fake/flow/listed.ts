@@ -10,6 +10,8 @@ interface Holding {
 export interface ListedOpening {
   readonly id: string;
   readonly name: string;
+  /** What is there as it opens, in words: `signed in as Ada, one Computer`. */
+  readonly starts?: string | null;
   readonly at: string;
   readonly gives: ReadonlyArray<string>;
   /** What it does, each act in words. */
@@ -91,8 +93,14 @@ const keep = <A>(
   if (before === undefined) all.set(id, one);
 };
 
-const openingSignature = ({ at, url, see, gives, do: acts }: Opening) =>
-  JSON.stringify([at.name, url, see, gives, acts]);
+const openingSignature = ({
+  starts,
+  at,
+  url,
+  see,
+  gives,
+  do: acts,
+}: Opening) => JSON.stringify([starts, at.name, url, see, gives, acts]);
 
 const stepSignature = ({
   about,
@@ -124,9 +132,10 @@ export const list = ({ flows }: Holding): Listed => {
   const { openings, steps } = partsOf(found);
   return {
     flows: found.map(({ listed }) => listed),
-    openings: [...openings].map(([id, { name, at, gives, do: acts }]) => ({
+    openings: [...openings].map(([id, { name, starts, at, gives, do: acts }]) => ({
       id,
       name,
+      starts,
       at: at.name,
       gives,
       do: acts.map(labelOf),

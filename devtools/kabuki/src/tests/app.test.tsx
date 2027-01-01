@@ -6,7 +6,8 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { KabukiDevtools, KabukiPanel } from '../app.tsx';
+import { KabukiPanel } from '../app.tsx';
+import { Over } from '../over.tsx';
 import { lampWorld } from '../services/kabuki-session/tests/lamp.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -103,17 +104,24 @@ const isOpen = () =>
   document.querySelector('[data-slot="devtools-overlay"]:not([data-away])') !==
   null;
 
-const draw = async (
-  given: { readonly world?: ReturnType<typeof lampWorld> } = {},
-) => {
+const draw = async () => {
+  const world = lampWorld();
+  const running = Effect.runFork(Layer.launch(world.layer));
   const App = View.app(NoteView, { name: `note-${Math.random()}` });
   const Page = () => (
-    <KabukiDevtools runtime={App.useRuntime()} storageKey={KEY} {...given}>
+    <>
       <App />
-    </KabukiDevtools>
+      <Over
+        runtime={App.useRuntime()}
+        world={world}
+        storageKey={KEY}
+        shortcut="ctrl+/"
+      />
+    </>
   );
   await act(async () => root.render(<Page />));
   await until(() => document.querySelector('[data-slot="devtools-overlay"]'));
+  return () => Effect.runPromise(Fiber.interrupt(running));
 };
 
 const shortcut = () =>
@@ -123,67 +131,35 @@ const shortcut = () =>
     );
   });
 
-it('opens with Ctrl /, runs an action of an Actor, and closes', async () => {
-  await draw();
+it('opens with Ctrl /, and closes with its button, which it remembers', async () => {
+  const end = await draw();
   expect(isOpen()).toBe(false);
   await shortcut();
   await until(isOpen);
-  await press('Open Note');
-  await press('Send Pin');
-  await until(() =>
-    document.querySelector('#note')?.textContent?.includes('pinned'),
-  );
-  await press('Close DevTools');
+  await until(() => button('Run all'));
+  await press('Hide the flows');
   await until(() => !isOpen());
   expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject({
     shown: 'Closed',
   });
+  await end();
 });
 
-const tabs = () =>
-  [...document.querySelectorAll('[role=tab]')].map((tab) =>
-    tab.getAttribute('aria-label'),
-  );
-
-it('opens as it was left', async () => {
+it('opens as it was left, and closes with a tap beside it', async () => {
   localStorage.setItem(
     KEY,
-    JSON.stringify({
-      shown: 'Open',
-      width: 500,
-      button: { x: 0, y: 1 },
-    }),
+    JSON.stringify({ shown: 'Open', button: { x: 0, y: 1 } }),
   );
-  await draw();
+  const end = await draw();
   await until(isOpen);
-  await until(() => tabs().length === 2);
+  await act(async () =>
+    document.querySelector<HTMLElement>('[data-slot="flows-dim"]')!.click(),
+  );
+  await until(() => !isOpen());
+  await end();
 });
 
-it('takes room beside the page on a desktop, opened with its button', async () => {
-  screenAs(true);
-  await draw();
-  await press('Show DevTools');
-  await until(isOpen);
-  expect(document.body.style.paddingRight).toBe('400px');
-});
-
-it('is a card that takes no room once the app runs on fakes, and whole when asked', async () => {
-  screenAs(true);
-  const world = lampWorld();
-  const running = Effect.runFork(Layer.launch(world.layer));
-  await draw({ world });
-  await press('Show DevTools');
-  await press('All of DevTools');
-  await until(() => tabs().length === 4);
-  expect(tabs()).toEqual(['Play', 'Fakes', 'Actors', 'Console']);
-  expect(document.body.style.paddingRight).toBe('400px');
-  await press('Make it small');
-  await until(() => tabs().length === 0);
-  expect(document.body.style.paddingRight).toBe('');
-  await Effect.runPromise(Fiber.interrupt(running));
-});
-
-it('draws the Inspector where a page puts it', async () => {
+it('draws the panel where a page puts it', async () => {
   const App = View.app(NoteView, { name: `note-${Math.random()}` });
   const Page = () => {
     const runtime = App.useRuntime();
@@ -197,28 +173,4 @@ it('draws the Inspector where a page puts it', async () => {
   await act(async () => root.render(<Page />));
   await press('Open Note');
   await until(() => document.querySelector('h2')?.textContent === 'Note');
-});
-
-it('has no DevTools in a build until the page is opened with the switch', async () => {
-  vi.stubEnv('PROD', true);
-  const App = View.app(NoteView, { name: `note-${Math.random()}` });
-  const Page = () => (
-    <KabukiDevtools runtime={App.useRuntime()} storageKey={KEY}>
-      <App />
-    </KabukiDevtools>
-  );
-  try {
-    await act(async () => root.render(<Page />));
-    await shortcut();
-    expect(document.querySelector('[data-slot="devtools-overlay"]')).toBeNull();
-    act(() => root.unmount());
-    root = createRoot(document.body.appendChild(document.createElement('div')));
-    history.replaceState(null, '', '/?devtools=secret');
-    await act(async () => root.render(<Page />));
-    await until(() => document.querySelector('[data-slot="devtools-overlay"]'));
-  } finally {
-    history.replaceState(null, '', '/');
-    sessionStorage.clear();
-    vi.unstubAllEnvs();
-  }
 });

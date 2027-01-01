@@ -1,8 +1,7 @@
 export {
-  Inspector,
-  InspectorView,
-  Tab as InspectorTab,
-} from './actor-overlay/children/actor-inspector/index.ts';
+  Flows,
+  FlowsView,
+} from './actor-overlay/children/actor-flows/index.ts';
 export {
   CONNECT_PATH,
   DEVTOOLS_PATH,
@@ -38,6 +37,8 @@ export { kabukiRoutes, kabukiSessionsLayer } from './server/index.ts';
 export { KabukiSessions } from './server/services/kabuki-sessions/contract/index.ts';
 export type { KabukiSessionsCalls } from './server/services/kabuki-sessions/contract/index.ts';
 export type { KabukiRoutesOptions } from './server/index.ts';
+export { FlowNotes } from './services/flow-notes/contract/index.ts';
+export { noFlowNotes } from './services/flow-notes/real/index.ts';
 export { KabukiSession } from './services/kabuki-session/contract/index.ts';
 export type {
   Action,

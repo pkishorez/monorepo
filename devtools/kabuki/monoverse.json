@@ -43,11 +43,6 @@
   },
   "exceptions": [
     {
-      "from": "src/actor-panel/**",
-      "to": "src/actor-overlay/children/actor-inspector/index.ts",
-      "why": "The page's panel is the Inspector alone, without the Overlay around it."
-    },
-    {
       "from": "**/flows/**",
       "to": "*",
       "why": "A Flow walks through the Actors below it, on the Fake they run on."

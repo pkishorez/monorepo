@@ -57,6 +57,8 @@ export interface Step extends Required<Facts> {
 export interface Opening {
   readonly _tag: 'Opening';
   readonly name: string;
+  /** What is there as it opens, in words: `signed in as Ada, one Computer`. */
+  readonly starts: string | null;
   readonly at: Place;
   readonly url: string | undefined;
   readonly do: ReadonlyArray<ControlStep>;
@@ -159,6 +161,8 @@ const opens = (
   name: string,
   options: {
     readonly at: Place;
+    /** What is there as it opens, in words, said beside each Flow: `signed in as Ada, one Computer`. */
+    readonly starts?: string;
     readonly url?: string;
     /** Controls, run before the app starts. */
     readonly do?: ReadonlyArray<ControlStep>;
@@ -168,6 +172,7 @@ const opens = (
 ): Opening => ({
   _tag: 'Opening',
   name,
+  starts: options.starts ?? null,
   at: options.at,
   url: options.url,
   do: options.do ?? [],

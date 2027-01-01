@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { FakeWorld } from '@kestack/kabuki/fake';
 import type { AppRuntime } from '@kestack/kabuki/app/types';
-import { connect, makeLink } from '../app.tsx';
+import { connect } from '../app.tsx';
 import { Over } from '../over.tsx';
 import { ANSWER, FLOW } from './address.ts';
 import type { Answer } from './address.ts';
@@ -12,7 +12,6 @@ import { flowPlayed } from './flow-played.ts';
 type App = ComponentType & { readonly useRuntime: () => AppRuntime };
 
 export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
-  const link = makeLink();
   const given = world as unknown as FakeWorld;
 
   const Watched = ({ App }: { readonly App: App }) => {
@@ -25,7 +24,6 @@ export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
           world={given}
           storageKey={`${runtime.name}:devtools`}
           shortcut="ctrl+/"
-          link={link}
         />
       </>
     );
@@ -56,7 +54,7 @@ export const fakeApp = <Out, E, R>(world: FakeWorld<Out, E, R, any>) => {
   };
 
   return {
-    attach: connect({ world: given, link }),
+    attach: connect({ world: given }),
     draw: (App: App) => {
       const root = document.getElementById('root');
       if (root === null) throw new Error('The root element is missing.');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPressed, shortcutKeys, widthWithin } from '../shared/index.ts';
+import { isPressed, shortcutKeys } from '../shared/index.ts';
 import type { Press } from '../shared/index.ts';
 
 const press = (key: string, given: Partial<Press> = {}): Press => ({
@@ -36,14 +36,5 @@ describe('a shortcut', () => {
     expect(shortcutKeys('ctrl++')).toMatchObject({ key: '+', ctrl: true });
     expect(shortcutKeys('hyper+/')).toBeNull();
     expect(shortcutKeys('')).toBeNull();
-  });
-});
-
-describe('the column', () => {
-  it('stays between its narrowest and what the window holds', () => {
-    expect(widthWithin(100)).toBe(320);
-    expect(widthWithin(500.4)).toBe(500);
-    expect(widthWithin(2000, 1200)).toBe(1200);
-    expect(widthWithin(600, 200)).toBe(320);
   });
 });
