@@ -49,6 +49,21 @@ export const TAB_CLASS = cn(
   'after:absolute after:inset-x-0 after:-inset-y-0.5 pointer-fine:after:hidden',
 );
 
+export const LINE_FRAME_CLASS =
+  'relative flex max-w-full border-b-(length:--hairline) border-border';
+
+export const LINE_LIST_CLASS = cn(LIST, 'gap-6');
+
+export const LINE_INDICATOR_CLASS = cn(
+  INDICATOR,
+  'bottom-0 h-0.5 rounded-full bg-foreground',
+);
+
+export const LINE_TAB_CLASS = cn(
+  TAB,
+  'h-11 grow-0 text-control font-medium pointer-fine:h-9',
+);
+
 export const SELECTED_CLASS = cn(SELECTED, 'text-foreground');
 
 export const TOP_CLASS = cn(

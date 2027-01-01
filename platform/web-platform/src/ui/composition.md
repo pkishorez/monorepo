@@ -384,6 +384,8 @@ Apps compose web-platform's components; they never restyle them.
 - **Every dialog and drawer has the same frame:** its title at the top left,
   its × at the top right, drawn by the component. Never draw another, and
   never leave one out: `dismissible={false}` is for work that would be lost.
+  The one exception is a tall drawer of choices that apply as they are
+  tapped: `hasClose={false}`, with a **Done** at its foot, where the thumb is.
 - **On a phone, typing decides its shape.** Nothing to type in, a drawer:
   `phone="drawer"`, within thumb reach, closed by a swipe, a question of
   one line included. A field anywhere in it, the top of the screen:

@@ -28,8 +28,8 @@ Four parts, the first three each built only from the ones before it:
    [composition.md](composition.md), which the docs site shows as its
    Composition page.
 
-Thirty-one components so far: Button, Menu, Context menu and Command; Copy button;
-Tabs; Field, Input and Select; Checkbox, Radio group and Switch; Segmented
+Thirty-two components so far: Button, Menu, Context menu and Command; Copy button;
+Tabs; Field, Input and Select; Checkbox, Radio group, Switch and Slider; Segmented
 control; Popover, Dialog and Drawer; the Launcher; Tooltip and Collapsible; Toast,
 Spinner and Loader; Skeleton and Empty; Avatar, Badge, Kbd and Scroll area. Eighteen blocks:
 the Sidebar, the Header, the Page and the Tab Bar; the Gallery, the List and the
@@ -151,7 +151,7 @@ ui/
       styles.ts          every class it draws with, and its variants and sizes as lists the docs read
       tests/
     menu/ context-menu/ command/ copy-button/ tabs/ field/ input/ select/ checkbox/
-    radio-group/ switch/ segmented-control/ popover/ dialog/ drawer/
+    radio-group/ switch/ slider/ segmented-control/ popover/ dialog/ drawer/
     tooltip/ collapsible/ toast/ spinner/ roll/ iframe/ skeleton/ empty/ badge/ kbd/
     scroll-area/ resizable/  the same shape, one folder each
   blocks/
@@ -171,7 +171,7 @@ ui/
     chat/
       message.tsx        Message, MessageActions and Writing: one message's frame, and the dots while a reply is written
       transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view never moved by itself
-      composer.tsx       Composer and ComposerTextarea: the box at a chat's foot, an editor, attachments, chips, Send or Stop
+      composer.tsx       Composer, ComposerFrame and ComposerTextarea: the box at a chat's foot, an editor, attachments, chips, Send or Stop
     prompt-editor/
       prompt-editor.tsx  PromptEditor: the textarea standing in until CodeMirror is fetched, and the form field
       picker.tsx         the picker at the caret: UI SDK's Trigger Menu, told what each trigger offers

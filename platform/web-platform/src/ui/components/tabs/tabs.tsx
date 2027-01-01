@@ -44,6 +44,10 @@ import {
   SWIPE_PANEL_CLASS,
   FRAME_CLASS,
   INDICATOR_CLASS,
+  LINE_FRAME_CLASS,
+  LINE_INDICATOR_CLASS,
+  LINE_LIST_CLASS,
+  LINE_TAB_CLASS,
   LIST_CLASS,
   SELECTED_CLASS,
   TAB_CLASS,
@@ -57,6 +61,10 @@ type Shared = {
 };
 
 const TabsContext = createContext<Shared | null>(null);
+
+export type TabsLook = 'pill' | 'line';
+
+const LookContext = createContext<TabsLook>('pill');
 
 const InPanelsContext = createContext(false);
 
@@ -93,6 +101,11 @@ export type TabsListProps = Omit<
 > &
   ClassName & {
     readonly children?: ReactNode;
+    /**
+     * `pill`, the default, in a muted track; `line` for plain words with a
+     * line under the chosen one, for many names in a drawer full of controls.
+     */
+    readonly look?: TabsLook;
   };
 
 export type TabsTabProps = Omit<
@@ -187,7 +200,13 @@ export function Tabs({
  * Right inside its `Tabs`, it stays at the top while what is under it
  * scrolls. `className` is the frame's, around the row.
  */
-export function TabsList({ className, children, ...props }: TabsListProps) {
+export function TabsList({
+  look = 'pill',
+  className,
+  children,
+  ...props
+}: TabsListProps) {
+  const isLine = look === 'line';
   const { motion, fill } = useTabs('TabsList');
   const list = useRef<HTMLDivElement>(null);
   const indicator = useRef<HTMLSpanElement>(null);
@@ -197,15 +216,22 @@ export function TabsList({ className, children, ...props }: TabsListProps) {
   }, [motion]);
   return (
     <div data-slot="tabs-top" className={fill ? 'contents' : TOP_CLASS}>
-      <div data-slot="tabs-frame" className={cn(FRAME_CLASS, className)}>
-        <ListPrimitive {...props} ref={list} className={LIST_CLASS}>
+      <div
+        data-slot="tabs-frame"
+        className={cn(isLine ? LINE_FRAME_CLASS : FRAME_CLASS, className)}
+      >
+        <ListPrimitive
+          {...props}
+          ref={list}
+          className={isLine ? LINE_LIST_CLASS : LIST_CLASS}
+        >
           <span
             ref={indicator}
             aria-hidden="true"
             data-slot="tabs-indicator"
-            className={INDICATOR_CLASS}
+            className={isLine ? LINE_INDICATOR_CLASS : INDICATOR_CLASS}
           />
-          {children}
+          <LookContext value={look}>{children}</LookContext>
         </ListPrimitive>
       </div>
     </div>
@@ -216,11 +242,12 @@ export function TabsList({ className, children, ...props }: TabsListProps) {
  * A tab that shows, or swipes to, the panel of the same `value`.
  */
 export function TabsTab({ className, children, ...props }: TabsTabProps) {
+  const isLine = use(LookContext) === 'line';
   return (
     <TabPrimitive
       {...props}
       data-value={props.value}
-      className={cn(TAB_CLASS, className)}
+      className={cn(isLine ? LINE_TAB_CLASS : TAB_CLASS, className)}
     >
       {children}
       <span

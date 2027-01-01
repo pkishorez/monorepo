@@ -145,6 +145,11 @@ const TABLE = [
             title: 'Switch',
             summary: 'A setting on or off, applied at once.',
           },
+          {
+            slug: 'slider',
+            title: 'Slider',
+            summary: 'One value along a line, dragged or pressed.',
+          },
         ],
       },
       {

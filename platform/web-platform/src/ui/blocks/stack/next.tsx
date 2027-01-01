@@ -26,8 +26,6 @@ import { feedback, SPRING, isMotionReduced } from '../../foundations/index.ts';
 import { DIM_CLASS, SHEET, ZONE_CLASS } from './styles.ts';
 import { useWithin } from './within.ts';
 
-const COMES = { ...SPRING, visualDuration: 0.25 };
-
 export type StackNextProps = {
   /**
    * Whether the next screen is open: true by default.
@@ -147,7 +145,7 @@ function Sheet({
     if (gone.get() >= 1) x.jump(away);
     if (isMoving) {
       coming.current = isOpen
-        ? animate(x, 0, COMES)
+        ? animate(x, 0, SPRING)
         : animate(x, away, { ...SPRING, onComplete: () => x.jump(away) });
       return;
     }
@@ -163,7 +161,7 @@ function Sheet({
       isDrawnIn.current = true;
       x.jump(isMotionReduced() ? 0 : width() - from);
       if (!isMotionReduced())
-        coming.current = animate(x, 0, { ...COMES, velocity: -velocity });
+        coming.current = animate(x, 0, { ...SPRING, velocity: -velocity });
       onOpenChange(true);
     },
   }));

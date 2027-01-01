@@ -131,6 +131,13 @@ export type DialogContentProps = Omit<
   readonly children?: ReactNode;
   /** Draws the box where it is in the page, a sheet never. */
   readonly inline?: boolean;
+  /**
+   * The × at its top right: true by default.
+   *
+   * False only when a button at the thumb closes it, such as Done in a
+   * `DrawerClose`.
+   */
+  readonly hasClose?: boolean;
 };
 
 const KEYBOARD_SLIDE = {
@@ -172,12 +179,13 @@ function Close() {
  * The dialog and the dim behind it.
  *
  * Its × is drawn at the top right, beside the title, unless the dialog
- * can't be dismissed. Never draw another.
+ * can't be dismissed or `hasClose` is false. Never draw another.
  */
 export function DialogContent({
   className,
   children,
   inline,
+  hasClose = true,
   ...props
 }: DialogContentProps) {
   const swipeAway = useContext(SwipeAway);
@@ -219,7 +227,7 @@ export function DialogContent({
             >
               <div data-slot="dialog-body" className={SHEET_BODY_CLASS}>
                 {children}
-                <Close />
+                {hasClose && <Close />}
               </div>
             </SheetBody>
           </ContentPrimitive>
@@ -241,7 +249,7 @@ export function DialogContent({
             className={cn(atTop ? TOP_CLASS : CONTENT_CLASS, className)}
           >
             {children}
-            <Close />
+            {hasClose && <Close />}
           </ContentPrimitive>
         </>
       )}
