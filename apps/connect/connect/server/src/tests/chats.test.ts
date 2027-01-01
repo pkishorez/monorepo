@@ -80,7 +80,12 @@ const using = ({ ui }: Started) => {
     });
   const send = (text: string, chatId = 'todos') =>
     ui['Chats.Send']({ chatId, promptId: text, text });
-  return { seen, is, drawn, start, send };
+  const settled = (title: string, chatId = 'todos') =>
+    Effect.andThen(
+      ui['Chats.Rename']({ chatId, title }),
+      seen((chats) => chats.some((chat) => chat.title === title)),
+    );
+  return { seen, is, drawn, start, send, settled };
 };
 
 const lines = ({ items }: Chat) =>
@@ -229,13 +234,13 @@ describe('a chat', () => {
     ));
 
   it('takes what is said meanwhile into the reply it is writing', () =>
-    connect(({ pressAgents, start, send, drawn }) =>
+    connect(({ pressAgents, start, send, drawn, agentHas }) =>
       Effect.gen(function* () {
         yield* pressAgents('HoldReplies');
         yield* start('One');
         yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
         yield* send('Two');
-        yield* Effect.sleep('30 millis');
+        yield* agentHas('Two');
         yield* pressAgents('LetRepliesGo');
         expect(lines(yield* drawn(ends(1)))).toEqual([
           '> One',
@@ -247,13 +252,13 @@ describe('a chat', () => {
     ));
 
   it('stops with one Stop, also what was said meanwhile', () =>
-    connect(({ ui, pressAgents, start, send, drawn, is }) =>
+    connect(({ ui, pressAgents, start, send, drawn, is, agentHas }) =>
       Effect.gen(function* () {
         yield* pressAgents('HoldReplies');
         yield* start('One');
         yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
         yield* send('Two');
-        yield* Effect.sleep('30 millis');
+        yield* agentHas('Two');
         yield* ui['Chats.Stop']({ chatId: 'todos' });
         yield* is('Resting');
         yield* pressAgents('LetRepliesGo');
@@ -267,6 +272,102 @@ describe('a chat', () => {
           'cancelled',
           '> Two',
           'cancelled',
+          '> Three',
+          'completed',
+        ]);
+      }),
+    ));
+
+  it('goes on, and can be stopped, when something is said while it replies by itself', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is, agentHas }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* pressAgents('Answer', {
+          parts: [
+            { plays: 'job' },
+            { plays: 'wakes' },
+            { says: 'The job', atOnce: true },
+            { says: ' is done.', atOnce: true },
+          ],
+        });
+        yield* start('Build it');
+        yield* drawn(({ items }) =>
+          items.some((item) => item.type === 'text' && item.text === 'The job'),
+        );
+        const asked = ['And test it', 'And ship it'];
+        for (const text of asked) {
+          yield* send(text);
+          yield* agentHas(text);
+        }
+        yield* pressAgents('LetRepliesGo');
+        const chat = yield* drawn((now) =>
+          asked.every((text) => lines(now).includes(`> ${text}`)),
+        );
+        expect(lines(chat)).toContain('> Build it');
+        yield* is('Resting');
+        yield* pressAgents('HoldReplies');
+        yield* send('Once more');
+        yield* drawn(({ items }) =>
+          items.some(
+            (item) => item.type === 'text' && item.text === 'You said: ',
+          ),
+        );
+        yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
+          Effect.timeout('2 seconds'),
+        );
+        yield* is('Resting');
+      }),
+    ));
+
+  it('is stopped while it replies by itself, with what was said meanwhile', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is, agentHas }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* pressAgents('Answer', {
+          parts: [
+            { plays: 'job' },
+            { plays: 'wakes' },
+            { says: 'The job', atOnce: true },
+            { says: ' is done.', atOnce: true },
+          ],
+        });
+        yield* start('Build it');
+        yield* drawn(({ items }) =>
+          items.some((item) => item.type === 'text' && item.text === 'The job'),
+        );
+        yield* send('And test it');
+        yield* agentHas('And test it');
+        yield* ui['Chats.Stop']({ chatId: 'todos' }).pipe(
+          Effect.timeout('2 seconds'),
+        );
+        yield* is('Resting');
+        expect(
+          lines(yield* drawn((now) => lines(now).includes('> And test it'))).at(
+            -1,
+          ),
+        ).toBe('cancelled');
+      }),
+    ));
+
+  it('shows everything said meanwhile until the agent reads it', () =>
+    connect(({ pressAgents, agentHas, start, send, drawn, settled }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* send('Two');
+        yield* send('Three');
+        yield* agentHas('Two');
+        yield* agentHas('Three');
+        const [chat] = yield* settled('All three');
+        expect(chat?.prompts.map(({ text }) => text)).toEqual(
+          expect.arrayContaining(['Two', 'Three']),
+        );
+        yield* pressAgents('LetRepliesGo');
+        expect(lines(yield* drawn(ends(1)))).toEqual([
+          '> One',
+          'You said: One',
+          '> Two',
           '> Three',
           'completed',
         ]);
@@ -382,6 +483,30 @@ describe('the settings of a chat', () => {
         expect(lines(yield* drawn(ends(2))).at(-1)).toBe(
           'failed: There is no model opus.',
         );
+      }),
+    ));
+
+  it('count from the next message, also one sent while the agent works', () =>
+    connect(({ ui, pressAgents, start, send, drawn, settled }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('One');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* ui['Chats.Change']({
+          chatId: 'todos',
+          settings: { ...SONNET, model: 'opus' },
+        });
+        yield* send('Two');
+        yield* settled('Both');
+        yield* pressAgents('LetRepliesGo');
+        expect(lines(yield* drawn(ends(2)))).toEqual([
+          '> One',
+          'You said: One',
+          'completed',
+          '> Two',
+          'You said: Two',
+          'completed',
+        ]);
       }),
     ));
 

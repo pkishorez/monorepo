@@ -15,7 +15,7 @@
 - Background jobs work: commands and subagents that outlive a reply keep the process alive, are in the session's `jobs`, and end with `stopJob` or `close`. A reply the harness begins by itself when a job ends is a Run like any other. The harness Services have `stopJob`, `close` and `listen`, and Claude's inputs take `background`.
 - `interrupted(session, at)` gives the events that put a stored session at rest after the app restarted.
 - Antigravity forks, from the last reply.
-- A steer that joined a Run has `joined: true` on `Started`. The Agent keeps a steer that its Run ended without taking, cancelled or failed, as a Run of its own that ended `cancelled`. Claude's Fake drops what it has not read when it is cancelled, as Claude Code does.
+- A steer that joined a Run has `joined: true` on `Started`. The Agent keeps a steer that its Run ended without taking, however it ended, as a Run of its own that ended `cancelled`. Claude's Fake drops what it has not read when it is cancelled, as Claude Code does.
 - `OpenCode.send` and `fork` take `prepare`, an Effect run just before their Run starts.
 - `makeClaude` takes `env`: what Claude Code runs with, on top of the env of the program that starts it. In its `env` and in `makeCodex`'s, a name set to `undefined` is left out.
 - An MCP server with a `url` in `setup.mcp` takes a `callTimeout`: how long Claude Code and Codex wait for one of its tools.

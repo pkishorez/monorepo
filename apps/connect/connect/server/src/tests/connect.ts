@@ -7,6 +7,7 @@ import {
   Queue,
   Redacted,
   Ref,
+  Schema,
   Semaphore,
   Stream,
 } from 'effect';
@@ -256,8 +257,11 @@ export interface Started {
     control: string,
     payload?: object,
   ) => Effect.Effect<void, unknown>;
+  readonly agentHas: (prompt: string) => Effect.Effect<void, unknown>;
   readonly pressData: (control: string) => Effect.Effect<void, unknown>;
 }
+
+const Handed = Schema.Struct({ handed: Schema.Array(Schema.String) });
 
 const clockSetTo = (startsAt: number) =>
   Effect.map(Clock.Clock, (real): Clock.Clock => {
@@ -387,6 +391,19 @@ export const connectOnFakeNet = <A, E>(
         world.control('localApps', control, payload),
       pressAgents: (control, payload = {}) =>
         world.control('codingAgents', control, payload),
+      agentHas: (prompt) =>
+        world.fakes.pipe(
+          Stream.filter((fakes) =>
+            fakes.some(
+              ({ name, value }) =>
+                name === 'codingAgents' &&
+                Schema.decodeUnknownSync(Handed)(value).handed.includes(prompt),
+            ),
+          ),
+          Stream.runHead,
+          Effect.timeout('3 seconds'),
+          Effect.asVoid,
+        ),
       pressData: (control) => world.control('assistantData', control, {}),
     });
   }).pipe(

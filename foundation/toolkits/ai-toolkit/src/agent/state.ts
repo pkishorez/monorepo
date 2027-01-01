@@ -35,6 +35,7 @@ export interface Run {
   ended: boolean;
   last: string | undefined;
   readonly steers: Array<Run>;
+  taken: number;
 }
 
 export interface Buffer extends Omit<Piece, 'text'> {

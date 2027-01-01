@@ -1,12 +1,13 @@
 import { operations, recover, talk } from './effects.ts';
 import { ChatShape } from './shape.ts';
+import { begun } from './shared/index.ts';
 
 export const Chat = ChatShape.build({
   init: (input) => ({
     model: {
       ...input,
       begun: [],
-      prompted: null,
+      handed: [],
       stops: 0,
       stopped: 0,
       replies: [],
@@ -35,11 +36,15 @@ export const Chat = ChatShape.build({
     },
     Ready: {
       on: {
-        Prompted: ({ run }) => ({ model: { prompted: run } }),
-        Begun: ({ promptId }, { model }) => ({
-          model: { begun: [...model.begun, promptId] },
-          emit: { _tag: 'PromptBegun', promptId },
-        }),
+        Handed: ({ promptId }, { model }) =>
+          [...model.handed, ...model.begun].includes(promptId)
+            ? {}
+            : { model: { handed: [...model.handed, promptId] } },
+        Taken: (_, { model }) => {
+          const [promptId] = model.handed;
+          return promptId === undefined ? {} : begun(model, promptId);
+        },
+        Begun: ({ promptId }, { model }) => begun(model, promptId),
         Stopped: ({ stops }) => ({ model: { stopped: stops } }),
         Answered: ({ request }, { model }) => ({
           model: {
@@ -47,7 +52,7 @@ export const Chat = ChatShape.build({
           },
         }),
         TalkBroke: ({ why }, { model }) => ({
-          model: { stopped: model.stops, replies: [] },
+          model: { stopped: model.stops, replies: [], handed: [] },
           state: { _tag: 'Recovering' },
           emit: { _tag: 'Broke', why },
         }),

@@ -122,7 +122,7 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
         Effect.gen(function* () {
           const first = prompt.uuid ?? crypto.randomUUID();
           const uuids: Array<string> = [first];
-          let answered = false;
+          let isReplying = true;
           interrupted = false;
           stopped = Deferred.makeUnsafe<void>();
           const text = textOf(prompt);
@@ -142,13 +142,19 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
           });
 
           const tell = (message: SDKMessage) => {
-            if (message.type === 'result' && !answered) {
-              answered = true;
+            if (message.type === 'system' && message.subtype === 'init')
+              isReplying = true;
+            if (message.type === 'result' && uuids.length > 0) {
+              isReplying = false;
               Queue.offerUnsafe(out, {
                 ...fresh(message),
                 user_message_uuids: [...uuids],
                 user_message_uuid: uuids.at(-1) ?? '',
               });
+              uuids.length = 0;
+            } else if (message.type === 'result') {
+              isReplying = false;
+              emit(fresh(message));
             } else if (message.type === 'user' && 'isReplay' in message)
               Queue.offerUnsafe(out, { ...fresh(message), uuid: first });
             else emit(fresh(message));
@@ -166,7 +172,7 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
           const playEach = (entries: ReadonlyArray<RecordingEntry>) =>
             Effect.gen(function* () {
               for (const entry of entries) {
-                if (!answered) yield* steer;
+                if (isReplying) yield* steer;
                 if (interrupted) return;
                 if ('exit' in entry) {
                   Queue.failCauseUnsafe(
@@ -206,7 +212,7 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
                 Effect.catch((error) => Effect.succeed(error)),
               );
               yield* finish;
-              if (answered || result?.subtype !== 'success') return;
+              if (!isReplying || result?.subtype !== 'success') return;
               yield* playEach([
                 {
                   message: {
@@ -224,7 +230,7 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
               : speak(reply),
             Deferred.await(stopped),
           );
-          if (interrupted && !answered && result !== undefined)
+          if (interrupted && isReplying && result !== undefined)
             Queue.offerUnsafe(out, fresh(cancelledResult(result, uuids)));
         });
 
