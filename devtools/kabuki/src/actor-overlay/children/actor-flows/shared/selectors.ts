@@ -159,11 +159,10 @@ export const markPlaying = (data: Data) => {
 
 export const flowSaid = (data: Data): string | null => {
   const { report, story } = data.model;
-  const parts = storyParts(data);
   if (isPlaying(data))
     return `Step ${currentStep(data) + 1} of ${story.length}`;
   if (report === null)
-    return parts[0] === undefined ? null : partAbout(parts[0]);
+    return story.length === 0 ? null : `${story.length} steps`;
   if (!report.ok) return `Failed at step ${currentStep(data) + 1}`;
   const seconds = report.steps.findLast(({ to }) => to !== null)?.to ?? 0;
   return seconds < SHORTEST_SAID

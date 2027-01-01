@@ -1,4 +1,4 @@
-import { CheckIcon, CircleAlertIcon, ListVideoIcon, XIcon } from 'lucide-react';
+import { CheckIcon, CircleAlertIcon, ListVideoIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import type { InstanceOf } from '@kestack/kabuki/types';
@@ -24,14 +24,7 @@ const said = (mark: Mark): string => {
   }
 };
 
-function Icon({
-  isOpen,
-  mark,
-}: {
-  readonly isOpen: boolean;
-  readonly mark: Mark;
-}) {
-  if (isOpen) return <XIcon aria-hidden className="size-4" />;
+function Icon({ mark }: { readonly mark: Mark }) {
   if (mark._tag !== 'Ended')
     return <ListVideoIcon aria-hidden className="size-4" />;
   return mark.isOk ? (
@@ -49,14 +42,12 @@ interface Held {
 }
 
 export function FloatingButton({
-  isOpen,
   mark,
   place,
   shortcut,
   onPress,
   onMove,
 }: {
-  readonly isOpen: boolean;
   readonly mark: Mark;
   readonly place: Place;
   readonly shortcut: string;
@@ -81,8 +72,7 @@ export function FloatingButton({
     <div className={ROOM_CLASS}>
       <button
         type="button"
-        aria-label={`${isOpen ? 'Hide' : 'Show'} the flows${said(mark)}`}
-        aria-expanded={isOpen}
+        aria-label={`Show the flows${said(mark)}`}
         title={`Flows (${shortcut})`}
         data-slot="devtools-button"
         style={{
@@ -117,7 +107,7 @@ export function FloatingButton({
         }}
         className="pointer-events-auto absolute grid touch-none place-items-center rounded-full border border-border bg-popover text-foreground shadow-popup select-none focus-visible:outline-2 focus-visible:outline-ring"
       >
-        <Icon isOpen={isOpen} mark={mark} />
+        <Icon mark={mark} />
         {mark._tag === 'Playing' && (
           <svg
             aria-hidden

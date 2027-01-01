@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { besideButton, placeWithin } from '../shared/index.ts';
+import { placeWithin } from '../shared/index.ts';
 
 it('keeps the button within the screen, wherever it is let go', () => {
   const room = { width: 390, height: 800 };
@@ -9,9 +9,4 @@ it('keeps the button within the screen, wherever it is let go', () => {
     [171, 376, { x: 0.5, y: 0.5 }],
   ] as const)
     expect(placeWithin(left, top, room), `${left}, ${top}`).toEqual(place);
-});
-
-it('puts the card where there is room: under a button at the top, over one at the foot', () => {
-  expect(besideButton({ x: 1, y: 0.1 })).toHaveProperty('top');
-  expect(besideButton({ x: 1, y: 0.9 })).toHaveProperty('bottom');
 });

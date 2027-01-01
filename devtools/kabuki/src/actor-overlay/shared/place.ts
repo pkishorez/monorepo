@@ -16,27 +16,10 @@ export const placeWithin = (
   y: share(top, room.height - BUTTON),
 });
 
-const GAP = 8;
+const CARD = { width: '26rem', height: 'min(40rem, 100%)' };
 
-const CARD = 'var(--card-width)';
-
-const TALLEST = '40rem';
-
-export const besideButton = ({ x, y }: Place) => {
-  const above = `${y} * (100% - ${BUTTON}px)`;
-  const across = {
-    width: CARD,
-    left: `calc(${x} * (100% - ${CARD}))`,
-  };
-  return y < 0.5
-    ? {
-        ...across,
-        top: `calc(${above} + ${BUTTON + GAP}px)`,
-        height: `min(${TALLEST}, 100% - ${above} - ${BUTTON + GAP}px)`,
-      }
-    : {
-        ...across,
-        bottom: `calc(100% - ${above} + ${GAP}px)`,
-        height: `min(${TALLEST}, ${above} - ${GAP}px)`,
-      };
-};
+export const cardAt = ({ x, y }: Place) => ({
+  ...CARD,
+  left: `calc(${x} * (100% - ${CARD.width}))`,
+  top: `calc(${y} * (100% - ${CARD.height}))`,
+});

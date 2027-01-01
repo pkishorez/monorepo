@@ -16,13 +16,14 @@ with the `kabuki_*` MCP tools. Why is in
 
 `fakeApp` draws it. A real app has none.
 
-- **A floating button** shows and hides the Flows, at once and with no motion.
-  Drag it anywhere: it stays there. While a Flow plays, a ring around it fills
+- **A floating button** shows the Flows, at once and with no motion, and makes room
+  for them. Drag it anywhere: it stays there. While a Flow plays, a ring around it fills
   step by step, and once it ended the button says whether it passed or failed.
-  `Ctrl /` does the same.
-- **The Flows are a card** beside the button, and on a phone as wide as the
-  screen. It has one size, whatever it shows, and the app is dimmed under it. A tap
-  on the dimmed app, or Escape in the list, closes it.
+  `Ctrl /` shows and hides them too.
+- **The Flows are a card** where the button was, and on a phone a sheet from the
+  bottom, drawn from the Web Platform as every drawer is. It has one size, whatever it
+  shows, and the app is dimmed under it. Its ×, a tap on the dimmed app, or Escape in
+  the list closes it, and the button is back.
 - **The moment a Flow is played the card closes**, and only the button stays over
   the app. Shown again, it is where it was left: at the Flow that plays, and its step.
   Showing and hiding it never stops or pauses what plays.

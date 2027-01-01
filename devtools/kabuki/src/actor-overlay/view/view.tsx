@@ -1,12 +1,14 @@
 import { bindPersistentLayer } from '@ui-sdk/core';
+import { XIcon } from 'lucide-react';
 import { motion, useMotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
+import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn, useLarge } from '@kestack/web-platform/ui/foundations';
 import type { OverlayShape } from '../shape.ts';
-import { besideButton, isPressed, shortcutKeys } from '../shared/index.ts';
+import { cardAt, isPressed, shortcutKeys } from '../shared/index.ts';
 import { FloatingButton, ROOM_CLASS } from './button.tsx';
 import { keepOnTop } from './keep-on-top.ts';
 import { PutAway } from './put-away.tsx';
@@ -80,7 +82,9 @@ function Frame({ model, state, send, flows }: BodyProps) {
           shown ? 'pointer-events-auto' : 'opacity-0',
         )}
       />
-      <div className={ROOM_CLASS}>
+      <div
+        className={large ? ROOM_CLASS : 'pointer-events-none absolute inset-0'}
+      >
         <motion.div
           ref={sheet}
           role="region"
@@ -89,13 +93,18 @@ function Frame({ model, state, send, flows }: BodyProps) {
           inert={!shown}
           data-slot="devtools-overlay"
           data-away={shown ? undefined : ''}
-          style={{ y, ...besideButton(model.button) }}
+          style={{ y, ...(large && cardAt(model.button)) }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || event.defaultPrevented) return;
             event.preventDefault();
             send({ _tag: 'Closed' });
           }}
-          className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-card border border-border bg-popover text-popover-foreground shadow-popup outline-none [--card-width:100%] data-away:pointer-events-none data-away:invisible data-away:**:transition-none md:[--card-width:24rem]"
+          className={cn(
+            'pointer-events-auto absolute flex flex-col overflow-hidden border border-border bg-popover text-popover-foreground shadow-popup outline-none data-away:pointer-events-none data-away:invisible data-away:**:transition-none',
+            large
+              ? 'rounded-sheet'
+              : 'inset-x-0 bottom-0 h-[85dvh] rounded-t-[2rem] border-b-0 pt-2.5',
+          )}
         >
           <PutAway
             isOn={!large}
@@ -103,26 +112,40 @@ function Frame({ model, state, send, flows }: BodyProps) {
             sheet={sheet}
             y={y}
             onAway={() => send({ _tag: 'Closed' })}
-            className="relative flex min-h-0 flex-1 flex-col rounded-[inherit]"
+            className="flex min-h-0 flex-1 flex-col"
           >
             {!large && (
               <span
                 aria-hidden
-                className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-foreground/15"
+                className="mx-auto h-1 w-9 shrink-0 rounded-full bg-muted-foreground/40"
               />
             )}
-            {flows}
+            <div className="relative flex min-h-0 flex-1 flex-col [--close-room:3.25rem]">
+              {flows}
+              <div className="absolute top-0 right-3 flex h-20 items-center">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Hide the flows"
+                  className="text-muted-foreground"
+                  onClick={() => send({ _tag: 'Closed' })}
+                >
+                  <XIcon aria-hidden />
+                </Button>
+              </div>
+            </div>
           </PutAway>
         </motion.div>
       </div>
-      <FloatingButton
-        isOpen={shown}
-        mark={model.mark}
-        place={model.button}
-        shortcut={shortcut}
-        onPress={() => send({ _tag: shown ? 'Closed' : 'Opened' })}
-        onMove={(to) => send({ _tag: 'Moved', to })}
-      />
+      {!shown && (
+        <FloatingButton
+          mark={model.mark}
+          place={model.button}
+          shortcut={shortcut}
+          onPress={() => send({ _tag: 'Opened' })}
+          onMove={(to) => send({ _tag: 'Moved', to })}
+        />
+      )}
     </div>
   );
 }
