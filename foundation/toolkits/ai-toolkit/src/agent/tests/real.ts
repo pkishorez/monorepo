@@ -209,6 +209,31 @@ export const describeReal = <E>(
         }).pipe(Effect.scoped),
       );
 
+      check('one cancel ends the reply and the steer after it', (service) =>
+        Effect.gen(function* () {
+          const log = yield* listen(service);
+          const first = yield* service.start(input(ESSAY));
+          yield* firstText(log, first.run);
+          yield* service.send(
+            next(first.session, STOP_ESSAY, { mode: 'steer' }),
+          );
+          yield* Effect.sleep('300 millis');
+          yield* service.cancel(first.session);
+          expect(ending(yield* log.played(first)).status).toBe('cancelled');
+          yield* quiet(log, first.session);
+          const shown = checked(log, first.session);
+          expect(
+            shown.items.filter((item) => item.type === 'prompt'),
+          ).toHaveLength(2);
+          const ends = log
+            .records(first.session)
+            .flatMap(({ data }) =>
+              data.type === 'ended' ? [data.status] : [],
+            );
+          expect(new Set(ends)).toEqual(new Set(['cancelled']));
+        }).pipe(Effect.scoped),
+      );
+
       check('forks, and leaves the first session alone', (service) =>
         Effect.gen(function* () {
           const log = yield* listen(service);

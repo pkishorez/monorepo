@@ -245,6 +245,7 @@ export const fakeDriver = ({ recordings, answers, reply }: Given): Driver => ({
           setPermissionMode: async () => undefined,
           applyFlagSettings: async () => undefined,
           interrupt: async () => {
+            Effect.runSync(Queue.clear(writes));
             abort?.abort();
             stop();
           },
