@@ -45,7 +45,7 @@ export const chatsHandlers = (server: RunningServer) => {
             Effect.flatMap(
               awake(chatId),
               (chat) => chat?.operations.stop() ?? Effect.void,
-            ),
+            ).pipe(Effect.catchTag('Stopped', () => Effect.void)),
           ),
         'Chats.Answer': ({ chatId, request, reply }) =>
           answered(
@@ -55,6 +55,7 @@ export const chatsHandlers = (server: RunningServer) => {
                 chat?.operations.answer({ request, reply }) ??
                 Effect.succeed(false),
             ).pipe(
+              Effect.catchTag('Stopped', () => Effect.succeed(false)),
               Effect.filterOrFail(
                 (isTaken) => isTaken,
                 () =>

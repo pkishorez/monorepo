@@ -644,6 +644,13 @@ describe('what a chat shows', () => {
     expect(shown(asked('expired'), given('Too late'))).toMatchObject([
       { item: { status: 'expired', reply }, notSent: 'Too late' },
     ]);
+    const agent: Talk['agents'][string] = {
+      id: 'one',
+      parent: null,
+      items: [asked('open')],
+      status: 'completed',
+    };
+    expect(linesOfAgent(agent, {}, given(null))).toEqual(sent);
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {

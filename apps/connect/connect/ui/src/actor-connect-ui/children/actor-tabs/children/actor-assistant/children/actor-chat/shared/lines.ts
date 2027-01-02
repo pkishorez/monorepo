@@ -497,8 +497,6 @@ export const linesOf = (
   );
 };
 
-const NO_ANSWERS: ReadonlyMap<string, GivenAnswer> = new Map();
-
 const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
 
 const NO_FILES_SAID: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map();
@@ -506,12 +504,13 @@ const NO_FILES_SAID: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map();
 export const linesOfAgent = (
   { items, prompt, status, began, ended, error }: ChatAgent,
   agents: Chat['agents'],
+  answers: ReadonlyMap<string, GivenAnswer> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'running';
   const until = isWorking ? null : (ended ?? items.at(-1)?.at ?? null);
   const did = turnsOf(items, NO_PROMPT_IDS, NO_FILES_SAID, isWorking, until)
     .flatMap((turn) => drawnTurn(turn, agents))
-    .flatMap((line) => withAnswer(line, NO_ANSWERS));
+    .flatMap((line) => withAnswer(line, answers));
   const lines =
     prompt === undefined || items[0]?.type === 'prompt'
       ? did

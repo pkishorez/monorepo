@@ -11,6 +11,7 @@ export const Chat = ChatShape.build({
       stops: 0,
       stopped: 0,
       replies: [],
+      taken: [],
     },
     state: { _tag: 'Recovering' },
   }),
@@ -46,8 +47,9 @@ export const Chat = ChatShape.build({
         },
         Begun: ({ promptId }, { model }) => begun(model, promptId),
         Stopped: ({ stops }) => ({ model: { stopped: stops } }),
-        Answered: ({ request }, { model }) => ({
+        Answered: ({ request, isTaken }, { model }) => ({
           model: {
+            taken: isTaken ? [...model.taken, request] : model.taken,
             replies: model.replies.filter((one) => one.request !== request),
           },
         }),

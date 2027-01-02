@@ -252,11 +252,18 @@ const takeTurns = (self: Self, live: AgentService) =>
         yield* self.send({ _tag: 'Stopped', stops });
         yield* self.until(({ model }) => model.stopped >= stops);
       } else if (answer !== undefined) {
-        if (session !== null)
-          yield* live
-            .respond(session, answer.request, answer.reply)
-            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
-        yield* self.send({ _tag: 'Answered', request: answer.request });
+        const isTaken =
+          session !== null &&
+          (yield* live.respond(session, answer.request, answer.reply).pipe(
+            Effect.timeout(PATIENCE),
+            Effect.as(true),
+            Effect.catch(() => Effect.succeed(false)),
+          ));
+        yield* self.send({
+          _tag: 'Answered',
+          request: answer.request,
+          isTaken,
+        });
         yield* self.until(({ model }) => !model.replies.includes(answer));
       } else if (prompt !== undefined) {
         const isOther =
@@ -317,15 +324,16 @@ export const operations = {
     }),
   answer: (self, { request, reply }) =>
     Effect.gen(function* () {
-      const { props } = yield* self.until(
+      const { model, props } = yield* self.until(
         ({ state }) => state._tag === 'Ready',
       );
+      if (model.taken.includes(request)) return true;
       if (!props.session?.questions.some((one) => one.request === request))
         return false;
       yield* self.send({ _tag: 'AnswerAsked', request, reply });
-      yield* self.until(
+      const after = yield* self.until(
         ({ model }) => !model.replies.some((one) => one.request === request),
       );
-      return true;
+      return after.model.taken.includes(request);
     }),
 } satisfies OperationsOf<typeof ChatShape>;

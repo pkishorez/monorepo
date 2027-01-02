@@ -41,6 +41,7 @@ export const ChatShape = Actor.define('Chat', {
     replies: Schema.Array(
       Schema.Struct({ request: Schema.String, reply: ReplySchema }),
     ),
+    taken: Schema.Array(Schema.String),
   },
   state: { Recovering: {}, Ready: {} },
   message: {
@@ -52,7 +53,7 @@ export const ChatShape = Actor.define('Chat', {
     StopAsked: {},
     Stopped: { stops: Stops },
     AnswerAsked: { request: Request, reply: ReplySchema },
-    Answered: { request: Request },
+    Answered: { request: Request, isTaken: Schema.Boolean },
     TalkBroke: { why: Schema.String },
   },
   emits: {

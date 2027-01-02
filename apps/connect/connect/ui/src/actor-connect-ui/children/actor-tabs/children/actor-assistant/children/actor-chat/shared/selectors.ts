@@ -108,22 +108,28 @@ export const linesIn = ({
 
 interface DrawnAgent {
   readonly agents: Chat['agents'];
+  readonly answers: Self['data']['answers']['value'];
   readonly lines: ReadonlyArray<Line>;
 }
 
 const agentCache = new WeakMap<ChatAgent, DrawnAgent>();
 
 const linesInAgent = (
-  self: Pick<Self, 'data'>,
+  self: Pick<Self, 'data' | 'props'>,
   id: string,
 ): ReadonlyArray<Line> => {
   const { agents } = viewIn(self);
   const agent = agents[id];
   if (agent === undefined) return [];
   const known = agentCache.get(agent);
-  if (known?.agents === agents) return known.lines;
-  const lines = linesOfAgent(agent, agents);
-  agentCache.set(agent, { agents, lines });
+  const answers = self.data.answers.value;
+  if (known?.agents === agents && known.answers === answers) return known.lines;
+  const lines = linesOfAgent(
+    agent,
+    agents,
+    answersIn(answers, self.props.chatId),
+  );
+  agentCache.set(agent, { agents, answers, lines });
   return lines;
 };
 

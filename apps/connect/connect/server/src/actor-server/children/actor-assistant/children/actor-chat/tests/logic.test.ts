@@ -114,7 +114,7 @@ describe('Ready', () => {
       s.send({ _tag: 'Stopped', stops: 1 });
       s.send({ _tag: 'AnswerAsked', request: 'color', reply: null });
       expect(isAsked(here(s))).toBe(true);
-      s.send({ _tag: 'Answered', request: 'color' });
+      s.send({ _tag: 'Answered', request: 'color', isTaken: true });
       expect(isAsked(here(s))).toBe(false);
     }));
 
@@ -165,7 +165,7 @@ describe('every order of events', () => {
       messages: [
         { _tag: 'StopAsked' },
         { _tag: 'AnswerAsked', request: 'color', reply: null },
-        { _tag: 'Answered', request: 'color' },
+        { _tag: 'Answered', request: 'color', isTaken: true },
         { _tag: 'Handed', promptId: 'second' },
         { _tag: 'Taken' },
         { _tag: 'Begun', promptId: 'first' },

@@ -18,7 +18,8 @@ closed on every device.
   chat or to start one, and what you change, such as a chat's name or its
   model, waits as “In queue” on the device, and is sent in order once the Computer is
   back. An answer to a question waits the same way. When the chat no longer waits for
-  it, the answer stays in the chat and says “Not sent”. Only adding an App, a sign-in and stopping it need the
+  it, the answer stays in the chat and says “Not sent”, unless another device answered
+  first: then that answer shows. Only adding an App, a sign-in and stopping it need the
   Computer.
 
 ## A chat

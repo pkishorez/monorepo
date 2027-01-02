@@ -543,6 +543,62 @@ describe('a chat', () => {
       }),
     ));
 
+  it('is archived at once when a message brings it back meanwhile', () =>
+    connect(({ ui, pressAgents, start, send, drawn }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('Hello');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* Effect.all(
+          [ui['Chats.Archive']({ chatId: 'todos' }), send('Go on')],
+          { concurrency: 'unbounded' },
+        ).pipe(Effect.timeout('5 seconds'));
+      }),
+    ));
+
+  it('takes an answer that is sent again, and says when a stop came before it', () =>
+    connect(({ ui, pressAgents, start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        const requestAt = (at: number) =>
+          Effect.map(
+            drawn(
+              ({ items }) =>
+                items.filter(({ type }) => type === 'question').length > at,
+            ),
+            ({ items }) => {
+              const item = items.filter(({ type }) => type === 'question')[at];
+              if (item?.type !== 'question') throw new Error('Nothing asked');
+              return item.question.request;
+            },
+          );
+        yield* pressAgents('AskFirst');
+        yield* start('Paint it');
+        yield* is('Waiting');
+        const answer = {
+          chatId: 'todos',
+          request: yield* requestAt(0),
+          reply: null,
+        };
+        yield* ui['Chats.Answer'](answer);
+        yield* ui['Chats.Answer'](answer);
+        yield* drawn(ends(1));
+        yield* pressAgents('AskFirst');
+        yield* send('Again');
+        yield* is('Waiting');
+        const request = yield* requestAt(1);
+        const [, late] = yield* Effect.all(
+          [
+            ui['Chats.Stop']({ chatId: 'todos' }),
+            Effect.flip(ui['Chats.Answer']({ ...answer, request })),
+          ],
+          { concurrency: 'unbounded' },
+        );
+        expect(late).toMatchObject({
+          why: 'The Assistant no longer waited for it.',
+        });
+      }),
+    ));
+
   it('refuses what cannot be done, and says why', () =>
     connect(({ ui, start, send, drawn }) =>
       Effect.gen(function* () {

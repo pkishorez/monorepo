@@ -231,9 +231,10 @@ export const operations = {
       });
       yield* onceKept(self, chatId);
       yield* self
-        .until(({ model }) =>
-          isResting(model.chats.find((chat) => chat.chatId === chatId)),
-        )
+        .until(({ model }) => {
+          const chat = model.chats.find((one) => one.chatId === chatId);
+          return isResting(chat) || chat?.archivedAt === null;
+        })
         .pipe(Effect.timeout(PATIENCE), Effect.ignore);
     }),
   unarchive: (self, { chatId }) =>
