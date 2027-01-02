@@ -1,3 +1,4 @@
+export { forgetFilesIn } from './forget-files.ts';
 export {
   asksBut,
   asksWithout,

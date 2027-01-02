@@ -7,11 +7,15 @@ import { UploadFiles } from '../../../services/upload-files/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
 import { goesOn, timeAhead } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape } from './shape.ts';
-import { findAsk, liveChats, newChat, seenChats } from './shared/index.ts';
+import {
+  findAsk,
+  forgetFilesIn,
+  liveChats,
+  newChat,
+  seenChats,
+} from './shared/index.ts';
 
 type Self = SelfOf<typeof AssistantShape>;
-
-const ONCE_AN_HOUR = '1 hour';
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
 
@@ -78,17 +82,7 @@ export const keep = (self: Self, key: string) =>
   });
 
 export const forgetLeftOvers = (self: Self) =>
-  Effect.gen(function* () {
-    const files = yield* UploadFiles;
-    while (true) {
-      const { chats } = (yield* self.get).model;
-      yield* Effect.catch(
-        files.forgetLeftOvers(chats.map(({ chatId }) => chatId)),
-        ({ message }) => Effect.logWarning(message),
-      );
-      yield* Effect.sleep(ONCE_AN_HOUR);
-    }
-  });
+  forgetFilesIn(Effect.map(self.get, ({ model }) => model.chats));
 
 const ready = (self: Self) => self.until(({ state }) => state._tag === 'Ready');
 

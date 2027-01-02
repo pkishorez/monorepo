@@ -142,14 +142,16 @@ uploads/
   on where it was after the connection dropped, Connect restarted or the disk was full.
 - **A message is taken once all its files are there.** They move to the chat first and
   the message is kept after that, so a crash in between loses neither: sent again, it
-  finds them.
+  finds them, and no file is uploaded a second time.
 - **The agent gets the path of each file**, in a list after what the User typed, and
   sees up to five pictures at once: PNG, JPEG, GIF and WebP of at most 3.75 MB and
   2000 pixels a side. A larger one it opens by its path. One that a provider refuses
   would break the chat for good, so Connect looks at the picture itself, never at its
-  name. The chat shows only what was typed.
-- **A file that was never sent is deleted** 48 hours after its last part. What was sent
-  goes with its chat.
+  name, and hands over none that was cut off. The chat shows only what was typed, which
+  is kept beside what the agent got.
+- **A file that was never sent is deleted** 48 hours after its last part, and what
+  was sent 48 hours after its chat was removed. Connect looks only after the Computer
+  was awake for an hour without a break, so a device has time to come back first.
 - **Messages carry no pictures, only where each is**, also those a tool gave back. A
   device asks for an address of what it shows, which ends after half a day or when
   Connect restarts.
