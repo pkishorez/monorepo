@@ -53,4 +53,4 @@ for (const item of chat.items)
 - `chat.agents[item.agent]` is the thread of the subagent a tool started, with its own `items`.
 - `chat.jobs` are background commands and subagents, `chat.queued` the prompts that wait.
 - An `end` item has `fork` where the harness can fork: give it to `agent.fork` as `at`.
-- Call `view` again when a Message comes; it keeps nothing between calls.
+- Call `view` again with all the Messages when one comes. While those before it are the same objects it reads only the new one, so an update costs the same in a chat of any length. An item that did not change stays the same object.

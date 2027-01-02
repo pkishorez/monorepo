@@ -34,3 +34,4 @@
 - An interrupted `ask` cancels its Run.
 - A Claude Code too old for the SDK fails with the version to update to, where it said it did not start.
 - `@kestack/ai-toolkit/agent` can be loaded in a page: it reaches for Node only when it reads a folder of skills.
+- `view` reads only the Messages added since it was last called with the same ones, and an item that did not change stays the same object. The end of every Run looked through the whole chat, so a long one took seconds.
