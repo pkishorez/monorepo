@@ -12,6 +12,8 @@ const boxesAround = (element: Element) => {
 };
 
 const movesTo = (element: Element) => {
+  const window = element.ownerDocument.defaultView!;
+  element.dispatchEvent(new window.WheelEvent('wheel', { bubbles: true }));
   const before = boxesAround(element).map((box) => ({
     box,
     top: box.scrollTop,

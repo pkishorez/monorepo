@@ -242,18 +242,23 @@ export const found = (screen: ParentNode, locator: Locator): Found => {
   return { element };
 };
 
+const fire = (element: Element, event: Event) =>
+  void element.dispatchEvent(event);
+
+const scrollTo = (element: Element) => {
+  const window = element.ownerDocument.defaultView!;
+  fire(element, new window.WheelEvent('wheel', { bubbles: true }));
+  element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+};
+
 export const reachable = (screen: ParentNode, locator: Locator): Found => {
   const one = found(screen, locator);
   if ('reason' in one) return one;
   const { element } = one;
-  if (!isInSight(element))
-    element.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  if (!isInSight(element)) scrollTo(element);
   const over = covering(element);
   return over === undefined ? one : { reason: `${written(locator)} ${over}` };
 };
-
-const fire = (element: Element, event: Event) =>
-  void element.dispatchEvent(event);
 
 export const clickOn = (element: Element): void => {
   const window = element.ownerDocument.defaultView!;

@@ -69,4 +69,21 @@ describe('what a person may press', () => {
     document.elementsFromPoint = () => [isUnderFooter ? footer : button];
     expect(reachable(document.body, send)).toEqual({ element: button });
   });
+
+  it('scrolls as a person does, with a wheel before anything moves, and only when it must', () => {
+    document.body.innerHTML = '<button>Send</button>';
+    const button = document.body.firstElementChild!;
+    const seen: Array<string> = [];
+    let top = -100;
+    button.getBoundingClientRect = () => new DOMRect(0, top, 40, 40);
+    button.scrollIntoView = () => {
+      seen.push('scrolled');
+      top = 0;
+    };
+    document.elementsFromPoint = () => [button];
+    button.addEventListener('wheel', () => seen.push('wheel'));
+    reachable(document.body, send);
+    reachable(document.body, send);
+    expect(seen).toEqual(['wheel', 'scrolled']);
+  });
 });

@@ -145,7 +145,8 @@ see: [
 - A Locator alone in `see` means it is there. `.disabled()`, `.absent()`,
   `.hasText(text)` and `.hasValue(value)` ask more.
 - **An act needs what a person needs.** There must be one of it, not disabled,
-  not `inert`, and with nothing over it; it is scrolled into sight first.
+  not `inert`, and with nothing over it; it is scrolled into sight first, with a `wheel`
+  event, as a person's scroll has.
 - What sits inside `[data-outside-app]` is not the app's, and is never found.
   DevTools marks its own button and card so.
 
