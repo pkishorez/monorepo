@@ -11,8 +11,12 @@ import {
   Stream,
 } from 'effect';
 import { McpSchema } from 'effect/ai';
-import { FetchHttpClient, HttpRouter } from 'effect/http';
-import type { HttpClient } from 'effect/http';
+import {
+  FetchHttpClient,
+  HttpClient,
+  HttpClientRequest,
+  HttpRouter,
+} from 'effect/http';
 import { expect, it } from 'vitest';
 import type { NodeProgram } from '@kestack/cli-platform';
 import {
@@ -23,7 +27,7 @@ import {
 } from '@kestack/connect-contracts/mcp';
 import { OWN_TOOLS } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { OfferedTool } from '@kestack/connect-contracts/mcp';
+import type { McpAddress, OfferedTool } from '@kestack/connect-contracts/mcp';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import { AppKeys } from '../services/app-keys/contract/index.ts';
 import { secretAppKeysLayer } from '../services/app-keys/real/index.ts';
@@ -174,11 +178,45 @@ interface Asked extends Started {
     tool: string,
     args?: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<string, unknown, HttpClient.HttpClient>;
+  readonly notices: Effect.Effect<
+    Stream.Stream<string, unknown>,
+    unknown,
+    HttpClient.HttpClient
+  >;
   readonly decide: (
     isYes: boolean,
     when?: When | null,
   ) => Effect.Effect<unknown, unknown>;
 }
+
+const NEWEST = '2026-07-28';
+
+const noticesAt = ({ url, key }: McpAddress) =>
+  HttpClientRequest.post(url).pipe(
+    HttpClientRequest.setHeaders({
+      authorization: `Bearer ${key}`,
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': NEWEST,
+      'mcp-method': 'subscriptions/listen',
+    }),
+    HttpClientRequest.bodyJsonUnsafe({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'subscriptions/listen',
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': NEWEST,
+          'io.modelcontextprotocol/clientInfo': { name: 'test', version: '1' },
+          'io.modelcontextprotocol/clientCapabilities': {},
+        },
+      },
+    }),
+    HttpClient.execute,
+    Effect.map(({ stream }) =>
+      stream.pipe(Stream.decodeText(), Stream.splitLines),
+    ),
+  );
 
 const asAgent = (
   options: Omit<
@@ -234,6 +272,7 @@ const asAgent = (
             done,
             tools,
             names,
+            notices: noticesAt(address),
             ask: (name, args = {}) =>
               askTool(
                 address,
@@ -418,6 +457,28 @@ it('offers and calls no App that is off in its chat, and every other, one added 
           'add on mini {}',
         );
       }),
+  ));
+
+it('tells a connected agent when an App is switched off in its chat, and on again', () =>
+  asAgent({ computers: [here(['todos'])] }, ({ notices, ui }) =>
+    Effect.gen(function* () {
+      const told = yield* Ref.make(0);
+      yield* (yield* notices).pipe(
+        Stream.filter((line) => line.includes('tools/list_changed')),
+        Stream.runForEach(() => Ref.update(told, (times) => times + 1)),
+        Effect.forkScoped,
+      );
+      yield* Effect.sleep('200 millis');
+      for (const without of [['todos'], []]) {
+        const before = yield* Ref.get(told);
+        yield* ui['Chats.UseApps']({ chatId: CHAT.chatId, without });
+        yield* Ref.get(told).pipe(
+          Effect.filterOrFail((times) => times > before),
+          Effect.retry(Schedule.spaced('10 millis')),
+          Effect.timeout('3 seconds'),
+        );
+      }
+    }),
   ));
 
 it('asks before it deletes, and deletes only after a yes', () =>

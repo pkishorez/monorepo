@@ -1,4 +1,4 @@
-import { Effect } from 'effect';
+import { Effect, Stream } from 'effect';
 import type { McpSchema } from 'effect/ai';
 import type { LiveInstance } from '@kestack/kabuki/types';
 import {
@@ -25,7 +25,7 @@ const LONGEST_START = '8 seconds';
 const awayNow = (computer: string) =>
   `${computer} is away, so nothing was read or changed there. Say so.`;
 
-const switchedOff = (app: string) =>
+const offHere = (app: string) =>
   `The User switched ${app} off for this chat, so nothing was read or changed. Say so, and do not look for another way to it.`;
 
 const isDelete = (tool: McpSchema.Tool) =>
@@ -43,6 +43,19 @@ const askingFirst = (tool: McpSchema.Tool) =>
 
 const offIn = (server: RunningServer, chatId: string) =>
   server.children.assistant.operations.without({ chatId });
+
+export const switchedOff = (server: RunningServer) =>
+  Stream.unwrap(
+    Effect.map(server.children.assistant.operations.chats(), Stream.fromQueue),
+  ).pipe(
+    Stream.map((chats) =>
+      chats
+        .filter(({ without }) => without.length > 0)
+        .map(({ chatId, without }) => `${chatId}: ${without.join()}`)
+        .toSorted(),
+    ),
+    Stream.orDie,
+  );
 
 export const listTools = (server: RunningServer, chatId: string) =>
   Effect.gen(function* () {
@@ -96,7 +109,7 @@ export const callTool = (
   Effect.gen(function* () {
     const app = appOf(name);
     if ((yield* offIn(server, chatId)).includes(app))
-      return failed(switchedOff(app));
+      return failed(offHere(app));
     const {
       which,
       args: { [ASK]: question, ...args },

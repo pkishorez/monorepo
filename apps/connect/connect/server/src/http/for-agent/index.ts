@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Stream } from 'effect';
 import { McpProtocol, McpServer } from 'effect/ai';
 import { HttpMiddleware, HttpRouter, HttpServerResponse } from 'effect/http';
 import type { LiveInstance } from '@kestack/kabuki/types';
@@ -9,7 +9,7 @@ import { AppKeys } from '../../services/app-keys/contract/index.ts';
 import { offeredHere } from '../shared/index.ts';
 import { askingChat } from './asking-chat.ts';
 import { ownTools } from './own-tools.ts';
-import { callTool, listTools } from './tools.ts';
+import { callTool, listTools, switchedOff } from './tools.ts';
 
 const onlyItsAgent = Layer.unwrap(
   Effect.map(
@@ -25,6 +25,13 @@ const onlyItsAgent = Layer.unwrap(
       ).layer,
   ),
 );
+
+const offeredNow = (server: LiveInstance<typeof Server>) =>
+  Stream.zipLatestWith(
+    offeredHere(server),
+    switchedOff(server),
+    (offered, off) => ({ tools: offered.map(({ tool }) => tool), off }),
+  );
 
 export const toolsForAgent = (server: LiveInstance<typeof Server>) =>
   Layer.fresh(
@@ -50,7 +57,7 @@ export const toolsForAgent = (server: LiveInstance<typeof Server>) =>
           owns: () => true,
         }),
         ownTools(server),
-        sayWhenToolsChange(offeredHere(server)),
+        sayWhenToolsChange(offeredNow(server)),
       ),
     }).pipe(Layer.provide(onlyItsAgent)),
   );

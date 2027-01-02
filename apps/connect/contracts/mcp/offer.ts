@@ -14,13 +14,13 @@ export interface OfferedTool {
 type Offered = ReadonlyArray<OfferedTool>;
 
 export const sayWhenToolsChange = <R>(
-  lists: Stream.Stream<Offered, never, R>,
+  offered: Stream.Stream<unknown, never, R>,
 ) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const { notifications } = yield* McpServer.McpServer;
-      yield* lists.pipe(
-        Stream.map((list) => JSON.stringify(list.map(({ tool }) => tool))),
+      yield* offered.pipe(
+        Stream.map((now) => JSON.stringify(now)),
         Stream.changes,
         Stream.runForEach(() =>
           notifications['notifications/tools/list_changed']({}),
@@ -49,7 +49,9 @@ export const offerTools = <RNow, RLists>(
             ),
         }),
         offerPages(offered),
-        sayWhenToolsChange(lists),
+        sayWhenToolsChange(
+          Stream.map(lists, (list) => list.map(({ tool }) => tool)),
+        ),
       );
     }),
   );
