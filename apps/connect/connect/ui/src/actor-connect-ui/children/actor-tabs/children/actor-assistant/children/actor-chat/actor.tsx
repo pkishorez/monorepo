@@ -25,6 +25,7 @@ export const Chat = ChatShape.build({
       refused: null,
       enlarged: null,
       whyOpen: null,
+      placed: [],
       cards: {},
     },
     state: { _tag: 'Still' },
@@ -114,6 +115,12 @@ export const Chat = ChatShape.build({
     },
     CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
     CardClosed: () => ({ model: { enlarged: null } }),
+    CardPlaced: ({ place }, { model: { placed } }) =>
+      placed.includes(place) ? {} : { model: { placed: [...placed, place] } },
+    CardGone: ({ place }, { model: { placed } }) =>
+      placed.includes(place)
+        ? { model: { placed: placed.filter((one) => one !== place) } }
+        : {},
     CardSized: ({ card, height }, { model: { cards } }) => ({
       model: {
         cards: {
@@ -126,7 +133,7 @@ export const Chat = ChatShape.build({
       model: {
         cards: {
           ...cards,
-          [card]: { height: cards[card]?.height ?? 0, shown },
+          [card]: { height: cards[card]?.height ?? null, shown },
         },
       },
     }),
@@ -156,7 +163,13 @@ export const Chat = ChatShape.build({
       each: ({ props: { sending } }) => (sending === null ? [] : [sending]),
       run: (self, promptId) => self.send({ _tag: 'Sent', promptId }),
     },
-    card: { each: (self) => liveCards(self).map(liveKey), run: showCard },
+    card: {
+      each: (self) =>
+        liveCards(self)
+          .filter(({ place }) => self.model.placed.includes(place))
+          .map(liveKey),
+      run: showCard,
+    },
   },
   states: {
     Still: {

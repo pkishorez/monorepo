@@ -23,11 +23,11 @@ export const duesIn = ({
   data,
 }: Pick<Self, 'data'>): ReadonlyMap<string, number> => {
   const read = data.messages.value;
-  return new Map(
-    (read._tag === 'Pending' ? [] : (read.value ?? [])).flatMap(({ id, due }) =>
-      due === null ? [] : [[id, due] as const],
-    ),
-  );
+  const dues = new Map<string, number>();
+  if (read._tag !== 'Pending')
+    for (const { id, due } of read.value ?? [])
+      if (due !== null) dues.set(id, due);
+  return dues;
 };
 
 interface Drawn {
@@ -74,26 +74,26 @@ export const cardPlace = (
   size: 'small' | 'large',
 ) => `${size} card ${key} in ${props.chatId}`;
 
+export const liveCard = (self: Pick<Self, 'props' | 'model'>, line: Line) => {
+  if (line.kind !== 'Shown' || line.shown.rows === undefined) return null;
+  const isLarge = self.model.enlarged === line.key;
+  if (line.isFolded && !isLarge) return null;
+  const { connections, computer: here, computers } = self.props;
+  const computerId = line.shown.computerId ?? here.computerId;
+  const computer = computers.find((one) => one.computerId === computerId);
+  const app = appOn(connections, computerId, line.app);
+  if (computer === undefined || app === null) return null;
+  if (appServer(connections, computer, app) === null) return null;
+  return {
+    line,
+    computer,
+    serverSha256: app.serverSha256 ?? '',
+    place: cardPlace(self, line, isLarge ? 'large' : 'small'),
+  };
+};
+
 export const liveCards = (self: Pick<Self, 'data' | 'props' | 'model'>) =>
-  linesIn(self).flatMap((line) => {
-    if (line.kind !== 'Shown' || line.shown.rows === undefined) return [];
-    const isLarge = self.model.enlarged === line.key;
-    if (line.isFolded && !isLarge) return [];
-    const { connections, computer: here, computers } = self.props;
-    const computerId = line.shown.computerId ?? here.computerId;
-    const computer = computers.find((one) => one.computerId === computerId);
-    const app = appOn(connections, computerId, line.app);
-    if (computer === undefined || app === null) return [];
-    if (appServer(connections, computer, app) === null) return [];
-    return [
-      {
-        line,
-        computer,
-        serverSha256: app.serverSha256 ?? '',
-        place: cardPlace(self, line, isLarge ? 'large' : 'small'),
-      },
-    ];
-  });
+  linesIn(self).flatMap((line) => liveCard(self, line) ?? []);
 
 export const liveKey = ({
   place,
@@ -101,11 +101,11 @@ export const liveKey = ({
 }: ReturnType<typeof liveCards>[number]) => `${place} ${serverSha256}`;
 
 export const cardSeen = (
-  self: Pick<Self, 'data' | 'props' | 'model'>,
+  self: Pick<Self, 'props' | 'model'>,
   line: ShownLine,
 ) => {
   const { height = null, shown = null } = self.model.cards[line.key] ?? {};
-  const isLive = liveCards(self).some((one) => one.line.key === line.key);
+  const isLive = liveCard(self, line) !== null;
   return {
     ...shownFrom(self.props, shown === null ? line : { ...line, shown }),
     name: nameOf(self.props.apps, line.app),

@@ -106,6 +106,7 @@ export const facts = {
   question: ({ prompt }: Chat) => `a question in “${prompt}”`,
   offer: ({ prompt }: Chat) => `something to say yes or no to in “${prompt}”`,
   noModel: ({ prompt }: Chat) => `no model for “${prompt}”`,
+  readsUp: ({ prompt }: Chat) => `a view further up in “${prompt}”`,
   said: (what: Chat, { prompt }: Chat) => `“${what.prompt}” in “${prompt}”`,
 };
 

@@ -21,6 +21,7 @@ export const noChats = Flow.opens('Opens the Assistant, with no chats yet', {
 export const lisbon = {
   prompt: 'Plan a trip to Lisbon',
   ends: 'Step 200 is done.',
+  before: ['Step 198 is done.', 'Step 197 is done.'],
 };
 
 export const manyChats = Flow.opens('Opens the Assistant, with 100 old chats', {

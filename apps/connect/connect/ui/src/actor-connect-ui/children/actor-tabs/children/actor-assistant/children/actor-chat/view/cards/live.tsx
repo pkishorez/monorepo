@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent } from 'react';
 import type { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { ListChevron } from '@kestack/web-platform/ui/blocks/list';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
@@ -15,19 +16,26 @@ const TALLEST = 320;
 
 const ROW_HEIGHT = 52;
 
+interface Places {
+  readonly onPlace: (place: string) => void;
+  readonly onGone: (place: string) => void;
+}
+
 export function Live({
   card,
   isFolded,
   onOpen,
   onEnlarge,
   onClose,
+  onPlace,
+  onGone,
 }: {
   readonly card: CardSeen;
   readonly isFolded: boolean;
   readonly onOpen: (thing: Thing | null) => void;
   readonly onEnlarge: () => void;
   readonly onClose: () => void;
-}) {
+} & Places) {
   const { label, name, icon, elsewhere, height, isOpenable, rows } = card;
   const isCut = (height ?? rows.length * ROW_HEIGHT) > TALLEST;
   const title = (
@@ -74,7 +82,13 @@ export function Live({
             className="relative overflow-clip"
             style={{ maxHeight: TALLEST }}
           >
-            <Inside card={card} place={card.small} onOpen={onOpen} />
+            <Inside
+              card={card}
+              place={card.small}
+              onOpen={onOpen}
+              onPlace={onPlace}
+              onGone={onGone}
+            />
             {isCut && (
               <div className="absolute inset-x-0 bottom-0 flex justify-center bg-linear-to-t from-card from-40% to-transparent pt-12 pb-3">
                 <Button variant="secondary" size="sm" onClick={onEnlarge}>
@@ -92,7 +106,13 @@ export function Live({
         <DialogContent>
           <DialogTitle>{name}</DialogTitle>
           <div className="-mx-6 -mb-4">
-            <Inside card={card} place={card.large} onOpen={onOpen} />
+            <Inside
+              card={card}
+              place={card.large}
+              onOpen={onOpen}
+              onPlace={onPlace}
+              onGone={onGone}
+            />
           </div>
         </DialogContent>
       </Dialog>
@@ -104,11 +124,19 @@ function Inside({
   card: { label, isOpenable, height, rows },
   place,
   onOpen,
+  onPlace,
+  onGone,
 }: {
   readonly card: CardSeen;
   readonly place: string;
   readonly onOpen: (thing: Thing) => void;
-}) {
+} & Places) {
+  const placed = useEffectEvent(onPlace);
+  const gone = useEffectEvent(onGone);
+  useEffect(() => {
+    placed(place);
+    return () => gone(place);
+  }, [place]);
   return (
     <>
       {height === null && (

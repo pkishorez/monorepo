@@ -12,6 +12,7 @@ import {
   schemeOf,
 } from '@kestack/web-platform/ui/foundations';
 import { CardFrames } from '../contract/index.ts';
+import type { CardShown } from '../contract/index.ts';
 
 const looks = ({ documentElement: own }: Document) => {
   const theme = THEMES.find((one) => one === own.getAttribute(THEME_ATTRIBUTE));
@@ -22,22 +23,28 @@ const looks = ({ documentElement: own }: Document) => {
   };
 };
 
-const sandboxed = (name: string, html: string) => {
+const sizeTo = (frame: HTMLIFrameElement, height: number) => {
+  frame.style.height = `${height}px`;
+  frame.classList.remove('invisible');
+};
+
+const sandboxed = ({ name, html, height }: CardShown) => {
   const frame = document.createElement('iframe');
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.title = name;
   frame.className = 'invisible block h-0 w-full border-0';
+  if (height !== null) sizeTo(frame, height);
   frame.srcdoc = html;
   return frame;
 };
 
 export const sandboxedCardFramesLayer = Layer.succeed(CardFrames)({
-  show: ({ name, html, shown }, into, chat) =>
+  show: (card, into, chat) =>
     Effect.gen(function* () {
       const run = Effect.runPromiseWith(yield* Effect.context<never>());
       const frame = yield* Effect.acquireRelease(
         Effect.sync(() => {
-          const made = sandboxed(name, html);
+          const made = sandboxed(card);
           into.append(made);
           return made;
         }),
@@ -56,7 +63,10 @@ export const sandboxedCardFramesLayer = Layer.succeed(CardFrames)({
             }),
             [TOLD.ready]: () => {
               line.tell(TOLD.input, { arguments: {} });
-              line.tell(TOLD.result, { content: [], structuredContent: shown });
+              line.tell(TOLD.result, {
+                content: [],
+                structuredContent: card.shown,
+              });
             },
             [ASKED.tool]: ({ name: tool, arguments: args = {} }) =>
               run(
@@ -66,8 +76,7 @@ export const sandboxedCardFramesLayer = Layer.succeed(CardFrames)({
                 ),
               ),
             [TOLD.size]: ({ height }) => {
-              frame.style.height = `${height}px`;
-              frame.classList.remove('invisible');
+              sizeTo(frame, height);
               void run(chat.sized(height));
             },
           });

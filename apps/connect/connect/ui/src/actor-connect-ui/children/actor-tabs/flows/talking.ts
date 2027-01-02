@@ -34,6 +34,8 @@ const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
 export const writes = (words: string) =>
   Act.type(label('Ask the Assistant'), words);
 
+export const asksIn = (ask: Ask) => sends(ask, 'Reply', 'Send reply');
+
 export const waitsFor = (ends: string) => Act.waitFor(text(ends));
 
 const isDone = (ends: string) => [
@@ -136,8 +138,8 @@ export const readsOn = (ask: Ask) =>
 export const says = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
   inChat(chat).step(`Says “${ask.prompt}”`, {
     about: ask.about,
-    do: [...sends(ask, 'Reply', 'Send reply'), waitsFor(ask.ends)],
-    see: isRead(ask),
+    do: [...asksIn(ask), waitsFor(ask.ends)],
+    see: [...isRead(ask), button('Go to the latest message').absent()],
     needs: ask.needs ?? [],
     unless: [
       ...AWAY,

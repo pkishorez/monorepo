@@ -4,6 +4,7 @@ export {
   duesIn,
   isRunning,
   linesIn,
+  liveCard,
   liveCards,
   liveKey,
   messagesOf,

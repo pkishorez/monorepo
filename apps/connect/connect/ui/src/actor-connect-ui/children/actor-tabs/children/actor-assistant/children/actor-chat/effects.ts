@@ -1,4 +1,4 @@
-import { Effect, Option, Queue, Schema, Stream } from 'effect';
+import { Effect, Option, Schema, Stream } from 'effect';
 import { ReplySchema } from '@kestack/ai-toolkit/projection';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import { Command } from '@kestack/kabuki';
@@ -51,21 +51,6 @@ export const answerChat = Command.make('answerChat', {
 });
 
 const readShown = Schema.decodeUnknownOption(ShownCards);
-
-const elementAt = (place: string) =>
-  Stream.callback<HTMLElement | null>((queue) =>
-    Effect.acquireRelease(
-      Effect.sync(() => {
-        const look = () =>
-          Queue.offerUnsafe(queue, document.getElementById(place));
-        const watch = new MutationObserver(look);
-        watch.observe(document.body, { childList: true, subtree: true });
-        look();
-        return watch;
-      }),
-      (watch) => Effect.sync(() => watch.disconnect()),
-    ),
-  ).pipe(Stream.changes);
 
 export const showCard = (self: SelfOf<typeof ChatShape>, which: string) =>
   Effect.gen(function* () {
@@ -122,31 +107,22 @@ export const showCard = (self: SelfOf<typeof ChatShape>, which: string) =>
           });
         return answer;
       });
-    yield* elementAt(place).pipe(
-      Stream.switchMap((into) =>
-        into === null
-          ? Stream.empty
-          : Stream.unwrap(
-              Effect.gen(function* () {
-                const { model } = yield* self.get;
-                yield* frames.show(
-                  {
-                    name: `From ${appId}`,
-                    html,
-                    tool,
-                    shown: model.cards[key]?.shown ?? line.shown,
-                  },
-                  into,
-                  {
-                    call,
-                    sized: (height) =>
-                      self.send({ _tag: 'CardSized', card: key, height }),
-                  },
-                );
-                return Stream.never;
-              }),
-            ),
-      ),
-      Stream.runDrain,
+    const into = document.getElementById(place);
+    if (into === null) return;
+    const seen = (yield* self.get).model.cards[key];
+    yield* frames.show(
+      {
+        name: `From ${appId}`,
+        html,
+        tool,
+        shown: seen?.shown ?? line.shown,
+        height: seen?.height ?? null,
+      },
+      into,
+      {
+        call,
+        sized: (height) => self.send({ _tag: 'CardSized', card: key, height }),
+      },
     );
+    return yield* Effect.never;
   });

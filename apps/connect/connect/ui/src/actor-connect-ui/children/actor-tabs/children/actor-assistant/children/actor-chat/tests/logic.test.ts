@@ -325,6 +325,31 @@ describe('what a chat shows', () => {
     });
   });
 
+  it('gives every line that did not change as the same object, while a reply grows', () => {
+    const { apps } = props();
+    const begun: ReadonlyArray<ChatItem> = [
+      prompt('p', 'Go'),
+      read('a.txt', 'completed'),
+      text('r', 'Done'),
+      prompt('q', 'And now?'),
+      read('b.txt', 'completed'),
+    ];
+    const shown = (reply: string) =>
+      linesOf(
+        { items: [...begun, text('s', reply)], agents: {} },
+        { ...chat(), status: 'Working' },
+        apps,
+        new Map(),
+        [],
+      );
+    const before = shown('It');
+    const after = shown('It works');
+    expect(after).toHaveLength(6);
+    for (const [index, line] of after.slice(0, -1).entries())
+      expect(line).toBe(before[index]);
+    expect(after.at(-1)).toMatchObject({ kind: 'Reply', text: 'It works' });
+  });
+
   it('keeps what waits for its Computer or was refused, and starts no agent for it', () => {
     const first = {
       promptId: 'first',

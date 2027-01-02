@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { EllipsisIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Transcript, Writing } from '@kestack/web-platform/ui/blocks/chat';
@@ -31,7 +31,7 @@ import {
 } from '../../../../../view/shared/index.ts';
 import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isRunning, linesIn, openWhy } from '../shared/index.ts';
+import { isRunning, linesIn, liveCard, openWhy } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import type { Picked } from './asked.tsx';
 import { ChatLine } from './chat-line.tsx';
@@ -47,6 +47,20 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const lines = linesIn(self);
   const isHere = reachOf(props) !== null;
   const away = awayLine(props.connections, computer);
+  const draw = useCallback(
+    (line: Line) => (
+      <ChatLine
+        line={line}
+        self={{ props, model, send }}
+        isHere={isHere}
+        picked={picked}
+        onPick={(request, picks) =>
+          setPicked((before) => ({ ...before, [request]: picks }))
+        }
+      />
+    ),
+    [props, model, send, isHere, picked],
+  );
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (
@@ -98,23 +112,14 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
               <LoadingLines />
             ) : (
               <Transcript
-                key={read._tag === 'Pending' ? 'what is known' : 'all of it'}
+                id={`${computer.computerId} ${props.chatId}`}
                 items={lines}
                 keyOf={keyOf}
                 pinned={model.pinned}
+                keeps={(line) => liveCard(self, line) !== null}
                 label={title}
               >
-                {(line) => (
-                  <ChatLine
-                    line={line}
-                    self={self}
-                    isHere={isHere}
-                    picked={picked}
-                    onPick={(request, picks) =>
-                      setPicked({ ...picked, [request]: picks })
-                    }
-                  />
-                )}
+                {draw}
               </Transcript>
             )}
             {chat !== null && (

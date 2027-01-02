@@ -39,7 +39,7 @@ export function ChatLine({
   readonly line: Line;
   readonly self: Pick<
     ViewPropsOf<typeof ChatShape>,
-    'data' | 'props' | 'model' | 'send'
+    'props' | 'model' | 'send'
   >;
   readonly isHere: boolean;
   readonly picked: Readonly<Record<string, Picked>>;
@@ -98,6 +98,8 @@ export function ChatLine({
               onOpen={open}
               onEnlarge={() => send({ _tag: 'CardEnlarged', card: line.key })}
               onClose={() => send({ _tag: 'CardClosed' })}
+              onPlace={(place) => send({ _tag: 'CardPlaced', place })}
+              onGone={(place) => send({ _tag: 'CardGone', place })}
             />
           )}
         </Message>

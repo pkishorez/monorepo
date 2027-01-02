@@ -19,6 +19,7 @@ export interface CardShown {
   readonly html: string;
   readonly tool: string;
   readonly shown: ShownCards;
+  readonly height: number | null;
 }
 
 export interface CardChat {

@@ -41,6 +41,10 @@ const Title = Schema.String.annotate({ examples: ['My todos'] });
 
 const OneCard = Schema.String.annotate({ examples: ['a-call'] });
 
+const CardPlace = Schema.String.annotate({
+  examples: ['small card a-call in a-chat'],
+});
+
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
@@ -75,10 +79,11 @@ export const ChatShape = Actor.define('Chat', {
     answered: Schema.Array(Schema.String),
     enlarged: Schema.NullOr(Schema.String),
     whyOpen: Schema.NullOr(Schema.String),
+    placed: Schema.Array(Schema.String),
     cards: Schema.Record(
       Schema.String,
       Schema.Struct({
-        height: Schema.Finite,
+        height: Schema.NullOr(Schema.Finite),
         shown: Schema.NullOr(ShownCards),
       }),
     ),
@@ -148,6 +153,8 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Close the card',
       description: 'Goes back to the chat from a card shown in full.',
     }),
+    CardPlaced: { place: CardPlace },
+    CardGone: { place: CardPlace },
     CardSized: {
       card: OneCard,
       height: Schema.Number.annotate({ examples: [104] }),

@@ -21,6 +21,7 @@ const card = {
     cards: [{ id: 'milk', title: 'Buy milk', line: null, picture: null }],
     rows: [milk],
   },
+  height: null,
 };
 
 const showing = (

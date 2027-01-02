@@ -77,6 +77,12 @@ import {
   undoesRemoval,
 } from './schedules.ts';
 import {
+  goesToLatest,
+  goesToNewReply,
+  readsFurtherUp,
+  readsUpWhileItWrites,
+} from './reading.ts';
+import {
   addsChatGpt,
   addsTodos,
   opensOnItsOldModel,
@@ -366,6 +372,24 @@ export const flows = Flow.group('Assistant', {
         manyChats,
         opens(lisbon, { sees: lisbon.ends }),
         says(thanks, { to: lisbon }),
+      ]),
+    }),
+    reading: Flow.group('Reading a long chat', {
+      'back-to-the-end': Flow.make(
+        'Reads further up, goes back to the end, and is answered',
+        [
+          manyChats,
+          opens(lisbon, { sees: lisbon.ends }),
+          readsFurtherUp(lisbon, { past: lisbon.before }),
+          goesToLatest(lisbon, { sees: lisbon.ends }),
+          says(instantWalk, { to: lisbon }),
+        ],
+      ),
+      'new-reply': Flow.make('Reads further up while Claude writes', [
+        manyChats,
+        opens(lisbon, { sees: lisbon.ends }),
+        readsUpWhileItWrites(pausingStory, { to: lisbon, past: lisbon.before }),
+        goesToNewReply(pausingStory, { to: lisbon }),
       ]),
     }),
     asking: Flow.group('Asking you', {

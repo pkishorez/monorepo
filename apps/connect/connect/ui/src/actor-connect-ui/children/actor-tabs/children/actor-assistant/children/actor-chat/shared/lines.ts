@@ -1,4 +1,4 @@
-import { Option, Schema } from 'effect';
+import { Equal, Option, Schema } from 'effect';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
@@ -118,25 +118,37 @@ const cardIn = (item: ChatItem): Line | null => {
   );
 };
 
-const aboutOf = (line: Line) => ('about' in line ? line.about : null);
-
 const withNewestCards = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
-  const newest = new Map(lines.map((line) => [aboutOf(line), line.key]));
-  return lines.filter((line) => {
-    const id = aboutOf(line);
-    return id === null || newest.get(id) === line.key;
-  });
+  const newest = new Map<string, string>();
+  for (const line of lines)
+    if ('about' in line) newest.set(line.about, line.key);
+  return newest.size === 0
+    ? lines
+    : lines.filter(
+        (line) => !('about' in line) || newest.get(line.about) === line.key,
+      );
 };
 
 const isAsked = ({ kind }: Line) => kind === 'Said' || kind === 'Run';
+
+const foldedCache = new WeakMap<Line, Line>();
+
+const foldedOf = (line: Line): Line => {
+  const known = foldedCache.get(line);
+  if (known !== undefined) return known;
+  const folded =
+    line.kind === 'Shown' && line.shown.rows !== undefined
+      ? { ...line, isFolded: true }
+      : line;
+  foldedCache.set(line, folded);
+  return folded;
+};
 
 const withOldFolded = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
   const newest = lines.findLastIndex(isAsked);
   const before = lines.slice(0, Math.max(newest, 0)).findLastIndex(isAsked);
   return lines.map((line, index) =>
-    line.kind === 'Shown' && line.shown.rows !== undefined && index < before
-      ? { ...line, isFolded: true }
-      : line,
+    line.kind === 'Shown' && index < before ? foldedOf(line) : line,
   );
 };
 
@@ -211,39 +223,60 @@ export const isBegun = (
       item.at >= prompt.at,
   );
 
-export const linesOf = (
-  { items, agents }: Pick<Chat, 'items' | 'agents'>,
-  { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
-  apps: Apps,
+const saidLine = (
+  key: string,
+  text: string,
+  at: number,
+  due: number | null,
+  change: Unsent | null = null,
+): Line =>
+  due === null
+    ? {
+        key,
+        kind: 'Said',
+        text,
+        isUnread: false,
+        saving: change?.saving ?? 'saved',
+        changeId: change?.changeId ?? null,
+      }
+    : { key, kind: 'Run', text, due, at };
+
+interface Turn {
+  readonly items: ReadonlyArray<ChatItem>;
+  readonly key: string;
+  readonly due: number | null;
+  readonly isWorking: boolean;
+}
+
+const turnsOf = (
+  items: ReadonlyArray<ChatItem>,
   dues: ReadonlyMap<string, number>,
-  unsent: ReadonlyArray<Unsent>,
+  isWorking: boolean,
+): ReadonlyArray<Turn> => {
+  const starts = items.flatMap(({ type }, index) =>
+    type === 'prompt' ? [index] : [],
+  );
+  const turn = (from: number, to: number, key: string): Turn => ({
+    items: items.slice(from, to),
+    key,
+    due: dues.get(items[from]?.id ?? '') ?? null,
+    isWorking: isWorking && to === items.length,
+  });
+  return [
+    turn(0, starts[0] ?? items.length, ''),
+    ...starts.map((from, said) =>
+      turn(from, starts[said + 1] ?? items.length, promptKey(said)),
+    ),
+  ];
+};
+
+const linesOfTurn = (
+  { items, key, due, isWorking }: Turn,
+  agents: Chat['agents'],
+  apps: Apps,
 ): ReadonlyArray<Line> => {
   let lines: Array<Line> = [];
-  const isWorking = status === 'Working';
-  const last = items.at(-1);
   let steps: Array<Step> | null = null;
-  let said = 0;
-  const say = (
-    text: string,
-    at: number,
-    due: number | null,
-    change: Unsent | null = null,
-  ) => {
-    const key = promptKey(said);
-    said += 1;
-    lines.push(
-      due === null
-        ? {
-            key,
-            kind: 'Said',
-            text,
-            isUnread: false,
-            saving: change?.saving ?? 'saved',
-            changeId: change?.changeId ?? null,
-          }
-        : { key, kind: 'Run', text, due, at },
-    );
-  };
   for (const [index, item] of items.entries()) {
     const card = cardIn(item);
     if (card !== null) {
@@ -263,7 +296,7 @@ export const linesOf = (
     switch (item.type) {
       case 'prompt':
         steps = null;
-        say(item.text, item.at, dues.get(item.id) ?? null);
+        lines.push(saidLine(key, item.text, item.at, due));
         break;
       case 'text':
         if (item.channel === 'reasoning' || item.text === '') break;
@@ -272,7 +305,7 @@ export const linesOf = (
           key: item.id,
           kind: 'Reply',
           text: item.text,
-          isWriting: isWorking && item === last,
+          isWriting: isWorking && index === items.length - 1,
           isStopped: false,
         });
         break;
@@ -303,9 +336,72 @@ export const linesOf = (
         break;
     }
   }
+  return lines;
+};
+
+interface DrawnTurn {
+  readonly from: ReadonlyArray<unknown>;
+  readonly lines: ReadonlyArray<Line>;
+}
+
+const turnCache = new WeakMap<ChatItem, DrawnTurn>();
+
+const drawnTurn = (
+  turn: Turn,
+  agents: Chat['agents'],
+  apps: Apps,
+): ReadonlyArray<Line> => {
+  const { items, key, due, isWorking } = turn;
+  const [first] = items;
+  if (first === undefined) return [];
+  const from = [
+    key,
+    due,
+    isWorking,
+    apps,
+    ...items,
+    ...items.flatMap((item) =>
+      item.type === 'agent' ? [agents[item.agent]] : [],
+    ),
+  ];
+  const known = turnCache.get(first);
+  if (
+    known?.from.length === from.length &&
+    from.every((one, index) => one === known.from[index])
+  )
+    return known.lines;
+  const lines = linesOfTurn(turn, agents, apps).map((line, index) => {
+    const before = known?.lines[index];
+    return Equal.equals(before, line) ? (before as Line) : line;
+  });
+  turnCache.set(first, { from, lines });
+  return lines;
+};
+
+export const linesOf = (
+  { items, agents }: Pick<Chat, 'items' | 'agents'>,
+  { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
+  apps: Apps,
+  dues: ReadonlyMap<string, number>,
+  unsent: ReadonlyArray<Unsent>,
+): ReadonlyArray<Line> => {
+  const isWorking = status === 'Working';
+  const last = items.at(-1);
+  const turns = turnsOf(items, dues, isWorking);
+  const lines = turns.flatMap((turn) => drawnTurn(turn, agents, apps));
+  let said = turns.length - 1;
   const waiting = prompts.filter((prompt) => !isBegun(prompt, items));
   const changeOf = ({ promptId }: ChatSeen['prompts'][number]) =>
     unsent.find((one) => one.promptId === promptId) ?? null;
+  const say = (
+    text: string,
+    at: number,
+    due: number | null,
+    change: Unsent | null,
+  ) => {
+    lines.push(saidLine(promptKey(said), text, at, due, change));
+    said += 1;
+  };
   for (const prompt of waiting)
     say(prompt.text, prompt.at, prompt.due, changeOf(prompt));
   for (const one of unsent)

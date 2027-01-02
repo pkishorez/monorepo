@@ -16,6 +16,7 @@
 - Talk says “Starting…” until the microphone truly hears you, then “Listening…”, and you feel it. A microphone that does not start says so, with **Try again**.
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
+- A chat opens at its end and scrolls without a jump, however long it is. What you send glides to the middle and its answer is followed until you scroll, and a round button brings you back down, with a dot when there is something new.
 - Each account shows the real logo of its provider.
 - Beside a chat's field is its model, by its name and its account's mark. It opens your favourites on all your Computers, grouped by Computer, with a tab for each account and its models, where a star keeps one. Each tab says how much of that plan is left and when it is full again, and each favourite how much its account has left, asked anew each time you open it. A chat keeps what it has.
 - Under the models is which Apps the Assistant may use in that chat, each with a switch. All are on, also one you add later. It can be changed at any time, and counts from the next message.
