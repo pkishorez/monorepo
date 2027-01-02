@@ -10,6 +10,7 @@ import {
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
+import { UploadFiles } from '../../../services/upload-files/contract/index.ts';
 import { NamedComputer } from '../../shared/index.ts';
 
 const Without = Schema.Array(Schema.String);
@@ -68,7 +69,7 @@ const Prompt = {
 export const AssistantShape = Actor.define('Assistant', {
   description:
     'The chats on this Computer: what each is called, the agent it stays with, its own settings, what was asked and not begun yet, how its agent is doing, and what it waits for the User to allow',
-  requires: [AssistantData],
+  requires: [AssistantData, UploadFiles],
   input: Input,
   props: { computers: Schema.Array(NamedComputer) },
   model: {

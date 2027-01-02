@@ -3,6 +3,7 @@ import { Rpc, RpcGroup } from 'effect/rpc';
 import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
 import { AppAbout } from '../../../connect/app.ts';
 import { ChatFile } from './chat-file.ts';
+import { ChatLink } from './chat-link.ts';
 import { ChatSettings } from './chat-settings.ts';
 import { Refused } from './refused.ts';
 import { When } from './when.ts';
@@ -77,6 +78,11 @@ export const ChatsCalls = RpcGroup.make(
     success: Schema.Array(ChatMessage),
     error: Refused,
     stream: true,
+  }),
+  Rpc.make('Links', {
+    payload: { ...OneChat, of: Schema.Array(Schema.String) },
+    success: Schema.Array(Schema.NullOr(ChatLink)),
+    error: Refused,
   }),
   Rpc.make('Start', {
     payload: {

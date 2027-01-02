@@ -6,7 +6,7 @@ import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
 import { forgetChat, forgetMessages, keepChat, readChats } from './chats.ts';
 import { forgetMemory, keepMemory, readMemories } from './memories.ts';
-import { readMessages, say } from './messages.ts';
+import { readMessages, readPicture, say } from './messages.ts';
 import { forgetSchedule, keepSchedule, readSchedules } from './schedules.ts';
 
 const notKept = ({ reason }: DatabaseError) =>
@@ -44,6 +44,7 @@ export const assistantDataOn = <E, R>(
             Stream.provideContext(table),
             Stream.mapError(notKept),
           ),
+        picture: (chatId, reference) => kept(readPicture(chatId, reference)),
       };
     }),
   ).pipe(Layer.provide(storage), Layer.provideMerge(defaultBroadcaster));

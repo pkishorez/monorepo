@@ -13,7 +13,10 @@ import { metParts, Server } from './actor-server/index.ts';
 import { toolsForAgent } from './http/for-agent/index.ts';
 import { toolsForAi } from './http/for-ai/index.ts';
 import { forwardingForAppUi } from './http/for-app-ui/index.ts';
-import { uiOfLocalApps } from './http/for-connect-ui/index.ts';
+import {
+  filesForConnectUi,
+  uiOfLocalApps,
+} from './http/for-connect-ui/index.ts';
 import { handlersForAppServer } from './rpc/for-app-server/index.ts';
 import { handlersForConnectUi } from './rpc/for-connect-ui/index.ts';
 import { appFilesLayer } from './services/app-files/real/index.ts';
@@ -25,7 +28,9 @@ import type { AssistantData } from './services/assistant-data/contract/index.ts'
 import type { Folders } from './services/folders/contract/index.ts';
 import type { Forwarding } from './services/forwarding/contract/index.ts';
 import type { LocalApps } from './services/local-apps/contract/index.ts';
+import type { ShownFiles } from './services/shown-files/contract/index.ts';
 import type { Tunnel } from './services/tunnel/contract/index.ts';
+import type { UploadFiles } from './services/upload-files/contract/index.ts';
 
 const pace = {
   again: 5_000,
@@ -46,6 +51,8 @@ export interface Given {
     | Forwarding
     | LocalApps
     | Processes
+    | ShownFiles
+    | UploadFiles
   >;
 }
 
@@ -61,6 +68,7 @@ export const routesFor = ({
     handlersForAppServer(server),
     forwardingForAppUi(server),
     uiOfLocalApps(server),
+    filesForConnectUi,
     toolsForAi({ key, server }),
     toolsForAgent(server),
   );

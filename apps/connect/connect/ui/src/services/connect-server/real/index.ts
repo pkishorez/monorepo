@@ -1,9 +1,12 @@
 import { Cause, Context, Effect, Layer, RcMap, Stream } from 'effect';
+import type { Scope } from 'effect';
 import { RpcClient } from 'effect/rpc';
 import type { RpcClientError } from 'effect/rpc';
 import {
   ConnectServerForConnectUi,
   PATH,
+  UPLOADS_PATH,
+  UploadsCalls,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { Refused } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { client } from '@kestack/rpc-toolkit/rpc/websocket';
@@ -14,12 +17,14 @@ import {
   DataNotDeleted,
   FolderUnreadable,
   NotBuilding,
+  PartNotNext,
 } from '../contract/index.ts';
 import type { Reach } from '../contract/index.ts';
 
 const TO_CHECK = '10 seconds';
 const TO_READ = '20 seconds';
 const TO_FINISH = '70 seconds';
+const TO_UPLOAD = '5 minutes';
 
 const unreachable = (message: string) =>
   new ConnectServerUnreachable({ message });
@@ -41,6 +46,11 @@ class Asked extends Context.Service<
   >
 >()('ConnectUi/service/ConnectServer/Asked') {}
 
+class Uploads extends Context.Service<
+  Uploads,
+  RpcClient.FromGroup<typeof UploadsCalls, RpcClientError.RpcClientError>
+>()('ConnectUi/service/ConnectServer/Uploads') {}
+
 const connect = ({ address, key }: Reach) =>
   Effect.map(
     Layer.build(
@@ -57,31 +67,57 @@ const connect = ({ address, key }: Reach) =>
     Context.get(Asked),
   );
 
+const connectUploads = ({ address, key }: Reach) =>
+  Effect.map(
+    Layer.build(
+      Layer.effect(Uploads)(RpcClient.make(UploadsCalls)).pipe(
+        Layer.provide(
+          client(UploadsCalls, {
+            url: `${address}${UPLOADS_PATH}`,
+            key,
+            retryTransientErrors: false,
+            binary: true,
+          }),
+        ),
+      ),
+    ),
+    Context.get(Uploads),
+  );
+
+const answerFrom = <Server, A, E>(
+  connection: Effect.Effect<Server, never, Scope.Scope>,
+  at: Reach,
+  patience: '10 seconds' | '20 seconds' | '70 seconds' | '5 minutes',
+  call: (server: Server) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
+) =>
+  Effect.flatMap(connection, call).pipe(
+    Effect.scoped,
+    Effect.catchTag('RpcClientError', () => Effect.fail(dropped(at))),
+    Effect.catchDefect((defect) => Effect.fail(unreachable(`${defect}`))),
+    Effect.catchCauseIf(Cause.hasInterruptsOnly, () =>
+      Effect.fail(dropped(at)),
+    ),
+    Effect.timeoutOrElse({
+      duration: patience,
+      orElse: () =>
+        Effect.fail(unreachable(`No answer from ${at.address} in ${patience}`)),
+    }),
+  );
+
 export const connectServerLayer = Layer.effect(ConnectServer)(
   Effect.gen(function* () {
     const connections = yield* RcMap.make({ lookup: connect });
+    const uploads = yield* RcMap.make({
+      lookup: connectUploads,
+      idleTimeToLive: '10 seconds',
+    });
     const ask = <A, E>(
       at: Reach,
       patience: '10 seconds' | '20 seconds' | '70 seconds',
       call: (
         server: Asked['Service'],
       ) => Effect.Effect<A, E | RpcClientError.RpcClientError>,
-    ) =>
-      Effect.flatMap(RcMap.get(connections, at), call).pipe(
-        Effect.scoped,
-        Effect.catchTag('RpcClientError', () => Effect.fail(dropped(at))),
-        Effect.catchDefect((defect) => Effect.fail(unreachable(`${defect}`))),
-        Effect.catchCauseIf(Cause.hasInterruptsOnly, () =>
-          Effect.fail(dropped(at)),
-        ),
-        Effect.timeoutOrElse({
-          duration: patience,
-          orElse: () =>
-            Effect.fail(
-              unreachable(`No answer from ${at.address} in ${patience}`),
-            ),
-        }),
-      );
+    ) => answerFrom(RcMap.get(connections, at), at, patience, call);
     const watch = <A>(
       at: Reach,
       call: (
@@ -153,6 +189,8 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         watch: (at) => watch(at, (server) => server['Chats.Watch']()),
         messages: (at, chatId, after) =>
           watch(at, (server) => server['Chats.Messages']({ chatId, after })),
+        links: (at, chatId, of) =>
+          asked(at, TO_READ, (server) => server['Chats.Links']({ chatId, of })),
         start: (at, chat) =>
           asked(at, TO_READ, (server) => server['Chats.Start'](chat)),
         send: (at, prompt) =>
@@ -179,6 +217,32 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) => server['Chats.Remove']({ chatId })),
         restore: (at, chatId) =>
           asked(at, TO_READ, (server) => server['Chats.Restore']({ chatId })),
+      },
+      uploads: {
+        open: (at, file) =>
+          answerFrom(RcMap.get(uploads, at), at, TO_READ, (server) =>
+            server['Uploads.Open'](file).pipe(
+              Effect.map(({ arrived }) => arrived),
+              Effect.catchTag('Refused', askRefused),
+            ),
+          ),
+        part: (at, part) =>
+          answerFrom(RcMap.get(uploads, at), at, TO_UPLOAD, (server) =>
+            server['Uploads.Part'](part).pipe(
+              Effect.map(({ arrived }) => arrived),
+              Effect.catchTags({
+                NotNext: ({ arrived }) =>
+                  Effect.fail(new PartNotNext({ arrived })),
+                Refused: askRefused,
+              }),
+            ),
+          ),
+        remove: (at, fileId) =>
+          answerFrom(RcMap.get(uploads, at), at, TO_READ, (server) =>
+            server['Uploads.Remove']({ fileId }).pipe(
+              Effect.catchTag('Refused', askRefused),
+            ),
+          ),
       },
       cards: {
         page: (at, card) =>

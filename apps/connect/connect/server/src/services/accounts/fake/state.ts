@@ -61,6 +61,7 @@ export const State = Schema.Struct({
   downloads: Schema.Boolean,
   answers: Schema.Array(Schema.Array(Part)),
   handed: Schema.Array(Schema.String),
+  pictures: Schema.Finite,
   checksHeld: Schema.Boolean,
   startsHeld: Schema.Boolean,
   repliesHeld: Schema.Boolean,

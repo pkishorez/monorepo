@@ -13,11 +13,16 @@ import {
   accounts,
   AssistantData,
   assistantData,
+  disk,
   Folders,
   folders,
   LocalApps,
   localApps,
   relayForwardingLayer,
+  ShownFiles,
+  shownFiles,
+  UploadFiles,
+  uploadFiles,
 } from '@kestack/connect-server/fake';
 import { netHttpServerLayer, netServices } from '@kestack/rpc-toolkit/rpc/fake';
 import { ada } from './people.ts';
@@ -35,6 +40,8 @@ type Machine =
   | LocalApps
   | Downloads
   | Processes
+  | ShownFiles
+  | UploadFiles
   | Context.Service.Identifier<(typeof netServices)[number]>;
 
 export const computer = ({
@@ -51,6 +58,9 @@ export const computer = ({
   localApps,
   assistantData,
   accounts,
+  disk,
+  uploadFiles,
+  shownFiles,
   processes({
     host: address,
     gives: netServices,
@@ -67,6 +77,8 @@ export const computer = ({
       Folder,
       Downloads,
       Processes,
+      ShownFiles,
+      UploadFiles,
     ],
     run: ({ env }) =>
       Effect.flatMap(Effect.context<Machine>(), (machine) =>

@@ -9,6 +9,7 @@ import { Actor } from '@kestack/kabuki';
 import { AppKeys } from '../../../../../services/app-keys/contract/index.ts';
 import { AssistantData } from '../../../../../services/assistant-data/contract/index.ts';
 import { Folders } from '../../../../../services/folders/contract/index.ts';
+import { UploadFiles } from '../../../../../services/upload-files/contract/index.ts';
 import { NamedComputer } from '../../../../shared/index.ts';
 
 const Input = { chatId: Schema.String, connect: Schema.String };
@@ -21,7 +22,7 @@ const Stops = Schema.Finite.annotate({ examples: [1, 2] });
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with its agent: hands it each prompt, stop and answer in turn, and keeps every word it says before anyone sees it',
-  requires: [Accounts, AppKeys, AssistantData, Folders],
+  requires: [Accounts, AppKeys, AssistantData, Folders, UploadFiles],
   input: Input,
   props: {
     computers: Schema.Array(NamedComputer),

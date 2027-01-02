@@ -123,6 +123,36 @@ What keeps the parts together:
 - **Each button of them** needs a Flow, in the Tabs' `flows/`: nothing else presses it.
   The agent there can say how its tool went, with `when: 'done'` and `when: 'refused'`.
 
+## Files in a chat
+
+```
+uploads/
+├── waiting/<file>/<name>        what is on its way, or not sent yet
+└── chats/<chat>/<file>/<name>   what was sent, kept as long as its chat
+```
+
+- **The User adds files to a message, up to 2 GB each.** They go straight to the
+  Computer, never through Cloud, over a connection of their own, so the chat never
+  waits for them.
+- **What is on the disk is what has arrived.** Nothing else counts it, so an upload goes
+  on where it was after the connection dropped, Connect restarted or the disk was full.
+- **A message is taken once all its files are there.** They move to the chat first and
+  the message is kept after that, so a crash in between loses neither: sent again, it
+  finds them.
+- **The agent gets the path of each file**, in a list after what the User typed, and
+  sees up to five pictures at once: PNG, JPEG, GIF and WebP of at most 3.75 MB and
+  2000 pixels a side. A larger one it opens by its path. One that a provider refuses
+  would break the chat for good, so Connect looks at the picture itself, never at its
+  name. The chat shows only what was typed.
+- **A file that was never sent is deleted** 48 hours after its last part. What was sent
+  goes with its chat.
+- **Messages carry no pictures, only where each is**, also those a tool gave back. A
+  device asks for an address of what it shows, which ends after half a day or when
+  Connect restarts.
+- **An address opens one file.** It is signed with a secret of this run, and says
+  nothing when it is wrong. Pictures, films, sound, PDF and text open in place;
+  everything else, a page and an SVG included, is only ever downloaded.
+
 ## Cards
 
 An agent shows up to ten things of an App as cards, instead of writing them out. Pressing

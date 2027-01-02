@@ -1,5 +1,6 @@
 import { Context, Data } from 'effect';
 import type { Effect, Stream } from 'effect';
+import type { Image } from '@kestack/ai-toolkit/agent';
 import type {
   AgentRecord as Said,
   Message,
@@ -40,6 +41,10 @@ export class AssistantData extends Context.Service<
       chatId: string,
       after: string | null,
     ) => Stream.Stream<ReadonlyArray<MessageSaid>, NotKept>;
+    readonly picture: (
+      chatId: string,
+      reference: string,
+    ) => Effect.Effect<Image | null, NotKept>;
   }
 >()('Server/service/AssistantData') {}
 

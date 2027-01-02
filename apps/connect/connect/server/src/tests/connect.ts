@@ -34,6 +34,8 @@ import type { Setup } from '@kestack/connect-contracts/connect-server/for-app-se
 import {
   ConnectServerForConnectUi,
   PATH as CONNECT_UI_PATH,
+  UPLOADS_PATH,
+  UploadsCalls,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AppsSeen } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Processes } from '@kestack/cli-platform';
@@ -64,6 +66,11 @@ import type {
   ScheduleRecord,
 } from '../services/assistant-data/contract/index.ts';
 import { assistantData } from '../services/assistant-data/fake/index.ts';
+import { disk } from '../services/disk/fake/index.ts';
+import { ShownFiles } from '../services/shown-files/contract/index.ts';
+import { shownFiles } from '../services/shown-files/fake/index.ts';
+import { UploadFiles } from '../services/upload-files/contract/index.ts';
+import { uploadFiles } from '../services/upload-files/fake/index.ts';
 import { Accounts } from '@kestack/ai-toolkit/accounts';
 import { accounts } from '../services/accounts/fake/index.ts';
 import { appToolsLayer } from '../services/app-tools/real/index.ts';
@@ -242,6 +249,10 @@ export interface Started {
     typeof ConnectServerForConnectUi,
     RpcClientError.RpcClientError
   >;
+  readonly uploads: RpcClient.FromGroup<
+    typeof UploadsCalls,
+    RpcClientError.RpcClientError
+  >;
   readonly appsSeen: (
     test: (seen: AppsSeen) => boolean,
   ) => Effect.Effect<AppsSeen>;
@@ -257,11 +268,19 @@ export interface Started {
     control: string,
     payload?: object,
   ) => Effect.Effect<void, unknown>;
-  readonly agentHas: (prompt: string) => Effect.Effect<void, unknown>;
+  readonly pressDisk: (control: string) => Effect.Effect<void, unknown>;
+  readonly pressUploads: (control: string) => Effect.Effect<void, unknown>;
+  readonly agentHas: (
+    prompt: string,
+    pictures?: number,
+  ) => Effect.Effect<void, unknown>;
   readonly pressData: (control: string) => Effect.Effect<void, unknown>;
 }
 
-const Handed = Schema.Struct({ handed: Schema.Array(Schema.String) });
+const Handed = Schema.Struct({
+  handed: Schema.Array(Schema.String),
+  pictures: Schema.Finite,
+});
 
 const clockSetTo = (startsAt: number) =>
   Effect.map(Clock.Clock, (real): Clock.Clock => {
@@ -289,6 +308,7 @@ export const connectOnFakeNet = <A, E>(
     readonly chats?: ReadonlyArray<ChatRecord>;
     readonly schedules?: ReadonlyArray<ScheduleRecord>;
     readonly memories?: ReadonlyArray<MemoryRecord>;
+    readonly before?: Effect.Effect<void, unknown, UploadFiles>;
     readonly startsAt?: number;
     readonly programs?: Parameters<typeof processes>[0]['programs'];
   },
@@ -311,6 +331,9 @@ export const connectOnFakeNet = <A, E>(
     localApps,
     assistantData,
     accounts,
+    disk,
+    uploadFiles,
+    shownFiles,
   ]);
   return Effect.gen(function* () {
     const wantedApps = yield* Ref.make(options.apps);
@@ -331,6 +354,8 @@ export const connectOnFakeNet = <A, E>(
             Layer.effect(LocalApps)(Effect.service(LocalApps)),
             Layer.effect(AssistantData)(Effect.service(AssistantData)),
             Layer.effect(Accounts)(Effect.service(Accounts)),
+            Layer.effect(UploadFiles)(Effect.service(UploadFiles)),
+            Layer.effect(ShownFiles)(Effect.service(ShownFiles)),
             Layer.effect(FetchHttpClient.Fetch)(FetchHttpClient.Fetch),
             relayForwardingLayer,
           ),
@@ -342,6 +367,9 @@ export const connectOnFakeNet = <A, E>(
     yield* Effect.forEach(options.chats ?? [], data.keepChat);
     yield* Effect.forEach(options.schedules ?? [], data.keepSchedule);
     yield* Effect.forEach(options.memories ?? [], data.keepMemory);
+    yield* Effect.orDie(
+      Effect.provideContext(options.before ?? Effect.void, services),
+    );
     const runtime = yield* Runtime.scoped(Server, {
       layer: Layer.succeedContext(services),
       input: {
@@ -368,6 +396,16 @@ export const connectOnFakeNet = <A, E>(
     const ui = yield* RpcClient.make(ConnectServerForConnectUi).pipe(
       Effect.provideContext(protocol),
     );
+    const forUploads = yield* Layer.build(
+      client(UploadsCalls, {
+        url: `ws://${COMPUTER}${UPLOADS_PATH}`,
+        key: KEY,
+        binary: true,
+      }),
+    );
+    const uploads = yield* RpcClient.make(UploadsCalls).pipe(
+      Effect.provideContext(forUploads),
+    );
     const appsSeen = (test: (seen: AppsSeen) => boolean) =>
       Effect.gen(function* () {
         const found = yield* Deferred.make<AppsSeen>();
@@ -384,6 +422,7 @@ export const connectOnFakeNet = <A, E>(
       wanted: wantedApps,
       computers,
       ui,
+      uploads,
       appsSeen,
       press: (control, payload = {}) =>
         world.control('processes', control, payload),
@@ -391,14 +430,16 @@ export const connectOnFakeNet = <A, E>(
         world.control('localApps', control, payload),
       pressAgents: (control, payload = {}) =>
         world.control('accounts', control, payload),
-      agentHas: (prompt) =>
+      pressDisk: (control) => world.control('disk', control, {}),
+      pressUploads: (control) => world.control('uploadFiles', control, {}),
+      agentHas: (prompt, pictures = 0) =>
         world.fakes.pipe(
           Stream.filter((fakes) =>
-            fakes.some(
-              ({ name, value }) =>
-                name === 'accounts' &&
-                Schema.decodeUnknownSync(Handed)(value).handed.includes(prompt),
-            ),
+            fakes.some(({ name, value }) => {
+              if (name !== 'accounts') return false;
+              const now = Schema.decodeUnknownSync(Handed)(value);
+              return now.handed.includes(prompt) && now.pictures >= pictures;
+            }),
           ),
           Stream.runHead,
           Effect.timeout('3 seconds'),

@@ -3,12 +3,15 @@ import type { ChatFile } from '@kestack/connect-contracts/connect-server/for-con
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
 import type { ChatRecord } from '../../../services/assistant-data/contract/index.ts';
+import { UploadFiles } from '../../../services/upload-files/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
 import { goesOn, timeAhead } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape } from './shape.ts';
 import { findAsk, liveChats, newChat, seenChats } from './shared/index.ts';
 
 type Self = SelfOf<typeof AssistantShape>;
+
+const ONCE_AN_HOUR = '1 hour';
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
 
@@ -21,6 +24,7 @@ const refuse = (why: string) => Effect.fail(refused(why));
 export const recover = (self: Self) =>
   Effect.gen(function* () {
     const data = yield* AssistantData;
+    const { forgetChat: forgetFiles } = yield* UploadFiles;
     const [stored, schedules] = yield* Effect.all([
       data.chats,
       data.schedules,
@@ -35,9 +39,12 @@ export const recover = (self: Self) =>
       stored.filter(({ removedAt }) => removedAt !== null),
       (chat) =>
         Effect.catch(
-          isScheduled(chat)
-            ? data.forgetMessages(chat.chatId)
-            : data.forgetChat(chat.chatId),
+          Effect.andThen(
+            forgetFiles(chat.chatId),
+            isScheduled(chat)
+              ? data.forgetMessages(chat.chatId)
+              : data.forgetChat(chat.chatId),
+          ),
           ({ message }) => Effect.logWarning(message),
         ),
     );
@@ -68,6 +75,19 @@ export const keep = (self: Self, key: string) =>
         self.send({ _tag: 'NotKept', chatId, turn, why: String(cause) }),
       ),
     );
+  });
+
+export const forgetLeftOvers = (self: Self) =>
+  Effect.gen(function* () {
+    const files = yield* UploadFiles;
+    while (true) {
+      const { chats } = (yield* self.get).model;
+      yield* Effect.catch(
+        files.forgetLeftOvers(chats.map(({ chatId }) => chatId)),
+        ({ message }) => Effect.logWarning(message),
+      );
+      yield* Effect.sleep(ONCE_AN_HOUR);
+    }
   });
 
 const ready = (self: Self) => self.until(({ state }) => state._tag === 'Ready');
@@ -123,6 +143,14 @@ const said = (text: string, files: ReadonlyArray<ChatFile>) =>
     ? refuse('There is nothing to send.')
     : Effect.void;
 
+const filesMoved = (chatId: string, files: ReadonlyArray<ChatFile>) =>
+  Effect.gen(function* () {
+    if (files.length === 0) return;
+    yield* (yield* UploadFiles)
+      .moveToChat(chatId, files)
+      .pipe(Effect.mapError(({ message }) => refused(message)));
+  });
+
 export const operations = {
   chats: (self) =>
     Stream.unwrap(Effect.map(self.changes, Stream.fromQueue)).pipe(
@@ -141,6 +169,7 @@ export const operations = {
       yield* said(text, files);
       yield* ready(self);
       yield* agentHere(agentId);
+      yield* filesMoved(chatId, files);
       const at = yield* Clock.currentTimeMillis;
       yield* self.send({
         _tag: 'StartAsked',
@@ -158,6 +187,7 @@ export const operations = {
     Effect.gen(function* () {
       yield* said(text, files);
       yield* agentHere((yield* chatAt(self, chatId)).agentId);
+      yield* filesMoved(chatId, files);
       yield* self.send({
         _tag: 'SendAsked',
         chatId,

@@ -15,6 +15,7 @@ import type {
   ScheduleRecord,
 } from '../contract/index.ts';
 import { assistantData } from '../fake/index.ts';
+import { FILES_IN_PROMPT } from '../../upload-files/contract/index.ts';
 import { databaseAssistantDataLayer } from '../real/index.ts';
 
 const AGENT: AgentRecord = {
@@ -157,6 +158,75 @@ const keepsTheContract = (
       }),
     ));
 
+  it('gives only a reference to a picture, and the picture when asked for it', () =>
+    using(
+      Effect.gen(function* () {
+        const { say, messages, picture } = yield* AssistantData;
+        const data = btoa('a picture'.repeat(5_000));
+        const prompted = said('Look');
+        const record: Said = {
+          ...prompted,
+          data: {
+            type: 'prompted',
+            prompt: 'Look',
+            images: [
+              { mediaType: 'image/gif', data },
+              { mediaType: 'image/png', data: 'AAAA' },
+            ],
+          },
+        };
+        yield* say('pictures', record, null);
+        const [sent] = Option.getOrThrow(
+          yield* Stream.runHead(messages('pictures', null)),
+        );
+        const id = sent?.message.id ?? '';
+        expect(sent?.message.parts).toMatchObject([
+          {
+            images: [
+              { mediaType: 'image/gif', path: `picture:${id}/0` },
+              { mediaType: 'image/png', path: `picture:${id}/1` },
+            ],
+          },
+        ]);
+        expect(JSON.stringify(sent).length).toBeLessThan(1_000);
+        expect(yield* picture('pictures', `picture:${id}/0`)).toEqual({
+          mediaType: 'image/gif',
+          data,
+        });
+        for (const wrong of [`picture:${id}/2`, 'picture:9/0', id, ''])
+          expect(yield* picture('pictures', wrong)).toBeNull();
+        expect(yield* picture('todos', `picture:${id}/0`)).toBeNull();
+      }),
+    ));
+
+  it('gives back what was typed, without where its files are', () =>
+    using(
+      Effect.gen(function* () {
+        const { say, messages } = yield* AssistantData;
+        const list = `${FILES_IN_PROMPT}\n- /a/Photo.jpg`;
+        const quoted = `${FILES_IN_PROMPT} why?`;
+        const typed = ['Look', '', 'Two\n\nlines\n', quoted];
+        for (const text of typed)
+          yield* say('typed', said(text === '' ? list : `${text}\n\n${list}`), {
+            due: null,
+            files: [PHOTO],
+          });
+        yield* say('typed', said(quoted), null);
+        const all = Option.getOrThrow(
+          yield* Stream.runHead(messages('typed', null)),
+        );
+        expect(
+          all.map(
+            ({
+              message: {
+                parts: [part],
+              },
+            }) => (part?.type === 'prompt' ? part.text : null),
+          ),
+        ).toEqual([...typed, quoted]);
+      }),
+    ));
+
   it('keeps a schedule and a memory, what changed about them, and forgets them', () =>
     using(
       Effect.gen(function* () {
@@ -235,6 +305,44 @@ describe('real', () => {
         );
       }).pipe(Effect.provide(opened('emptied.sqlite')), Effect.scoped),
     );
+  });
+
+  it('reads a chat and a message from before they had files', () => {
+    const file = join(folder, 'old.sqlite');
+    const use = <A, E>(work: Effect.Effect<A, E, AssistantData>) =>
+      Effect.runPromise(
+        Effect.scoped(Effect.provide(work, opened('old.sqlite'))),
+      );
+    return use(
+      Effect.gen(function* () {
+        const { keepChat, say } = yield* AssistantData;
+        yield* keepChat(CHAT);
+        yield* say('todos', said('Hello'), null);
+      }),
+    )
+      .then(() => {
+        const old = new DatabaseSync(file);
+        const withoutFiles = old.prepare(
+          "update \"connect-server\" set _v = ?, data = json_set(json_remove(data, '$.files', '$.without', '$.prompts[0].files'), '$._v', ?) where _e = ?",
+        );
+        const changed = [
+          withoutFiles.run('v3', 'v3', 'Chat'),
+          withoutFiles.run('v1', 'v1', 'Message'),
+        ];
+        expect(changed.map(({ changes }) => changes)).toEqual([1, 1]);
+        old.close();
+      })
+      .then(() =>
+        use(
+          Effect.gen(function* () {
+            const { chats, messages } = yield* AssistantData;
+            expect(yield* chats).toEqual([CHAT]);
+            expect(
+              Option.getOrThrow(yield* Stream.runHead(messages('todos', null))),
+            ).toMatchObject([{ files: [], due: null }]);
+          }),
+        ),
+      );
   });
 
   it('says why when its file cannot be read, and stops nothing else', () => {

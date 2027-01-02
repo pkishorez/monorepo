@@ -15,6 +15,7 @@ export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
 export { CardsCalls } from './cards.ts';
 export { ChatFile } from './chat-file.ts';
+export { ChatLink, FILES_PREFIX } from './chat-link.ts';
 export { ChatSettings } from './chat-settings.ts';
 export {
   ChatMessage,
@@ -42,6 +43,13 @@ export {
   ScheduleSeen,
   SchedulesCalls,
 } from './schedules.ts';
+export {
+  LARGEST_FILE,
+  NotNext,
+  PART_BYTES,
+  UPLOADS_PATH,
+  UploadsCalls,
+} from './uploads.ts';
 export {
   dayLine,
   momentLine,

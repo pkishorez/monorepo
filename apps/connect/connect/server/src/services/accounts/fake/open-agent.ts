@@ -36,10 +36,14 @@ export const openAgent = (
           whyNotReady(now, account) ?? whyNoModel(now, account, input);
         if (message !== null) return yield* new Failed({ message });
       });
-    const isHanded = ({ prompt }: Pick<StartInput, 'prompt'>) =>
+    const isHanded = ({
+      prompt,
+      images = [],
+    }: Pick<StartInput, 'prompt' | 'images'>) =>
       SubscriptionRef.update(state, (now) => ({
         ...now,
         handed: [...now.handed, prompt],
+        pictures: now.pictures + images.length,
       }));
     return {
       ...agent,

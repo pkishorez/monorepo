@@ -7,12 +7,15 @@ import type { Setup } from '@kestack/connect-contracts/launcher/for-connect-serv
 import { runServer } from './run-server.ts';
 import { nodeAccountsLayer } from './services/accounts/real/index.ts';
 import { databaseAssistantDataLayer } from './services/assistant-data/real/index.ts';
+import { nodeDiskLayer } from './services/disk/real/index.ts';
 import { nodeFoldersLayer } from './services/folders/real/index.ts';
 import { nodeForwardingLayer } from './services/forwarding/real/index.ts';
 import { nodeLocalAppsLayer } from './services/local-apps/real/index.ts';
+import { signedShownFilesLayer } from './services/shown-files/real/index.ts';
 import { localTunnelLayer } from './services/tunnel/local/index.ts';
 import { portlessTunnelLayer } from './services/tunnel/portless/index.ts';
 import { cloudflareTunnelLayer } from './services/tunnel/real/index.ts';
+import { diskUploadFilesLayer } from './services/upload-files/real/index.ts';
 
 const takeKey = Effect.gen(function* () {
   const key = yield* Config.String('LAUNCHER_KEY');
@@ -43,12 +46,20 @@ const program = Effect.gen(function* () {
     computer: (setup) =>
       Layer.mergeAll(
         nodeForwardingLayer,
-        nodeLocalAppsLayer(`${setup.userFolder}/sources`).pipe(
-          Layer.provideMerge(nodeFoldersLayer),
-        ),
+        nodeLocalAppsLayer(`${setup.userFolder}/sources`),
         nodeAccountsLayer(`${setup.userFolder}/accounts`),
-        databaseAssistantDataLayer(`${setup.userFolder}/connect.sqlite`),
-      ).pipe(Layer.provideMerge(platform(setup))),
+        signedShownFilesLayer,
+      ).pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(
+            nodeFoldersLayer,
+            databaseAssistantDataLayer(`${setup.userFolder}/connect.sqlite`),
+            diskUploadFilesLayer(`${setup.userFolder}/uploads`),
+          ),
+        ),
+        Layer.provide(nodeDiskLayer),
+        Layer.provideMerge(platform(setup)),
+      ),
   }).pipe(
     Effect.scoped,
     Effect.provide(

@@ -19,15 +19,18 @@ src/
 │               ├── actor-app/        one App: Downloading → Starting → Running → Crashed
 │               └── actor-local-app/  one App from a folder: Recovering → Resting → Building; actor-app runs what it built
 ├── rpc/
-│   ├── for-connect-ui/  a file for each: Apps, LocalApps, Folders, AppData, Cloud
+│   ├── for-connect-ui/  a file for each: Apps, Chats, Uploads, Folders, Cloud and the rest
 │   └── for-app-server/  Setup.Watch and Crash.Report, guarded by each App's pass
 ├── http/
 │   ├── for-ai/          /mcp, with the Computer's key: the tools of every App that runs, each call passed on
 │   ├── for-agent/       /mcp/chats/<chat>, with that chat's key: the tools of its Apps, on every Computer, and Connect's own
-│   ├── for-connect-ui/  /local-apps/<id>/<sha256>.mjs: a Local App's screens, by the SHA-256 of the build in use
+│   ├── for-connect-ui/  /local-apps/<id>/<sha256>.mjs: a Local App's screens, by the SHA-256 of the build in use; /files/<signed>: a file a chat shows
 │   └── for-app-ui/      /apps/<id>/* forwarded to the App's own port, HTTP and WebSocket
 ├── services/
 │   ├── app-files/       apps/<id>/<sha256>/ for each build, and apps/<id>/data/ beside them
+│   ├── disk/            reads and writes files, following no link
+│   ├── upload-files/    the files of messages: uploads/waiting/<file>/, then uploads/chats/<chat>/<file>/
+│   ├── shown-files/     finds what a chat shows, and gives it an address that ends
 │   ├── folders/         lists folders, and says which hold an App
 │   ├── local-apps/      lists what is in sources/, makes a new App there, and builds one from its folder
 │   ├── app-keys/        each start's pass and key, made from a secret of this run
@@ -84,6 +87,14 @@ pnpm -F @kestack/connect-ui dev:fake
   page runs it as a computer would. `@kestack/connect-server/fake` gives
   `relayForwardingLayer`, which reaches an App's server over the fake net;
   cli-platform's `processes` Fake runs that server as a program in the page.
+- Files work there too. The `disk` Fake is a disk in memory with four files on it,
+  `~/Pictures/garden.png`, `~/Movies/waves.mp4`, `~/Documents/lease.pdf` and
+  `~/Documents/notes.txt`, and its `Fill` and `Free` fill it and make room. The
+  `uploadFiles` Fake keeps what is uploaded on that disk; `HoldParts`, `LetPartsGo`,
+  `SlowDown` and `DropNext` say how the parts arrive. The `shownFiles` Fake gives
+  `blob:` addresses, which an `<img>`, a `<video>` or a download in the page opens,
+  and `EndLinks` ends them all. The three go in a `FakeWorld` after `folders` and
+  `assistantData`, in this order: `disk`, `uploadFiles`, `shownFiles`.
 
 ### Run it for real
 

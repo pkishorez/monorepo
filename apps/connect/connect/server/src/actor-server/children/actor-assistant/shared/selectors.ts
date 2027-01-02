@@ -39,7 +39,7 @@ export const newChat = ({
 }): Chat => ({
   chatId,
   list: 'all',
-  title: titleFor(prompt.text),
+  title: titleFor(prompt.text) || (prompt.files[0]?.name ?? ''),
   agentId,
   settings,
   without,

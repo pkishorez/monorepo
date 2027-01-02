@@ -15,6 +15,7 @@ import {
   NotKept,
 } from '../../../../../services/assistant-data/contract/index.ts';
 import { Folders } from '../../../../../services/folders/contract/index.ts';
+import { UploadFiles } from '../../../../../services/upload-files/contract/index.ts';
 import type { ChatShape } from './shape.ts';
 import {
   allUnsent,
@@ -70,9 +71,13 @@ const agentOf = (self: Self) =>
 
 const inputFor = (
   self: Self,
-  { text, due }: ChatPrompt,
+  { text, files, due }: ChatPrompt,
   runs: ReturnType<typeof runsWith>,
-): Effect.Effect<StartInput, NotKept, AppKeys | AssistantData | Folders> =>
+): Effect.Effect<
+  StartInput,
+  NotKept,
+  AppKeys | AssistantData | Folders | UploadFiles
+> =>
   Effect.gen(function* () {
     const {
       model: { chatId, connect },
@@ -82,7 +87,7 @@ const inputFor = (
     const memories = yield* (yield* AssistantData).memories;
     return {
       cwd: (yield* Folders).home,
-      prompt: text,
+      ...(yield* (yield* UploadFiles).forAgent(chatId, { text, files })),
       setup: {
         defaults: 'none',
         instructions: instructionsFor({

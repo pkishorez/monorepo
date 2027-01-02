@@ -4,7 +4,7 @@ import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
 import { Chat } from './children/actor-chat/index.ts';
 import { Memories } from './children/actor-memories/index.ts';
 import { isRunFor, Schedules } from './children/actor-schedules/index.ts';
-import { keep, operations, recover } from './effects.ts';
+import { forgetLeftOvers, keep, operations, recover } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Chat as ChatRow } from './shape.ts';
 import {
@@ -290,6 +290,7 @@ export const Assistant = AssistantShape.build({
       },
       workers: {
         keep: { each: ({ model }) => toKeep(model), run: keep },
+        forgetLeftOvers: { run: forgetLeftOvers },
       },
       children: {
         chats: Actor.child(Chat, {

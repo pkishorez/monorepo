@@ -11,6 +11,8 @@ import type { Server } from '../../actor-server/index.ts';
 import { AppFiles } from '../../services/app-files/contract/index.ts';
 import { LocalApps } from '../../services/local-apps/contract/index.ts';
 
+export { filesForConnectUi } from './files.ts';
+
 const splitFile = (url: string) => {
   const [, id = '', uiSha256 = ''] =
     /^\/local-apps\/([^/?#]+)\/([0-9a-f]+)\.mjs$/.exec(url) ?? [];

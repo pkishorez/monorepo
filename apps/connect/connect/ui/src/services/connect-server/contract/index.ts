@@ -5,6 +5,7 @@ import type {
   AgentsSeen,
   AppAbout,
   AppsSeen,
+  ChatLink,
   ChatMessage,
   ChatSeen,
   ChatFile,
@@ -37,6 +38,10 @@ export class NotBuilding extends Data.TaggedError('NotBuilding')<{
 
 export class AskRefused extends Data.TaggedError('AskRefused')<{
   readonly message: string;
+}> {}
+
+export class PartNotNext extends Data.TaggedError('PartNotNext')<{
+  readonly arrived: number;
 }> {}
 
 type Asked = Effect.Effect<void, AskRefused | ConnectServerUnreachable>;
@@ -98,6 +103,14 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         after: string | null,
       ) => Stream.Stream<ReadonlyArray<ChatMessage>, ConnectServerUnreachable>;
+      readonly links: (
+        at: Reach,
+        chatId: string,
+        of: ReadonlyArray<string>,
+      ) => Effect.Effect<
+        ReadonlyArray<ChatLink | null>,
+        AskRefused | ConnectServerUnreachable
+      >;
       readonly start: (
         at: Reach,
         chat: NewPrompt & {
@@ -129,6 +142,20 @@ export class ConnectServer extends Context.Service<
       readonly rename: (at: Reach, chatId: string, title: string) => Asked;
       readonly remove: AskChat;
       readonly restore: AskChat;
+    };
+    readonly uploads: {
+      readonly open: (
+        at: Reach,
+        file: ChatFile,
+      ) => Effect.Effect<number, AskRefused | ConnectServerUnreachable>;
+      readonly part: (
+        at: Reach,
+        part: UploadPart,
+      ) => Effect.Effect<
+        number,
+        AskRefused | PartNotNext | ConnectServerUnreachable
+      >;
+      readonly remove: (at: Reach, fileId: string) => Asked;
     };
     readonly cards: {
       readonly page: (
@@ -205,6 +232,12 @@ export interface OneCard {
   readonly tool: string;
 }
 
+export interface UploadPart {
+  readonly fileId: string;
+  readonly at: number;
+  readonly data: Uint8Array<ArrayBuffer>;
+}
+
 export interface NewPrompt {
   readonly chatId: string;
   readonly promptId: string;
@@ -222,6 +255,7 @@ export type {
   AppSeen,
   AppsSeen,
   AppStatus,
+  ChatLink,
   FolderList,
   FoundFolder,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';

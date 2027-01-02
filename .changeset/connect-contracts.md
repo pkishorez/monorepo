@@ -12,3 +12,4 @@
 - An App's id can never name a folder outside it: every part refuses any id but lowercase letters, digits and dashes.
 - A Computer that is offline may say `isStarting`: it will be back by itself in about a minute.
 - `Favourites.Get`, `Favourites.Save`, `Favourites.Move` and `Favourites.Remove` keep the models a User starred for the Assistant, in order.
+- `UploadsCalls`, on a WebSocket of its own and in binary, takes the files of a message in parts. `Chats.Links` gives each file or picture a chat shows an address that ends.

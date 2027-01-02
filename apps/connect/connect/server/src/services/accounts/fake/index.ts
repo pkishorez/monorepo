@@ -155,6 +155,7 @@ export const accounts = Fake.make({
   initial: {
     answers: [],
     handed: [],
+    pictures: 0,
     checksHeld: false,
     startsHeld: false,
     repliesHeld: false,

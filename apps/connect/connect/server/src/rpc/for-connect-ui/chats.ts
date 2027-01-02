@@ -4,6 +4,7 @@ import {
   Refused,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { AssistantData } from '../../services/assistant-data/contract/index.ts';
+import { ShownFiles } from '../../services/shown-files/contract/index.ts';
 import { answered, notReady } from './shared.ts';
 import type { RunningServer } from './shared.ts';
 
@@ -15,47 +16,52 @@ export const chatsHandlers = (server: RunningServer) => {
       assistant.child('chats', chatId),
     );
   return ChatsCalls.toLayer(
-    Effect.map(AssistantData, (data) => ({
-      'Chats.Watch': () =>
-        Stream.unwrap(Effect.map(operations.chats(), Stream.fromQueue)).pipe(
-          Stream.mapError(notReady),
-        ),
-      'Chats.Messages': ({ chatId, after }) =>
-        data.messages(chatId, after).pipe(
-          Stream.map((messages) =>
-            messages.map(({ due, files, message }) => ({
-              id: message.id,
-              chatId,
-              due,
-              files,
-              message,
-            })),
+    Effect.gen(function* () {
+      const data = yield* AssistantData;
+      const files = yield* ShownFiles;
+      return {
+        'Chats.Watch': () =>
+          Stream.unwrap(Effect.map(operations.chats(), Stream.fromQueue)).pipe(
+            Stream.mapError(notReady),
           ),
-          Stream.mapError(({ message }) => new Refused({ why: message })),
-        ),
-      'Chats.Start': (chat) => answered(operations.start(chat)),
-      'Chats.Send': (prompt) => answered(operations.send(prompt)),
-      'Chats.Stop': ({ chatId }) =>
-        answered(
-          Effect.flatMap(
-            awake(chatId),
-            (chat) => chat?.operations.stop() ?? Effect.void,
+        'Chats.Messages': ({ chatId, after }) =>
+          data.messages(chatId, after).pipe(
+            Stream.map((messages) =>
+              messages.map(({ due, files, message }) => ({
+                id: message.id,
+                chatId,
+                due,
+                files,
+                message,
+              })),
+            ),
+            Stream.mapError(({ message }) => new Refused({ why: message })),
           ),
-        ),
-      'Chats.Answer': ({ chatId, request, reply }) =>
-        answered(
-          Effect.flatMap(
-            awake(chatId),
-            (chat) =>
-              chat?.operations.answer({ request, reply }) ?? Effect.void,
+        'Chats.Links': ({ chatId, of }) => answered(files.links(chatId, of)),
+        'Chats.Start': (chat) => answered(operations.start(chat)),
+        'Chats.Send': (prompt) => answered(operations.send(prompt)),
+        'Chats.Stop': ({ chatId }) =>
+          answered(
+            Effect.flatMap(
+              awake(chatId),
+              (chat) => chat?.operations.stop() ?? Effect.void,
+            ),
           ),
-        ),
-      'Chats.Change': (asked) => answered(operations.change(asked)),
-      'Chats.UseApps': (asked) => answered(operations.useApps(asked)),
-      'Chats.Decide': (asked) => answered(operations.decide(asked)),
-      'Chats.Rename': (chat) => answered(operations.rename(chat)),
-      'Chats.Remove': (chat) => answered(operations.remove(chat)),
-      'Chats.Restore': (chat) => answered(operations.restore(chat)),
-    })),
+        'Chats.Answer': ({ chatId, request, reply }) =>
+          answered(
+            Effect.flatMap(
+              awake(chatId),
+              (chat) =>
+                chat?.operations.answer({ request, reply }) ?? Effect.void,
+            ),
+          ),
+        'Chats.Change': (asked) => answered(operations.change(asked)),
+        'Chats.UseApps': (asked) => answered(operations.useApps(asked)),
+        'Chats.Decide': (asked) => answered(operations.decide(asked)),
+        'Chats.Rename': (chat) => answered(operations.rename(chat)),
+        'Chats.Remove': (chat) => answered(operations.remove(chat)),
+        'Chats.Restore': (chat) => answered(operations.restore(chat)),
+      };
+    }),
   );
 };
