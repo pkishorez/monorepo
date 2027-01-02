@@ -44,7 +44,6 @@ import {
   lineDropsMeanwhile,
   losesAPart,
   notes,
-  opensPicture,
   removes as removesFile,
   report,
   saysBehind,
@@ -52,6 +51,7 @@ import {
   sendsOnlyAPicture,
   sendsWhileAway,
   sendsWithFiles,
+  sunset,
   triesAgainWithRoom,
 } from './uploads.ts';
 import { opensFolded, showsAll, ticksMilk } from './cards.ts';
@@ -533,7 +533,8 @@ export const flows = Flow.group('Assistant', {
       picture: Flow.make('Sends only a picture, and opens it', [
         noChats,
         sendsOnlyAPicture,
-        opensPicture,
+        opensPicture({ prompt: sunset.name }, sunset),
+        closesPicture({ prompt: sunset.name }, sunset),
       ]),
     }),
     trouble: Flow.group('When an upload stops', {

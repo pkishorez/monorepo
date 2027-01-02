@@ -68,7 +68,7 @@ function Picture(one: One & { readonly isAlone: boolean }) {
   const percent = percentLeft(here);
   return (
     <GalleryItem
-      aria-label={`Open ${file.name}`}
+      aria-label={file.name}
       caption={file.name}
       view={shown === null ? null : <img src={shown} alt={file.name} />}
       className={cn(

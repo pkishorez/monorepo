@@ -255,7 +255,7 @@ export const sendsOnlyAPicture = chats.step('Sends a picture without words', {
   do: [
     ...chooses(sunset),
     press('Start a chat'),
-    Act.waitFor(button(`Open ${sunset.name}`)),
+    Act.waitFor(button(sunset.name)),
     Act.waitFor(text('Uploading, 0%').absent()),
   ],
   to: inChat({ prompt: sunset.name }),
@@ -263,11 +263,3 @@ export const sendsOnlyAPicture = chats.step('Sends a picture without words', {
   unless: CANT_TYPE,
   gives: [facts.chat({ prompt: sunset.name })],
 });
-
-export const opensPicture = inChat({ prompt: sunset.name }).step(
-  'Opens the picture',
-  {
-    do: [press(`Open ${sunset.name}`), Act.waitFor(button('Close'))],
-    see: [button('Rotate')],
-  },
-);
