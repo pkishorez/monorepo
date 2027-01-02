@@ -34,15 +34,23 @@ const firstEndingBelow = (tops: Float64Array, y: number): number => {
   return low;
 };
 
+export const indexAt = (tops: Float64Array, y: number): number =>
+  Math.min(firstEndingBelow(tops, y), tops.length - 2);
+
 export const spanOf = (tops: Float64Array, band: Band): Span | null => {
   const count = tops.length - 1;
   if (count === 0) return null;
-  const from = Math.min(firstEndingBelow(tops, band.top), count - 1);
-  let to = Math.min(firstEndingBelow(tops, band.bottom), count - 1);
+  const from = indexAt(tops, band.top);
+  let to = indexAt(tops, band.bottom);
   const lastStartsAtBottom = tops[to]! >= band.bottom;
   if (to > from && lastStartsAtBottom) to--;
   return { from, to };
 };
+
+const withOneAbove = (span: Span): Span => ({
+  from: Math.max(0, span.from - 1),
+  to: span.to,
+});
 
 export const nextSpan = (
   tops: Float64Array,
@@ -50,22 +58,28 @@ export const nextSpan = (
   view: Band,
   ahead: number,
 ): Span | null => {
-  const want = spanOf(tops, {
-    top: view.top - ahead,
-    bottom: view.bottom + ahead,
-  });
-  if (want === null || drawn === null) return want;
+  const within = (distance: number) => {
+    const span = spanOf(tops, {
+      top: view.top - distance,
+      bottom: view.bottom + distance,
+    });
+    return span === null ? null : withOneAbove(span);
+  };
+  const want = within(ahead);
+  const need = within(ahead / 2);
+  const most = within(ahead * 2);
+  if (want === null || need === null || most === null || drawn === null)
+    return want;
   const count = tops.length - 1;
   if (drawn.from < 0 || drawn.to >= count || drawn.from > drawn.to) return want;
-  const need = spanOf(tops, {
-    top: view.top - ahead / 2,
-    bottom: view.bottom + ahead / 2,
-  })!;
-  const most = spanOf(tops, {
-    top: view.top - ahead * 2,
-    bottom: view.bottom + ahead * 2,
-  })!;
   const holds = drawn.from <= need.from && drawn.to >= need.to;
   const lean = drawn.from >= most.from && drawn.to <= most.to;
   return holds && lean ? drawn : want;
 };
+
+export const isSameSpan = (one: Span | null, other: Span | null): boolean =>
+  one === other ||
+  (one !== null &&
+    other !== null &&
+    one.from === other.from &&
+    one.to === other.to);

@@ -50,7 +50,7 @@ const PARAGRAPHS = [
   'The view keeps the message at its top exactly where it was, so a page arriving above moves nothing you can see.',
   'Each block is parsed once; only the last one is parsed again while words stream in, however long the answer is.',
   'A guess stands in for every message not yet measured: the mean of those that were, so a page arrives about as tall as it will be.',
-  'Nothing scrolls by itself. When you send, your message goes near the top, and the reply grows into the room under it.',
+  'Nothing scrolls by itself. When you send, your message glides to the middle, and the reply grows into the room under it.',
 ];
 
 const CODE = `\`\`\`ts

@@ -21,6 +21,7 @@
 - **Breaking:** the `primary` Badge is gone: use the default, or put a `StatusDot` in it.
 - **Breaking:** in a browser, `--keyboard-height`, `keyboard-open:` and `useKeyboard()` no longer tell of the keyboard, and the Document no longer sets `interactive-widget=resizes-content`: the browser moves the whole page above it. In an app's shell they work as before. Take the key out of an `index.html` of your own.
 - **Breaking:** the themes `midnight` and `forest` are gone. Whoever had picked one gets the app's default theme.
+- **Breaking:** `Transcript` has no `follow`: take it out. It always follows its end, until the reader scrolls away.
 
 **Minor**
 
@@ -60,6 +61,7 @@
 - `press` is the class for how a control answers a finger, `--press-depth` how far it goes, and `ease-land` the spring it lands with.
 - A `Button` rolls its label when the words change, and `labels` keeps room for the widest one, so nothing beside it moves. `ui/components/roll` gives `Roll`, the same for an icon or any other words.
 - The `saving` block shows how far a change is, beside what changed: dimmed on its way, “In queue” while it waits, a check that lands once it is saved, and a button to why it was refused, with Discard and Try again.
+- `Transcript` takes `id`, under which it remembers how tall its messages are, so a chat opened again is right at once. `keeps` says which messages stay loaded a little longer out of view, such as one with a page in a frame.
 
 **Patch**
 
@@ -80,7 +82,9 @@
 - A `Gallery` item with more than its picture opens fitted to the screen. It opened zoomed in, and off to one side.
 - A `Transcript` stays at the end it opened on, until the reader scrolls or sends. It was left above the end when a card, a picture or newer messages were drawn late.
 - A `Transcript` keeps its place on iPhone after it was hidden, such as in a tab left for another. It came back at the top.
-- A message just sent goes to the top of a `Transcript` also in a screen that is still sliding in, and the view keeps its place when its size changes.
+- A `Transcript` never moves what is read, whatever is drawn, measured or added above or below it, also while an iPhone's momentum scrolls it.
+- In a `Transcript`, the button to the latest message glides there and stays, on iPhone too, where momentum undid it. It is round, 44px, and has a dot once there is something new below.
+- A message just sent glides to the middle of a `Transcript`, also in a screen that is still sliding in. The reply fills the room under it, and is then followed. A touch stops any glide.
 - A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.
 - The DevTools pipe of `vite dev` takes only a page of its own site, so a page on a tunnel reaches DevTools with nothing to set.
 - The Account menu leaves for Google at once, without the Login Screen.

@@ -1,38 +1,35 @@
-import { ArrowDownIcon } from 'lucide-react';
-import {
-  memo,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import { Button } from '../../../components/button/index.ts';
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Spinner } from '../../../components/spinner/index.ts';
 import { cn } from '../../../foundations/index.ts';
+import { heightsOf } from './heights.ts';
+import { Jump } from './jump.tsx';
+import { makeKeeper } from './keeper.ts';
+import type { Away } from './keeper.ts';
 import {
   COLUMN_CLASS,
   FIRST_CLASS,
   ITEM_CLASS,
-  JUMP_CLASS,
+  LIST_CLASS,
   OLDER_CLASS,
   ROOT_CLASS,
   SCROLLER_CLASS,
 } from './styles.ts';
-import { guessOf, nextSpan, topsOf, type Span } from './window.ts';
+import type { Span } from './window.ts';
 
 const LAST_ITEMS_DRAWN_FIRST = 12;
-const GUESSED_HEIGHT_PX = 160;
-const PINNED_TOP_PX = 16;
-const END_TOLERANCE_PX = 8;
 
-type Anchor =
-  | { readonly at: 'end' }
-  | { readonly at: 'item'; readonly key: string; readonly offset: number };
+interface Keys {
+  readonly from: string | null;
+  readonly to: string | null;
+}
 
-const END: Anchor = { at: 'end' };
+const NEWEST: Keys = { from: null, to: null };
 
-type Drawn = { readonly from: string | null; readonly to: string | null };
+interface Drawn {
+  readonly near: Keys;
+  readonly far: Keys;
+}
 
 export type TranscriptProps<T> = {
   /** Every message the caller has, oldest first. */
@@ -56,17 +53,23 @@ export type TranscriptProps<T> = {
   /**
    * The key of the message the person just sent.
    *
-   * When it changes, that message is put near the top of the view, with
-   * room under it for the reply. What it is on first draw is not moved to.
+   * When it changes, that message glides to the middle of the view, with room
+   * under it for the reply. What it is on first draw is not moved to.
    */
   readonly pinned?: string | null;
   /**
-   * Keeps the view at the end while the reader is there, as a reply grows.
+   * Names what it shows, the same each time it is opened.
    *
-   * Scrolled up, it stays where the reader is; back at the end, it follows
-   * again.
+   * The heights of its messages are remembered under it, so opening it again
+   * keeps every place.
    */
-  readonly follow?: boolean;
+  readonly id?: string;
+  /**
+   * Whether a message stays loaded a little longer than others once it is out of view.
+   *
+   * For what is slow to come back, such as a page in a frame.
+   */
+  readonly keeps?: (item: T) => boolean;
   /** What screen readers call it. */
   readonly label?: string;
   /** Places it: it fills what holds it, which should be a flex column. */
@@ -76,44 +79,37 @@ export type TranscriptProps<T> = {
 type RowProps = {
   readonly id: string;
   readonly first: boolean;
+  readonly hidden: boolean;
   readonly item: unknown;
   readonly draw: (item: never) => ReactNode;
 };
 
-const Row = memo(function Row({ id, first, item, draw }: RowProps) {
+const Row = memo(function Row({ id, first, hidden, item, draw }: RowProps) {
   return (
-    <div data-key={id} className={first ? FIRST_CLASS : ITEM_CLASS}>
+    <div
+      data-key={id}
+      className={cn(first ? FIRST_CLASS : ITEM_CLASS, hidden && 'invisible')}
+    >
       {draw(item as never)}
     </div>
   );
 });
 
-const scaleOf = (element: HTMLElement) =>
-  element.offsetHeight === 0
-    ? 1
-    : element.getBoundingClientRect().height / element.offsetHeight || 1;
+const keysOf = (keys: ReadonlyArray<string>, { from, to }: Span): Keys => ({
+  from: keys[from]!,
+  to: to === keys.length - 1 ? null : keys[to]!,
+});
 
-const messageIn = (row: HTMLElement) =>
-  (row.firstElementChild as HTMLElement | null) ?? row;
-
-type Live = {
-  anchor: Anchor;
-  seen: number;
-  size: string;
-  tall: number;
-  heights: Map<string, number>;
-  guess: number;
-  guessed: boolean;
-  keys: ReadonlyArray<string>;
-  span: Span | null;
-  pin: string | null;
-  pinWanted: string | null;
-  pinnedProp: string | null | undefined;
-  asked: string | null;
-  atEnd: boolean;
-  hasOlder: boolean;
-  onOlder: (() => unknown) | undefined;
-  follow: boolean;
+const spanOfKeys = (
+  { from, to }: Keys,
+  indexOf: ReadonlyMap<string, number>,
+): Span | null => {
+  const count = indexOf.size;
+  if (count === 0) return null;
+  const last = (to === null ? undefined : indexOf.get(to)) ?? count - 1;
+  const known = from === null ? undefined : indexOf.get(from);
+  const first = known ?? Math.max(0, last + 1 - LAST_ITEMS_DRAWN_FIRST);
+  return { from: Math.min(first, last), to: last };
 };
 
 export function Transcript<T>({
@@ -123,7 +119,8 @@ export function Transcript<T>({
   hasOlder = false,
   onOlder,
   pinned,
-  follow = false,
+  id,
+  keeps,
   label = 'Messages',
   className,
 }: TranscriptProps<T>) {
@@ -131,258 +128,51 @@ export function Transcript<T>({
   const column = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const room = useRef<HTMLDivElement>(null);
-  const [drawn, setDrawn] = useState<Drawn>({ from: null, to: null });
-  const [atEnd, setAtEnd] = useState(true);
-  const [asking, setAsking] = useState(false);
-  const live = useRef<Live>({
-    anchor: END,
-    seen: 0,
-    size: '',
-    tall: 0,
-    heights: new Map(),
-    guess: GUESSED_HEIGHT_PX,
-    guessed: false,
-    keys: [],
-    span: null,
-    pin: null,
-    pinWanted: null,
-    pinnedProp: pinned,
-    asked: null,
-    atEnd: true,
-    hasOlder,
-    onOlder,
-    follow,
-  }).current;
+  const latestKeys = useRef<ReadonlyArray<string>>([]);
+  const [drawn, setDrawn] = useState<Drawn>({ near: NEWEST, far: NEWEST });
+  const [away, setAway] = useState<Away>({ isAway: false, hasNew: false });
+  const [isAsking, setAsking] = useState(false);
+  const [keeper] = useState(() =>
+    makeKeeper(heightsOf(id), {
+      draw: (near, far) =>
+        setDrawn({
+          near: keysOf(latestKeys.current, near),
+          far: keysOf(latestKeys.current, far),
+        }),
+      away: setAway,
+      asking: setAsking,
+    }),
+  );
 
   const keys = useMemo(() => items.map(keyOf), [items, keyOf]);
   const indexOf = useMemo(
     () => new Map(keys.map((key, index) => [key, index])),
     [keys],
   );
-  const count = keys.length;
-  const to =
-    drawn.to === null ? count - 1 : (indexOf.get(drawn.to) ?? count - 1);
-  const from = Math.min(
-    drawn.from === null
-      ? Math.max(0, count - LAST_ITEMS_DRAWN_FIRST)
-      : (indexOf.get(drawn.from) ?? Math.max(0, to - LAST_ITEMS_DRAWN_FIRST)),
-    Math.max(to, 0),
+  const near = spanOfKeys(drawn.near, indexOf);
+  const far = spanOfKeys(drawn.far, indexOf);
+  const isNear = (index: number) =>
+    near !== null && index >= near.from && index <= near.to;
+  const isDrawn = (item: T, index: number) =>
+    isNear(index) || keeps?.(item) === true;
+  const first = Math.min(near?.from ?? 0, far?.from ?? 0);
+  const last = Math.max(near?.to ?? -1, far?.to ?? -1);
+
+  useLayoutEffect(
+    () =>
+      keeper.attach({
+        scroller: scroller.current!,
+        column: column.current!,
+        list: list.current!,
+        room: room.current!,
+      }),
+    [keeper],
   );
-  const sameItemsAsLastDraw =
-    keys.length === live.keys.length && keys[0] === live.keys[0];
-  const guessed = sameItemsAsLastDraw && live.guessed;
-  const guess = guessed ? live.guess : guessOf(live.heights, GUESSED_HEIGHT_PX);
-  const tops = topsOf(keys, live.heights, guess);
-  const above = count === 0 ? 0 : tops[from]!;
-  const below = count === 0 ? 0 : tops[count]! - tops[to + 1]!;
-
-  const update = (why: 'drawn' | 'resized' | 'scrolled') => {
-    const outer = scroller.current;
-    const inner = list.current;
-    if (!outer || !inner) return;
-    if (outer.clientHeight === 0) {
-      live.size = '';
-      return;
-    }
-    const scale = scaleOf(outer);
-    const boxOf = (element: HTMLElement) => {
-      const { top, bottom, height } = element.getBoundingClientRect();
-      return {
-        top: top / scale,
-        bottom: bottom / scale,
-        height: height / scale,
-      };
-    };
-    const mounted = new Map<string, HTMLElement>();
-    for (const child of inner.children) {
-      const element = child as HTMLElement;
-      const key = element.dataset.key;
-      if (key === undefined) continue;
-      mounted.set(key, element);
-      live.heights.set(key, boxOf(element).height);
-    }
-    const viewTop = () => boxOf(outer).top;
-
-    const record = () => {
-      const top = viewTop();
-      for (const element of mounted.values()) {
-        const box = boxOf(element);
-        if (box.bottom <= top) continue;
-        live.anchor = {
-          at: 'item',
-          key: element.dataset.key!,
-          offset: box.top - top,
-        };
-        return;
-      }
-    };
-
-    const layRoom = () => {
-      const pinnedElement = live.pin === null ? null : mounted.get(live.pin);
-      const spacer = room.current;
-      const content = column.current;
-      if (!pinnedElement || !spacer || !content) return;
-      const message = messageIn(pinnedElement);
-      const now = boxOf(spacer).height;
-      const under = boxOf(content).bottom - now - boxOf(message).top;
-      const wanted = Math.max(0, outer.clientHeight - PINNED_TOP_PX - under);
-      if (Math.abs(wanted - now) >= 0.5) spacer.style.height = `${wanted}px`;
-    };
-
-    const restore = (staysAtEnd: boolean) => {
-      const most = outer.scrollHeight - outer.clientHeight;
-      let target: number;
-      if (live.anchor.at === 'end' || staysAtEnd) target = most;
-      else {
-        const element = mounted.get(live.anchor.key);
-        if (!element) return record();
-        target =
-          outer.scrollTop + boxOf(element).top - viewTop() - live.anchor.offset;
-      }
-      target = Math.min(Math.max(target, 0), most);
-      if (Math.abs(target - outer.scrollTop) >= 0.5) outer.scrollTop = target;
-    };
-
-    const takePin = () => {
-      const key = live.pinWanted;
-      if (key === null) return true;
-      const element = mounted.get(key);
-      if (!element) {
-        if (!indexOf.has(key)) return true;
-        setDrawn({ from: key, to: null });
-        return false;
-      }
-      live.pinWanted = null;
-      live.pin = key;
-      live.anchor = {
-        at: 'item',
-        key,
-        offset:
-          PINNED_TOP_PX - (boxOf(messageIn(element)).top - boxOf(element).top),
-      };
-      return true;
-    };
-
-    const most = outer.scrollHeight - outer.clientHeight;
-    const browserCutToEnd =
-      live.seen > most + 0.5 && Math.abs(outer.scrollTop - most) < 1;
-    const isShorter = outer.clientHeight < live.tall;
-    live.tall = outer.clientHeight;
-    const size = `${outer.clientWidth} ${outer.clientHeight}`;
-    const isShownAgain = live.size === '';
-    const isResized = size !== live.size;
-    live.size = size;
-    const moved =
-      !browserCutToEnd &&
-      !isResized &&
-      Math.abs(outer.scrollTop - live.seen) >= 1;
-    if (why === 'scrolled' && !isShownAgain) {
-      if (moved) record();
-    } else {
-      if (moved) record();
-      if (!takePin()) return;
-      layRoom();
-      const keepsEnd = isShorter && live.atEnd;
-      restore(keepsEnd || (live.follow && live.atEnd));
-      if (keepsEnd && live.anchor.at === 'item') record();
-    }
-    live.seen = outer.scrollTop;
-
-    const listTop = boxOf(inner).top - viewTop() + outer.scrollTop;
-    const view = {
-      top: outer.scrollTop - listTop,
-      bottom: outer.scrollTop - listTop + outer.clientHeight,
-    };
-    const next = nextSpan(
-      topsOf(live.keys, live.heights, live.guess),
-      live.span,
-      view,
-      outer.clientHeight,
-    );
-    const same =
-      next === null ||
-      (live.span !== null &&
-        next.from === live.span.from &&
-        next.to === live.span.to);
-    if (!same)
-      setDrawn({
-        from: live.keys[next.from]!,
-        to: next.to === live.keys.length - 1 ? null : live.keys[next.to]!,
-      });
-
-    const first = live.keys[0];
-    if (
-      live.hasOlder &&
-      live.onOlder &&
-      first !== undefined &&
-      live.asked !== first &&
-      outer.scrollTop < outer.clientHeight
-    ) {
-      live.asked = first;
-      setAsking(true);
-      Promise.resolve(live.onOlder()).then(
-        () => setAsking(false),
-        () => {
-          setAsking(false);
-          if (live.asked === first) live.asked = null;
-        },
-      );
-    }
-
-    const end =
-      outer.scrollHeight - outer.clientHeight - outer.scrollTop <=
-      END_TOLERANCE_PX;
-    if (end !== live.atEnd) {
-      live.atEnd = end;
-      setAtEnd(end);
-    }
-  };
-  const latest = useRef(update);
 
   useLayoutEffect(() => {
-    latest.current = update;
-    live.keys = keys;
-    if (!guessed) {
-      live.guess = guess;
-      live.guessed = live.heights.size > 0;
-    }
-    live.span = count === 0 ? null : { from, to };
-    live.hasOlder = hasOlder;
-    live.onOlder = onOlder;
-    live.follow = follow;
-    if (pinned !== live.pinnedProp) {
-      live.pinnedProp = pinned;
-      if (pinned != null) live.pinWanted = pinned;
-    }
-    update('drawn');
+    latestKeys.current = keys;
+    keeper.drawn({ keys, indexOf, near, far, pinned, hasOlder, onOlder });
   });
-
-  useLayoutEffect(() => {
-    const outer = scroller.current;
-    const inner = list.current;
-    if (!outer || !inner) return;
-    const scrolled = () => latest.current('scrolled');
-    const resized =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(() => latest.current('resized'));
-    resized?.observe(outer);
-    resized?.observe(inner);
-    outer.addEventListener('scroll', scrolled, { passive: true });
-    return () => {
-      resized?.disconnect();
-      outer.removeEventListener('scroll', scrolled);
-    };
-  }, []);
-
-  const toEnd = () => {
-    const outer = scroller.current;
-    if (!outer) return;
-    live.anchor = END;
-    outer.scrollTop = outer.scrollHeight;
-    live.seen = outer.scrollTop;
-    update('drawn');
-  };
 
   return (
     <div className={cn(ROOT_CLASS, className)}>
@@ -395,38 +185,30 @@ export function Transcript<T>({
         <div ref={column} className={COLUMN_CLASS}>
           {hasOlder && (
             <div className={OLDER_CLASS}>
-              {asking && <Spinner label="Loading older messages" />}
+              {isAsking && <Spinner label="Loading older messages" />}
             </div>
           )}
-          <div ref={list} style={{ paddingTop: above, paddingBottom: below }}>
-            {count > 0 &&
-              items
-                .slice(from, to + 1)
-                .map((item, index) => (
-                  <Row
-                    key={keys[from + index]}
-                    id={keys[from + index]!}
-                    first={from + index === 0}
-                    item={item}
-                    draw={children as (item: never) => ReactNode}
-                  />
-                ))}
+          <div ref={list} className={LIST_CLASS}>
+            {items.slice(first, last + 1).flatMap((item, offset) => {
+              const index = first + offset;
+              return isDrawn(item, index)
+                ? [
+                    <Row
+                      key={keys[index]}
+                      id={keys[index]!}
+                      first={index === 0}
+                      hidden={!isNear(index)}
+                      item={item}
+                      draw={children as (item: never) => ReactNode}
+                    />,
+                  ]
+                : [];
+            })}
           </div>
           <div ref={room} aria-hidden />
         </div>
       </div>
-      {!atEnd && (
-        <div className={JUMP_CLASS}>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Go to the latest message"
-            onClick={toEnd}
-          >
-            <ArrowDownIcon aria-hidden />
-          </Button>
-        </div>
-      )}
+      <Jump {...away} onPress={keeper.toEnd} />
     </div>
   );
 }

@@ -42,30 +42,49 @@ How the Chat block's parts behave, and why. How to use them is in
 
 ## Transcript
 
-- It opens at the end, and stays there until the reader scrolls or sends:
-  what is drawn late, such as a card or newer messages, never pushes the end
-  out of view. It asks for older messages (`onOlder`) as the view nears the
-  top.
+**One thing holds the view: the end of the chat, or the message being read.**
+Whatever is drawn, measured or added, the view is put back on it. The rule is
+in `hold.ts`, with no screen in it, and `keeper.ts` carries it out.
+
+- It opens at the end, and follows what arrives there. It asks for older
+  messages (`onOlder`) as the view nears the top.
+- **Only the person's own hand lets go of it**: a touch, a wheel, the scrollbar
+  or a scroll key. From then on the message at the top of the view holds it,
+  or the end again once they are within 8px of it. A scroll event alone never
+  lets go, as an iPhone's momentum sends them long after the finger left: one
+  that comes while the view moves by itself, or up to 250ms after the last, is
+  put back. A later one, such as a screen reader's, is left where it is until
+  something changes.
+- **The view moves by itself twice**, and glides there: to the end when the
+  button is pressed, and to a message just sent (`pinned`), which comes to rest
+  in the middle with room under it. The reply fills that room, then is
+  followed. What is far is jumped near first, and only the last screen glides.
+  A touch stops a glide where it is. With motion reduced nothing glides.
+- The button shows once the end is out of view, with a dot when something new
+  came below since.
+- **An iPhone's momentum ignores a `scrollTop` that is set.** Taking
+  `overflow-y` away for two frames stops it, which the button does when the
+  view was still moving under momentum (`momentum.ts`).
+- While a finger or its momentum moves the view, `scrollTop` is not written at
+  all, as that would stop it. A height that turns out different above is taken
+  up by a margin, and settled once the view has rested for 120ms.
 - Only the messages within a screen or so of the view are drawn. The rest are
   room of the height they were measured at, or a guess, so thousands cost what
   a few do. The drawn run changes only every so often, never on every pixel of
   a scroll.
+- **`keeps`** says which messages are slow to come back, such as one with a
+  page in a frame. They stay loaded, hidden, for three screens, and further
+  away they go too, their height kept.
 - The guess for an unmeasured message is the mean of the measured ones, so a
   page of older messages arrives about as tall as it will be. It changes only
-  when messages come or go, never as a reply grows, so the room for thousands
-  of unmeasured messages does not shift under the reader.
-- Once the reader has scrolled, it follows only with `follow`: then,
-  while the reader is at the end, a reply that grows keeps the end in view. Scrolled up more
-  than 8px it stays put, and back at the end it follows again.
-- Otherwise it never scrolls by itself. Where the reader is, is one anchor: the message
-  at the top of the view and how far down it starts. The reader's scrolls set
-  it; after anything else moves (a message drawn, measured or added, or the
-  room under a sent one), the view is put back on the anchor.
+  when messages come or go, never as a reply grows.
+- Heights are remembered for each width, and with an `id` also after the
+  Transcript is gone, for the last 30, so coming back to a chat moves nothing.
+- The space above a message may depend on the one before it, so the first of
+  the drawn ones is never measured: its neighbour is not there. It stands on
+  the bottom of its room, where being wrong is out of view.
 - The browser's own keeping (`overflow-anchor`) is off: Safari has none, and
   two keepers fight.
 - When the view grows, as when the composer under it gets shorter, the
-  browser cuts the scroll to the new end. That move is not the reader's, so it
-  does not move the anchor.
-- The one move it makes: when the person sends (`pinned`), their message goes
-  near the top with room under it, and the reply fills that room downward. A
-  sent message not drawn yet is drawn first, then pinned.
+  browser cuts the scroll to the new end. That move is not the person's, so it
+  lets go of nothing.

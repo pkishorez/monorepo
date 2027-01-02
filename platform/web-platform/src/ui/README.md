@@ -170,7 +170,7 @@ ui/
       blocks.ts          Markdown cut into top-level blocks, and lists set apart from their labels
     chat/
       message.tsx        Message, MessageActions and Writing: one message's frame, and the dots while a reply is written
-      transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view never moved by itself
+      transcript/        Transcript: the messages near the view drawn, older ones paged in above, the view held by the end or by the message being read
       composer.tsx       Composer, ComposerFrame and ComposerTextarea: the box at a chat's foot, an editor, attachments, chips, Send or Stop
     prompt-editor/
       prompt-editor.tsx  PromptEditor: the textarea standing in until CodeMirror is fetched, and the form field

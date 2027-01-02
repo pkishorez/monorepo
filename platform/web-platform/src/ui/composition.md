@@ -121,9 +121,10 @@ Four shapes cover most apps. Each is an example in `examples/shells`.
   the content's frame. Things that line up read as one surface; 8px off
   reads as a mistake.
 - **A conversation never scrolls by itself.** What someone reads stays
-  where it is as a reply streams or older messages arrive; only sending
-  moves the view, putting the sent message near the top with room for
-  the reply under it, and a button goes back to the end. The Chat
+  where it is as a reply streams or older messages arrive; only the
+  end is followed, until the reader scrolls. Sending brings the sent message
+  to the middle with room for the reply under it, and a button goes back to
+  the end. The Chat
   block's `Transcript` does this; never a list of messages of a screen's
   own.
 - **A dot centers on the first line beside it.** Put it in a box as tall

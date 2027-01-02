@@ -58,8 +58,8 @@ describe('nextSpan', () => {
   );
   const view = { top: 5000, bottom: 5500 };
 
-  it('draws the view and as much again on either side', () => {
-    expect(nextSpan(tops, null, view, 500)).toEqual({ from: 45, to: 59 });
+  it('draws the view, as much again on either side, and one above', () => {
+    expect(nextSpan(tops, null, view, 500)).toEqual({ from: 44, to: 59 });
   });
 
   it('keeps what is drawn while it holds the view and isn’t too much', () => {
@@ -69,12 +69,12 @@ describe('nextSpan', () => {
 
   it('draws anew once the view nears an end of what is drawn, or that reaches too far', () => {
     for (const drawn of [
-      { from: 45, to: 56 },
+      { from: 44, to: 56 },
       { from: 20, to: 59 },
     ])
       expect(
         nextSpan(tops, drawn, view, 500),
         `drawn ${drawn.from} to ${drawn.to}`,
-      ).toEqual({ from: 45, to: 59 });
+      ).toEqual({ from: 44, to: 59 });
   });
 });

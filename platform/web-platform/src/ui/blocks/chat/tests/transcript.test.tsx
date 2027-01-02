@@ -10,7 +10,20 @@ import {
   it,
   vi,
 } from 'vitest';
+import { setReduceMotion } from '../../../foundations/index.ts';
 import { Transcript } from '../index.ts';
+
+vi.hoisted(() =>
+  vi.useFakeTimers({
+    toFake: [
+      'setTimeout',
+      'clearTimeout',
+      'requestAnimationFrame',
+      'cancelAnimationFrame',
+      'performance',
+    ],
+  }),
+);
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -19,6 +32,7 @@ let view = VIEW;
 let drawnAt = 1;
 const FOOT = 32;
 const OLDER_ROW = 48;
+const LEAD = 24;
 
 const heights = new Map<string, number>();
 const heightOf = (key: string) => heights.get(key) ?? 100;
@@ -31,28 +45,25 @@ const layout = (scroller: HTMLElement) => {
   const column = scroller.firstElementChild as HTMLElement;
   const start = -(scrolls.get(scroller) ?? 0);
   let y = start;
-  for (const part of column.children) {
-    const element = part as HTMLElement;
-    if (element.style.paddingTop !== '') {
-      const top = y;
-      y += parseFloat(element.style.paddingTop) || 0;
-      for (const item of element.children) {
-        const height = heightOf((item as HTMLElement).dataset.key!);
-        boxes.set(item, { top: y, height });
+  const parts = [...column.children] as Array<HTMLElement>;
+  const [list, room] = parts.slice(-2);
+  for (const element of parts) {
+    const top = y;
+    if (element === list) {
+      for (const child of element.children) {
+        const item = child as HTMLElement;
+        const space = item.previousElementSibling === null ? LEAD : 0;
+        const height = heightOf(item.dataset.key!);
+        y += parseFloat(item.style.marginTop) || 0;
+        boxes.set(item, { top: y, height: height + space });
         if (item.firstElementChild)
-          boxes.set(item.firstElementChild, { top: y, height });
-        y += height;
+          boxes.set(item.firstElementChild, { top: y + space, height });
+        y += height + space;
       }
       y += parseFloat(element.style.paddingBottom) || 0;
-      boxes.set(element, { top, height: y - top });
-    } else if (element.getAttribute('aria-hidden') === 'true') {
-      const height = parseFloat(element.style.height) || 0;
-      boxes.set(element, { top: y, height });
-      y += height;
-    } else {
-      boxes.set(element, { top: y, height: OLDER_ROW });
-      y += OLDER_ROW;
-    }
+    } else if (element === room) y += parseFloat(element.style.height) || 0;
+    else y += OLDER_ROW;
+    boxes.set(element, { top, height: y - top });
   }
   boxes.set(column, { top: start, height: y + FOOT - start });
   boxes.set(scroller, { top: 0, height: view });
@@ -153,6 +164,7 @@ beforeEach(() => {
   heights.clear();
   view = VIEW;
   drawnAt = 1;
+  setReduceMotion('off');
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -174,15 +186,15 @@ const itemsOf = (from: number, to: number): Array<Item> =>
 const keyOf = (item: Item) => item.id;
 const draw = (item: Item) => <p>{item.text}</p>;
 
-const show = (
-  items: ReadonlyArray<Item>,
-  props: {
-    pinned?: string | null;
-    follow?: boolean;
-    hasOlder?: boolean;
-    onOlder?: () => unknown;
-  } = {},
-) =>
+interface Given {
+  readonly pinned?: string | null;
+  readonly hasOlder?: boolean;
+  readonly onOlder?: () => unknown;
+  readonly id?: string;
+  readonly keeps?: (item: Item) => boolean;
+}
+
+const show = (items: ReadonlyArray<Item>, props: Given = {}) =>
   act(() =>
     root.render(
       <Transcript items={items} keyOf={keyOf} {...props}>
@@ -197,199 +209,206 @@ const drawnKeys = () =>
     (element) => element.dataset.key!,
   );
 const topOf = (key: string) =>
-  host.querySelector(`[data-key="${key}"]`)!.getBoundingClientRect().top;
-const atEnd = () => scroller().scrollTop === scroller().scrollHeight - view;
+  host
+    .querySelector(`[data-key="${key}"]`)!
+    .firstElementChild!.getBoundingClientRect().top;
+const endTop = () => scroller().scrollHeight - view;
+const atEnd = () => Math.abs(scroller().scrollTop - endTop()) < 1;
 const jump = () =>
-  host.querySelector<HTMLButtonElement>(
-    '[aria-label="Go to the latest message"]',
-  );
+  [...host.querySelectorAll('button')].find(
+    (button) => button.closest('[inert]') === null,
+  ) ?? null;
 
-const scrollTo = (top: number) =>
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const settle = () => pass(2000);
+
+const touch = (type: 'touchstart' | 'touchend') =>
+  scroller().dispatchEvent(Object.assign(new Event(type), { touches: [] }));
+
+const scrollAlone = (top: number) =>
   act(() => {
     scroller().scrollTop = top;
     scroller().dispatchEvent(new Event('scroll'));
   });
 
+const wheelTo = (top: number) => {
+  act(() => void scroller().dispatchEvent(new Event('wheel')));
+  scrollAlone(top);
+};
+
+const sentAfter = (items: ReadonlyArray<Item>) => [
+  ...items,
+  { id: 'sent', text: 'Hello' },
+];
+
+const MIDDLE = (VIEW - 60) / 2;
+
 describe('Transcript', () => {
   it('opens at the end, drawing only what is near it', () => {
     show(itemsOf(0, 200));
     expect(atEnd()).toBe(true);
-    const drawn = drawnKeys();
-    expect(drawn.at(-1)).toBe('m199');
-    expect(drawn.length).toBeLessThan(20);
+    expect(drawnKeys().at(-1)).toBe('m199');
+    expect(drawnKeys().length).toBeLessThan(20);
     expect(jump()).toBe(null);
   });
 
-  it('draws only what is near the view as it scrolls, keeping the rest as room', () => {
-    const items = itemsOf(0, 200);
-    show(items);
-    show(items);
-    const height = scroller().scrollHeight;
-    scrollTo(10_000);
-    const drawn = drawnKeys();
-    expect(drawn).toContain('m100');
-    expect(drawn.length).toBeLessThan(20);
-    expect(scroller().scrollHeight).toBe(height);
-    expect(jump()).not.toBe(null);
+  it('stays at the end as all of the chat takes the place of its last words, and as what is there grows', () => {
+    show(itemsOf(0, 1));
+    show(itemsOf(0, 2000));
+    expect(atEnd()).toBe(true);
+    heights.set('m1999', 900);
+    show(itemsOf(0, 2000));
+    expect(atEnd()).toBe(true);
+    show(itemsOf(0, 2010));
+    expect(atEnd()).toBe(true);
+    expect(jump()).toBe(null);
   });
 
-  it('keeps its end in view as the view gets shorter, and stays put for a reader further up', () => {
+  it('moves nothing that is read while scrolling through messages never measured, slow or faster than it draws', async () => {
+    for (let i = 0; i < 300; i++) heights.set(`m${i}`, 40 + ((i * 37) % 400));
+    for (const scrollsAtOnce of [1, 3]) {
+      show([]);
+      show(itemsOf(0, 300));
+      for (let step = 0; step < 60; step += 1) {
+        const before = new Map(drawnKeys().map((key) => [key, topOf(key)]));
+        const { scrollTop } = scroller();
+        act(() => {
+          scroller().dispatchEvent(new Event('wheel'));
+          for (let i = 1; i <= scrollsAtOnce; i++) {
+            scroller().scrollTop = scrollTop - i * 120;
+            scroller().dispatchEvent(new Event('scroll'));
+          }
+        });
+        const read = drawnKeys().filter(
+          (key) => before.has(key) && topOf(key) >= 0 && topOf(key) < view,
+        );
+        expect(read.length).toBeGreaterThan(0);
+        for (const key of read)
+          expect(topOf(key) - before.get(key)!, `${key}, step ${step}`).toBe(
+            scrollsAtOnce * 120,
+          );
+        const shown = topOf(read[0]!);
+        if (step % 10 === 0) {
+          await pass(300);
+          expect(topOf(read[0]!)).toBeCloseTo(shown, 0);
+        }
+      }
+    }
+  });
+
+  it('keeps its end in view as the view gets shorter, and stays put for a reader further up', async () => {
     const items = itemsOf(0, 50);
     show(items);
-    scrollTo(1000);
-    scrollTo(10_000);
     view = VIEW - 300;
     show(items);
     expect(atEnd()).toBe(true);
-    scrollTo(1000);
+    wheelTo(1000);
+    await settle();
+    const shown = topOf('m10');
     view = VIEW;
     show(items);
-    expect(scroller().scrollTop).toBe(1000);
+    expect(topOf('m10')).toBe(shown);
   });
 
-  it('follows a reply that grows while the reader is at the end', () => {
+  it('never moves as a reply grows, for a reader further up, and follows again at the end', () => {
     const items = itemsOf(0, 50);
-    show(items, { follow: true });
-    show(items, { follow: true });
-    scrollTo(scroller().scrollTop - 4);
-    heights.set('m49', 900);
-    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }], {
-      follow: true,
-    });
-    expect(atEnd()).toBe(true);
-  });
-
-  it('stays put while following once the reader scrolls up', () => {
-    const items = itemsOf(0, 50);
-    show(items, { follow: true });
-    show(items, { follow: true });
-    scrollTo(scroller().scrollTop - 300);
+    show(items);
+    wheelTo(endTop() - 300);
     const shown = topOf('m47');
     heights.set('m49', 900);
-    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }], {
-      follow: true,
-    });
+    show([...items]);
     expect(topOf('m47')).toBe(shown);
-    expect(atEnd()).toBe(false);
-  });
-
-  it('stays at the end as what it opened on grows and more arrives', () => {
-    const items = itemsOf(0, 50);
-    show(items);
-    show(items);
-    heights.set('m49', 900);
-    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }]);
+    wheelTo(endTop());
+    heights.set('m49', 1200);
+    show([...items]);
     expect(atEnd()).toBe(true);
-    show(itemsOf(0, 60));
-    expect(atEnd()).toBe(true);
-    expect(jump()).toBe(null);
   });
 
   it('leaves the end for a scroll the page has not told of yet', () => {
     const items = itemsOf(0, 50);
     show(items);
-    show(items);
+    act(() => void scroller().dispatchEvent(new Event('wheel')));
     const top = scroller().scrollTop - 300;
     scroller().scrollTop = top;
     show([...items]);
     expect(scroller().scrollTop).toBe(top);
   });
 
-  it('never moves as a reply grows, once the reader has scrolled', () => {
-    const items = itemsOf(0, 50);
-    show(items);
-    show(items);
-    scrollTo(scroller().scrollTop - 4);
-    const top = scroller().scrollTop;
-    const shown = topOf('m47');
-    heights.set('m49', 900);
-    show([...items.slice(0, 49), { id: 'm49', text: 'Longer now' }]);
-    expect(scroller().scrollTop).toBe(top);
-    expect(topOf('m47')).toBe(shown);
-    expect(jump()).not.toBe(null);
-  });
-
-  it('asks for older messages near the top, and keeps the view as they arrive', () => {
+  it('asks for older messages near the top, once for each first message, and keeps the view as they arrive', async () => {
     const onOlder = vi.fn(() => Promise.resolve());
     show(itemsOf(100, 130), { hasOlder: true, onOlder });
-    scrollTo(1000);
+    wheelTo(1000);
     expect(onOlder).not.toHaveBeenCalled();
-    scrollTo(120);
+    wheelTo(120);
+    wheelTo(121);
     expect(onOlder).toHaveBeenCalledTimes(1);
-    const [first] = drawnKeys().filter((key) => topOf(key) + heightOf(key) > 0);
+    const [first] = drawnKeys().filter((key) => topOf(key) > 0);
     const shown = topOf(first!);
     for (let i = 50; i < 100; i++) heights.set(`m${i}`, 60 + (i % 7) * 30);
     show(itemsOf(50, 130), { hasOlder: true, onOlder });
     expect(topOf(first!)).toBe(shown);
-    scrollTo(scroller().scrollTop - 400);
+    await settle();
+    expect(topOf(first!)).toBeCloseTo(shown);
+    wheelTo(scroller().scrollTop - 400);
     expect(drawnKeys()).toContain('m99');
-    expect(topOf(first!)).toBe(shown + 400);
+    expect(topOf(first!)).toBeCloseTo(shown + 400);
   });
 
-  it('asks once per first message', () => {
-    const onOlder = vi.fn(() => new Promise(() => {}));
-    show(itemsOf(0, 3), { hasOlder: true, onOlder });
-    scrollTo(0);
-    scrollTo(1);
-    expect(onOlder).toHaveBeenCalledTimes(1);
-  });
-
-  it('puts a sent message near the top, with room for the reply under it', () => {
+  it('glides a sent message to the middle, leaves room for the reply, and follows it from the bottom on', async () => {
     const items = itemsOf(0, 50);
     show(items, { pinned: null });
-    const sent = [...items, { id: 'sent', text: 'Hello' }];
     heights.set('sent', 60);
+    const sent = sentAfter(items);
     show(sent, { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
-    expect(atEnd()).toBe(true);
-    heights.set('reply', 100);
-    show([...sent, { id: 'reply', text: 'Hi' }], { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
-    heights.set('reply', 2000);
-    show([...sent, { id: 'reply', text: 'Hi, at length' }], {
-      pinned: 'sent',
-    });
-    expect(topOf('sent')).toBe(16);
-    expect(jump()).not.toBe(null);
+    const begins = topOf('sent');
+    expect(begins).toBeGreaterThan(MIDDLE);
+    await pass(100);
+    expect(topOf('sent')).toBeLessThan(begins);
+    expect(topOf('sent')).toBeGreaterThan(MIDDLE);
+    await settle();
+    expect(topOf('sent')).toBeCloseTo(MIDDLE, 0);
+    const withReply = [...sent, { id: 'reply', text: 'Hi' }];
+    for (const height of [20, 100, 150]) {
+      heights.set('reply', height);
+      show([...withReply], { pinned: 'sent' });
+      expect(topOf('sent')).toBeCloseTo(MIDDLE, 0);
+      expect(jump()).toBe(null);
+    }
+    for (const height of [600, 2000]) {
+      heights.set('reply', height);
+      show([...withReply], { pinned: 'sent' });
+      expect(atEnd()).toBe(true);
+    }
+    wheelTo(endTop() - 300);
+    const { scrollTop } = scroller();
+    heights.set('reply', 2400);
+    show([...withReply], { pinned: 'sent' });
+    expect(scroller().scrollTop).toBe(scrollTop);
   });
 
-  it('keeps a sent message near the top when the view grows under it', () => {
-    const items = itemsOf(0, 30);
-    show(items);
-    show(items);
+  it('puts a message sent from far up in the middle, also when the view grows as the keyboard goes', async () => {
     view = 300;
-    show(items);
-    const sent = [...items, { id: 'sent', text: 'Fix it' }];
-    show(sent, { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
+    const items = itemsOf(0, 300);
+    show(items, { pinned: null });
+    wheelTo(3000);
+    heights.set('sent', 60);
+    show(sentAfter(items), { pinned: 'sent' });
+    await pass(50);
     view = VIEW;
-    scrollTo(scroller().scrollTop);
-    show(sent, { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
+    show(sentAfter(items), { pinned: 'sent' });
+    await settle();
+    expect(topOf('sent')).toBeCloseTo(MIDDLE, 0);
   });
 
-  it('keeps a sent message near the top when the view grows as the reply comes', () => {
-    view = 300;
-    show(itemsOf(0, 1), { pinned: null });
-    const sent = [...itemsOf(0, 1), { id: 'sent', text: 'Hello' }];
-    show(sent, { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
-    view = VIEW;
-    heights.set('reply', 400);
-    scroller().scrollTop = 0;
-    show([...sent, { id: 'reply', text: 'Hi' }], { pinned: 'sent' });
-    expect(topOf('sent')).toBe(16);
-  });
-
-  it('puts it at the same place while the screen it is on is drawn smaller', () => {
+  it('puts it at the same place while the screen it is on is drawn smaller', async () => {
     const items = itemsOf(0, 50);
     drawnAt = 0.5;
     show(items, { pinned: null });
     heights.set('sent', 60);
-    show([...items, { id: 'sent', text: 'Hello' }], { pinned: 'sent' });
+    show(sentAfter(items), { pinned: 'sent' });
+    await settle();
     drawnAt = 1;
-    expect(topOf('sent')).toBe(16);
-    expect(atEnd()).toBe(true);
+    expect(topOf('sent')).toBeCloseTo(MIDDLE, 0);
   });
 
   it('does not move to what is pinned on its first draw', () => {
@@ -405,25 +424,121 @@ describe('Transcript', () => {
     (_, at) => {
       const items = itemsOf(0, 200);
       show(items);
-      show(items);
-      if (at !== null) scrollTo(at);
+      if (at !== null) wheelTo(at);
       show(items);
       const { scrollTop } = scroller();
       view = 0;
       show(items);
       view = VIEW;
-      scrollTo(0);
+      scrollAlone(0);
       show(items);
       expect(scroller().scrollTop).toBe(scrollTop);
     },
   );
 
-  it('goes back to the end on the button', () => {
+  it('glides to the end on the button from far up, and stays there as more arrives', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    wheelTo(3000);
+    act(() => jump()!.click());
+    await pass(50);
+    const left = endTop() - scroller().scrollTop;
+    expect(left).toBeGreaterThan(0);
+    expect(left).toBeLessThanOrEqual(VIEW);
+    await settle();
+    expect(atEnd()).toBe(true);
+    expect(jump()).toBe(null);
+    heights.set('m199', 900);
+    show([...items]);
+    expect(atEnd()).toBe(true);
+  });
+
+  it('gets to the end and stays, though the momentum of a flick goes on over the button', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    act(() => void touch('touchstart'));
+    scrollAlone(9000);
+    act(() => void touch('touchend'));
+    scrollAlone(8900);
+    act(() => jump()!.click());
+    for (let frame = 1; frame < 60; frame++) {
+      scrollAlone(8900 - frame * 20);
+      await pass(16);
+    }
+    await settle();
+    expect(atEnd()).toBe(true);
+    heights.set('m199', 900);
+    show([...items]);
+    expect(atEnd()).toBe(true);
+  });
+
+  it.each(['touchstart', 'wheel'])(
+    'stops a glide at once on %s, and stays there',
+    async (type) => {
+      const items = itemsOf(0, 200);
+      show(items);
+      wheelTo(3000);
+      act(() => jump()!.click());
+      await pass(80);
+      act(() => {
+        if (type === 'wheel') scroller().dispatchEvent(new Event('wheel'));
+        else touch('touchstart');
+      });
+      const { scrollTop } = scroller();
+      await settle();
+      expect(scroller().scrollTop).toBe(scrollTop);
+      expect(atEnd()).toBe(false);
+    },
+  );
+
+  it('does not glide with motion reduced', () => {
+    setReduceMotion('on');
     show(itemsOf(0, 200));
-    scrollTo(3000);
+    wheelTo(3000);
     act(() => jump()!.click());
     expect(atEnd()).toBe(true);
-    expect(drawnKeys().at(-1)).toBe('m199');
-    expect(jump()).toBe(null);
+  });
+
+  it('says that there is a new reply only when one came while the reader was up', () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    wheelTo(3000);
+    const before = jump()!.getAttribute('aria-label');
+    heights.set('m199', 300);
+    show([...items]);
+    expect(jump()!.getAttribute('aria-label')).toBe(before);
+    show(itemsOf(0, 201));
+    expect(jump()!.getAttribute('aria-label')).not.toBe(before);
+    wheelTo(endTop());
+    wheelTo(3000);
+    expect(jump()!.getAttribute('aria-label')).toBe(before);
+  });
+
+  it('keeps what is slow to load a little longer, then lets it go and has it back before it is seen', () => {
+    const items = itemsOf(0, 200);
+    const keeps = ({ id }: Item) => id === 'm100';
+    const isLoaded = () => drawnKeys().includes('m100');
+    show(items, { keeps });
+    expect(isLoaded()).toBe(false);
+    wheelTo(8700 + 700);
+    show([...items], { keeps });
+    wheelTo(10_000);
+    expect(isLoaded()).toBe(true);
+    wheelTo(11_000);
+    expect(drawnKeys()).not.toContain('m101');
+    expect(isLoaded()).toBe(true);
+    wheelTo(15_000);
+    expect(isLoaded()).toBe(false);
+  });
+
+  it('remembers every height when the same chat is opened again', () => {
+    for (let i = 0; i < 100; i++) heights.set(`m${i}`, 40 + ((i * 37) % 400));
+    show(itemsOf(0, 100), { id: 'a chat' });
+    for (let top = endTop(); top > 0; top -= 200) wheelTo(top);
+    wheelTo(0);
+    act(() => root.render(null));
+    show(itemsOf(0, 100), { id: 'a chat' });
+    const all = itemsOf(0, 100).reduce((sum, { id }) => sum + heightOf(id), 0);
+    expect(scroller().scrollHeight).toBeCloseTo(all + LEAD + FOOT);
   });
 });

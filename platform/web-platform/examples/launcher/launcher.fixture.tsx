@@ -80,12 +80,7 @@ function Chat() {
           </Composer>
         }
       >
-        <Transcript
-          items={lines}
-          keyOf={(line) => line.id}
-          pinned={pinned}
-          follow
-        >
+        <Transcript items={lines} keyOf={(line) => line.id} pinned={pinned}>
           {(line) => (
             <Message from={line.from}>
               {line.text}
