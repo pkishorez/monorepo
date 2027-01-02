@@ -20,6 +20,6 @@
 
 **Patch**
 
-- A query of many rows costs much less when one of them changes: every row that did not change is given as the same object as before, so what shows it can tell.
+- A query of many rows costs much less when one of them changes: every row that did not change is given as the same object as before, so what shows it can tell. While a query only fetches, its whole list is that same object too.
 - A slow mutation no longer holds back its list: rows that sync brings while the backend works show at once. A mutation that fails undoes its own changes and never another mutation's.
 - In a Collection or Single without `version`, a saved change no longer goes from the screen until the next sync when sync changed its row meanwhile.

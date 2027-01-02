@@ -71,8 +71,15 @@ export const openLive = (built: unknown, reads: Reads) =>
     yield* preload(live);
     const one = query.singleResult === true;
     const cleaned = cleanOnce();
-    const rows = () => live.toArray.map((row) => cleaned(row));
-    const value = () => (one ? (rows()[0] ?? null) : rows());
+    let rows: ReadonlyArray<unknown> | null = null;
+    const changes = live.subscribeChanges(() => {
+      rows = null;
+    });
+    yield* Effect.addFinalizer(() => Effect.sync(() => changes.unsubscribe()));
+    const value = () => {
+      rows ??= live.toArray.map((row) => cleaned(row));
+      return one ? (rows[0] ?? null) : rows;
+    };
     const observed: Observed<unknown> = {
       value,
       empty: () => live.size === 0,

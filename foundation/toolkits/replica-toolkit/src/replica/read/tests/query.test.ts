@@ -440,6 +440,27 @@ describe('Replica.query', () => {
       }),
     ));
 
+  it('gives the same list while it only fetches', () =>
+    within(({ ProjectTasks, server }) =>
+      Effect.gen(function* () {
+        const args = { account: 'acct', projectId: 'p1' };
+        const { seen, last } = yield* follow(ProjectTasks.effect.stream(args));
+        yield* eventually(() =>
+          expect(last()).toMatchObject({ _tag: 'Success', fetching: false }),
+        );
+        const { value } = last() as { value: ReadonlyArray<Task> };
+        const before = seen.length;
+        yield* ProjectTasks.effect.refresh(args);
+        yield* eventually(() => expect(server.asked).toHaveLength(2));
+        yield* eventually(() =>
+          expect(last()).toMatchObject({ fetching: false }),
+        );
+        for (const one of seen.slice(before))
+          expect((one as { value: unknown }).value).toBe(value);
+        expect(seen.length).toBeGreaterThan(before);
+      }),
+    ));
+
   it('refresh fetches again while read', () =>
     within(({ ProjectTasks, server }) =>
       Effect.gen(function* () {
