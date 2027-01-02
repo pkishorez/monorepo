@@ -16,7 +16,7 @@ Computers    no Computer: how to bring one · one: its page, right here · more:
   the avatar   tap → Trail · Settings: accounts, this device, Connect's update · hold → Menu · accounts
 Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
-  the Composer one bar: its field, its model, and Talk
+  the Composer one bar: + for files, its field, its model, and Talk
   its model    in the bar → Drawer · Favourites and each account as tabs, thinking, speed
     its Apps     the last row there → the same Drawer · a switch for each, Back to the model
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
@@ -126,9 +126,9 @@ The landing does not go away: it turns into the opening.
 
 ## Talking to the Assistant
 
-- **The bar has three looks**, the same whether the Assistant works or not. Empty: the field,
-  the model and **Talk**. Recording: ✕, the sound, ✓ and **Send**. With words: the
-  words above, **Talk** to say more, and **Send**.
+- **The bar has three looks**, the same whether the Assistant works or not. Empty: **+**, the
+  field, the model and **Talk**. Recording: ✕, the sound, ✓ and **Send**. With words or files:
+  the files, the words under them, **Talk** to say more, and **Send**.
 - **Spoken and typed words are one text**, in one field. Pressing the words edits them.
 - **Nothing listens before Talk is pressed**, and nothing is sent by itself, however long it
   is quiet.
@@ -138,7 +138,7 @@ The landing does not go away: it turns into the opening.
 - **Send is there from the moment Talk is pressed.** It never waits for the words: they are
   sent once they are written down. With nothing said, nothing is sent.
 - **A button that can do nothing is not there**, rather than grey. Send is gone while the
-  Computer is away, and while the Assistant waits for an answer to its question.
+  Assistant waits for an answer to its question, and while a file could not be uploaded.
 - **What is said while the Assistant works reaches it at its next step.** It is never queued.
   **Stop**, above the bar, ends all of it, what was said meanwhile included.
 - **The model can be changed at any time**, but not while recording. A new one
@@ -150,8 +150,9 @@ The landing does not go away: it turns into the opening.
 - **Every App is on, one added later too.** A chat keeps what is off, and it counts from the
   next message. A new chat starts with all of them on. With no App there is no row.
 - **A phone call ends the recording**, and what was said is kept, never sent.
-- **The bar grows upward**, to two lines with words in it, and to four while a long text is
-  typed or the words of a recording are pressed. It is the one thing here whose height moves:
+- **The bar grows upward**, to two lines with words in it, to four while a long text is
+  typed or the words of a recording are pressed, and by one row of files. **+** never moves, and
+  the hint beside it slides over it. It is the one thing here whose height moves:
   it is small, and its words and buttons stay where they are while it grows.
 - **✕ throws away only what was just said**, with **Undo**, also a recording whose words
   could not be written down: its sound is deleted once Undo is gone. ✓ stops listening and keeps the
@@ -168,6 +169,27 @@ The landing does not go away: it turns into the opening.
 - **Sending never moves the User.** Words still being written down when they leave are sent
   behind, and not at all when a new chat is by then on another Computer: they stay unsent.
 - **Firm is felt for Talk and Send**, success for ✓, light for the rest.
+
+## Files in a message
+
+- **+ opens the device's own picker**, with photos, camera and files. A picture or a file can be
+  pasted too, or dropped anywhere on the chat, which says so while something is held over it.
+- **Files upload from the moment they are added**, several at once, while the words are still
+  written. Each is a chip above the words: a picture as itself, anything else with its name, type
+  and size. A ring shows how far it is, and ✕ removes it at once.
+- **Send never waits for a file.** The message is in the chat at once, with how far its files
+  are, and goes by itself once they are there, also after the User left the chat or Connect was
+  closed and opened again. What is said after it in that chat waits behind it, in order. Other
+  chats carry on. Nothing uploads while Connect is closed.
+- **Until it is sent it can be cancelled.** Its words and files are then back in the bar, and the
+  chat is gone if it never started, so nothing is lost and sending again is one press.
+- **A file that stopped says why**, above the bar or under its message, with **Try again**. A line
+  that drops and a Computer that is away are no problem: it goes on by itself where it was.
+- **A file this device could not keep is asked for again** after a reload, by its name, and goes
+  on where it was. Another file in its place is refused.
+- What can't be added is refused at once, in words: more than 2 GB, an empty file, a folder.
+- **In the chat a picture keeps its place before it is there**, and opens in full. Any other file
+  is a chip that opens it, or downloads it.
 
 ## What happens without asking
 
@@ -246,7 +268,7 @@ The landing does not go away: it turns into the opening.
 
 - **Sign out** deletes what this device holds for that account: the lists, with
   the addresses and keys of Computers, what each App stored, the files it
-  kept, and its voice recordings. Its copies of Connect's and each App's
+  kept, its voice recordings, and the messages and files that were not sent yet. Its copies of Connect's and each App's
   screens go too.
 - With more accounts on the device, only those signed out of are deleted, and
   the next one shows once that is done. Switching between them deletes nothing.

@@ -400,6 +400,10 @@ account/<id>/
 ├── computer/<computer>/agents      its agents                  the Connect UI
 ├── computer/<computer>/chats       its chats                   the Connect UI
 ├── …/chat/<chat>/messages          what was said in one        the Connect UI
+├── computer/<computer>/…           what waits to be sent there the Connect UI
+│   ├── messages-to-send            messages that wait for files
+│   ├── files-to-send               how far each file is
+│   └── bytes-to-send               the files, until they arrived
 ├── wanted-files, file/<id>         files Apps keep here        the Connect UI
 └── app/<app>/
     ├── code/<sha256>               the App's screens           the Connect UI
@@ -419,7 +423,8 @@ account/<id>/
 - **Reset Connect never touches what is an App's**: `app/`, `file/` and
   `wanted-files` stay, as some of it is only here, such as where a video was
   left. The screen promises it, so anything new an App keeps goes in one of
-  those. All else directly in the account's folder is a copy that is read again.
+  those. All else directly in the account's folder is a copy that is read again,
+  or was not sent yet: that is lost with a reset, files and messages alike.
 - Never keep anything of a User outside this tree: nothing else would delete it.
   Voice recordings are the one exception, as the voice plugin keeps them: each has
   its account as `owner`, and the Cloud UI deletes them in the same clean-up.

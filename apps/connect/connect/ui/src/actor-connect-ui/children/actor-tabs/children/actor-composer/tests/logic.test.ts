@@ -6,6 +6,8 @@ import type {
   ChatSeen,
   ChatSettings,
   Favourite,
+  FileToSend,
+  MessageToSend,
 } from '../../../../../../replica/index.ts';
 import type { Connection } from '../../../../../shared/index.ts';
 import {
@@ -15,7 +17,15 @@ import {
   withModel,
 } from '../../../shared/index.ts';
 import { Composer } from '../index.ts';
-import { blockedBy, canSend, modelLine, settingsNow } from '../shared/index.ts';
+import {
+  blockedBy,
+  canSend,
+  filesNow,
+  hasSend,
+  modelLine,
+  settingsNow,
+  takenBackHere,
+} from '../shared/index.ts';
 
 const AUTOMATICALLY = {
   model: null,
@@ -515,6 +525,8 @@ const now = ({
   chats = [chat()],
   picked = null,
   favourites = [],
+  files = [],
+  messages = [],
 }: {
   readonly given?: ReturnType<typeof props>;
   readonly agents?: ReadonlyArray<AgentSeen>;
@@ -525,18 +537,21 @@ const now = ({
     readonly settings: ChatSettings;
   } | null;
   readonly favourites?: ReadonlyArray<Favourite>;
+  readonly files?: ReadonlyArray<Partial<FileToSend>>;
+  readonly messages?: ReadonlyArray<Partial<MessageToSend>>;
 }) =>
   ({
     props: given,
-    model: { picked },
+    model: { picked, text: '', without: [] },
+    state: { _tag: 'Still' },
     data: {
       agents: known({ agents }),
       chats: known(chats),
       favourites: known({ favourites }),
-      files: known([]),
-      messages: known([]),
+      files: known(files),
+      messages: known(messages),
     },
-  }) as unknown as Parameters<typeof canSend>[0];
+  }) as unknown as Parameters<typeof hasSend>[0];
 
 const withStatus = (status: AgentSeen['status']): AgentSeen => ({
   ...CLAUDE,
@@ -685,5 +700,83 @@ describe('what a chat uses', () => {
     expect(setupLine(CLAUDE, AUTOMATICALLY)).toBe('Claude');
     expect(setupLine(null, null)).toBe('No account');
     expect(howLine(null, ON_OPUS)).toBe('Highest thinking · Faster');
+  });
+});
+
+const attached = (fileId: string, is: Partial<FileToSend> = {}) => ({
+  fileId,
+  name: fileId,
+  place: 'a-chat',
+  promptId: null,
+  problem: null,
+  ...is,
+});
+
+const waitingFor = (fileId: string, is: Partial<MessageToSend> = {}) => ({
+  promptId: 'first',
+  chatId: 'a-chat',
+  files: [{ fileId, name: fileId, mediaType: '', bytes: 1 }],
+  isTakenBack: false,
+  ...is,
+});
+
+describe('the files of a message', () => {
+  const sized = (name: string, size: number) => {
+    const file = new File(['a'], name);
+    Object.defineProperty(file, 'size', { value: size });
+    return { fileId: name, file };
+  };
+
+  it('takes what it can, and says why not the rest', () => {
+    const s = start();
+    s.send({
+      _tag: 'FilesAdded',
+      files: [sized('fits', 2 * 1024 ** 3), sized('big', 2 * 1024 ** 3 + 1)],
+      hasFolders: false,
+    });
+    expect(commands(s)).toContain('addFiles');
+    expect(s.model.refused).toContain('big');
+    expect(s.model.refused).not.toContain('fits');
+    const nothing = start();
+    nothing.send({
+      _tag: 'FilesAdded',
+      files: [sized('empty', 0)],
+      hasFolders: true,
+    });
+    expect(commands(nothing)).not.toContain('addFiles');
+    expect(nothing.model.refused).toContain('empty');
+  });
+
+  it('can be sent without words, but not while one has a problem', () => {
+    const why = { isLost: false, why: 'The disk is full' };
+    expect(hasSend(now({}))).toBe(false);
+    expect(hasSend(now({ files: [attached('one')] }))).toBe(true);
+    expect(
+      hasSend(
+        now({ files: [attached('one'), attached('two', { problem: why })] }),
+      ),
+    ).toBe(false);
+  });
+
+  it('are those of its own chat that no message waits for', () => {
+    const files = [
+      attached('here'),
+      attached('elsewhere', { place: 'another-chat' }),
+      attached('sent', { promptId: 'first' }),
+      attached('just-sent'),
+    ];
+    const seen = now({ files, messages: [waitingFor('just-sent')] });
+    expect(filesNow(seen).map(({ fileId }) => fileId)).toEqual(['here']);
+  });
+
+  it('come back to the bar they were written in when a message is cancelled', () => {
+    const isTakenBack = true;
+    const messages = [waitingFor('one', { isTakenBack })];
+    const back = (chatId: string | null, chats: ReadonlyArray<object>) =>
+      takenBackHere(now({ given: props(chatId), chats, messages }));
+    expect(back('a-chat', [chat()])).toEqual(['first']);
+    expect(back(null, [chat()])).toEqual([]);
+    expect(back('a-chat', [])).toEqual([]);
+    expect(back(null, [])).toEqual(['first']);
   });
 });
