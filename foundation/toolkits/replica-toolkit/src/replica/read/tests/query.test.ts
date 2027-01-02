@@ -468,14 +468,18 @@ describe('Replica.query', () => {
         );
         const { value } = last() as { value: ReadonlyArray<Task> };
         const before = seen.length;
-        yield* ProjectTasks.effect.refresh(args);
-        yield* eventually(() => expect(server.asked).toHaveLength(2));
+        let release = () => {};
+        server.gate = new Promise<void>((resolve) => (release = resolve));
+        yield* Effect.forkChild(ProjectTasks.effect.refresh(args));
+        yield* eventually(() =>
+          expect(last()).toMatchObject({ fetching: true }),
+        );
+        release();
         yield* eventually(() =>
           expect(last()).toMatchObject({ fetching: false }),
         );
         for (const one of seen.slice(before))
           expect((one as { value: unknown }).value).toBe(value);
-        expect(seen.length).toBeGreaterThan(before);
       }),
     ));
 
