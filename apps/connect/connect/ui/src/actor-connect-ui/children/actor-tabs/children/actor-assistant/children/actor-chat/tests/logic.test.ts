@@ -487,6 +487,31 @@ describe('what a chat shows', () => {
     expect(after).toEqual(before);
   });
 
+  it('tells two messages with only files apart, though neither says anything', () => {
+    const file = (fileId: string) => ({
+      fileId,
+      name: `${fileId}.png`,
+      mediaType: 'image/png',
+      bytes: 1,
+    });
+    const asked = (promptId: string) => ({
+      promptId,
+      text: '',
+      files: [file(promptId)],
+      at: 9,
+      due: null,
+    });
+    const shown = linesOf(
+      { items: [prompt('p', '')], agents: {} },
+      { ...chat('Working'), prompts: [asked('one'), asked('two')] },
+      [],
+      new Map(),
+      [],
+      new Map([['p', 'one']]),
+    );
+    expect(shown.filter(({ kind }) => kind === 'Said')).toHaveLength(2);
+  });
+
   it('shows the same words asked a second time', () => {
     const again = {
       prompts: [{ promptId: '2', text: 'Go', files: [], at: 20, due: null }],

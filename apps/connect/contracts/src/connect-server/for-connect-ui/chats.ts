@@ -52,6 +52,7 @@ export const ChatSeen = Schema.Struct({
 export const ChatMessage = Schema.Struct({
   id: Schema.String,
   chatId: Schema.String,
+  promptId: Schema.NullOr(Schema.String),
   due: Schema.NullOr(Schema.Finite),
   files: Schema.Array(ChatFile),
   message: MessageSchema,

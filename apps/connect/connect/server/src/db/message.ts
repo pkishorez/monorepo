@@ -7,10 +7,15 @@ export const MessageRecord = EntityESchema.make('Message', 'messageId', {
   record: Schema.String,
   due: Schema.NullOr(Schema.Finite),
 })
-  .evolve('v2', { files: Schema.Array(ChatFile) }, (before) => ({
-    ...before,
-    files: [],
-  }))
+  .evolve(
+    'v2',
+    {
+      files: Schema.Array(ChatFile),
+      promptId: Schema.NullOr(Schema.String),
+      text: Schema.NullOr(Schema.String),
+    },
+    (before) => ({ ...before, files: [], promptId: null, text: null }),
+  )
   .build();
 
 export type MessageRecord = typeof MessageRecord.Type;

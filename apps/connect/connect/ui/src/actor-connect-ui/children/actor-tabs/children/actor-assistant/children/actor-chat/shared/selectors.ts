@@ -30,6 +30,18 @@ export const duesIn = ({
   return dues;
 };
 
+const promptIdsIn = ({
+  data,
+}: Pick<Self, 'data'>): ReadonlyMap<string, string> => {
+  const read = data.messages.value;
+  return new Map(
+    (read._tag === 'Pending' ? [] : (read.value ?? [])).flatMap(
+      ({ id, promptId }) =>
+        promptId === null ? [] : [[id, promptId] as const],
+    ),
+  );
+};
+
 interface Drawn {
   readonly chat: Self['props']['chat'];
   readonly apps: Self['props']['apps'];
@@ -54,6 +66,7 @@ export const linesIn = ({
     apps,
     duesIn({ data }),
     unsent,
+    promptIdsIn({ data }),
   );
   linesCache.set(read, { chat, apps, unsent, lines });
   return lines;
@@ -178,8 +191,10 @@ export const promptSent = (
   promptId: string,
 ) => {
   const { items } = view(messagesOf(self));
+  const promptIds = promptIdsIn(self);
   const waiting = (self.props.chat?.prompts ?? []).filter(
-    (prompt) => prompt.promptId !== promptId && !isBegun(prompt, items),
+    (prompt) =>
+      prompt.promptId !== promptId && !isBegun(prompt, items, promptIds),
   );
   const before =
     items.filter(({ type }) => type === 'prompt').length + waiting.length;

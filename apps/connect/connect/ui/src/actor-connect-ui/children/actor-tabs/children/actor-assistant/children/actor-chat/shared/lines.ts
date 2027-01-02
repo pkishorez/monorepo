@@ -215,13 +215,15 @@ const workingSince = (
 export const isBegun = (
   prompt: ChatSeen['prompts'][number],
   items: ReadonlyArray<ChatItem>,
+  promptIds: ReadonlyMap<string, string>,
 ) =>
-  items.some(
-    (item) =>
-      item.type === 'prompt' &&
-      item.text === prompt.text &&
-      item.at >= prompt.at,
-  );
+  items.some((item) => {
+    if (item.type !== 'prompt') return false;
+    const promptId = promptIds.get(item.id);
+    return promptId === undefined
+      ? item.text === prompt.text && item.at >= prompt.at
+      : promptId === prompt.promptId;
+  });
 
 const saidLine = (
   key: string,
@@ -384,13 +386,16 @@ export const linesOf = (
   apps: Apps,
   dues: ReadonlyMap<string, number>,
   unsent: ReadonlyArray<Unsent>,
+  promptIds: ReadonlyMap<string, string> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'Working';
   const last = items.at(-1);
   const turns = turnsOf(items, dues, isWorking);
   const lines = turns.flatMap((turn) => drawnTurn(turn, agents, apps));
   let said = turns.length - 1;
-  const waiting = prompts.filter((prompt) => !isBegun(prompt, items));
+  const waiting = prompts.filter(
+    (prompt) => !isBegun(prompt, items, promptIds),
+  );
   const changeOf = ({ promptId }: ChatSeen['prompts'][number]) =>
     unsent.find((one) => one.promptId === promptId) ?? null;
   const say = (

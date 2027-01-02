@@ -15,7 +15,6 @@ import type {
   ScheduleRecord,
 } from '../contract/index.ts';
 import { assistantData } from '../fake/index.ts';
-import { FILES_IN_PROMPT } from '../../upload-files/contract/index.ts';
 import { databaseAssistantDataLayer } from '../real/index.ts';
 
 const AGENT: AgentRecord = {
@@ -144,7 +143,12 @@ const keepsTheContract = (
         );
         yield* Effect.sleep('30 millis');
         yield* say('other', said('Elsewhere'), null);
-        yield* say('todos', said('Three'), { due: 7, files: [PHOTO] });
+        yield* say('todos', said('Three'), {
+          promptId: 'third',
+          text: 'Three',
+          due: 7,
+          files: [PHOTO],
+        });
         expect((yield* Fiber.join(next)).flat()).toMatchObject([
           { text: 'Three', due: 7, files: [PHOTO] },
         ]);
@@ -199,31 +203,36 @@ const keepsTheContract = (
       }),
     ));
 
-  it('gives back what was typed, without where its files are', () =>
+  it('gives back what was typed, whatever the agent was handed', () =>
     using(
       Effect.gen(function* () {
         const { say, messages } = yield* AssistantData;
-        const list = `${FILES_IN_PROMPT}\n- /a/Photo.jpg`;
-        const quoted = `${FILES_IN_PROMPT} why?`;
-        const typed = ['Look', '', 'Two\n\nlines\n', quoted];
+        const list = 'Files I added to this message, on this computer:\n- /a';
+        const typed = ['Look', '', 'Two\n\nlines\n', `${list}\n\n${list}`];
         for (const text of typed)
-          yield* say('typed', said(text === '' ? list : `${text}\n\n${list}`), {
+          yield* say('typed', said(`${text}\n\n${list}`), {
+            promptId: `sent-${text}`,
+            text,
             due: null,
             files: [PHOTO],
           });
-        yield* say('typed', said(quoted), null);
+        yield* say('typed', said(list), null);
         const all = Option.getOrThrow(
           yield* Stream.runHead(messages('typed', null)),
         );
         expect(
           all.map(
             ({
+              promptId,
               message: {
                 parts: [part],
               },
-            }) => (part?.type === 'prompt' ? part.text : null),
+            }) => [promptId, part?.type === 'prompt' ? part.text : null],
           ),
-        ).toEqual([...typed, quoted]);
+        ).toEqual([
+          ...typed.map((text) => [`sent-${text}`, text]),
+          [null, list],
+        ]);
       }),
     ));
 
@@ -323,7 +332,7 @@ describe('real', () => {
       .then(() => {
         const old = new DatabaseSync(file);
         const withoutFiles = old.prepare(
-          "update \"connect-server\" set _v = ?, data = json_set(json_remove(data, '$.files', '$.without', '$.prompts[0].files'), '$._v', ?) where _e = ?",
+          "update \"connect-server\" set _v = ?, data = json_set(json_remove(data, '$.files', '$.promptId', '$.text', '$.without', '$.prompts[0].files'), '$._v', ?) where _e = ?",
         );
         const changed = [
           withoutFiles.run('v3', 'v3', 'Chat'),
@@ -339,7 +348,14 @@ describe('real', () => {
             expect(yield* chats).toEqual([CHAT]);
             expect(
               Option.getOrThrow(yield* Stream.runHead(messages('todos', null))),
-            ).toMatchObject([{ files: [], due: null }]);
+            ).toMatchObject([
+              {
+                promptId: null,
+                files: [],
+                due: null,
+                message: { parts: [{ text: 'Hello' }] },
+              },
+            ]);
           }),
         ),
       );

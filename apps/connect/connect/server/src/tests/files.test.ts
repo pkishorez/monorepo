@@ -5,10 +5,7 @@ import type {
   ChatMessage,
   ChatSeen,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import {
-  FILES_IN_PROMPT,
-  UploadFiles,
-} from '../services/upload-files/contract/index.ts';
+import { UploadFiles } from '../services/upload-files/contract/index.ts';
 import { connectOnFakeNet } from './connect.ts';
 import type { Started } from './connect.ts';
 
@@ -27,7 +24,7 @@ const pictureCalled = (fileId: string): ChatFile => ({
 });
 
 const promptWithFile = (text: string, path: string) =>
-  `${text === '' ? '' : `${text}\n\n`}${FILES_IN_PROMPT}\n- ${path}`;
+  `${text === '' ? '' : `${text}\n\n`}Files I added to this message, on this computer:\n- ${path}`;
 
 const pathIn = (chatId: string, { fileId, name }: ChatFile) =>
   `/Users/ada/Library/Application Support/connect/uploads/chats/${chatId}/${fileId}/${name}`;
@@ -117,10 +114,10 @@ const connect = (
   );
 
 const promptsIn = (all: ReadonlyArray<ChatMessage>) =>
-  all.flatMap(({ files, message }) =>
+  all.flatMap(({ promptId, files, message }) =>
     message.parts.flatMap((part) =>
       part.type === 'prompt'
-        ? [{ text: part.text, images: part.images, files }]
+        ? [{ promptId, text: part.text, images: part.images, files }]
         : [],
     ),
   );
@@ -142,8 +139,13 @@ describe.each(['claude', 'openai'])('files sent to %s', (agentId) => {
         yield* send('second', '', [two]);
         yield* agentHas(promptWithFile('', pathIn('todos', two)), 2);
         expect(promptsIn(yield* ended(2))).toEqual([
-          { text: 'What is this?', images: [], files: [one] },
-          { text: '', images: [], files: [two] },
+          {
+            promptId: 'first',
+            text: 'What is this?',
+            images: [],
+            files: [one],
+          },
+          { promptId: 'second', text: '', images: [], files: [two] },
         ]);
       }),
     ));
@@ -161,6 +163,7 @@ describe.each(['claude', 'openai'])('files sent to %s', (agentId) => {
         yield* pressAgents('LetRepliesGo');
         const all = yield* messagesUntil((all) => promptsIn(all).length === 2);
         expect(promptsIn(all)[1]).toEqual({
+          promptId: 'second',
           text: 'About this',
           images: [],
           files: [one],
@@ -237,12 +240,12 @@ describe('a message with files', () => {
 });
 
 describe('the files of a chat', () => {
-  const file = pictureCalled('one');
   const sentIn = (chatId: string) =>
     Effect.gen(function* () {
       const files = yield* UploadFiles;
+      const file = pictureCalled(chatId);
       yield* files.open(file);
-      yield* files.add({ fileId: 'one', at: 0, data: PICTURE });
+      yield* files.add({ fileId: chatId, at: 0, data: PICTURE });
       yield* files.moveToChat(chatId, [file]);
     });
   const chat = (chatId: string, removedAt: number | null) => ({
@@ -294,7 +297,7 @@ describe('the files of a chat', () => {
             yield* Stream.runHead(ui['Chats.Watch']());
             const isThere = (chatId: string) =>
               Effect.map(
-                ui['Chats.Links']({ chatId, of: ['one'] }),
+                ui['Chats.Links']({ chatId, of: [chatId] }),
                 ([link]) => link !== null,
               );
             expect(yield* isThere('stays')).toBe(true);

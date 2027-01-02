@@ -3,9 +3,6 @@ import type { Effect } from 'effect';
 import type { Image } from '@kestack/ai-toolkit/agent';
 import type { ChatFile } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 
-export const FILES_IN_PROMPT =
-  'Files I added to this message, on this computer:';
-
 export class NotTaken extends Data.TaggedError('NotTaken')<{
   readonly message: string;
 }> {}

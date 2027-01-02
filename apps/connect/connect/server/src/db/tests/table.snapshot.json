@@ -2336,7 +2336,14 @@
                                 {
                                   "name": "fileId",
                                   "type": {
-                                    "type": "string"
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "check": "pattern",
+                                        "source": "^[a-z0-9_-]{1,64}$",
+                                        "flags": ""
+                                      }
+                                    ]
                                   }
                                 },
                                 {
@@ -2460,7 +2467,14 @@
                               {
                                 "name": "fileId",
                                 "type": {
-                                  "type": "string"
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "check": "pattern",
+                                      "source": "^[a-z0-9_-]{1,64}$",
+                                      "flags": ""
+                                    }
+                                  ]
                                 }
                               },
                               {
@@ -3067,7 +3081,14 @@
                       {
                         "name": "fileId",
                         "type": {
-                          "type": "string"
+                          "type": "string",
+                          "checks": [
+                            {
+                              "check": "pattern",
+                              "source": "^[a-z0-9_-]{1,64}$",
+                              "flags": ""
+                            }
+                          ]
                         }
                       },
                       {
@@ -3093,9 +3114,37 @@
                 }
               },
               {
+                "name": "promptId",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              {
                 "name": "record",
                 "type": {
                   "type": "string"
+                }
+              },
+              {
+                "name": "text",
+                "type": {
+                  "type": "union",
+                  "members": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             ]

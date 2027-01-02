@@ -48,9 +48,15 @@ export class AssistantData extends Context.Service<
   }
 >()('Server/service/AssistantData') {}
 
-export type Asked = Pick<MessageRecord, 'due' | 'files'>;
+export type Asked = Pick<MessageRecord, 'due' | 'files'> & {
+  readonly promptId: string;
+  readonly text: string;
+};
 
-export interface MessageSaid extends Asked {
+export interface MessageSaid extends Pick<
+  MessageRecord,
+  'promptId' | 'due' | 'files'
+> {
   readonly message: Message;
 }
 
