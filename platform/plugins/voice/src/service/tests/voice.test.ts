@@ -354,6 +354,54 @@ it('can be cancelled, and gives up, while something else has its turn', () => {
   );
 });
 
+it('fails to stop in time on a phone that no longer answers, keeps its words, and ends once it answers again', () => {
+  const hello = { text: 'hello', atMs: 100, endMs: 600 };
+  let isStuck = false;
+  let state: 'Recording' | 'Stopped' = 'Recording';
+  const unlessStuck = <A>(answer: A) =>
+    isStuck ? neverAnswers() : Promise.resolve(answer);
+  plugInPhone({
+    status: () =>
+      unlessStuck({ frames: 16000, state, wave: { from: 0, peaks: [] } }),
+    stop: () => {
+      state = 'Stopped';
+      return unlessStuck(undefined);
+    },
+    hear: async ({ isFirst }) => ({
+      words: isFirst ? [hello] : [],
+      draft: [],
+    }),
+  });
+  return atOnce(
+    Effect.gen(function* () {
+      const note = yield* (yield* Voice).record(ADA);
+      yield* pass('80 millis');
+      isStuck = true;
+      yield* pass('80 millis');
+      const stopping = yield* Effect.forkChild(Effect.flip(note.stop), {
+        startImmediately: true,
+      });
+      yield* pass('2 seconds');
+      yield* pass('2 seconds');
+      expect(stopping.pollUnsafe()).toMatchObject({
+        _tag: 'Success',
+        value: { reason: 'Failed', why: 'The recorder did not answer.' },
+      });
+      const now = Option.getOrThrow(yield* Stream.runHead(note.changes));
+      expect(now.words).toEqual([hello]);
+      isStuck = false;
+      const ending = yield* Effect.forkChild(last(note.changes), {
+        startImmediately: true,
+      });
+      for (let step = 0; step < 4; step++) yield* pass('2 seconds');
+      expect(ending.pollUnsafe()).toMatchObject({
+        _tag: 'Success',
+        value: { ms: 1000, words: [hello] },
+      });
+    }),
+  );
+});
+
 it.each([
   { microphone: 'granted', seconds: 8 },
   { microphone: 'prompt', seconds: 20 },

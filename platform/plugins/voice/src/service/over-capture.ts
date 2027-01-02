@@ -31,6 +31,7 @@ const OPENS_WITHIN = '8 seconds';
 const ANSWERED_WITHIN = '20 seconds';
 const LETS_GO_WITHIN = '2 seconds';
 const NOT_STARTED = 'The microphone did not start.';
+const NO_ANSWER = 'The recorder did not answer.';
 const READ_AT_ONCE = RATE * 15;
 const SILENCE: NoteNow['wave'] = { from: 0, peaks: [] };
 const REASONS: ReadonlyArray<Reason> = ['Refused', 'Busy', 'Failed'];
@@ -66,10 +67,7 @@ const voiceError = (error: unknown) => {
   };
   return new VoiceError({
     reason: REASONS.find((reason) => reason === code) ?? 'Failed',
-    why:
-      typeof message === 'string' && message !== ''
-        ? message
-        : 'The recorder did not answer.',
+    why: typeof message === 'string' && message !== '' ? message : NO_ANSWER,
   });
 };
 
@@ -101,11 +99,15 @@ const within = (
     | typeof OPENS_WITHIN
     | typeof ANSWERED_WITHIN
     | typeof LETS_GO_WITHIN,
+  why = NOT_STARTED,
 ) =>
   Effect.timeoutOrElse({
     duration,
-    orElse: () => Effect.fail(failed(NOT_STARTED)),
+    orElse: () => Effect.fail(failed(why)),
   });
+
+const answered = <A>(run: () => Promise<A>) =>
+  within(LETS_GO_WITHIN, NO_ANSWER)(asked(run));
 
 const forget = (store: 'notes' | 'transcripts', id: string) =>
   asked(() => transaction(store, (kept) => kept.delete(id), 'readwrite'));
@@ -194,7 +196,7 @@ export const voiceOverCapture = (
       Effect.suspend(() =>
         isActive(one.kept)
           ? Effect.flatMap(
-              asked(() => capture.status({ id: one.kept.id })),
+              answered(() => capture.status({ id: one.kept.id })),
               (status) => take(one, status, isStopping),
             )
           : Effect.void,
@@ -249,7 +251,7 @@ export const voiceOverCapture = (
     const command = (one: Live, run: () => Promise<void>) =>
       inTurn(
         stillActive(one).pipe(
-          Effect.andThen(asked(run)),
+          Effect.andThen(answered(run)),
           Effect.andThen(look(one)),
         ),
       );
@@ -259,7 +261,7 @@ export const voiceOverCapture = (
         Effect.suspend(() =>
           isActive(one.kept)
             ? Effect.andThen(
-                asked(() => capture.stop()),
+                answered(() => capture.stop()),
                 look(one, true),
               )
             : Effect.void,

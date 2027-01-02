@@ -91,6 +91,9 @@ const dictate = Effect.gen(function* () {
   allow it, and on an iPhone, which does not say, it has 20 seconds to start.
   Interrupting it lets the microphone go. `owner` says whose Note it is. The
   Note stops when its Scope closes, or with `note.stop`.
+- `stop`, `pause` and `resume` fail within seconds when the phone no longer
+  answers. The words in `changes` stay, and the Note goes on, or ends, once it
+  answers again.
 - `id`, a new UUID, names the Note before it exists, so it can be removed
   however `record` ended. Without it the Note makes its own.
 - `words` are settled. `draft` may still change.
