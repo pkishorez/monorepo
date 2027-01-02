@@ -24,6 +24,7 @@ import {
   withEnded,
   withFailed,
   withLinks,
+  withLoaded,
   withWanted,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -161,6 +162,9 @@ export const Chat = ChatShape.build({
     Linked: ({ askedWith, of, links }, { model: { files } }) => ({
       model: { files: withLinks(files, askedWith, of, links) },
     }),
+    LinkLoaded: ({ of, address }, { model: { files } }) => ({
+      model: { files: withLoaded(files, of, address) },
+    }),
     LinkFailed: ({ of, address }, { model: { files } }) => ({
       model: { files: withFailed(files, of, address) },
     }),
@@ -199,6 +203,10 @@ export const Chat = ChatShape.build({
           .filter(({ place }) => self.model.placed.includes(place))
           .map(liveKey),
       run: showCard,
+    },
+    enlarged: {
+      each: ({ props }) => [`in ${props.agents.join(' ')}`],
+      run: (self) => self.send({ _tag: 'CardClosed' }),
     },
     links: {
       each: (self) => {

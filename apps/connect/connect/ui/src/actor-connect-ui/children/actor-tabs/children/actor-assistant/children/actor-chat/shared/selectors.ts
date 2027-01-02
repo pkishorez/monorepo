@@ -117,7 +117,7 @@ export const openAgents = (self: Pick<Self, 'data' | 'props'>) => {
       above === undefined ? linesIn(self) : linesInAgent(self, above);
     return {
       id,
-      about: around.find(isLineFor(id)) ?? null,
+      about: around.findLast(isLineFor(id)) ?? null,
       lines: linesInAgent(self, id),
     };
   });

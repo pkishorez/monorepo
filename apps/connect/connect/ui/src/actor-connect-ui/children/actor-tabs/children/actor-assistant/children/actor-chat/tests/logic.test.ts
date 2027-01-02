@@ -273,8 +273,12 @@ describe('Chat', () => {
     expect(seen('a.png')).toMatchObject({ address: null, isGone: false });
     expect(asks()).toBe(1);
     linked('one');
+    s.send({ _tag: 'LinkLoaded', of: 'a.png', address: link.address });
     failed();
-    expect(seen('a.png').kind).toBe('file');
+    expect(seen('a.png').isBroken).toBe(false);
+    linked('one');
+    failed();
+    expect(seen('a.png')).toMatchObject({ kind: 'picture', isBroken: true });
     expect(asks()).toBe(0);
 
     s.send({ _tag: 'LinksEnded', until: 100 });
@@ -282,6 +286,15 @@ describe('Chat', () => {
     expect(seen('a.png').address).toBe(link.address);
     linked('before');
     expect(asks()).toBe(1);
+  });
+
+  it('closes a card shown in full once another agent is open, or none', () => {
+    const s = start();
+    s.send({ _tag: 'CardEnlarged', card: 'a-call' });
+    expect(s.model.enlarged).toBe('a-call');
+    s.props({ ...props(), agents: ['one'] });
+    s.resolve('enlarged', { _tag: 'CardClosed' });
+    expect(s.model.enlarged).toBeNull();
   });
 
   it('is Stopping only while it stops something, in Stories of 3 steps, as what it is asked grows without end', () => {
@@ -427,9 +440,16 @@ describe('what a chat shows', () => {
         ended: 40,
         title: 'Find it',
         prompt: 'Find the garden',
+        call: '1',
         items: [read('x', 'completed'), asked('inside', 'two')],
       },
-      two: { id: 'two', parent: 'one', status: 'running', items: [] },
+      two: {
+        id: 'two',
+        parent: 'one',
+        status: 'running',
+        call: 'inside',
+        items: [],
+      },
     };
     expect(
       lines(
@@ -462,6 +482,77 @@ describe('what a chat shows', () => {
     expect(linesOfAgent(agents['two']!, agents)).toMatchObject([
       { kind: 'Doing' },
     ]);
+  });
+
+  const skill = (id: string, fields: object = {}): ChatItem => ({
+    ...at(id),
+    type: 'tool',
+    status: 'running',
+    tool: {
+      type: 'tool',
+      id,
+      name: 'Skill',
+      title: 'Skill',
+      kind: 'other',
+      input: {},
+    },
+    agent: 'one',
+    ...fields,
+  });
+
+  it('has a row for an agent that any other tool started', () => {
+    const one = {
+      id: 'one',
+      parent: null,
+      status: 'running',
+      call: '1',
+      items: [],
+    } as const;
+    expect(
+      lines(
+        [skill('1')],
+        { status: 'Working' },
+        { one: { ...one, title: 'Review it' } },
+      ),
+    ).toMatchObject([{ kind: 'Agent', agent: 'one', name: 'Review it' }]);
+  });
+
+  it('counts an agent asked again from its latest start, and leaves the first row as that call went', () => {
+    const one = {
+      id: 'one',
+      parent: null,
+      status: 'running',
+      call: '2',
+      began: 9000,
+      items: [],
+    } as const;
+    expect(
+      lines(
+        [skill('1', { status: 'failed', ended: 40 }), skill('2', { at: 8000 })],
+        { status: 'Working' },
+        { one },
+      ),
+    ).toMatchObject([
+      { kind: 'Agent', status: 'failed', since: 10, until: 40 },
+      { kind: 'Agent', status: 'working', since: 9000, until: null },
+    ]);
+  });
+
+  it('says at the end of an agent why it failed', () => {
+    const one = {
+      id: 'one',
+      parent: null,
+      status: 'failed',
+      items: [read('a', 'failed')],
+    } as const;
+    const said = (agent: Talk['agents'][string]) =>
+      linesOfAgent(agent, {}).at(-1);
+    expect(said({ ...one, error: 'No credit' })).toMatchObject({
+      kind: 'Note',
+      text: 'No credit',
+      isProblem: true,
+    });
+    expect(said(one)).toMatchObject({ kind: 'Note', isProblem: true });
   });
 
   it('gives every line that did not change as the same object, while a reply grows', () => {

@@ -136,6 +136,10 @@ What keeps the parts together:
 - **Another agent it asked is a row**: what it was asked, how it is and for how long.
   A press opens all it said and did, as a screen over the chat, and so does an agent it
   asked in turn. Back goes up one, to where that screen was left.
+- **An agent asked again has a row for each time**: the newest counts from its new start,
+  and the earlier ones keep how that call went. All open the same screen.
+- **Time is only said when it is known**: none while the Computer is away, and after a
+  restart it ends at the last thing the agent said or did.
 - **Those screens are read from the chat's own records**, so they are live, and nothing
   more is loaded to open one.
 

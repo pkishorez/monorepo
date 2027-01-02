@@ -56,6 +56,8 @@ const A_LINK = {
   bytes: 10,
 } as const;
 
+const LinkAddress = Schema.String.annotate({ examples: [A_LINK.address] });
+
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
@@ -104,8 +106,7 @@ export const ChatShape = Actor.define('Chat', {
       Schema.Struct({
         link: Schema.NullOr(ChatLink),
         askedWith: Schema.NullOr(Schema.String),
-        failedWith: Schema.NullOr(Schema.String),
-        isBroken: Schema.Boolean,
+        failures: Schema.Finite,
       }),
     ),
   },
@@ -196,10 +197,8 @@ export const ChatShape = Actor.define('Chat', {
         examples: [[null], [A_LINK]],
       }),
     },
-    LinkFailed: {
-      of: ShownPath,
-      address: Schema.String.annotate({ examples: [A_LINK.address] }),
-    },
+    LinkLoaded: { of: ShownPath, address: LinkAddress },
+    LinkFailed: { of: ShownPath, address: LinkAddress },
     LinksEnded: { until: Schema.Number.annotate({ examples: [1, 100] }) },
     Sent: { promptId: PromptId },
     Stopped: {},

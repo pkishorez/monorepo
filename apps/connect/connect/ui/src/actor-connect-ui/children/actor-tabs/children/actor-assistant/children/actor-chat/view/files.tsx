@@ -36,6 +36,9 @@ const useFile = (of: string) => {
   const { address } = file;
   return {
     ...file,
+    onLoaded: () => {
+      if (address !== null) send?.({ _tag: 'LinkLoaded', of, address });
+    },
     onFailed: () => {
       if (address !== null) send?.({ _tag: 'LinkFailed', of, address });
     },
@@ -43,19 +46,14 @@ const useFile = (of: string) => {
 };
 
 function ReplyFile({ path, name, isInline }: MarkdownFile) {
-  const { kind, bytes, address, isGone, onFailed, ...file } = useFile(path);
+  const { kind, name: fileName, bytes, ...shown } = useFile(path);
+  const { address, isGone } = shown;
   if (isInline)
     return <FileLink name={name} address={address} isGone={isGone} />;
   return kind === 'file' ? (
-    <FileRow name={file.name} bytes={bytes} address={address} isGone={isGone} />
+    <FileRow name={fileName} bytes={bytes} address={address} isGone={isGone} />
   ) : (
-    <Media
-      kind={kind}
-      name={name === '' ? file.name : name}
-      address={address}
-      isGone={isGone}
-      onFailed={onFailed}
-    />
+    <Media kind={kind} {...shown} name={name === '' ? fileName : name} />
   );
 }
 
@@ -68,15 +66,14 @@ function StepPicture({
   readonly of: string;
   readonly name: string;
 }) {
-  const { kind, address, isGone, onFailed } = useFile(of);
+  const { kind, isGone, bytes: _, ...shown } = useFile(of);
   return (
     <Media
+      {...shown}
       size="row"
       kind={kind === 'video' ? 'video' : 'picture'}
       name={name}
-      address={address}
       isGone={isGone || kind === 'file'}
-      onFailed={onFailed}
     />
   );
 }

@@ -8,7 +8,7 @@ import {
   TrailNext,
   TrailScreen,
 } from '@kestack/web-platform/ui/blocks/trail';
-import { placeWith } from '../shared/index.ts';
+import { placeWith, timeKnown } from '../shared/index.ts';
 import type { OpenAgent } from '../shared/index.ts';
 import { Conversation, LoadingLines } from './conversation.tsx';
 import type { Talk } from './conversation.tsx';
@@ -66,7 +66,14 @@ function AgentScreen({
                 }
               />
               <HeaderTitle
-                subtitle={about === null ? null : <AgentState {...about} />}
+                subtitle={
+                  about === null ? null : (
+                    <AgentState
+                      status={about.status}
+                      {...timeKnown(about, talk.isHere)}
+                    />
+                  )
+                }
               >
                 {name}
               </HeaderTitle>

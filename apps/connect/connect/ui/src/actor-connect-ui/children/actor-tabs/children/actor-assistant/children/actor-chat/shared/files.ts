@@ -14,8 +14,7 @@ const AT_ONCE = 100;
 const NOT_ASKED: ShownFile = {
   link: null,
   askedWith: null,
-  failedWith: null,
-  isBroken: false,
+  failures: 0,
 };
 
 export const withWanted = (files: Files, of: string): Files =>
@@ -32,10 +31,9 @@ export const withLinks = (
     of.map((one, index) => [
       one,
       {
-        ...(files[one] ?? NOT_ASKED),
         link: links[index] ?? null,
         askedWith,
-        isBroken: false,
+        failures: Math.min(files[one]?.failures ?? 0, 1),
       },
     ]),
   ),
@@ -48,13 +46,26 @@ export const withFailed = (
 ): Files => {
   const file = files[of];
   if (file?.link?.address !== address || file.askedWith === null) return files;
+  const failures = file.failures + 1;
   return {
     ...files,
-    [of]:
-      file.failedWith === file.askedWith
-        ? { ...file, isBroken: true }
-        : { ...file, askedWith: null, failedWith: file.askedWith },
+    [of]: {
+      ...file,
+      failures,
+      askedWith: failures === 1 ? null : file.askedWith,
+    },
   };
+};
+
+export const withLoaded = (
+  files: Files,
+  of: string,
+  address: string,
+): Files => {
+  const file = files[of];
+  return file?.link?.address !== address || file.failures === 0
+    ? files
+    : { ...files, [of]: { ...file, failures: 0 } };
 };
 
 export const withEnded = (files: Files, until: number): Files =>
@@ -62,7 +73,7 @@ export const withEnded = (files: Files, until: number): Files =>
     Object.entries(files).map(([of, file]) => [
       of,
       file.link !== null && file.link.until <= until
-        ? { ...file, askedWith: null, failedWith: null }
+        ? { ...file, askedWith: null, failures: 0 }
         : file,
     ]),
   );
@@ -107,24 +118,18 @@ export const fileSeen = (
   { files }: Pick<Self['model'], 'files'>,
   of: string,
 ) => {
-  const {
-    link = null,
-    askedWith = null,
-    failedWith = null,
-    isBroken = false,
-  } = files[of] ?? {};
-  const isAgain = askedWith === null && failedWith !== null;
+  const { link, askedWith, failures } = files[of] ?? NOT_ASKED;
+  const isAgain = askedWith === null && failures > 0;
   return {
-    kind: isBroken
-      ? ('file' as const)
-      : isPicture(of, link?.mediaType)
-        ? ('picture' as const)
-        : isVideo(of, link?.mediaType)
-          ? ('video' as const)
-          : ('file' as const),
+    kind: isPicture(of, link?.mediaType)
+      ? ('picture' as const)
+      : isVideo(of, link?.mediaType)
+        ? ('video' as const)
+        : ('file' as const),
     name: link?.name ?? lastPart(of),
     bytes: link?.bytes ?? null,
     address: isAgain ? null : (link?.address ?? null),
     isGone: link === null && askedWith !== null,
+    isBroken: failures > 1,
   };
 };

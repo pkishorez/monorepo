@@ -80,10 +80,12 @@ export const askLinks = (self: SelfOf<typeof ChatShape>) =>
     });
   }).pipe(Effect.retry(ASK_AGAIN), Effect.ignoreCause({ log: true }));
 
+const A_MINUTE = 60_000;
+
 export const endLinks = (self: SelfOf<typeof ChatShape>, until: number) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
-    yield* Effect.sleep(Math.max(0, until - now));
+    yield* Effect.sleep(Math.max(A_MINUTE, until - now));
     yield* self.send({ _tag: 'LinksEnded', until });
   });
 

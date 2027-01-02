@@ -13,7 +13,13 @@ import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { ChatShape } from '../shape.ts';
-import { cardSeen, placeWith, ranLine, shownFrom } from '../shared/index.ts';
+import {
+  cardSeen,
+  placeWith,
+  ranLine,
+  shownFrom,
+  timeKnown,
+} from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
@@ -139,21 +145,20 @@ export function ChatLine({
     case 'Steps':
       return (
         <Message from="reply">
-          <Steps count={line.count} since={line.since} until={line.until} />
+          <Steps count={line.count} {...timeKnown(line, isHere)} />
           {line.pictures.length > 0 && (
             <StepPictures pictures={line.pictures} />
           )}
         </Message>
       );
     case 'Agent': {
-      const { agent: id, name, status, since, until } = line;
+      const { agent: id, name, status } = line;
       return (
         <Message from="reply">
           <AgentRow
             name={name}
             status={status}
-            since={since}
-            until={until}
+            {...timeKnown(line, isHere)}
             isOpen={id !== null && props.agents[within.length] === id}
             onOpen={
               id === null
@@ -222,7 +227,9 @@ export function ChatLine({
     case 'Doing':
       return (
         <Message from="reply">
-          <Activity {...(line.since === null ? {} : { since: line.since })}>
+          <Activity
+            {...(line.since === null || !isHere ? {} : { since: line.since })}
+          >
             {line.text}
           </Activity>
         </Message>

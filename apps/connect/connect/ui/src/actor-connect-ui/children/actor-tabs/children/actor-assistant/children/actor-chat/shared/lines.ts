@@ -162,24 +162,36 @@ const withOldFolded = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
 };
 
 const agentLine = (item: ChatItem, agents: Chat['agents']): Line | null => {
-  const isCall = item.type === 'tool' && item.tool.kind === 'agent';
-  if (!isCall && item.type !== 'agent') return null;
-  const agent = agents[item.agent ?? ''];
-  const status =
-    agent?.status ?? (item.type === 'tool' ? item.status : 'running');
+  const call = item.type === 'tool' ? item : null;
+  const isAgent =
+    item.type === 'agent' ||
+    call?.agent !== undefined ||
+    call?.tool.kind === 'agent';
+  if (!isAgent) return null;
+  const agent = agents[('agent' in item ? item.agent : null) ?? ''];
+  const isAskedAgain = call !== null && agent?.call !== call.tool.id;
+  const { status, began, ended } = (isAskedAgain ? null : agent) ?? {
+    status: call?.status ?? 'running',
+    began: undefined,
+    ended: call?.ended,
+  };
   return {
     key: item.id,
     kind: 'Agent',
     agent: agent?.id ?? null,
-    name:
-      agent?.title ??
-      (isCall && item.tool.kind === 'agent' ? item.tool.title : null) ??
-      'Another agent',
+    name: agent?.title ?? call?.tool.title ?? 'Another agent',
     status: AGENT_STATUS[status],
-    since: item.at,
-    until: status === 'running' ? null : (agent?.ended ?? item.at),
+    since: Math.max(item.at, began ?? 0),
+    until: status === 'running' ? null : (ended ?? item.at),
   };
 };
+
+const problemLine = (key: string, text: string = ENDED.failed): Line => ({
+  key,
+  kind: 'Note',
+  text,
+  isProblem: true,
+});
 
 const withStop = (
   lines: ReadonlyArray<Line>,
@@ -331,22 +343,19 @@ const linesOfTurn = (
         endSteps(item.at);
         if (item.status === 'cancelled')
           lines = [...withStop(lines, item.id, items[index - 1])];
-        else if (item.status !== 'completed')
+        else if (item.status === 'failed')
+          lines.push(problemLine(item.id, item.error));
+        else if (item.status === 'interrupted')
           lines.push({
             key: item.id,
             kind: 'Note',
-            text: item.error ?? ENDED[item.status],
-            isProblem: item.status === 'failed',
+            text: item.error ?? ENDED.interrupted,
+            isProblem: false,
           });
         break;
       case 'error':
         endSteps(item.at);
-        lines.push({
-          key: item.id,
-          kind: 'Note',
-          text: item.message,
-          isProblem: true,
-        });
+        lines.push(problemLine(item.id, item.message));
         break;
     }
   }
@@ -378,7 +387,7 @@ const drawnTurn = (turn: Turn, agents: Chat['agents']): ReadonlyArray<Line> => {
           : undefined;
       return agent === undefined
         ? []
-        : [agent.title, agent.status, agent.ended];
+        : [agent.title, agent.status, agent.call, agent.began, agent.ended];
     }),
   ];
   const known = turnCache.get(first);
@@ -459,7 +468,7 @@ const NO_DUES: ReadonlyMap<string, number> = new Map();
 const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
 
 export const linesOfAgent = (
-  { items, prompt, status, ended }: ChatAgent,
+  { items, prompt, status, began, ended, error }: ChatAgent,
   agents: Chat['agents'],
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'running';
@@ -471,7 +480,18 @@ export const linesOfAgent = (
     prompt === undefined || items[0]?.type === 'prompt'
       ? did
       : [saidLine('asked', prompt, 0, null), ...did];
+  if (status === 'failed')
+    return settled([...lines, problemLine('end', error)]);
   return settled(
-    isWorking ? withDoing(lines, THINKING, items[0]?.at ?? null) : lines,
+    isWorking
+      ? withDoing(lines, THINKING, began ?? items[0]?.at ?? null)
+      : lines,
   );
 };
+
+export const timeKnown = <
+  Time extends { readonly since: number | null; readonly until: number | null },
+>(
+  { since, until }: Time,
+  isHere: boolean,
+) => ({ since: until === null && !isHere ? null : since, until });

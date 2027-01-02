@@ -5,9 +5,10 @@ export {
   withEnded,
   withFailed,
   withLinks,
+  withLoaded,
   withWanted,
 } from './files.ts';
-export { linesOf, linesOfAgent, nameOf } from './lines.ts';
+export { linesOf, linesOfAgent, nameOf, timeKnown } from './lines.ts';
 export {
   cardSeen,
   duesIn,
