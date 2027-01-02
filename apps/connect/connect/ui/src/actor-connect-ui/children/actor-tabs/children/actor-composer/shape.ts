@@ -13,13 +13,14 @@ import {
   SaveFavourite,
   SendToChat,
   StartChat,
+  UseApps,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
 import { Account, Connections, TalkId } from '../../../../shared/index.ts';
-import { AssistantPlace, Went } from '../../shared/index.ts';
+import { AssistantPlace, Went, YourApp } from '../../shared/index.ts';
 
 const ChatId = Schema.String.annotate({ examples: ['a-chat', 'another'] });
 
@@ -67,6 +68,10 @@ export const Setup = Schema.Struct({
   settings: Settings,
 });
 
+export const Without = Schema.Array(Schema.String).annotate({
+  examples: [[], ['todos']],
+});
+
 const Prompt = Schema.Struct({
   computerId: ComputerId,
   chatId: ChatId,
@@ -74,6 +79,7 @@ const Prompt = Schema.Struct({
   text: Text,
   agentId: AgentId,
   settings: Settings,
+  without: Without,
 });
 
 const NotSent = Schema.Struct({
@@ -111,6 +117,7 @@ export const ComposerShape = Actor.define('Composer', {
       StartChat,
       SendToChat,
       ChangeChat,
+      UseApps,
       KnownFavourites,
       SaveFavourite,
       RemoveFavourite,
@@ -121,6 +128,7 @@ export const ComposerShape = Actor.define('Composer', {
     connections: Connections,
     computer: Computer,
     computers: Schema.Array(Computer),
+    apps: Schema.Array(YourApp),
     chatId: Schema.NullOr(Schema.String),
     isShown: Schema.Boolean,
     drawer: AssistantPlace.fields.drawer,
@@ -131,6 +139,7 @@ export const ComposerShape = Actor.define('Composer', {
     isTyping: Schema.Boolean,
     isUnfolded: Schema.Boolean,
     picked: Schema.NullOr(Setup),
+    without: Without,
     notice: Schema.NullOr(Notice),
     refused: Schema.NullOr(Why),
   },
@@ -190,12 +199,18 @@ export const ComposerShape = Actor.define('Composer', {
       drawer: AssistantPlace.fields.drawer,
     }).annotate({
       title: 'Open the drawer',
-      description: 'Shows the drawer with the model, or closes it.',
+      description:
+        'Shows the drawer with the model, or the Apps in it, or closes it.',
     }),
     SetupPicked: Setup.annotate({
       title: 'Choose the account and model',
       description:
         'From now on what is sent goes to this account, with this model, thinking and speed. An open chat keeps its account.',
+    }),
+    AppsPicked: Schema.Struct({ without: Without }).annotate({
+      title: 'Choose the Apps',
+      description:
+        'From the next message on the Assistant may use every App in this chat but these.',
     }),
     MicrophoneStarted: {},
     Heard: { ...Said, preparing: Preparing },

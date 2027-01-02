@@ -802,6 +802,20 @@ export const ChangeChat = Replica.mutation('ChangeChat', {
     onceThere(line, ({ chats }, at) => chats.change(at, chatId, settings)),
 });
 
+export const UseApps = Replica.mutation('UseApps', {
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
+  args: Schema.Struct({ ...OneChat, without: Schema.Array(Schema.String) }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, without }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.without = without;
+    });
+  },
+  run: ({ chatId, without, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.useApps(at, chatId, without)),
+});
+
 const withoutAsk =
   (askId: string) =>
   (chat: { asks: ReadonlyArray<{ askId: string }>; status: string }) => {
@@ -1057,6 +1071,7 @@ const CHANGES = [
   RenameAgent,
   RemoveAgent,
   ChangeChat,
+  UseApps,
   DecideAsk,
   RenameChat,
   RemoveChat,

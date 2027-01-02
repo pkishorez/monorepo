@@ -38,9 +38,9 @@ export const startChat = Command.make('startChat', {
   args: Sending,
   run: (sending) =>
     Effect.gen(function* () {
-      const { agentId, settings, promptId } = sending.prompt;
+      const { agentId, settings, without, promptId } = sending.prompt;
       const args = yield* argsOf(sending);
-      yield* StartChat.effect.run({ ...args, agentId, settings });
+      yield* StartChat.effect.run({ ...args, agentId, settings, without });
       return { _tag: 'Started', promptId } as const;
     }).pipe(Effect.catch(notSent(sending.prompt))),
 });

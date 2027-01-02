@@ -205,6 +205,10 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.Change']({ chatId, settings }),
           ),
+        useApps: (at, chatId, without) =>
+          asked(at, TO_READ, (server) =>
+            server['Chats.UseApps']({ chatId, without }),
+          ),
         decide: (at, chatId, askId, isYes, when) =>
           asked(at, TO_READ, (server) =>
             server['Chats.Decide']({ chatId, askId, isYes, when }),

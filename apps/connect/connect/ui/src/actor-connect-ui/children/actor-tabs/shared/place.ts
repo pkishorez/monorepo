@@ -11,7 +11,7 @@ export const ThingOrNone = Schema.NullOr(Thing).annotate({
 export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
   chatId: Schema.NullOr(Schema.String),
-  drawer: Schema.NullOr(Schema.Literal('Model')),
+  drawer: Schema.NullOr(Schema.Literals(['Model', 'Apps'])),
 });
 
 export const Place = Schema.Union([
@@ -74,6 +74,12 @@ export const Place = Schema.Union([
       chatId: null,
       drawer: 'Model',
     },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      chatId: null,
+      drawer: 'Apps',
+    },
     { _tag: 'OpenApp', app: 'todos', thing: null },
     {
       _tag: 'OpenApp',
@@ -88,7 +94,7 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model that chat or a new one uses, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model that chat or a new one uses or the Apps it may use, or an App, perhaps on one thing of it.',
 });
 
 export const placeAbove = (at: Place): Place => {
@@ -96,6 +102,8 @@ export const placeAbove = (at: Place): Place => {
     return { _tag: 'Agent', computerId: at.computerId, agent: at.agent };
   if (at._tag === 'Agent' || at._tag === 'Models' || at._tag === 'AppSettings')
     return { _tag: 'Computer', computerId: at.computerId };
+  if (at._tag === 'Assistant' && at.drawer === 'Apps')
+    return { ...at, drawer: 'Model' };
   if (at._tag === 'Assistant' && at.drawer !== null)
     return { ...at, drawer: null };
   if (at._tag === 'Assistant' && at.chatId !== null)

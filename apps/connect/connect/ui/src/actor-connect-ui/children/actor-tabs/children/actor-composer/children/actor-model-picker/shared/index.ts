@@ -1,3 +1,4 @@
+export { appsOnLine } from './apps.ts';
 export {
   chosenOn,
   computersShown,

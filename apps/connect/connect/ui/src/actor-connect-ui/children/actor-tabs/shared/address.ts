@@ -20,10 +20,14 @@ const routes = Router.define({
         children: {
           Chats: Route.at('/chats', {
             children: {
-              Model: Route.at('/uses'),
+              Model: Route.at('/uses', {
+                children: { Apps: Route.at('/apps') },
+              }),
               Chat: Route.at('/:chatId', {
                 children: {
-                  Model: Route.at('/uses'),
+                  Model: Route.at('/uses', {
+                    children: { Apps: Route.at('/apps') },
+                  }),
                 },
               }),
             },
@@ -66,13 +70,20 @@ const routeTo = (at: Place) => {
       const { computerId, chatId, drawer } = at;
       if (computerId === null) return routes.Assistant();
       const { On } = routes.Assistant;
-      if (chatId !== null)
-        return drawer === null
-          ? On.Chats.Chat({ computerId, chatId })
-          : On.Chats.Chat.Model({ computerId, chatId });
-      return drawer === null
-        ? On({ computerId })
-        : On.Chats.Model({ computerId });
+      switch (drawer) {
+        case null:
+          return chatId === null
+            ? On({ computerId })
+            : On.Chats.Chat({ computerId, chatId });
+        case 'Model':
+          return chatId === null
+            ? On.Chats.Model({ computerId })
+            : On.Chats.Chat.Model({ computerId, chatId });
+        case 'Apps':
+          return chatId === null
+            ? On.Chats.Model.Apps({ computerId })
+            : On.Chats.Chat.Model.Apps({ computerId, chatId });
+      }
     }
     case 'OpenApp':
       return at.thing === null
@@ -122,7 +133,7 @@ export const placeAt = (address: string): Place => {
         _tag: 'Assistant',
         computerId: route.child?.params.computerId ?? null,
         chatId: chat?.params.chatId ?? null,
-        drawer: drawer?._tag ?? null,
+        drawer: drawer?.child?._tag ?? drawer?._tag ?? null,
       };
     }
     case 'App':

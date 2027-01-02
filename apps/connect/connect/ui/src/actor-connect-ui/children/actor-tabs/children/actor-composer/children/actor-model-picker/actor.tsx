@@ -24,7 +24,7 @@ export const ModelPicker = ModelPickerShape.build({
   init: () => ({ model: { tab: null, refused: null } }),
   workers: {
     opened: {
-      while: ({ props }) => props.isOpen,
+      while: ({ props }) => props.drawer !== null,
       run: ({ send }) => send({ _tag: 'Opened' }),
     },
   },
@@ -61,7 +61,18 @@ export const ModelPicker = ModelPickerShape.build({
             ),
       };
     },
-    Closed: () => ({ emit: { _tag: 'Closed' } }),
+    AppsOpened: () => ({ emit: { _tag: 'Shown', drawer: 'Apps' } }),
+    AppsClosed: () => ({ emit: { _tag: 'Shown', drawer: 'Model' } }),
+    AppSwitched: ({ app, isOn }, { props: { without } }) => {
+      const others = without.filter((one) => one !== app);
+      return {
+        emit: {
+          _tag: 'AppsPicked',
+          without: isOn ? others : [...others, app],
+        },
+      };
+    },
+    Closed: () => ({ emit: { _tag: 'Shown', drawer: null } }),
     Kept: () => ({}),
     NotKept: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: () => ({ model: { refused: null } }),
@@ -76,7 +87,7 @@ export const ModelPicker = ModelPickerShape.build({
         computer: row,
         onlyAgent: props.isNew ? null : (props.agent?.agentId ?? null),
         chosen: chosenOn(props, row),
-        isOpen: props.isOpen,
+        isOpen: props.drawer !== null,
         isHere: row.computerId === props.computer.computerId,
         isNamed: computersShown(props).length > 1,
       }),

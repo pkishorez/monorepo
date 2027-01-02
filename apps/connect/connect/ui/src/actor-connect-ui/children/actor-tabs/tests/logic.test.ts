@@ -126,6 +126,10 @@ describe('Tabs', () => {
 
   it('goes back from a chat to the chats of its Computer, and from there to Computers', () => {
     expect(placeAbove({ ...chat, drawer: 'Model' })).toEqual(chat);
+    expect(placeAbove({ ...chat, drawer: 'Apps' })).toEqual({
+      ...chat,
+      drawer: 'Model',
+    });
     expect(placeAbove(chat)).toEqual({ ...chat, chatId: null });
     expect(placeAbove({ ...chat, chatId: null })).toEqual({
       _tag: 'Computers',
@@ -187,6 +191,14 @@ describe('Tabs', () => {
       [{ ...chat, chatId: null }, '/assistant/ada-mini'],
       [chat, '/assistant/ada-mini/chats/a-chat'],
       [{ ...chat, drawer: 'Model' }, '/assistant/ada-mini/chats/a-chat/uses'],
+      [
+        { ...chat, drawer: 'Apps' },
+        '/assistant/ada-mini/chats/a-chat/uses/apps',
+      ],
+      [
+        { ...chat, chatId: null, drawer: 'Apps' },
+        '/assistant/ada-mini/chats/uses/apps',
+      ],
       [
         { ...chat, chatId: null, drawer: 'Model' },
         '/assistant/ada-mini/chats/uses',

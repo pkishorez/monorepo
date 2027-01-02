@@ -132,6 +132,11 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         settings: ChatSettings,
       ) => Asked;
+      readonly useApps: (
+        at: Reach,
+        chatId: string,
+        without: ReadonlyArray<string>,
+      ) => Asked;
       readonly decide: (
         at: Reach,
         chatId: string,

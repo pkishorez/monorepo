@@ -18,6 +18,7 @@ Assistant    its chats · a new chat at the thumb
   a chat       tap → Trail · what was said, and a reply at the thumb
   the Composer one bar: its field, its model, and Talk
   its model    in the bar → Drawer · Favourites and each account as tabs, thinking, speed
+    its Apps     the last row there → the same Drawer · a switch for each, Back to the model
 the title of an App   tap → Drawer · About, with its own Update, and its Computers
 an App       the App itself, on the whole screen
 ```
@@ -34,7 +35,8 @@ an App       the App itself, on the whole screen
 3. **A setting lives on the thing it changes**, and opens in the Trail from
    wherever it is needed. An App's is on that App's page, an account's on that account's.
    Models have one page for the whole Computer, as a favourite may be of any account.
-   A chat's are in its Composer: its model, with its thinking and speed.
+   A chat's are in its Composer: its model, with its thinking and speed, and under
+   them the Apps it may use.
    Settings holds only what is for all of Connect: the accounts, this device
    (theme, reduce motion, haptics) and Connect's own update.
 4. **An App is opened once, for all its Computers.** Its page stays when they
@@ -141,6 +143,12 @@ The landing does not go away: it turns into the opening.
   **Stop**, above the bar, ends all of it, what was said meanwhile included.
 - **The model can be changed at any time**, but not while recording. A new one
   starts with the next reply. The button names the model, and a screen reader the account too.
+- **Which Apps a chat may use is the last row under its models**, and nowhere in the bar, as
+  few ever change it: "Apps", with "All", "3 of 5" or "None". It turns the Drawer to a switch
+  for each, at the same height, so **Done** stays where it is. Back, a swipe right and the
+  address lead to the models again.
+- **Every App is on, one added later too.** A chat keeps what is off, and it counts from the
+  next message. A new chat starts with all of them on. With no App there is no row.
 - **A phone call ends the recording**, and what was said is kept, never sent.
 - **The bar grows upward**, to two lines with words in it, and to four while a long text is
   typed or the words of a recording are pressed. It is the one thing here whose height moves:
@@ -263,11 +271,11 @@ The landing does not go away: it turns into the opening.
 
 - **A model and thinking on each account, and one account used first**: three places to
   look for what a new chat starts with.
-- **Apps to switch on and off for each chat**: nobody did, and it was one more button in a bar
-  that has room for two.
+- **A button in the bar for the Apps of a chat**: few used it, and the bar has room for two.
+  They are the last row under the models now.
 - **Home folders on the screen**, to add one already used or to tell two apart: a name does that.
-- **One drawer for all a chat uses**: the Apps were under the models, out of sight, and a
-  long list of pills had nothing that led.
+- **Everything a chat uses in one long list of pills**: nothing in it led. The Apps are one
+  row under the models now, and open in their place.
 - **A tick on the pill**: two small buttons beside each other, and what was accepted could
   not be seen.
 - **A bare list of the Computers' names**, each opening a page with its Apps:

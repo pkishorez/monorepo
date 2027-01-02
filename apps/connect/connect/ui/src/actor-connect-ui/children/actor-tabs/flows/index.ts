@@ -14,13 +14,16 @@ import {
   tenTodos,
   tests,
   thanks,
+  todosAgain,
+  todosRefused,
   train,
   twoTodos,
   usedUpReport,
   week,
   whileSignedOut,
 } from './asks.ts';
-import { opensFolded, showsAll } from './cards.ts';
+import { asksWithoutTodos, switchesTodosOff, switchesTodosOn } from './apps.ts';
+import { opensFolded, showsAll, ticksMilk } from './cards.ts';
 import { asksToDelete, keeps, keptMilk } from './deletes.ts';
 import {
   asksForPulse,
@@ -439,6 +442,17 @@ export const flows = Flow.group('Assistant', {
         addsTodos,
         asks(tenTodos),
         showsAll(tenTodos),
+      ]),
+    }),
+    switches: Flow.group('Which Apps a chat may use', {
+      'todos-off': Flow.make('Switches Todos off for a chat, and on again', [
+        noChats,
+        addsTodos,
+        switchesTodosOff,
+        asksWithoutTodos(todosRefused),
+        switchesTodosOn(todosRefused),
+        says(todosAgain, { to: todosRefused }),
+        ticksMilk(todosRefused),
       ]),
     }),
     deletes: Flow.group('Deleting in an App', {

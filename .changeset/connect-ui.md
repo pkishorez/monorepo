@@ -18,6 +18,7 @@
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
 - Each account shows the real logo of its provider.
 - Beside a chat's field is its model, by its name and its account's mark. It opens your favourites on all your Computers, grouped by Computer, with a tab for each account and its models, where a star keeps one. Each tab says how much of that plan is left and when it is full again, and each favourite how much its account has left, asked anew each time you open it. A chat keeps what it has.
+- Under the models is which Apps the Assistant may use in that chat, each with a switch. All are on, also one you add later. It can be changed at any time, and counts from the next message.
 - Every place has an address: each screen, chat, App, and thing in an App. Back goes up, Forward goes down again, a reload stays where you are, and a link opens the same place on any device you are signed in on.
 - Updating Connect updates its Apps with it, and each App can be updated on its own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.

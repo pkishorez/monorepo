@@ -7,6 +7,7 @@ import {
   KnownAgents,
   KnownChats,
   KnownFavourites,
+  UseApps,
 } from '../../../../../replica/index.ts';
 import { agentsSeen, onComputer } from '../../shared/index.ts';
 import {
@@ -24,6 +25,7 @@ import {
   joined,
   settingsNow,
   textOf,
+  withoutNow,
 } from './shared/index.ts';
 import { Body, Notices } from './view/index.ts';
 
@@ -88,10 +90,11 @@ const sendingText = (
     text,
     agentId: agent.agentId,
     settings,
+    without: withoutNow(self),
   });
   return {
     ...sent,
-    model: { ...sent.model, text: '', picked: null },
+    model: { ...sent.model, text: '', picked: null, without: [] },
   };
 };
 
@@ -145,6 +148,7 @@ export const Composer = ComposerShape.build({
       isTyping: false,
       isUnfolded: false,
       picked: null,
+      without: [],
       notice: null,
       refused: null,
     },
@@ -216,6 +220,16 @@ export const Composer = ComposerShape.build({
     }),
     SetupPicked: ({ computerId, agentId, settings }, self) =>
       picking(self, { computerId, agentId, settings }),
+    AppsPicked: ({ without }, { props }) =>
+      props.chatId === null
+        ? { model: { without, refused: null } }
+        : {
+            model: { refused: null },
+            command: UseApps.run(
+              { ...onComputer(props), chatId: props.chatId, without },
+              CHANGED,
+            ),
+          },
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: ({ which }, self) => {
@@ -425,7 +439,9 @@ export const Composer = ComposerShape.build({
         agent: agentNow(self),
         settings: settingsNow(self),
         isNew: self.props.chatId === null,
-        isOpen: self.props.drawer === 'Model',
+        apps: self.props.apps,
+        without: withoutNow(self),
+        drawer: self.props.drawer,
       }),
       emits: {
         Picked: ({ computerId, agentId, settings }) => ({
@@ -434,8 +450,9 @@ export const Composer = ComposerShape.build({
           agentId,
           settings,
         }),
+        AppsPicked: ({ without }) => ({ _tag: 'AppsPicked', without }),
         Went: ({ to }) => ({ _tag: 'Went', to }),
-        Closed: () => ({ _tag: 'DrawerShown', drawer: null }),
+        Shown: ({ drawer }) => ({ _tag: 'DrawerShown', drawer }),
       },
     }),
   },

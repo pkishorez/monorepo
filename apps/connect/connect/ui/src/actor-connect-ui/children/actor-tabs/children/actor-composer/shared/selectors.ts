@@ -57,6 +57,9 @@ export const settingsNow = (now: Now) =>
     ? ((pickedHere(now) ?? firstHere(now))?.settings ?? null)
     : (chatNow(now)?.settings ?? null);
 
+export const withoutNow = (now: Now): ReadonlyArray<string> =>
+  now.props.chatId === null ? now.model.without : (chatNow(now)?.without ?? []);
+
 const isRunning = (now: Now) => {
   const status = chatNow(now)?.status;
   return status !== undefined && status !== 'Resting';

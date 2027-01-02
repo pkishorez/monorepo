@@ -95,6 +95,7 @@ const props = (
     },
     computer: mini,
     computers: [mini, computer('ada-studio', 'Ada-Studio')],
+    apps: [],
     chatId,
     isShown,
     drawer: null,
@@ -385,6 +386,28 @@ describe('Composer', () => {
       agentId: 'claude',
       settings: ON_OPUS,
     }).expectRunning('ChangeChat.run');
+  });
+
+  it('switches the Apps of a chat also while its Computer is away, and says why when it can’t', () => {
+    const s = start('a-chat', { link: 'Unreached' });
+    s.send({ _tag: 'AppsPicked', without: ['todos'] }).expectRunning(
+      'UseApps.run',
+    );
+    s.send({ _tag: 'NotChanged', why: 'The disk is full' });
+    expect(s.model.refused).toBe('The disk is full');
+  });
+
+  it('keeps the Apps of a new chat with its words, also on another Computer', () => {
+    const s = start();
+    s.send({ _tag: 'AppsPicked', without: ['todos'] });
+    s.send({
+      _tag: 'SetupPicked',
+      computerId: 'ada-studio',
+      agentId: 'claude',
+      settings: ON_OPUS,
+    });
+    expect(s.model.without).toEqual(['todos']);
+    expect(commands(s)).toEqual([]);
   });
 
   it('goes to the Computer of the setup that was picked, and keeps the words', () => {

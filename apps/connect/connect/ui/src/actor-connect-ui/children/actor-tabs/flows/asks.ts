@@ -242,6 +242,18 @@ const showsTodos = (prompt: string, count: number): Ask => ({
 
 export const twoTodos = showsTodos('What is on my list?', 2);
 
+export const todosRefused: Ask = {
+  ...twoTodos,
+  about: 'Claude reaches for it anyway, and is refused',
+  answer: [
+    { uses: 'todos_show_todos', args: { todoIds: ['1', '2'] } },
+    { says: 'Todos is switched off in this chat.' },
+  ],
+  ends: 'Todos is switched off in this chat.',
+};
+
+export const todosAgain: Ask = { ...twoTodos, prompt: 'And now?' };
+
 export const tenTodos = showsTodos('Show me the whole list', 10);
 
 export const offers = (offer: Offer): Offer => ({

@@ -16,6 +16,7 @@ export {
   saidNow,
   settingsNow,
   titleNow,
+  withoutNow,
 } from './selectors.ts';
 export { goneModel } from './setup.ts';
 export { joined, textOf } from './words.ts';

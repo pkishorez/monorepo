@@ -111,6 +111,7 @@ const describe = (change: Change) => {
             : 'Sign out of it',
       };
     case 'ChangeChat':
+    case 'UseApps':
     case 'DecideAsk':
     case 'RenameChat':
     case 'RemoveChat':
@@ -159,12 +160,21 @@ const describe = (change: Change) => {
 const triedInChat = (
   change: Extract<
     Change,
-    { _tag: 'ChangeChat' | 'DecideAsk' | 'RenameChat' | 'RemoveChat' }
+    {
+      _tag:
+        | 'ChangeChat'
+        | 'UseApps'
+        | 'DecideAsk'
+        | 'RenameChat'
+        | 'RemoveChat';
+    }
   >,
 ) => {
   switch (change._tag) {
     case 'ChangeChat':
       return 'Change its model';
+    case 'UseApps':
+      return 'Change its Apps';
     case 'DecideAsk':
       return change.args.isYes ? 'Say yes to it' : 'Say no to it';
     case 'RenameChat':
