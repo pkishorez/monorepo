@@ -86,8 +86,13 @@ const dictate = Effect.gen(function* () {
 
 - `record` asks for the microphone, and fails with `Refused` when the person
   says no. It answers once the first sound is in, so the person can be told to
-  speak then. A microphone that gives none for 8 seconds fails it, and
-  interrupting it lets the microphone go. `owner` says whose Note it is. The Note stops when its Scope closes, or with `note.stop`.
+  speak then. A microphone that does not start within 8 seconds,
+  or gives no sound for 8 more, fails it. Where the person may still have to
+  allow it, and on an iPhone, which does not say, it has 20 seconds to start.
+  Interrupting it lets the microphone go. `owner` says whose Note it is. The
+  Note stops when its Scope closes, or with `note.stop`.
+- `id`, a new UUID, names the Note before it exists, so it can be removed
+  however `record` ended. Without it the Note makes its own.
 - `words` are settled. `draft` may still change.
 - `changes` ends once the last word is written, which is a moment after `stop`.
 - `preparing` is a percentage while the speech model is fetched. `problem` is

@@ -6,7 +6,11 @@ const bytes = (base64: string): Uint8Array<ArrayBuffer> =>
     : Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
 
 export const nativeCapture = (plugin: VoicePlugin): Capture => ({
-  isAllowed: async () => false,
+  isAllowed: () =>
+    plugin.checkPermissions().then(
+      ({ microphone }) => microphone === 'granted',
+      () => false,
+    ),
   start: (named) => plugin.start(named),
   pause: () => plugin.pause(),
   resume: () => plugin.resume(),

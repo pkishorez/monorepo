@@ -249,7 +249,10 @@ const voiceOn = (
     }
     yield* Fake.until(state, ({ isHeld }) => !isHeld);
   });
-  const begin = (owner: string): Effect.Effect<Note, VoiceError> =>
+  const begin = ({
+    owner,
+    id: asked,
+  }: Parameters<VoiceService['record']>[0]): Effect.Effect<Note, VoiceError> =>
     Effect.gen(function* () {
       const created = yield* Clock.currentTimeMillis;
       const id = yield* Effect.flatten(
@@ -278,7 +281,7 @@ const voiceOn = (
                 ),
                 now,
               ];
-            const id = `note-${created}-${now.notes.length + 1}`;
+            const id = asked ?? `note-${created}-${now.notes.length + 1}`;
             const note: KeptNote = {
               id,
               owner,
@@ -312,10 +315,10 @@ const voiceOn = (
       ),
     ),
     warm: Effect.void,
-    record: ({ owner }) =>
+    record: (to) =>
       Effect.gen(function* () {
         yield* open;
-        const note = yield* Effect.acquireRelease(begin(owner), ({ stop }) =>
+        const note = yield* Effect.acquireRelease(begin(to), ({ stop }) =>
           Effect.ignore(stop),
         );
         yield* Effect.forkScoped(listen(note.id));

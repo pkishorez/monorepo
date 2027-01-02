@@ -102,6 +102,7 @@ export interface VoiceService {
   readonly warm: Effect.Effect<void>;
   readonly record: (to: {
     readonly owner: string;
+    readonly id?: string;
   }) => Effect.Effect<Note, VoiceError, Scope.Scope>;
   readonly current: Effect.Effect<Note | null>;
   readonly notes: Notes;

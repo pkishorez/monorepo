@@ -28,7 +28,8 @@ import { makeWriter, readTranscript, type Written } from './writer.ts';
 const LOOK_EVERY = '80 millis';
 const LISTEN_EVERY = '20 millis';
 const OPENS_WITHIN = '8 seconds';
-const ANSWERED_WITHIN = '1 minute';
+const ANSWERED_WITHIN = '20 seconds';
+const LETS_GO_WITHIN = '2 seconds';
 const NOT_STARTED = 'The microphone did not start.';
 const READ_AT_ONCE = RATE * 15;
 const SILENCE: NoteNow['wave'] = { from: 0, peaks: [] };
@@ -95,7 +96,12 @@ const readAll = asked(
   () => transaction('notes', (store) => store.getAll()) as Promise<Kept[]>,
 );
 
-const within = (duration: typeof OPENS_WITHIN | typeof ANSWERED_WITHIN) =>
+const within = (
+  duration:
+    | typeof OPENS_WITHIN
+    | typeof ANSWERED_WITHIN
+    | typeof LETS_GO_WITHIN,
+) =>
   Effect.timeoutOrElse({
     duration,
     orElse: () => Effect.fail(failed(NOT_STARTED)),
@@ -152,7 +158,8 @@ export const voiceOverCapture = (
 ): Effect.Effect<VoiceService, never, Scope.Scope> =>
   Effect.gen(function* () {
     const layerScope = yield* Effect.scope;
-    const inTurn = (yield* Semaphore.make(1)).withPermits(1);
+    const turn = yield* Semaphore.make(1);
+    const inTurn = turn.withPermits(1);
     const write = yield* makeWriter(engines);
     let live: Live | undefined;
 
@@ -323,38 +330,56 @@ export const voiceOverCapture = (
         }
       });
 
+    const stopAndRemove = async (id: string) => {
+      await capture.stop().catch(() => {});
+      await capture.remove({ id });
+    };
+
+    const removeLateStart = async (id: string) => {
+      const { state } = await capture.status({ id });
+      await (state === 'Recording' || state === 'Paused'
+        ? stopAndRemove(id)
+        : capture.remove({ id }));
+    };
+
     const open = (id: string) =>
       Effect.gen(function* () {
         const isAllowed = yield* Effect.promise(() => capture.isAllowed());
-        const starting = capture.start({ id });
-        const endsOnceStarted = Effect.sync(() => {
-          void starting.then(() => capture.stop()).catch(() => {});
+        let isStarted = false;
+        const starting = capture.start({ id }).then(() => {
+          isStarted = true;
+        });
+        const letGo = Effect.suspend(() => {
+          if (!isStarted)
+            void starting.then(() => removeLateStart(id)).catch(() => {});
+          return Effect.ignore(
+            within(LETS_GO_WITHIN)(asked(() => stopAndRemove(id))),
+          );
         });
         yield* asked(() => starting).pipe(
           within(isAllowed ? OPENS_WITHIN : ANSWERED_WITHIN),
           Effect.andThen(within(OPENS_WITHIN)(firstSound(id))),
-          Effect.onError(() =>
-            Effect.andThen(
-              endsOnceStarted,
-              Effect.ignore(asked(() => capture.stop())),
-            ),
-          ),
+          Effect.onError(() => letGo),
         );
       });
 
     const begin = (
-      owner: string,
-      untilCancelled: <A, E>(
-        opening: Effect.Effect<A, E>,
-      ) => Effect.Effect<A, E>,
+      {
+        owner,
+        id = crypto.randomUUID(),
+      }: Parameters<VoiceService['record']>[0],
+      untilCancelled: <A, E, R>(
+        opening: Effect.Effect<A, E, R>,
+      ) => Effect.Effect<A, E, R>,
     ) =>
-      inTurn(
+      Effect.scoped(
         Effect.gen(function* () {
-          yield* recover;
+          yield* untilCancelled(within(OPENS_WITHIN)(turn.takeScoped(1)));
+          yield* untilCancelled(within(OPENS_WITHIN)(recover));
           if (live && isActive(live.kept))
             return yield* busy('Something else is being recorded.');
           const kept: Kept = {
-            id: crypto.randomUUID(),
+            id,
             owner,
             created: yield* Clock.currentTimeMillis,
             frames: 0,
@@ -363,13 +388,8 @@ export const voiceOverCapture = (
           };
           const one = yield* follower(kept);
           yield* save(kept);
-          yield* untilCancelled(open(kept.id)).pipe(
-            Effect.onError(() =>
-              Effect.andThen(
-                Effect.ignore(asked(() => capture.remove({ id: kept.id }))),
-                Effect.ignore(forget('notes', kept.id)),
-              ),
-            ),
+          yield* untilCancelled(open(id)).pipe(
+            Effect.onError(() => Effect.ignore(forget('notes', id))),
           );
           live = one;
           yield* Effect.ignore(look(one));
@@ -454,9 +474,9 @@ export const voiceOverCapture = (
           if (isWarm) return;
         }
       }),
-      record: ({ owner }) =>
+      record: (to) =>
         Effect.uninterruptibleMask((untilCancelled) =>
-          Effect.acquireRelease(begin(owner, untilCancelled), (note) =>
+          Effect.acquireRelease(begin(to, untilCancelled), (note) =>
             Effect.ignore(note.stop),
           ),
         ),

@@ -170,7 +170,7 @@ it('listens to nobody when it was given up before the person allowed it', () =>
       const { record, notes } = yield* Voice;
       const allow = microphone.asksFirst();
       const starting = yield* startsToRecord;
-      yield* pass('20 seconds');
+      yield* pass('15 seconds');
       expect(starting.pollUnsafe()).toBeUndefined();
       yield* Fiber.interrupt(starting);
       allow();
@@ -182,24 +182,43 @@ it('listens to nobody when it was given up before the person allowed it', () =>
     }),
   ));
 
-it('goes on with a phone that pauses it before its first sound', () => {
-  let isPaused = true;
+const plugInPhone = (own: Partial<VoicePlugin>) => {
   native.platform = 'IosApp';
   native.plugin = {
+    checkPermissions: async () => ({ microphone: 'granted' }),
     start: async () => {},
+    pause: async () => {},
+    resume: async () => {},
+    stop: async () => {},
+    status: async () => ({
+      frames: 160,
+      state: 'Recording',
+      wave: { from: 0, peaks: [] },
+    }),
+    read: async () => ({ data: '' }),
+    remove: async () => {},
+    warm: async () => {},
+    close: async () => {},
+    addListener: async () => ({ remove: async () => {} }),
+    hear: async () => ({ words: [], draft: [] }),
+    ...own,
+  } satisfies VoicePlugin;
+};
+
+const neverAnswers = () => new Promise<never>(() => {});
+
+it('goes on with a phone that pauses it before its first sound', () => {
+  let isPaused = true;
+  plugInPhone({
     resume: async () => {
       isPaused = false;
     },
-    stop: async () => {},
     status: async () => ({
       frames: isPaused ? 0 : 160,
       state: isPaused ? 'Paused' : 'Recording',
       wave: { from: 0, peaks: [] },
     }),
-    close: async () => {},
-    addListener: async () => ({ remove: async () => {} }),
-    hear: async () => ({ words: [], draft: [] }),
-  };
+  });
   return atOnce(
     Effect.gen(function* () {
       const starting = yield* startsToRecord;
@@ -210,33 +229,170 @@ it('goes on with a phone that pauses it before its first sound', () => {
   );
 });
 
-it('stops a phone that starts to record after it was given up', () => {
-  const { promise: answer, resolve: allow } = Promise.withResolvers<void>();
-  let isRecording = false;
-  native.platform = 'IosApp';
-  native.plugin = {
-    start: async () => {
+it('leaves no sound of a phone that starts to record after it was given up', () => {
+  const { promise: answer, resolve: starts } = Promise.withResolvers<void>();
+  const files = new Set<string>();
+  let recording: string | null = null;
+  plugInPhone({
+    start: async ({ id }) => {
       await answer;
-      isRecording = true;
+      files.add(id);
+      recording = id;
     },
     stop: async () => {
-      isRecording = false;
+      recording = null;
     },
-    remove: async () => {},
-    close: async () => {},
-    addListener: async () => ({ remove: async () => {} }),
-  };
+    status: async ({ id }) => ({
+      frames: 0,
+      state: recording === id ? 'Recording' : 'Stopped',
+      wave: { from: 0, peaks: [] },
+    }),
+    remove: async ({ id }) => {
+      if (recording === id) throw new Error('Stop the recording first.');
+      files.delete(id);
+    },
+  });
   return atOnce(
     Effect.gen(function* () {
       const starting = yield* startsToRecord;
       yield* settle;
       yield* Fiber.interrupt(starting);
-      allow();
+      starts();
       yield* settle;
-      expect(isRecording).toBe(false);
+      expect(recording).toBeNull();
+      expect(files.size).toBe(0);
     }),
   );
 });
+
+it('leaves the next recording alone when the one given up starts late', () => {
+  const { promise: answer, resolve: starts } = Promise.withResolvers<void>();
+  let recording: string | null = null;
+  let isFirst = true;
+  plugInPhone({
+    start: async ({ id }) => {
+      if (isFirst) {
+        isFirst = false;
+        return answer;
+      }
+      recording = id;
+    },
+    stop: async () => {
+      recording = null;
+    },
+    status: async ({ id }) => ({
+      frames: recording === id ? 160 : 0,
+      state: recording === id ? 'Recording' : 'Stopped',
+      wave: { from: 0, peaks: [] },
+    }),
+  });
+  return atOnce(
+    Effect.gen(function* () {
+      const starting = yield* startsToRecord;
+      yield* settle;
+      yield* Fiber.interrupt(starting);
+      const { id } = yield* (yield* Voice).record(ADA);
+      starts();
+      yield* settle;
+      expect(recording).toBe(id);
+    }),
+  );
+});
+
+it('fails in time on a phone that answers nothing any more, each time it is asked', () => {
+  plugInPhone({
+    start: neverAnswers,
+    stop: neverAnswers,
+    status: neverAnswers,
+    remove: neverAnswers,
+  });
+  return atOnce(
+    Effect.gen(function* () {
+      const { record } = yield* Voice;
+      for (let time = 0; time < 2; time++) {
+        const starting = yield* Effect.forkChild(Effect.flip(record(ADA)), {
+          startImmediately: true,
+        });
+        yield* pass('8 seconds');
+        yield* pass('2 seconds');
+        expect(starting.pollUnsafe()).toMatchObject({
+          _tag: 'Success',
+          value: NOT_STARTED,
+        });
+      }
+    }),
+  );
+});
+
+it('can be cancelled, and gives up, while something else has its turn', () => {
+  const now = {
+    frames: 160,
+    state: 'Recording',
+    wave: { from: 0, peaks: [] },
+  } as const;
+  const { promise: answer, resolve: answers } =
+    Promise.withResolvers<typeof now>();
+  let isStuck = false;
+  plugInPhone({ status: () => (isStuck ? answer : Promise.resolve(now)) });
+  return atOnce(
+    Effect.gen(function* () {
+      const { record } = yield* Voice;
+      yield* record(ADA);
+      isStuck = true;
+      yield* pass('80 millis');
+      const cancelled = yield* startsToRecord;
+      yield* settle;
+      cancelled.interruptUnsafe();
+      yield* settle;
+      expect(cancelled.pollUnsafe()).toBeDefined();
+      const waiting = yield* startsToRecord;
+      yield* pass('8 seconds');
+      expect(waiting.pollUnsafe()).toBeDefined();
+      isStuck = false;
+      answers(now);
+    }),
+  );
+});
+
+it.each([
+  { microphone: 'granted', seconds: 8 },
+  { microphone: 'prompt', seconds: 20 },
+  { microphone: null, seconds: 20 },
+] as const)(
+  'waits $seconds seconds for a phone that says $microphone',
+  ({ microphone, seconds }) => {
+    plugInPhone({
+      checkPermissions: async () => {
+        if (microphone === null) throw new Error('not implemented');
+        return { microphone };
+      },
+      start: neverAnswers,
+    });
+    return atOnce(
+      Effect.gen(function* () {
+        const starting = yield* startsToRecord;
+        yield* pass(`${seconds - 1} seconds`);
+        expect(starting.pollUnsafe()).toBeUndefined();
+        yield* pass('1 second');
+        expect(starting.pollUnsafe()).toBeDefined();
+      }),
+    );
+  },
+);
+
+it('stops a browser once when it gives no sound, so the next Talk does not wait', () =>
+  atOnce(
+    Effect.gen(function* () {
+      const { record } = yield* Voice;
+      microphone.givesNoSound();
+      const starting = yield* startsToRecord;
+      yield* pass('8 seconds');
+      expect(starting.pollUnsafe()).toBeDefined();
+      expect(microphone.flushes()).toBe(1);
+      microphone.givesSound();
+      yield* record(ADA);
+    }),
+  ));
 
 it('does not record while another tab does', () =>
   run(
@@ -354,6 +510,7 @@ it('goes on in the page from the last settled word when the phone stops listenin
   let frames = 16000;
   let state: 'Recording' | 'Stopped' = 'Recording';
   const plugin: VoicePlugin = {
+    checkPermissions: async () => ({ microphone: 'granted' }),
     start: async () => {},
     pause: async () => {},
     resume: async () => {},

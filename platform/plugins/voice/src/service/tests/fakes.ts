@@ -27,9 +27,13 @@ export const plugInMicrophone = () => {
   let opens = true;
   let isCapturing = false;
   let isOpened = false;
+  let flushes = 0;
   const port = {
     onmessage: vi.fn<(event: { data: Int16Array | null }) => void>(),
-    postMessage: () => port.onmessage({ data: null }),
+    postMessage: () => {
+      flushes += 1;
+      port.onmessage({ data: null });
+    },
   };
   const contexts = new Set<{ state: string }>();
   const track = {
@@ -107,6 +111,7 @@ export const plugInMicrophone = () => {
   return {
     hears: (frames: number) => hearsSound(new Int16Array(frames).fill(3000)),
     hearsSound,
+    flushes: () => flushes,
     isListening: () => listening === 1,
     asksFirst: () => {
       const { promise, resolve } = Promise.withResolvers<void>();

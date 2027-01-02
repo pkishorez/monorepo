@@ -1,4 +1,4 @@
-import type { PluginListenerHandle } from '@capacitor/core';
+import type { PermissionState, PluginListenerHandle } from '@capacitor/core';
 
 export interface Named {
   readonly id: string;
@@ -41,6 +41,7 @@ export interface Said {
 export type Reason = 'Refused' | 'Busy' | 'Failed';
 
 export interface VoicePlugin {
+  checkPermissions(): Promise<{ readonly microphone: PermissionState }>;
   start(named: Named): Promise<void>;
   pause(): Promise<void>;
   resume(): Promise<void>;
