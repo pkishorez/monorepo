@@ -21,7 +21,10 @@ export const seeNoConnect = (page: Page) =>
 
 export const seeSignedInAs = (page: Page, { email }: Person) =>
   see(
-    button(page, new RegExp(`^(Accounts|Settings)\\. Signed in as ${email}$`)),
+    button(
+      page,
+      new RegExp(`^(Accounts|Settings)\\. Signed in as ${email}$`),
+    ).first(),
   );
 
 export const seeSignedOut = (page: Page) =>
