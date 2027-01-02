@@ -1,10 +1,15 @@
 import { Equal, Option, Schema } from 'effect';
 import { ShownCards } from '@kestack/connect-contracts/cards';
-import type { Chat, ChatItem } from '@kestack/ai-toolkit/projection';
+import type {
+  Chat,
+  ChatAgent,
+  ChatItem,
+  WorkStatus,
+} from '@kestack/ai-toolkit/projection';
 import type { ChatSeen } from '../../../../../../../../replica/index.ts';
 import type { YourApp } from '../../../../../shared/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
-import { ownTool } from './own-tools.ts';
+import { isOwn, ownCard } from './own-tools.ts';
 import type { OwnCard } from './own-tools.ts';
 
 export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
@@ -13,11 +18,12 @@ type Apps = ReadonlyArray<Pick<YourApp, 'id' | 'name'>>;
 
 type Ask = ChatSeen['asks'][number];
 
-interface Step {
-  readonly id: string;
-  readonly title: string;
-  readonly isFailed: boolean;
-}
+const AGENT_STATUS = {
+  running: 'working',
+  completed: 'done',
+  failed: 'failed',
+  stopped: 'stopped',
+} as const satisfies Record<WorkStatus, string>;
 
 export type Line = { readonly key: string } & (
   | {
@@ -40,7 +46,21 @@ export type Line = { readonly key: string } & (
       readonly isStopped: boolean;
     }
   | { readonly kind: 'Stopped' }
-  | { readonly kind: 'Steps'; readonly steps: ReadonlyArray<Step> }
+  | {
+      readonly kind: 'Steps';
+      readonly count: number;
+      readonly since: number;
+      readonly until: number | null;
+      readonly pictures: ReadonlyArray<string>;
+    }
+  | {
+      readonly kind: 'Agent';
+      readonly agent: string | null;
+      readonly name: string;
+      readonly status: (typeof AGENT_STATUS)[WorkStatus];
+      readonly since: number;
+      readonly until: number | null;
+    }
   | { readonly kind: 'Asked'; readonly item: QuestionItem }
   | { readonly kind: 'Ask'; readonly ask: Ask }
   | OwnCard
@@ -68,6 +88,8 @@ const ENDED = {
   failed: 'The agent gave up before this was done.',
 } as const;
 
+const THINKING = 'Thinking…';
+
 const CONNECT = 'connect';
 
 const readShown = Schema.decodeUnknownOption(Schema.fromJsonString(ShownCards));
@@ -76,18 +98,6 @@ export const promptKey = (index: number) => `prompt/${index}`;
 
 export const nameOf = (apps: Apps, app: string) =>
   apps.find(({ id }) => id === app)?.name ?? app;
-
-type ToolItem = Extract<ChatItem, { readonly type: 'tool' }>;
-
-const toolTitle = ({ tool }: ToolItem, apps: Apps) => {
-  if (tool.kind !== 'mcp' || tool.server !== CONNECT) return tool.title;
-  const own = ownTool(tool.tool);
-  if (own !== null) return own.title;
-  const app = apps.find(({ id }) => tool.tool.startsWith(`${id}_`));
-  return app === undefined
-    ? tool.title
-    : `${app.name}: ${tool.tool.slice(app.id.length + 1).replaceAll('_', ' ')}`;
-};
 
 const appOf = (tool: string) => tool.slice(0, tool.indexOf('_'));
 
@@ -101,9 +111,8 @@ const cardIn = (item: ChatItem): Line | null => {
     return null;
   const { tool } = item.tool;
   const answer = item.result?.output;
-  const own = ownTool(tool);
-  if (own !== null) {
-    const card = own.card?.(answer) ?? null;
+  if (isOwn(tool)) {
+    const card = ownCard(tool, answer);
     return card === null ? null : { key: item.id, ...card };
   }
   return Option.getOrNull(
@@ -152,31 +161,24 @@ const withOldFolded = (lines: ReadonlyArray<Line>): ReadonlyArray<Line> => {
   );
 };
 
-const stepOf = (
-  item: ChatItem,
-  agents: Chat['agents'],
-  apps: Apps,
-): Step | null => {
-  switch (item.type) {
-    case 'tool':
-      return item.tool.kind === 'question'
-        ? null
-        : {
-            id: item.id,
-            title: toolTitle(item, apps),
-            isFailed: item.status === 'failed',
-          };
-    case 'agent':
-      return {
-        id: item.id,
-        title: agents[item.agent]?.title ?? 'Another agent',
-        isFailed: agents[item.agent]?.status === 'failed',
-      };
-    case 'notice':
-      return { id: item.id, title: item.text, isFailed: false };
-    default:
-      return null;
-  }
+const agentLine = (item: ChatItem, agents: Chat['agents']): Line | null => {
+  const isCall = item.type === 'tool' && item.tool.kind === 'agent';
+  if (!isCall && item.type !== 'agent') return null;
+  const agent = agents[item.agent ?? ''];
+  const status =
+    agent?.status ?? (item.type === 'tool' ? item.status : 'running');
+  return {
+    key: item.id,
+    kind: 'Agent',
+    agent: agent?.id ?? null,
+    name:
+      agent?.title ??
+      (isCall && item.tool.kind === 'agent' ? item.tool.title : null) ??
+      'Another agent',
+    status: AGENT_STATUS[status],
+    since: item.at,
+    until: status === 'running' ? null : (agent?.ended ?? item.at),
+  };
 };
 
 const withStop = (
@@ -194,11 +196,6 @@ const withStop = (
 
 const isIdle = (last: ChatItem | undefined) =>
   last === undefined || last.type === 'end';
-
-const doing = (last: ChatItem | undefined, apps: Apps) =>
-  last?.type === 'tool' && last.status === 'running'
-    ? toolTitle(last, apps)
-    : 'Thinking…';
 
 const workingSince = (
   items: ReadonlyArray<ChatItem>,
@@ -248,12 +245,14 @@ interface Turn {
   readonly key: string;
   readonly due: number | null;
   readonly isWorking: boolean;
+  readonly until: number | null;
 }
 
 const turnsOf = (
   items: ReadonlyArray<ChatItem>,
   dues: ReadonlyMap<string, number>,
   isWorking: boolean,
+  until: number | null,
 ): ReadonlyArray<Turn> => {
   const starts = items.flatMap(({ type }, index) =>
     type === 'prompt' ? [index] : [],
@@ -263,6 +262,7 @@ const turnsOf = (
     key,
     due: dues.get(items[from]?.id ?? '') ?? null,
     isWorking: isWorking && to === items.length,
+    until: items[to]?.at ?? until,
   });
   return [
     turn(0, starts[0] ?? items.length, ''),
@@ -273,36 +273,42 @@ const turnsOf = (
 };
 
 const linesOfTurn = (
-  { items, key, due, isWorking }: Turn,
+  { items, key, due, isWorking, until }: Turn,
   agents: Chat['agents'],
-  apps: Apps,
 ): ReadonlyArray<Line> => {
   let lines: Array<Line> = [];
-  let steps: Array<Step> | null = null;
+  let steps: {
+    readonly key: string;
+    readonly since: number;
+    count: number;
+    readonly pictures: Array<string>;
+  } | null = null;
+  const endSteps = (at: number | null) => {
+    if (steps !== null) lines.push({ ...steps, kind: 'Steps', until: at });
+    steps = null;
+  };
   for (const [index, item] of items.entries()) {
-    const card = cardIn(item);
-    if (card !== null) {
-      steps = null;
-      lines.push(card);
+    const line = cardIn(item) ?? agentLine(item, agents);
+    if (line !== null) {
+      endSteps(item.at);
+      lines.push(line);
       continue;
     }
-    const step = stepOf(item, agents, apps);
-    if (step !== null) {
-      if (steps === null) {
-        steps = [];
-        lines.push({ key: item.id, kind: 'Steps', steps });
-      }
-      steps.push(step);
+    if (item.type === 'tool' && item.tool.kind !== 'question') {
+      steps ??= { key: item.id, since: item.at, count: 0, pictures: [] };
+      steps.count += 1;
+      for (const { path } of item.result?.images ?? [])
+        if (path !== undefined) steps.pictures.push(path);
       continue;
     }
     switch (item.type) {
       case 'prompt':
-        steps = null;
+        endSteps(item.at);
         lines.push(saidLine(key, item.text, item.at, due));
         break;
       case 'text':
         if (item.channel === 'reasoning' || item.text === '') break;
-        steps = null;
+        endSteps(item.at);
         lines.push({
           key: item.id,
           kind: 'Reply',
@@ -312,11 +318,11 @@ const linesOfTurn = (
         });
         break;
       case 'question':
-        steps = null;
+        endSteps(item.at);
         lines.push({ key: item.id, kind: 'Asked', item });
         break;
       case 'end':
-        steps = null;
+        endSteps(item.at);
         if (item.status === 'cancelled')
           lines = [...withStop(lines, item.id, items[index - 1])];
         else if (item.status !== 'completed')
@@ -328,7 +334,7 @@ const linesOfTurn = (
           });
         break;
       case 'error':
-        steps = null;
+        endSteps(item.at);
         lines.push({
           key: item.id,
           kind: 'Note',
@@ -338,6 +344,7 @@ const linesOfTurn = (
         break;
     }
   }
+  endSteps(until);
   return lines;
 };
 
@@ -348,23 +355,25 @@ interface DrawnTurn {
 
 const turnCache = new WeakMap<ChatItem, DrawnTurn>();
 
-const drawnTurn = (
-  turn: Turn,
-  agents: Chat['agents'],
-  apps: Apps,
-): ReadonlyArray<Line> => {
-  const { items, key, due, isWorking } = turn;
+const drawnTurn = (turn: Turn, agents: Chat['agents']): ReadonlyArray<Line> => {
+  const { items, key, due, isWorking, until } = turn;
   const [first] = items;
   if (first === undefined) return [];
   const from = [
     key,
     due,
     isWorking,
-    apps,
+    until,
     ...items,
-    ...items.flatMap((item) =>
-      item.type === 'agent' ? [agents[item.agent]] : [],
-    ),
+    ...items.flatMap((item) => {
+      const agent =
+        'agent' in item && item.agent !== undefined
+          ? agents[item.agent]
+          : undefined;
+      return agent === undefined
+        ? []
+        : [agent.title, agent.status, agent.ended];
+    }),
   ];
   const known = turnCache.get(first);
   if (
@@ -372,7 +381,7 @@ const drawnTurn = (
     from.every((one, index) => one === known.from[index])
   )
     return known.lines;
-  const lines = linesOfTurn(turn, agents, apps).map((line, index) => {
+  const lines = linesOfTurn(turn, agents).map((line, index) => {
     const before = known?.lines[index];
     return Equal.equals(before, line) ? (before as Line) : line;
   });
@@ -380,18 +389,34 @@ const drawnTurn = (
   return lines;
 };
 
+const isCounting = (line: Line | undefined) =>
+  (line?.kind === 'Steps' || line?.kind === 'Agent') && line.until === null;
+
+const withDoing = (
+  lines: ReadonlyArray<Line>,
+  text: string,
+  since: number | null,
+): ReadonlyArray<Line> =>
+  isCounting(lines.at(-1)) ||
+  lines.some((line) => line.kind === 'Reply' && line.isWriting)
+    ? lines
+    : [...lines, { key: 'doing', kind: 'Doing', text, since }];
+
+const settled = (lines: ReadonlyArray<Line>) =>
+  withOldFolded(withNewestCards(lines));
+
 export const linesOf = (
   { items, agents }: Pick<Chat, 'items' | 'agents'>,
   { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
-  apps: Apps,
   dues: ReadonlyMap<string, number>,
   unsent: ReadonlyArray<Unsent>,
   promptIds: ReadonlyMap<string, string> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'Working';
   const last = items.at(-1);
-  const turns = turnsOf(items, dues, isWorking);
-  const lines = turns.flatMap((turn) => drawnTurn(turn, agents, apps));
+  const until = status === 'Resting' ? (last?.at ?? null) : null;
+  const turns = turnsOf(items, dues, isWorking, until);
+  const lines = turns.flatMap((turn) => drawnTurn(turn, agents));
   let said = turns.length - 1;
   const waiting = prompts.filter(
     (prompt) => !isBegun(prompt, items, promptIds),
@@ -417,15 +442,33 @@ export const linesOf = (
       : false;
   for (const ask of asks)
     lines.push({ key: `ask/${ask.askId}`, kind: 'Ask', ask });
-  const isWriting = lines.some(
-    (line) => line.kind === 'Reply' && line.isWriting,
+  return settled(
+    isWorking && !isQueued
+      ? withDoing(
+          lines,
+          isIdle(last) ? 'Starting…' : THINKING,
+          workingSince(items, isIdle(last) ? waiting[0] : undefined),
+        )
+      : lines,
   );
-  if (isWorking && !isWriting && !isQueued)
-    lines.push({
-      key: 'doing',
-      kind: 'Doing',
-      text: isIdle(last) ? 'Starting…' : doing(last, apps),
-      since: workingSince(items, isIdle(last) ? waiting[0] : undefined),
-    });
-  return withOldFolded(withNewestCards(lines));
+};
+
+const NO_DUES: ReadonlyMap<string, number> = new Map();
+
+export const linesOfAgent = (
+  { items, prompt, status, ended }: ChatAgent,
+  agents: Chat['agents'],
+): ReadonlyArray<Line> => {
+  const isWorking = status === 'running';
+  const until = isWorking ? null : (ended ?? items.at(-1)?.at ?? null);
+  const did = turnsOf(items, NO_DUES, isWorking, until).flatMap((turn) =>
+    drawnTurn(turn, agents),
+  );
+  const lines =
+    prompt === undefined || items[0]?.type === 'prompt'
+      ? did
+      : [saidLine('asked', prompt, 0, null), ...did];
+  return settled(
+    isWorking ? withDoing(lines, THINKING, items[0]?.at ?? null) : lines,
+  );
 };

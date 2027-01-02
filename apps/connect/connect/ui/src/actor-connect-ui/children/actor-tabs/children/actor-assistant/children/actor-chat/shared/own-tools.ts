@@ -9,12 +9,14 @@ const OWN_TOOLS = {
   ...localAppTools,
 } satisfies Record<OwnToolName, unknown>;
 
-type OwnTool = (typeof OWN_TOOLS)[keyof typeof OWN_TOOLS];
+type CardIn = NonNullable<(typeof OWN_TOOLS)[keyof typeof OWN_TOOLS]>;
 
-export type OwnCard = NonNullable<ReturnType<NonNullable<OwnTool['card']>>>;
+export type OwnCard = NonNullable<ReturnType<CardIn>>;
 
-const isOwn = (tool: string): tool is keyof typeof OWN_TOOLS =>
+export const isOwn = (tool: string): tool is keyof typeof OWN_TOOLS =>
   Object.hasOwn(OWN_TOOLS, tool);
 
-export const ownTool = (tool: string): OwnTool | null =>
-  isOwn(tool) ? OWN_TOOLS[tool] : null;
+export const ownCard = (
+  tool: keyof typeof OWN_TOOLS,
+  answer: string | undefined,
+): OwnCard | null => OWN_TOOLS[tool]?.(answer) ?? null;

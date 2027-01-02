@@ -8,8 +8,8 @@ const card = cardIn(
 );
 
 export const scheduleTools = {
-  schedule: { title: 'Schedule something', card },
-  schedules: { title: 'Look at what is scheduled', card: null },
-  reschedule: { title: 'Change what is scheduled', card },
-  unschedule: { title: 'Remove something scheduled', card },
+  schedule: card,
+  schedules: null,
+  reschedule: card,
+  unschedule: card,
 };

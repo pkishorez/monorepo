@@ -46,6 +46,7 @@ import {
   placeAt,
   placeInstead,
   releaseOf,
+  shownAgents,
   shownChat,
   shownComputer,
   shownDrawer,
@@ -160,7 +161,10 @@ export const Tabs = TabsShape.build({
       const { at, assistant, justClosed } = model;
       if (justClosed === chatId) return { model: { justClosed: null } };
       if (assistant.chatId !== chatId) return {};
-      const closed = { ...assistant, chatId: null, drawer: null };
+      const closed = {
+        ...NOWHERE_YET.assistant,
+        computerId: assistant.computerId,
+      };
       return {
         model: {
           assistant: closed,
@@ -273,6 +277,7 @@ export const Tabs = TabsShape.build({
           shownComputer(self)?.computerId === self.row.computerId
             ? shownChat(self)
             : null,
+        agents: shownAgents(self),
         sending: self.model.sending,
         justClosed:
           shownComputer(self)?.computerId === self.row.computerId

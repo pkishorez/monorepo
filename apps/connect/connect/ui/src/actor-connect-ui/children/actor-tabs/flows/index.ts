@@ -1,9 +1,19 @@
 import { Flow } from '@kestack/kabuki/fake';
 import {
+  agentsFinish,
+  goesUpToAgent,
+  goesUpToChat,
+  opensAgent,
+  opensAgentInside,
+  startsAgents,
+} from './agents.ts';
+import {
+  album,
   buildJob,
   cleanUp,
   dinner,
   firstHalf,
+  garden,
   secondHalf,
   helper,
   instantWalk,
@@ -62,6 +72,7 @@ import {
 } from './moving.ts';
 import { bar } from './states.ts';
 import { lisbon, manyChats, noChats, noMicrophone } from './openings.ts';
+import { asksForFiles, closesPicture, opensPicture } from './files.ts';
 import {
   asksToSchedule,
   doesNotSchedule,
@@ -95,7 +106,6 @@ import {
   asks,
   leaves,
   leavesItWriting,
-  looksInside,
   opens,
   picks,
   readsOn,
@@ -417,10 +427,29 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     working: Flow.group('Working', {
+      'looks-in': Flow.make(
+        'Claude works with other agents, and you look in on each',
+        [
+          noChats,
+          startsAgents(album),
+          opensAgent(album),
+          opensAgentInside(album),
+          agentsFinish(album),
+          goesUpToAgent(album),
+          goesUpToChat(album),
+          opensPicture(album, { name: 'Picture 2' }),
+          closesPicture(album, { name: 'Picture 2' }),
+        ],
+      ),
+      files: Flow.make('Claude shows a picture, a video and files', [
+        noChats,
+        asksForFiles(garden),
+        opensPicture(garden, { name: 'The garden in May' }),
+        closesPicture(garden, { name: 'The garden in May' }),
+      ]),
       'one-step-fails': Flow.make('Claude runs three things, and one fails', [
         noChats,
         asks(tests),
-        looksInside(tests, { steps: 3, sees: tests.fails }),
       ]),
       'another-agent': Flow.make('Claude asks another agent', [
         noChats,

@@ -109,7 +109,7 @@ export const pausingStory: Lasting = {
   ends: 'That night, its light was on.',
 };
 
-export const tests: Ask & { readonly fails: string } = {
+export const tests: Ask = {
   prompt: 'Are my tests green?',
   about: 'It runs three things, and one fails',
   answer: [
@@ -124,7 +124,6 @@ export const tests: Ask & { readonly fails: string } = {
     { says: 'One test fails: the total is off by one.' },
   ],
   ends: 'One test fails: the total is off by one.',
-  fails: 'pnpm test · didn’t work',
 };
 
 export const helper: Ask = {
@@ -133,6 +132,38 @@ export const helper: Ask = {
   answer: [{ plays: 'subagent' }],
   ends: 'The Haiku subagent replied "banana".',
   unless: [facts.signedOut, facts.chatGpt],
+};
+
+export const album: Ask & { readonly agents: readonly [string, string] } = {
+  prompt: 'Make an album of my garden',
+  about:
+    'It looks at two pictures, then asks an agent, which asks another in turn',
+  answer: [
+    { plays: 'garden-album-begins' },
+    { says: 'Two agents help me.' },
+    { plays: 'garden-album-ends' },
+    { says: 'Your album begins with the roses.' },
+  ],
+  agents: ['Sort the pictures', 'Check the light'],
+  ends: 'Your album begins with the roses.',
+  unless: [facts.signedOut, facts.chatGpt],
+};
+
+export const garden: Ask = {
+  prompt: 'What do I have about the garden?',
+  about: 'It shows a picture, a video, two files, and one that is gone',
+  answer: [
+    {
+      says: [
+        'This is what I found.',
+        '![The garden in May](/Users/ada/Pictures/garden.png)',
+        '![The waves](~/Movies/waves.mp4)',
+        '- [The lease](~/Documents/lease.pdf)\n- [A drawing](~/Documents/drawing.pdf)',
+        'The plan for Monday is in [your notes](~/Documents/notes.txt).',
+      ].join('\n\n'),
+    },
+  ],
+  ends: 'This is what I found.',
 };
 
 export const buildJob: Endless = {

@@ -1,4 +1,13 @@
-export { linesOf, nameOf } from './lines.ts';
+export {
+  fileSeen,
+  filesToAsk,
+  firstEnd,
+  withEnded,
+  withFailed,
+  withLinks,
+  withWanted,
+} from './files.ts';
+export { linesOf, linesOfAgent, nameOf } from './lines.ts';
 export {
   cardSeen,
   duesIn,
@@ -7,12 +16,13 @@ export {
   liveCard,
   liveCards,
   liveKey,
-  messagesOf,
+  openAgents,
   openWhy,
+  placeWith,
   promptSent,
   ranLine,
   shownFrom,
 } from './selectors.ts';
 export type { Line, QuestionItem } from './lines.ts';
 export type { OwnCard } from './own-tools.ts';
-export type { CardSeen, ShownFrom } from './selectors.ts';
+export type { CardSeen, OpenAgent, ShownFrom } from './selectors.ts';

@@ -36,6 +36,7 @@ const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
     apps: [],
     isPrimary: true,
     chatId,
+    agents: [],
     sending: null,
     justClosed: null,
   };

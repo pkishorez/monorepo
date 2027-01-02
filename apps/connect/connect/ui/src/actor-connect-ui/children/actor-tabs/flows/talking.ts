@@ -232,14 +232,3 @@ export const seesWaiting = (question: Question) =>
     gives: [facts.question(question)],
     ends: [facts.busy(question)],
   });
-
-export const looksInside = (
-  ask: Ask,
-  { steps, sees }: { readonly steps: number; readonly sees: string },
-) =>
-  inChat(ask).step(`Looks at the ${steps} steps it took`, {
-    do: [press(`${steps} steps`)],
-    see: [text(sees)],
-    unless: [facts.busy(ask)],
-    gives: [`the steps in “${ask.prompt}”`],
-  });

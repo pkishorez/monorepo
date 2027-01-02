@@ -203,6 +203,10 @@ describe('Tabs', () => {
         { ...chat, chatId: null, drawer: 'Model' },
         '/assistant/ada-mini/chats/uses',
       ],
+      [
+        { ...chat, agents: ['an-agent', 'one-it-asked'] },
+        '/assistant/ada-mini/chats/a-chat/agents/an-agent~one-it-asked',
+      ],
       [todos, '/apps/todos'],
       [milk, '/apps/todos/ada-mini/Todos/milk'],
     ];
@@ -227,6 +231,11 @@ describe('Tabs', () => {
       '/',
       '/assistant/ada-mini',
       '/assistant/ada-mini/chats/a-chat',
+    ]);
+    expect(trailTo({ ...chat, agents: ['a', 'b'] }).slice(-3)).toEqual([
+      '/assistant/ada-mini/chats/a-chat',
+      '/assistant/ada-mini/chats/a-chat/agents/a',
+      '/assistant/ada-mini/chats/a-chat/agents/a~b',
     ]);
   });
 

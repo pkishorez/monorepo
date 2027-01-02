@@ -1,4 +1,4 @@
-import { Schema } from 'effect';
+import { Array, Schema } from 'effect';
 import { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 
 export const ThingOrNone = Schema.NullOr(Thing).annotate({
@@ -12,6 +12,7 @@ export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   computerId: Schema.NullOr(Schema.String),
   chatId: Schema.NullOr(Schema.String),
   drawer: Schema.NullOr(Schema.Literals(['Model', 'Apps'])),
+  agents: Schema.optionalKey(Schema.NonEmptyArray(Schema.String)),
 });
 
 export const Place = Schema.Union([
@@ -71,6 +72,13 @@ export const Place = Schema.Union([
     {
       _tag: 'Assistant',
       computerId: 'ada-macbook',
+      chatId: 'a-chat',
+      drawer: null,
+      agents: ['an-agent', 'one-it-asked'],
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
       chatId: null,
       drawer: 'Model',
     },
@@ -94,8 +102,11 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, the drawer with the model that chat or a new one uses or the Apps it may use, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, what an agent in that chat did and the agents that one asked in turn, the drawer with the model that chat or a new one uses or the Apps it may use, or an App, perhaps on one thing of it.',
 });
+
+export const withAgents = (agents: ReadonlyArray<string>) =>
+  Array.isReadonlyArrayNonEmpty(agents) ? { agents } : {};
 
 export const placeAbove = (at: Place): Place => {
   if (at._tag === 'Models' && at.agent !== null)
@@ -106,6 +117,10 @@ export const placeAbove = (at: Place): Place => {
     return { ...at, drawer: 'Model' };
   if (at._tag === 'Assistant' && at.drawer !== null)
     return { ...at, drawer: null };
+  if (at._tag === 'Assistant' && at.agents !== undefined) {
+    const { agents, ...chat } = at;
+    return { ...chat, ...withAgents(agents.slice(0, -1)) };
+  }
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
   if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };

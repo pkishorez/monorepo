@@ -107,6 +107,7 @@ export const AssistantShape = Actor.define('Assistant', {
     apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
     chatId: Schema.NullOr(Schema.String),
+    agents: Schema.Array(Schema.String),
     sending: Schema.NullOr(Sending),
     justClosed: Schema.NullOr(Schema.String),
   },

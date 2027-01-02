@@ -17,6 +17,9 @@
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
 - A chat opens at its end and scrolls without a jump, however long it is. What you send glides to the middle and its answer is followed until you scroll, and a round button brings you back down, with a dot when there is something new.
+- What the Assistant does is one line, how many steps and how long, that counts up while it works. The pictures it looked at are in a row under it.
+- An agent that the Assistant asks for help is a row of its own. Press it to see all it says and does, live, and an agent that one asked in turn. Back goes up one, to where you were.
+- The Assistant shows pictures, videos and files of its Computer right in the chat, on any device. What is not there any more says so.
 - Each account shows the real logo of its provider.
 - Beside a chat's field is its model, by its name and its account's mark. It opens your favourites on all your Computers, grouped by Computer, with a tab for each account and its models, where a star keeps one. Each tab says how much of that plan is left and when it is full again, and each favourite how much its account has left, asked anew each time you open it. A chat keeps what it has.
 - Under the models is which Apps the Assistant may use in that chat, each with a switch. All are on, also one you add later. It can be changed at any time, and counts from the next message.

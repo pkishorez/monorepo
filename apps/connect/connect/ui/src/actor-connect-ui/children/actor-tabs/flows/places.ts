@@ -42,7 +42,21 @@ export const inChat = (chat: Chat) =>
   Flow.place(
     Assistant,
     `the chat “${chat.prompt}”`,
-    (self) => openChat(self)?.title === chat.prompt,
+    (self) =>
+      openChat(self)?.title === chat.prompt && self.props.agents.length === 0,
+  );
+
+export const inAgent = (
+  chat: Chat,
+  name: string,
+  { level }: { readonly level: number },
+) =>
+  Flow.place(
+    Assistant,
+    `what “${name}” does in “${chat.prompt}”`,
+    (self) =>
+      openChat(self)?.title === chat.prompt &&
+      self.props.agents.length === level,
   );
 
 export const whileWriting = (chat: Chat) =>

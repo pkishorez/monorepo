@@ -1,11 +1,12 @@
 import { momentLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { fileUrl } from '@kestack/connect-sdk/contract';
 import { view } from '@kestack/ai-toolkit/projection';
-import type { Message } from '@kestack/ai-toolkit/projection';
+import type { Chat, ChatAgent, Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { appOn, appServer } from '../../../../../../../shared/index.ts';
+import { withAgents } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isBegun, linesOf, nameOf, promptKey } from './lines.ts';
+import { isBegun, linesOf, linesOfAgent, nameOf, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
 
 type Self = InstanceOf<typeof ChatShape>;
@@ -42,35 +43,99 @@ const promptIdsIn = ({
   );
 };
 
+const viewCache = new WeakMap<object, Chat>();
+
+const viewIn = ({ data }: Pick<Self, 'data'>): Chat => {
+  const read = data.messages.value;
+  const known = viewCache.get(read);
+  if (known !== undefined) return known;
+  const seen = view(messagesOf({ data }));
+  viewCache.set(read, seen);
+  return seen;
+};
+
 interface Drawn {
   readonly chat: Self['props']['chat'];
-  readonly apps: Self['props']['apps'];
   readonly unsent: Self['props']['unsent'];
   readonly lines: ReadonlyArray<Line>;
 }
 
-const linesCache = new WeakMap<object, Drawn>();
+const linesCache = new WeakMap<Chat, Drawn>();
 
 export const linesIn = ({
   data,
-  props: { chat, apps, unsent },
+  props: { chat, unsent },
 }: Pick<Self, 'data' | 'props'>): ReadonlyArray<Line> => {
   if (chat === null) return [];
-  const read = data.messages.value;
-  const known = linesCache.get(read);
-  if (known?.chat === chat && known.apps === apps && known.unsent === unsent)
-    return known.lines;
+  const seen = viewIn({ data });
+  const known = linesCache.get(seen);
+  if (known?.chat === chat && known.unsent === unsent) return known.lines;
   const lines = linesOf(
-    view(messagesOf({ data })),
+    seen,
     chat,
-    apps,
     duesIn({ data }),
     unsent,
     promptIdsIn({ data }),
   );
-  linesCache.set(read, { chat, apps, unsent, lines });
+  linesCache.set(seen, { chat, unsent, lines });
   return lines;
 };
+
+interface DrawnAgent {
+  readonly agents: Chat['agents'];
+  readonly lines: ReadonlyArray<Line>;
+}
+
+const agentCache = new WeakMap<ChatAgent, DrawnAgent>();
+
+const linesInAgent = (
+  self: Pick<Self, 'data'>,
+  id: string,
+): ReadonlyArray<Line> => {
+  const { agents } = viewIn(self);
+  const agent = agents[id];
+  if (agent === undefined) return [];
+  const known = agentCache.get(agent);
+  if (known?.agents === agents) return known.lines;
+  const lines = linesOfAgent(agent, agents);
+  agentCache.set(agent, { agents, lines });
+  return lines;
+};
+
+type AgentLine = Extract<Line, { readonly kind: 'Agent' }>;
+
+const isLineFor =
+  (id: string) =>
+  (line: Line): line is AgentLine =>
+    line.kind === 'Agent' && line.agent === id;
+
+export const openAgents = (self: Pick<Self, 'data' | 'props'>) => {
+  const { agents } = self.props;
+  return agents.map((id, level) => {
+    const above = agents[level - 1];
+    const around =
+      above === undefined ? linesIn(self) : linesInAgent(self, above);
+    return {
+      id,
+      about: around.find(isLineFor(id)) ?? null,
+      lines: linesInAgent(self, id),
+    };
+  });
+};
+
+export type OpenAgent = ReturnType<typeof openAgents>[number];
+
+export const placeWith = (
+  { props: { computer, chatId } }: Pick<Self, 'props'>,
+  agents: ReadonlyArray<string>,
+) =>
+  ({
+    _tag: 'Assistant',
+    computerId: computer.computerId,
+    chatId,
+    drawer: null,
+    ...withAgents(agents),
+  }) as const;
 
 const LATE = 5 * 60 * 1000;
 
@@ -106,7 +171,9 @@ export const liveCard = (self: Pick<Self, 'props' | 'model'>, line: Line) => {
 };
 
 export const liveCards = (self: Pick<Self, 'data' | 'props' | 'model'>) =>
-  linesIn(self).flatMap((line) => liveCard(self, line) ?? []);
+  [linesIn(self), ...openAgents(self).map(({ lines }) => lines)].flatMap(
+    (lines) => lines.flatMap((line) => liveCard(self, line) ?? []),
+  );
 
 export const liveKey = ({
   place,
@@ -190,7 +257,7 @@ export const promptSent = (
   self: Pick<Self, 'data' | 'props'>,
   promptId: string,
 ) => {
-  const { items } = view(messagesOf(self));
+  const { items } = viewIn(self);
   const promptIds = promptIdsIn(self);
   const waiting = (self.props.chat?.prompts ?? []).filter(
     (prompt) =>

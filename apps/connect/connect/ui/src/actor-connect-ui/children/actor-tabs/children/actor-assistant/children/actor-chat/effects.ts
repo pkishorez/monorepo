@@ -1,4 +1,4 @@
-import { Effect, Option, Schema, Stream } from 'effect';
+import { Clock, Effect, Option, Schedule, Schema, Stream } from 'effect';
 import { ReplySchema } from '@kestack/ai-toolkit/projection';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import { Command } from '@kestack/kabuki';
@@ -8,7 +8,7 @@ import { CardPage } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import type { ChatShape } from './shape.ts';
-import { liveCards, liveKey } from './shared/index.ts';
+import { filesToAsk, liveCards, liveKey } from './shared/index.ts';
 
 interface Failed {
   readonly message: string;
@@ -49,6 +49,43 @@ export const answerChat = Command.make('answerChat', {
       }),
     ),
 });
+
+const TOGETHER = '40 millis';
+
+const ASK_AGAIN = Schedule.min([
+  Schedule.exponential('1 second'),
+  Schedule.spaced('30 seconds'),
+]);
+
+export const askLinks = (self: SelfOf<typeof ChatShape>) =>
+  Effect.gen(function* () {
+    yield* Effect.sleep(TOGETHER);
+    const now = yield* self.get;
+    const asked = filesToAsk(now);
+    if (asked === null) return;
+    const { at, of } = asked;
+    const { chats } = yield* ConnectServer;
+    const links = yield* chats.links(at, now.props.chatId, of);
+    yield* self.send({
+      _tag: 'Linked',
+      askedWith: at.key,
+      of,
+      links: links.map(
+        (link) =>
+          link && {
+            ...link,
+            address: new URL(link.address, at.address).href,
+          },
+      ),
+    });
+  }).pipe(Effect.retry(ASK_AGAIN), Effect.ignoreCause({ log: true }));
+
+export const endLinks = (self: SelfOf<typeof ChatShape>, until: number) =>
+  Effect.gen(function* () {
+    const now = yield* Clock.currentTimeMillis;
+    yield* Effect.sleep(Math.max(0, until - now));
+    yield* self.send({ _tag: 'LinksEnded', until });
+  });
 
 const readShown = Schema.decodeUnknownOption(ShownCards);
 

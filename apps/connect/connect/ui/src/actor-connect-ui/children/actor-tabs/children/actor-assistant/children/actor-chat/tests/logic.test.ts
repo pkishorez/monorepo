@@ -8,7 +8,14 @@ import type {
 import type { Connection } from '../../../../../../../shared/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
 import { Chat } from '../index.ts';
-import { duesIn, linesOf, ranLine, shownFrom } from '../shared/index.ts';
+import {
+  duesIn,
+  fileSeen,
+  linesOf,
+  linesOfAgent,
+  ranLine,
+  shownFrom,
+} from '../shared/index.ts';
 
 const CLAUDE: AgentSeen = {
   agentId: 'claude',
@@ -87,6 +94,7 @@ const props = (
     },
   ],
   chatId: 'a-chat',
+  agents: [],
   chat: seen,
   agent: CLAUDE as AgentSeen | null,
   sending: null as string | null,
@@ -226,6 +234,53 @@ describe('Chat', () => {
     expect(s.model.refused).toBeNull();
   });
 
+  it('asks for what is missing together, and again once with each start of Connect, when a link fails or ends', () => {
+    const s = start();
+    const link = {
+      address: 'https://ada-mini.test/a',
+      until: 100,
+      name: 'garden.png',
+      mediaType: 'image/png',
+      bytes: 10,
+    };
+    const asks = () => s.running.filter(({ name }) => name === 'links').length;
+    const linked = (askedWith: string) =>
+      s.send({
+        _tag: 'Linked',
+        askedWith,
+        of: ['a.png', 'b.pdf'],
+        links: [link, null],
+      });
+    const failed = () =>
+      s.send({ _tag: 'LinkFailed', of: 'a.png', address: link.address });
+    const seen = (of: string) => fileSeen(s.model, of);
+    s.send({ _tag: 'LinkWanted', of: 'a.png' });
+    s.send({ _tag: 'LinkWanted', of: 'b.pdf' });
+    expect(asks()).toBe(1);
+    expect(seen('b.pdf')).toMatchObject({ address: null, isGone: false });
+    linked('one');
+    expect(asks()).toBe(0);
+    expect(seen('a.png')).toMatchObject({
+      kind: 'picture',
+      address: link.address,
+    });
+    expect(seen('b.pdf')).toMatchObject({ kind: 'file', isGone: true });
+
+    failed();
+    expect(seen('a.png')).toMatchObject({ address: null, isGone: false });
+    expect(asks()).toBe(1);
+    linked('one');
+    failed();
+    expect(seen('a.png').kind).toBe('file');
+    expect(asks()).toBe(0);
+
+    s.send({ _tag: 'LinksEnded', until: 100 });
+    expect(asks()).toBe(1);
+    expect(seen('a.png').address).toBe(link.address);
+    linked('before');
+    expect(asks()).toBe(1);
+  });
+
   it('is Stopping only while it stops something, in Stories of 3 steps, as what it is asked grows without end', () => {
     Story.explore(
       Chat,
@@ -288,45 +343,123 @@ const lines = (
   agents: Talk['agents'] = {},
   dues: ReadonlyMap<string, number> = new Map(),
   unsent: ReadonlyArray<Unsent> = [],
-) =>
-  linesOf(
-    { items, agents },
-    { ...chat(), ...seen },
-    props().apps,
-    dues,
-    unsent,
-  );
+) => linesOf({ items, agents }, { ...chat(), ...seen }, dues, unsent);
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
 
 describe('what a chat shows', () => {
-  it('folds what the agent did between two things it said', () => {
-    const shown = lines([
-      prompt('p', 'Go'),
-      read('a.txt', 'completed'),
-      text('t', 'Hm', true),
-      read('b.txt', 'failed'),
-      text('r', 'Done'),
-      read('c.txt', 'completed'),
-      end('completed'),
-    ]);
-    expect(shown.map(({ kind }) => kind)).toEqual([
-      'Said',
-      'Steps',
-      'Reply',
-      'Steps',
-    ]);
-    expect(shown[1]).toMatchObject({
-      steps: [
-        { title: 'Read a.txt', isFailed: false },
-        { title: 'Read b.txt', isFailed: true },
-      ],
+  const later = (item: ChatItem, seconds: number): ChatItem => ({
+    ...item,
+    at: seconds * 1000,
+  });
+
+  it('counts what the agent did between two things it said, and how long it took', () => {
+    const shot = (id: string) => ({
+      ...read(id, 'completed'),
+      result: {
+        type: 'result' as const,
+        call: id,
+        output: '',
+        truncated: false,
+        error: false,
+        images: [
+          { type: 'image' as const, mediaType: 'image/png', path: `${id}/0` },
+        ],
+      },
     });
+    const done = [
+      later(prompt('p', 'Go'), 1),
+      later(shot('a'), 2),
+      later(text('t', 'Hm', true), 4),
+      later(read('b.txt', 'failed'), 5),
+      later(text('r', 'Done'), 9),
+      later(shot('c'), 10),
+    ];
+    const first = {
+      kind: 'Steps',
+      count: 2,
+      since: 2000,
+      until: 9000,
+      pictures: ['a/0'],
+    };
+    const counting = { kind: 'Steps', count: 1, since: 10_000, until: null };
+    for (const status of ['Working', 'Waiting'] as const)
+      expect(lines(done, { status })).toMatchObject([
+        { kind: 'Said' },
+        first,
+        { kind: 'Reply' },
+        counting,
+      ]);
+    expect(lines([...done, later(end('completed'), 12)])).toMatchObject([
+      { kind: 'Said' },
+      first,
+      { kind: 'Reply' },
+      { ...counting, until: 12_000, pictures: ['c/0'] },
+    ]);
+  });
+
+  it('has a row for each agent that helps, between the steps around it, and its own lines', () => {
+    const asked = (id: string, agent?: string): ChatItem => ({
+      ...at(id),
+      type: 'tool',
+      status: 'running',
+      tool: {
+        type: 'tool',
+        id,
+        name: 'Agent',
+        title: 'Look',
+        kind: 'agent',
+        prompt: '',
+      },
+      ...(agent === undefined ? {} : { agent }),
+    });
+    const agents: Talk['agents'] = {
+      one: {
+        id: 'one',
+        parent: null,
+        status: 'completed',
+        ended: 40,
+        title: 'Find it',
+        prompt: 'Find the garden',
+        items: [read('x', 'completed'), asked('inside', 'two')],
+      },
+      two: { id: 'two', parent: 'one', status: 'running', items: [] },
+    };
+    expect(
+      lines(
+        [read('a', 'completed'), asked('1', 'one'), asked('2')],
+        { status: 'Working' },
+        agents,
+      ),
+    ).toMatchObject([
+      { kind: 'Steps', count: 1, until: 10 },
+      {
+        kind: 'Agent',
+        agent: 'one',
+        name: 'Find it',
+        status: 'done',
+        until: 40,
+      },
+      {
+        kind: 'Agent',
+        agent: null,
+        name: 'Look',
+        status: 'working',
+        until: null,
+      },
+    ]);
+    expect(linesOfAgent(agents['one']!, agents)).toMatchObject([
+      { kind: 'Said', text: 'Find the garden' },
+      { kind: 'Steps', count: 1 },
+      { kind: 'Agent', agent: 'two', status: 'working' },
+    ]);
+    expect(linesOfAgent(agents['two']!, agents)).toMatchObject([
+      { kind: 'Doing' },
+    ]);
   });
 
   it('gives every line that did not change as the same object, while a reply grows', () => {
-    const { apps } = props();
     const begun: ReadonlyArray<ChatItem> = [
       prompt('p', 'Go'),
       read('a.txt', 'completed'),
@@ -338,7 +471,6 @@ describe('what a chat shows', () => {
       linesOf(
         { items: [...begun, text('s', reply)], agents: {} },
         { ...chat(), status: 'Working' },
-        apps,
         new Map(),
         [],
       );
@@ -392,7 +524,7 @@ describe('what a chat shows', () => {
     ).toMatchObject({ kind: 'Doing', text: 'Starting…', since: 5 });
     expect(
       lines([prompt('p', 'Go'), read('a.txt', 'running')], working).at(-1),
-    ).toMatchObject({ kind: 'Doing', text: 'Read a.txt' });
+    ).toMatchObject({ kind: 'Steps', until: null });
     expect(
       lines([prompt('p', 'Go'), text('t', 'Hm', true)], working).at(-1),
     ).toMatchObject({ kind: 'Doing', text: 'Thinking…' });
@@ -439,35 +571,6 @@ describe('what a chat shows', () => {
     ]);
   });
 
-  it('names an App’s tool as a person would, and leaves any other as it is', () => {
-    const tool = (name: string, server = 'connect'): ChatItem => ({
-      ...at(name),
-      type: 'tool',
-      status: 'running',
-      tool: {
-        type: 'tool',
-        id: name,
-        name,
-        title: `${server}: ${name}`,
-        kind: 'mcp',
-        server,
-        tool: name,
-        input: {},
-      },
-    });
-    const titleOf = (name: string, server?: string) =>
-      lines([tool(name, server)], { status: 'Working' }).at(-1);
-    expect(titleOf('todos_list_todos')).toMatchObject({
-      text: 'Todos: list todos',
-    });
-    expect(titleOf('notes_find')).toMatchObject({
-      text: 'connect: notes_find',
-    });
-    expect(titleOf('todos_sync', 'mine')).toMatchObject({
-      text: 'mine: todos_sync',
-    });
-  });
-
   it('ends with what waits for a yes or no, and says nothing is being done', () => {
     const ask = DELETE;
     expect(
@@ -504,7 +607,6 @@ describe('what a chat shows', () => {
     const shown = linesOf(
       { items: [prompt('p', '')], agents: {} },
       { ...chat('Working'), prompts: [asked('one'), asked('two')] },
-      [],
       new Map(),
       [],
       new Map([['p', 'one']]),
@@ -678,23 +780,14 @@ describe('what a chat shows', () => {
     });
   });
 
-  it('shows a step in plain words when nothing came of it', () => {
+  it('counts a tool of its own as a step when nothing came of it', () => {
     expect(
       lines([
         own('1', 'schedule', planned('a', '09:00'), 'failed'),
         own('2', 'remember', { what: 'else' }),
         own('3', 'schedules', []),
       ]),
-    ).toMatchObject([
-      {
-        kind: 'Steps',
-        steps: [
-          { title: 'Schedule something', isFailed: true },
-          { title: 'Remember something', isFailed: false },
-          { title: 'Look at what is scheduled', isFailed: false },
-        ],
-      },
-    ]);
+    ).toMatchObject([{ kind: 'Steps', count: 3 }]);
   });
 
   it('shows what it did by itself as a run, before and after it began', () => {

@@ -218,6 +218,7 @@ export const Assistant = AssistantShape.build({
           computers: self.props.computers,
           apps: self.props.apps,
           chatId: self.row,
+          agents: self.row === self.props.chatId ? self.props.agents : [],
           chat,
           agent: chat === null ? null : agentOf(self, chat.agentId),
           sending:

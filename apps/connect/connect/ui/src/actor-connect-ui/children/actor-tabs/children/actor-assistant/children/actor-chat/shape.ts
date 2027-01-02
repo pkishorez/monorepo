@@ -3,6 +3,7 @@ import { ReplySchema } from '@kestack/ai-toolkit/projection';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import { ShownCards } from '@kestack/connect-contracts/cards';
+import { ChatLink } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import {
   AddAskedApp,
   AgentSeen,
@@ -45,6 +46,16 @@ const CardPlace = Schema.String.annotate({
   examples: ['small card a-call in a-chat'],
 });
 
+const ShownPath = Schema.String.annotate({ examples: ['~/garden.png'] });
+
+const A_LINK = {
+  address: 'https://ada-mini.test/garden.png',
+  until: 100,
+  name: 'garden.png',
+  mediaType: 'image/png',
+  bytes: 10,
+} as const;
+
 export const ChatShape = Actor.define('Chat', {
   description:
     'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
@@ -62,6 +73,7 @@ export const ChatShape = Actor.define('Chat', {
     computers: Schema.Array(Computer),
     apps: Schema.Array(YourApp),
     chatId: Schema.String,
+    agents: Schema.Array(Schema.String),
     chat: Schema.NullOr(ChatSeen),
     agent: Schema.NullOr(AgentSeen),
     sending: Schema.NullOr(PromptId),
@@ -85,6 +97,15 @@ export const ChatShape = Actor.define('Chat', {
       Schema.Struct({
         height: Schema.NullOr(Schema.Finite),
         shown: Schema.NullOr(ShownCards),
+      }),
+    ),
+    files: Schema.Record(
+      Schema.String,
+      Schema.Struct({
+        link: Schema.NullOr(ChatLink),
+        askedWith: Schema.NullOr(Schema.String),
+        failedWith: Schema.NullOr(Schema.String),
+        isBroken: Schema.Boolean,
       }),
     ),
   },
@@ -165,6 +186,21 @@ export const ChatShape = Actor.define('Chat', {
         examples: [{ collection: 'Todos', cards: [], rows: [] }],
       }),
     },
+    LinkWanted: { of: ShownPath },
+    Linked: {
+      askedWith: Schema.String.annotate({ examples: ['one'] }),
+      of: Schema.Array(Schema.String).annotate({
+        examples: [['~/garden.png']],
+      }),
+      links: Schema.Array(Schema.NullOr(ChatLink)).annotate({
+        examples: [[null], [A_LINK]],
+      }),
+    },
+    LinkFailed: {
+      of: ShownPath,
+      address: Schema.String.annotate({ examples: [A_LINK.address] }),
+    },
+    LinksEnded: { until: Schema.Number.annotate({ examples: [1, 100] }) },
     Sent: { promptId: PromptId },
     Stopped: {},
     NotStopped: { why: Why },

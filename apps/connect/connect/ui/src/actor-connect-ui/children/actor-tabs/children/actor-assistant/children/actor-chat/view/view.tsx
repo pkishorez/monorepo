@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { EllipsisIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import { Transcript, Writing } from '@kestack/web-platform/ui/blocks/chat';
+import { Writing } from '@kestack/web-platform/ui/blocks/chat';
 import {
   Header,
   HeaderActions,
@@ -20,7 +20,6 @@ import {
   MenuContent,
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
-import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
 import { about } from '../../../../../shared/index.ts';
 import {
@@ -31,12 +30,13 @@ import {
 } from '../../../../../view/shared/index.ts';
 import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isRunning, linesIn, liveCard, openWhy } from '../shared/index.ts';
-import type { Line } from '../shared/index.ts';
+import { isRunning, linesIn, openAgents, openWhy } from '../shared/index.ts';
+import { Agents } from './agents.tsx';
 import type { Picked } from './asked.tsx';
-import { ChatLine } from './chat-line.tsx';
+import { Conversation, LoadingLines } from './conversation.tsx';
+import { FilesShown } from './files.tsx';
 
-const keyOf = ({ key }: Line) => key;
+const NOT_WITHIN: ReadonlyArray<string> = [];
 
 export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const { root, state, model, props, data, send } = self;
@@ -47,105 +47,97 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const lines = linesIn(self);
   const isHere = reachOf(props) !== null;
   const away = awayLine(props.connections, computer);
-  const draw = useCallback(
-    (line: Line) => (
-      <ChatLine
-        line={line}
-        self={{ props, model, send }}
-        isHere={isHere}
-        picked={picked}
-        onPick={(request, picks) =>
-          setPicked((before) => ({ ...before, [request]: picks }))
-        }
-      />
-    ),
-    [props, model, send, isHere, picked],
+  const onPick = useCallback(
+    (request: string, picks: Picked) =>
+      setPicked((before) => ({ ...before, [request]: picks })),
+    [],
   );
+  const talk = { self, isHere, picked, onPick };
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (
     <div {...root} className="contents">
-      <Trail>
-        <TrailScreen name={title}>
-          <Page
-            scroll={false}
-            header={
-              <Header>
-                <TrailBack label="Back to your chats" />
-                <HeaderTitle subtitle={away}>{title}</HeaderTitle>
-                {chat !== null && (
-                  <HeaderActions>
-                    <SavingMark
-                      about={about.chat(computer.computerId, props.chatId)}
-                      name={title}
-                    />
-                    <Menu>
-                      <MenuTrigger
-                        render={
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="More for this chat"
+      <FilesShown files={model.files} send={send}>
+        <Trail>
+          <TrailScreen name={title}>
+            <Page
+              scroll={false}
+              header={
+                <Header>
+                  <TrailBack label="Back to your chats" />
+                  <HeaderTitle subtitle={away}>{title}</HeaderTitle>
+                  {chat !== null && (
+                    <HeaderActions>
+                      <SavingMark
+                        about={about.chat(computer.computerId, props.chatId)}
+                        name={title}
+                      />
+                      <Menu>
+                        <MenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label="More for this chat"
+                            />
+                          }
+                        >
+                          <EllipsisIcon aria-hidden />
+                        </MenuTrigger>
+                        <MenuContent align="end">
+                          <ChatActions
+                            isOff={props.unsent.length > 0}
+                            onRename={() => setNaming(true)}
+                            onRemove={() => send({ _tag: 'RemoveAsked' })}
                           />
-                        }
+                        </MenuContent>
+                      </Menu>
+                    </HeaderActions>
+                  )}
+                </Header>
+              }
+            >
+              {chat === null && !isComing ? (
+                <p className="mx-auto w-full max-w-3xl px-4 pt-4 text-body text-pretty text-muted-foreground md:px-8">
+                  This chat isn’t on {computer.name} any more.
+                </p>
+              ) : lines.length === 0 && read._tag === 'Pending' ? (
+                <LoadingLines />
+              ) : (
+                <Conversation
+                  {...talk}
+                  within={NOT_WITHIN}
+                  lines={lines}
+                  pinned={model.pinned}
+                  label={title}
+                />
+              )}
+              {chat !== null && (
+                <>
+                  {problem !== null && (
+                    <AboveComposer>
+                      <p
+                        role="alert"
+                        className="text-label text-pretty text-destructive"
                       >
-                        <EllipsisIcon aria-hidden />
-                      </MenuTrigger>
-                      <MenuContent align="end">
-                        <ChatActions
-                          isOff={props.unsent.length > 0}
-                          onRename={() => setNaming(true)}
-                          onRemove={() => send({ _tag: 'RemoveAsked' })}
-                        />
-                      </MenuContent>
-                    </Menu>
-                  </HeaderActions>
-                )}
-              </Header>
-            }
-          >
-            {chat === null && !isComing ? (
-              <p className="mx-auto w-full max-w-3xl px-4 pt-4 text-body text-pretty text-muted-foreground md:px-8">
-                This chat isn’t on {computer.name} any more.
-              </p>
-            ) : lines.length === 0 && read._tag === 'Pending' ? (
-              <LoadingLines />
-            ) : (
-              <Transcript
-                id={`${computer.computerId} ${props.chatId}`}
-                items={lines}
-                keyOf={keyOf}
-                pinned={model.pinned}
-                keeps={(line) => liveCard(self, line) !== null}
-                label={title}
-              >
-                {draw}
-              </Transcript>
-            )}
-            {chat !== null && (
-              <>
-                {problem !== null && (
-                  <AboveComposer>
-                    <p
-                      role="alert"
-                      className="text-label text-pretty text-destructive"
-                    >
-                      {problem}
-                    </p>
-                  </AboveComposer>
-                )}
-                {isRunning(props) && isHere && (
-                  <Working
-                    isStopping={state._tag === 'Stopping'}
-                    onStop={() => send({ _tag: 'StopAsked' })}
-                  />
-                )}
-                <ComposerSlot chatId={props.chatId} />
-              </>
-            )}
-          </Page>
-        </TrailScreen>
-      </Trail>
+                        {problem}
+                      </p>
+                    </AboveComposer>
+                  )}
+                  {isRunning(props) && isHere && (
+                    <Working
+                      isStopping={state._tag === 'Stopping'}
+                      onStop={() => send({ _tag: 'StopAsked' })}
+                    />
+                  )}
+                  <ComposerSlot chatId={props.chatId} />
+                </>
+              )}
+            </Page>
+          </TrailScreen>
+          <Agents {...talk} open={openAgents(self)} level={0} />
+        </Trail>
+      </FilesShown>
       <NotSaved
         change={openWhy(self)}
         onClose={() => send({ _tag: 'WhyClosed' })}
@@ -159,19 +151,6 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
         onClose={() => setNaming(false)}
         onRename={(name) => send({ _tag: 'RenameAsked', title: name })}
       />
-    </div>
-  );
-}
-
-function LoadingLines() {
-  return (
-    <div
-      aria-hidden
-      className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col gap-4 px-4 pt-4 md:px-8"
-    >
-      <Skeleton className="ml-auto h-11 w-48 rounded-3xl" />
-      <Skeleton className="h-4 w-full max-w-md" />
-      <Skeleton className="h-4 w-full max-w-sm" />
     </div>
   );
 }

@@ -6,9 +6,26 @@ import {
   SentMessages,
 } from '../../../../../../../replica/index.ts';
 import { onComputer, there } from '../../../../shared/index.ts';
-import { answerChat, showCard, stopChat } from './effects.ts';
+import {
+  answerChat,
+  askLinks,
+  endLinks,
+  showCard,
+  stopChat,
+} from './effects.ts';
 import { ChatShape } from './shape.ts';
-import { isRunning, liveCards, liveKey, promptSent } from './shared/index.ts';
+import {
+  filesToAsk,
+  firstEnd,
+  isRunning,
+  liveCards,
+  liveKey,
+  promptSent,
+  withEnded,
+  withFailed,
+  withLinks,
+  withWanted,
+} from './shared/index.ts';
 import { Body } from './view/index.ts';
 
 const CHANGED = {
@@ -27,6 +44,7 @@ export const Chat = ChatShape.build({
       whyOpen: null,
       placed: [],
       cards: {},
+      files: {},
     },
     state: { _tag: 'Still' },
   }),
@@ -137,6 +155,18 @@ export const Chat = ChatShape.build({
         },
       },
     }),
+    LinkWanted: ({ of }, { model: { files } }) => ({
+      model: { files: withWanted(files, of) },
+    }),
+    Linked: ({ askedWith, of, links }, { model: { files } }) => ({
+      model: { files: withLinks(files, askedWith, of, links) },
+    }),
+    LinkFailed: ({ of, address }, { model: { files } }) => ({
+      model: { files: withFailed(files, of, address) },
+    }),
+    LinksEnded: ({ until }, { model: { files } }) => ({
+      model: { files: withEnded(files, until) },
+    }),
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
@@ -169,6 +199,20 @@ export const Chat = ChatShape.build({
           .filter(({ place }) => self.model.placed.includes(place))
           .map(liveKey),
       run: showCard,
+    },
+    links: {
+      each: (self) => {
+        const asked = filesToAsk(self);
+        return asked === null ? [] : [`${asked.at.key} ${asked.of[0]}`];
+      },
+      run: askLinks,
+    },
+    linksEnd: {
+      each: (self) => {
+        const until = firstEnd(self);
+        return until === null ? [] : [`${until}`];
+      },
+      run: (self, until) => endLinks(self, Number(until)),
     },
   },
   states: {

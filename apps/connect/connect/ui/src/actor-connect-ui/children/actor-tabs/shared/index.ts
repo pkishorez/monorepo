@@ -2,6 +2,7 @@ export { addressOf, placeAt, trailTo } from './address.ts';
 export {
   closedBy,
   isPrimary,
+  shownAgents,
   shownChat,
   shownComputer,
   shownDrawer,
@@ -74,6 +75,7 @@ export {
   placeAbove,
   ThingOrNone,
   Went,
+  withAgents,
 } from './place.ts';
 export { onComputer, there } from './there.ts';
 export {

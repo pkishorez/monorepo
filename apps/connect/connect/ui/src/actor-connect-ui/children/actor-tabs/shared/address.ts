@@ -1,6 +1,8 @@
 import { Route, Router } from '@kestack/kabuki/routing';
-import { placeAbove } from './place.ts';
+import { placeAbove, withAgents } from './place.ts';
 import type { Place } from './place.ts';
+
+const BETWEEN_AGENTS = '~';
 
 const routes = Router.define({
   Computers: Route.at('/'),
@@ -28,6 +30,7 @@ const routes = Router.define({
                   Model: Route.at('/uses', {
                     children: { Apps: Route.at('/apps') },
                   }),
+                  Agents: Route.at('/agents/:agents'),
                 },
               }),
             },
@@ -67,14 +70,19 @@ const routeTo = (at: Place) => {
         app: at.app,
       });
     case 'Assistant': {
-      const { computerId, chatId, drawer } = at;
+      const { computerId, chatId, drawer, agents } = at;
       if (computerId === null) return routes.Assistant();
       const { On } = routes.Assistant;
       switch (drawer) {
         case null:
-          return chatId === null
-            ? On({ computerId })
-            : On.Chats.Chat({ computerId, chatId });
+          if (chatId === null) return On({ computerId });
+          return agents === undefined
+            ? On.Chats.Chat({ computerId, chatId })
+            : On.Chats.Chat.Agents({
+                computerId,
+                chatId,
+                agents: agents.join(BETWEEN_AGENTS),
+              });
         case 'Model':
           return chatId === null
             ? On.Chats.Model({ computerId })
@@ -128,12 +136,20 @@ export const placeAt = (address: string): Place => {
     case 'Assistant': {
       const inChats = route.child?.child?.child;
       const chat = inChats?._tag === 'Chat' ? inChats : null;
-      const drawer = inChats?._tag === 'Chat' ? inChats.child : inChats;
+      const inChat = chat?.child ?? null;
+      const agents = inChat?._tag === 'Agents' ? inChat.params.agents : null;
+      const drawer =
+        inChats?._tag === 'Model'
+          ? inChats
+          : inChat?._tag === 'Model'
+            ? inChat
+            : null;
       return {
         _tag: 'Assistant',
         computerId: route.child?.params.computerId ?? null,
         chatId: chat?.params.chatId ?? null,
         drawer: drawer?.child?._tag ?? drawer?._tag ?? null,
+        ...withAgents(agents?.split(BETWEEN_AGENTS) ?? []),
       };
     }
     case 'App':

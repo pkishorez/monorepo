@@ -6,6 +6,8 @@ type Tabs = Known & {
   readonly model: { readonly assistant: typeof AssistantPlace.Type };
 };
 
+const NO_AGENTS: ReadonlyArray<string> = [];
+
 export const isPrimary = (
   known: Known,
   { computerId }: { readonly computerId: string },
@@ -43,6 +45,9 @@ const isItsPlace = (tabs: Tabs) => {
 
 export const shownChat = (tabs: Tabs) =>
   isItsPlace(tabs) ? tabs.model.assistant.chatId : null;
+
+export const shownAgents = (tabs: Tabs) =>
+  isItsPlace(tabs) ? (tabs.model.assistant.agents ?? NO_AGENTS) : NO_AGENTS;
 
 export const shownDrawer = (tabs: Tabs) =>
   isItsPlace(tabs) ? tabs.model.assistant.drawer : null;

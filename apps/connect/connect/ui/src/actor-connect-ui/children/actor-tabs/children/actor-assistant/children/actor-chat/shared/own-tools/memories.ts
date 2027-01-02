@@ -7,6 +7,6 @@ const card = cardIn(
 );
 
 export const memoryTools = {
-  remember: { title: 'Remember something', card },
-  forget: { title: 'Forget something', card },
+  remember: card,
+  forget: card,
 };
