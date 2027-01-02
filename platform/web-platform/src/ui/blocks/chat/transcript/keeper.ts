@@ -138,7 +138,7 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
       under = bottom;
       before = index;
     }
-    parts.list.style.paddingBottom = `${Math.max(0, drift + tops[tops.length - 1]! - under)}px`;
+    parts.list.style.minHeight = `${Math.max(0, drift + tops[tops.length - 1]!)}px`;
   };
 
   const keepSpace = (key: string, space: number) => {

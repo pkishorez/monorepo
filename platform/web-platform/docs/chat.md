@@ -83,6 +83,8 @@ in `hold.ts`, with no screen in it, and `keeper.ts` carries it out.
 - The space above a message may depend on the one before it, so the first of
   the drawn ones is never measured: its neighbour is not there. It stands on
   the bottom of its room, where being wrong is out of view.
+- The list always has its full height as a minimum, so it is never shorter
+  while messages are swapped, and the browser never cuts the scroll for it.
 - The browser's own keeping (`overflow-anchor`) is off: Safari has none, and
   two keepers fight.
 - When the view grows, as when the composer under it gets shorter, the

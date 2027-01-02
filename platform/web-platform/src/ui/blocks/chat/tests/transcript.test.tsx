@@ -1,4 +1,5 @@
-import { act } from 'react';
+import { act, useLayoutEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
   afterAll,
@@ -60,7 +61,7 @@ const layout = (scroller: HTMLElement) => {
           boxes.set(item.firstElementChild, { top: y + space, height });
         y += height + space;
       }
-      y += parseFloat(element.style.paddingBottom) || 0;
+      y = Math.max(y, top + (parseFloat(element.style.minHeight) || 0));
     } else if (element === room) y += parseFloat(element.style.height) || 0;
     else y += OLDER_ROW;
     boxes.set(element, { top, height: y - top });
@@ -120,7 +121,12 @@ beforeAll(() => {
     scrollTop: {
       configurable: true,
       get(this: Element) {
-        return scrolls.get(this) ?? 0;
+        const scrolled = scrolls.get(this) ?? 0;
+        if (this.getAttribute('role') !== 'log' || scrolled === 0)
+          return scrolled;
+        const most = Math.max(0, contentHeight(this as HTMLElement) - view);
+        scrolls.set(this, Math.min(scrolled, most));
+        return scrolls.get(this)!;
       },
       set(this: HTMLElement, value: number) {
         const most = Math.max(0, contentHeight(this) - view);
@@ -186,19 +192,28 @@ const itemsOf = (from: number, to: number): Array<Item> =>
 const keyOf = (item: Item) => item.id;
 const draw = (item: Item) => <p>{item.text}</p>;
 
+function Measuring({ text }: Item) {
+  const own = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => void own.current!.closest('[role="log"]')!.scrollTop);
+  return <p ref={own}>{text}</p>;
+}
+
+const drawMeasuring = (item: Item) => <Measuring {...item} />;
+
 interface Given {
   readonly pinned?: string | null;
   readonly hasOlder?: boolean;
   readonly onOlder?: () => unknown;
   readonly id?: string;
   readonly keeps?: (item: Item) => boolean;
+  readonly children?: (item: Item) => ReactNode;
 }
 
 const show = (items: ReadonlyArray<Item>, props: Given = {}) =>
   act(() =>
     root.render(
       <Transcript items={items} keyOf={keyOf} {...props}>
-        {draw}
+        {props.children ?? draw}
       </Transcript>,
     ),
   );
@@ -293,6 +308,20 @@ describe('Transcript', () => {
           expect(topOf(read[0]!)).toBeCloseTo(shown, 0);
         }
       }
+    }
+  });
+
+  it('moves nothing that is read when a message measures itself as those above it are taken out', () => {
+    for (let i = 0; i < 60; i++) heights.set(`m${i}`, i % 2 === 0 ? 40 : 1500);
+    show(itemsOf(0, 60), { children: drawMeasuring });
+    for (let top = endTop(); top > endTop() - 9000; top -= 120) wheelTo(top);
+    for (let i = 0; i < 70; i++) {
+      const to = scroller().scrollTop + 120;
+      wheelTo(to);
+      expect(scroller().scrollTop, `step ${i}`).toBeCloseTo(
+        Math.min(to, endTop()),
+        0,
+      );
     }
   });
 
