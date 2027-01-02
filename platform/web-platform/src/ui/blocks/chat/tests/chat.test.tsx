@@ -5,10 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elapsed } from '../elapsed.tsx';
 import {
   Activity,
+  AgentRow,
   Composer,
   ComposerTextarea,
+  Media,
   Message,
   MessageActions,
+  Steps,
   Writing,
 } from '../index.ts';
 
@@ -67,8 +70,48 @@ describe('Activity', () => {
     [59_999, '59s'],
     [65_000, '1m 5s'],
     [-500, '0s'],
+    [3 * 3_600_000, '3h 0m'],
   ])('writes %i ms as %s', (ms, said) => {
     expect(elapsed(1000, 1000 + ms)).toBe(said);
+  });
+});
+
+describe('AgentRow and Steps', () => {
+  it('say no time while it is not known', () => {
+    draw(
+      <>
+        <AgentRow name="Look" status="working" since={null} until={null} />
+        <Steps count={3} since={null} until={null} />
+      </>,
+    );
+    expect(host.querySelector('button')!.textContent).toBe('LookWorking');
+    expect(host.querySelector('p')!.textContent).toBe('3 steps');
+  });
+});
+
+describe('Media', () => {
+  it('pauses a video that is out of sight', () => {
+    let see: (isIntersecting: boolean) => void = () => {};
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(tell: (entries: ReadonlyArray<object>) => void) {
+          see = (isIntersecting) => tell([{ isIntersecting }]);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, 'pause')
+      .mockImplementation(() => {});
+    draw(<Media kind="video" name="The waves" address="/waves.mp4" />);
+    see(true);
+    expect(pause).not.toHaveBeenCalled();
+    see(false);
+    expect(pause).toHaveBeenCalledTimes(1);
+    pause.mockRestore();
+    vi.unstubAllGlobals();
   });
 });
 

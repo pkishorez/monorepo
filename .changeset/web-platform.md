@@ -62,13 +62,16 @@
 - A `Button` rolls its label when the words change, and `labels` keeps room for the widest one, so nothing beside it moves. `ui/components/roll` gives `Roll`, the same for an icon or any other words.
 - The `saving` block shows how far a change is, beside what changed: dimmed on its way, “In queue” while it waits, a check that lands once it is saved, and a button to why it was refused, with Discard and Try again.
 - `Transcript` takes `id`, under which it remembers how tall its messages are, so a chat opened again is right at once. `keeps` says which messages stay loaded a little longer out of view, such as one with a page in a frame.
+- `Steps`, `AgentRow`, `AgentState`, `Media`, `MediaRow`, `FileRow` and `FileLink` are what a reply in a chat holds besides words: what was done in one line that counts up, another agent at work, and pictures, videos and files.
+- `Markdown` takes `file`: what to draw for a link or a picture whose address is a path on a computer.
 
 **Patch**
 
 - A page opened in a `Stack` is there sooner.
 - In an app's shell a `Composer` glides with the keyboard, where it jumped.
-- `Steps`, `AgentRow`, `AgentState`, `Media`, `MediaRow`, `FileRow` and `FileLink` are what a reply in a chat holds besides words: what was done in one line that counts up, another agent at work, and pictures, videos and files.
-- `Markdown` takes `file`: what to draw for a link or a picture whose address is a path on a computer.
+- On a desktop, a screen opened in a `Trail` with the keyboard takes its focus, and gives it back as it closes.
+- A video in `Markdown` pauses once it is out of sight.
+- `Activity` says hours from an hour on: “3h 0m”.
 - A `Transcript` keeps its end in view when the keyboard makes it shorter, for a reader who is at the end.
 - Under a mouse a press goes a third as far and lands at once. A `Switch`, a `SwitchRow` and other rows keep their size.
 - A `Switch` slides as smoothly off as on. Its thumb started so fast that going off looked instant.

@@ -392,6 +392,16 @@ describe('Trail', () => {
     expect(later()).toBeNull();
   });
 
+  it('takes the keyboard into what Enter opened, and back to where it was', async () => {
+    await show(1000, { first: false });
+    get('#first')!.focus();
+    await click('#first');
+    expect(document.activeElement).toBe(later());
+    await click('button[aria-label=Close]');
+    await wait(SETTLED_MS);
+    expect(document.activeElement).toBe(get('#first'));
+  });
+
   it('goes back at once with Esc', async () => {
     await show(1000);
     await act(async () => {

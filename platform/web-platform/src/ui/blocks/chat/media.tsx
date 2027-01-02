@@ -1,6 +1,6 @@
 import { FileIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { fileSize } from '../../components/shared/index.ts';
+import { fileSize, InPlaceVideo } from '../../components/shared/index.ts';
 import { cn } from '../../foundations/index.ts';
 import { Gallery, GalleryItem } from '../gallery/index.ts';
 import { ListCaption, ListText, ListTitle } from '../list/index.ts';
@@ -24,8 +24,12 @@ export type MediaProps = {
   readonly address: string | null;
   /** It is not there any more. */
   readonly isGone?: boolean;
+  /** It can't be shown from its address: a press opens the file instead. */
+  readonly isBroken?: boolean;
   /** Its room: `reply` for one in the text, `row` for one in a `MediaRow`. */
   readonly size?: keyof typeof MEDIA_SIZE;
+  /** It is there to see. */
+  readonly onLoaded?: () => void;
   /** It could not be loaded from its address. */
   readonly onFailed?: () => void;
 };
@@ -34,14 +38,16 @@ export type MediaProps = {
  * A picture or a video of a reply, in a room that is the same before it loads.
  *
  * Put it in a `Gallery`, which a press opens. A video in the text plays where
- * it is.
+ * it is, until it is out of sight.
  */
 export function Media({
   kind,
   name,
   address,
   isGone = false,
+  isBroken = false,
   size = 'reply',
+  onLoaded,
   onFailed,
 }: MediaProps) {
   const frame = cn(MEDIA_CLASS, MEDIA_SIZE[size]);
@@ -56,17 +62,29 @@ export function Media({
     );
   if (address === null)
     return <div role="img" aria-busy aria-label={name} className={frame} />;
+  if (isBroken)
+    return (
+      <a
+        {...opening(address, name)}
+        aria-label={`Open ${name}`}
+        className={cn(frame, 'bg-transparent no-underline')}
+      >
+        <span className={MEDIA_GONE_CLASS}>
+          {size === 'row'
+            ? 'Can’t be shown'
+            : `${name} can’t be shown here. Open the file`}
+        </span>
+      </a>
+    );
   if (kind === 'video' && size === 'reply')
     return (
       <div className={frame}>
-        <video
+        <InPlaceVideo
           key={address}
           src={`${address}${FIRST_FRAME}`}
           aria-label={name}
-          controls
-          playsInline
-          preload="metadata"
           className={fit}
+          onLoadedData={onLoaded}
           onError={onFailed}
         />
       </div>
@@ -91,6 +109,7 @@ export function Media({
           playsInline
           preload="metadata"
           className={fit}
+          onLoadedData={onLoaded}
           onError={onFailed}
         />
       ) : (
@@ -100,6 +119,7 @@ export function Media({
           decoding="async"
           loading="lazy"
           className={fit}
+          onLoad={onLoaded}
           onError={onFailed}
         />
       )}

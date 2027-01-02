@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
-import { WithinScreen } from '../../components/shared/index.ts';
+import { IsCovered, WithinScreen } from '../../components/shared/index.ts';
 import { HeldStill } from '../settle/index.ts';
 import { StackScreen } from '../stack/index.ts';
 import { Around, type Surroundings } from './around.ts';
@@ -85,7 +85,9 @@ function Lying({
         className={CONTENT_CLASS}
       >
         <WithinScreen>
-          <HeldStill when={away > 0}>{children}</HeldStill>
+          <IsCovered value={level < count - 1}>
+            <HeldStill when={away > 0}>{children}</HeldStill>
+          </IsCovered>
         </WithinScreen>
       </motion.div>
       <motion.div

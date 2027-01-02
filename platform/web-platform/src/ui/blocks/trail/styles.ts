@@ -9,7 +9,7 @@ export const SCREEN_CLASS =
   "pointer-events-auto relative isolate flex min-h-0 shrink-0 origin-left flex-col overflow-hidden bg-background after:pointer-events-none after:absolute after:inset-0 after:z-sticky after:rounded-[inherit] after:border-border after:content-[''] data-earlier:rounded-card data-earlier:after:border-(length:--hairline) data-front:shadow-[0_0_40px_-8px_rgb(0_0_0/0.22)] data-newest:shadow-[0_0_40px_-8px_rgb(0_0_0/0.22)] data-newest:after:border-x-(length:--hairline) data-edged:after:border-r-(length:--hairline)";
 
 export const LATER_CLASS =
-  'pointer-events-none absolute inset-y-0 left-0 flex min-h-0 will-change-transform';
+  'pointer-events-none absolute inset-y-0 left-0 flex min-h-0 outline-none will-change-transform';
 
 export const CONTENT_CLASS = 'flex min-h-0 flex-1 flex-col';
 

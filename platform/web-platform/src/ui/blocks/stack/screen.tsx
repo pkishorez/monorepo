@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { GestureZone, useForwardSwipe } from '@kestack/use-gesture';
 import { motion, useTransform } from 'motion/react';
 import {
+  IsCovered,
   ScreenSwipes,
   SELECTABLE,
   WithinScreen,
@@ -44,7 +45,9 @@ export function StackScreen({ children }: { readonly children: ReactNode }) {
         className={BASE_CLASS}
       >
         <ScreenSwipes value={swipes}>
-          <WithinScreen>{children}</WithinScreen>
+          <IsCovered value={isCovered}>
+            <WithinScreen>{children}</WithinScreen>
+          </IsCovered>
         </ScreenSwipes>
       </motion.div>
     </GestureZone>

@@ -24,8 +24,8 @@ const SAID: Record<
 
 export type AgentStateProps = {
   readonly status: AgentStatus;
-  /** When it began, in ms since the epoch. */
-  readonly since: number;
+  /** When it began, in ms since the epoch, or null to say no time. */
+  readonly since: number | null;
   /** When it ended, or null while it works: the time counts up. */
   readonly until: number | null;
 };

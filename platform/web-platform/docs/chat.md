@@ -19,7 +19,8 @@ How the Chat block's parts behave, and why. How to use them is in
 
 - **`Steps`** is one line for everything done between two things a reply says:
   "5 steps · 1m 20s". It does not open. The time counts up in place, in digits
-  of one width, until `until` is given. Under a second it says no time.
+  of one width, until `until` is given. Under a second it says no time,
+  and neither while `since` is null, as when nobody knows if it goes on.
 - **`AgentRow`** is another agent that helps: what it does, a dot and a word
   for how it is, and how long it has worked. A press opens what it did, where
   `AgentState` says the same under its name.
@@ -28,6 +29,9 @@ How the Chat block's parts behave, and why. How to use them is in
   the whole picture; one in a `MediaRow` is a square. Put those in the text in a
   `Gallery`; a `MediaRow` is one. A video in the text plays where it is. It
   asks only for its first frame, at `#t=0.001`, as Safari draws none without.
+  It pauses once it is scrolled away, hidden, or under another screen of a
+  Stack or Trail, and goes on in picture in picture. One with `isBroken` keeps
+  its frame, which then opens the file.
 - **`FileRow`** is any other file: its name and size, and a press that opens it
   in a new tab. **`FileLink`** is the same in the middle of a sentence.
 - What is not there any more says so in the same room, and is no button.

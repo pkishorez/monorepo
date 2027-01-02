@@ -75,7 +75,8 @@ swipe right from anywhere closes it. If the app keeps it, a swipe left from
 anywhere draws it back in, under the finger.
 
 Without a cursor on a wide screen, a tap on an earlier screen slides the later
-ones aside, and × closes. The keyboard's focus does what the cursor does.
+ones aside, and × closes. The keyboard's focus does what the cursor does. Enter
+on a row takes it into the screen that opens, and closing that gives it back.
 
 ## How it moves
 

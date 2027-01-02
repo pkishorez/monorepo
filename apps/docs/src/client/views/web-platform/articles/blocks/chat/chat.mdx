@@ -120,7 +120,10 @@ whatever the caller draws, such as Markdown or a tool's line.
   **`FileLink`** is one in the middle of a sentence.
 
 With `address={null}` each keeps its room until the address is known, and
-with `isGone` it says so there. `onFailed` tells when one did not load.
+with `isGone` it says so there. `onLoaded` and `onFailed` tell how one
+loaded, and with `isBroken` the frame opens the file instead. A video pauses
+once it is out of sight. `since={null}` says no time, for when nobody knows
+whether the work goes on.
 
 <Work />
 

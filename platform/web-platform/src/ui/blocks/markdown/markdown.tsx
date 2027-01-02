@@ -16,6 +16,7 @@ import ReactMarkdown, {
 import remarkGfm from 'remark-gfm';
 import { cn } from '../../foundations/index.ts';
 import { Code } from '../code/index.ts';
+import { InPlaceVideo } from '../../components/shared/index.ts';
 import { Gallery, GalleryItem } from '../gallery/index.ts';
 import { blocksOf, listsApart } from './blocks.ts';
 import {
@@ -172,12 +173,9 @@ const components: Components = {
       return drawFile({ path: src, name: alt ?? '', isInline: false });
     if (VIDEO_ADDRESS.test(src))
       return (
-        <video
+        <InPlaceVideo
           src={src}
           aria-label={alt || undefined}
-          controls
-          playsInline
-          preload="metadata"
           className={VIDEO_CLASS}
         />
       );

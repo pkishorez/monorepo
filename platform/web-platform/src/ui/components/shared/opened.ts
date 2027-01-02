@@ -14,6 +14,8 @@ export const Opened = createContext<{
 
 export const IsOpen = createContext(true);
 
+export const IsCovered = createContext(false);
+
 export const isFilled = (screen: ReactNode) =>
   Children.toArray(screen).length > 0;
 

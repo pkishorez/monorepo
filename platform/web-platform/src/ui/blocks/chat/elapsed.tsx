@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react';
 
 const MINUTE = 60;
 
+const HOUR = 60 * MINUTE;
+
 export const elapsed = (since: number, now: number) => {
   const seconds = Math.max(0, Math.floor((now - since) / 1000));
-  return seconds < MINUTE
-    ? `${seconds}s`
-    : `${Math.floor(seconds / MINUTE)}m ${seconds % MINUTE}s`;
+  const minutes = Math.floor(seconds / MINUTE);
+  if (seconds < MINUTE) return `${seconds}s`;
+  return seconds < HOUR
+    ? `${minutes}m ${seconds % MINUTE}s`
+    : `${Math.floor(seconds / HOUR)}h ${minutes % 60}m`;
 };
 
 interface Time {
@@ -37,8 +41,12 @@ export function Elapsed({ since, until }: Time) {
 
 const LONG_ENOUGH_TO_SAY = 1000;
 
-export function AndElapsed({ since, until }: Time) {
-  return until !== null && until - since < LONG_ENOUGH_TO_SAY ? null : (
+export function AndElapsed({
+  since,
+  until,
+}: Pick<Time, 'until'> & { readonly since: number | null }) {
+  return since === null ||
+    (until !== null && until - since < LONG_ENOUGH_TO_SAY) ? null : (
     <>
       <span className="whitespace-pre"> · </span>
       <Elapsed since={since} until={until} />

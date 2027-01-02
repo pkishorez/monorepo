@@ -25,7 +25,9 @@ export {
   SHEET_GRIP,
   SINK,
 } from './surfaces.ts';
-export { isFilled, IsOpen, Opened, useEscape } from './opened.ts';
+export { isFilled, IsCovered, IsOpen, Opened, useEscape } from './opened.ts';
+export { useFocusInside } from './focus-inside.ts';
+export { InPlaceVideo } from './in-place-video.tsx';
 export { ScreenSwipes } from './swipes.ts';
 export { DockSlotContext, UnderContext } from './page-header.ts';
 export { fileSize } from './file-size.ts';

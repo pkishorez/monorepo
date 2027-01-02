@@ -7,7 +7,12 @@ import {
   type ReactNode,
 } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'motion/react';
-import { IsOpen, Opened, useEscape } from '../../components/shared/index.ts';
+import {
+  IsOpen,
+  Opened,
+  useEscape,
+  useFocusInside,
+} from '../../components/shared/index.ts';
 import { SPRING, isMotionReduced } from '../../foundations/index.ts';
 import { Around, type Surroundings } from './around.ts';
 import { COMES, LEAVES, useDrawn } from './slide.ts';
@@ -49,6 +54,7 @@ export function Later({
   const x = useTransform(() => left.get() - before.get());
   const leavingX = useMotionValue(0);
   useEscape(screen, onBack);
+  useFocusInside(screen, isOpen);
 
   useLayoutEffect(() => {
     if (isOpen) return;
@@ -103,6 +109,7 @@ export function Later({
       ref={screen}
       data-slot="stack-over"
       inert={!isOpen}
+      tabIndex={-1}
       style={{
         x: isLeaving ? leavingX : x,
         width: lies.width,
