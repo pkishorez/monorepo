@@ -2,7 +2,6 @@ import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
   approve,
-  button,
   chooseInAccounts,
   chooseInGoogle,
   keptFor,

@@ -12,6 +12,7 @@ export {
   signOut,
 } from './connect.ts';
 export { LAPTOP, openOn, PHONE } from './device.ts';
+export { isSameFile, newFolder, uploadsOn, writeFile } from './files.ts';
 export { changeCode, writeLocalApp } from './local-app.ts';
 export { button, see, until } from './page.ts';
 export { chooseInGoogle, newPerson, signIn } from './person.ts';

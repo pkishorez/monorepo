@@ -1,6 +1,7 @@
 import type { Sections } from '@kestack/workbench/scenario';
 import signedOutElsewhere from './accounts/signed-out-elsewhere.ts';
 import twoAccounts from './accounts/two-accounts.ts';
+import { attachFiles } from './assistant/attach-files.ts';
 import { comeBack } from './coming-back/come-back.ts';
 import { firstVisit } from './getting-in/first-visit.ts';
 import followALink from './getting-in/follow-a-link.ts';
@@ -33,6 +34,14 @@ export default {
     name: 'Your Computer',
     about: 'What runs on it, and what it is asked to run.',
     scenarios: { 'add-an-app': addAnApp, 'make-an-app': makeAnApp },
+  },
+  assistant: {
+    name: 'The Assistant',
+    about: 'What you give it reaches your Computer as it is.',
+    scenarios: {
+      'attach-files': attachFiles(LAPTOP),
+      'attach-files-on-a-phone': attachFiles(PHONE),
+    },
   },
   accounts: {
     name: 'Accounts and signing out',
