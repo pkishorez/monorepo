@@ -41,7 +41,7 @@ export function ComputerSwitcher({
           content: (
             <>
               <p className="pt-2 pb-3 text-body text-pretty text-muted-foreground">
-                Each Computer keeps its own chats, and what is scheduled there.
+                Each Computer keeps its own chats.
               </p>
               <List aria-label="Computer" navigable>
                 {computers.map((one) => (

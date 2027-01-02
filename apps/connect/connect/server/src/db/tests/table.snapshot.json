@@ -88,24 +88,6 @@
       ]
     },
     {
-      "name": "Schedule",
-      "kind": "keyed",
-      "schema": "Schedule",
-      "idField": "scheduleId",
-      "primary": {
-        "pk": ["list"],
-        "sk": ["scheduleId"]
-      },
-      "accessPatterns": [
-        {
-          "name": "primary",
-          "kind": "primary",
-          "pk": ["list"],
-          "sk": ["scheduleId"]
-        }
-      ]
-    },
-    {
       "name": "__snapshot",
       "kind": "single",
       "schema": "__snapshot",
@@ -2297,25 +2279,6 @@
                           }
                         },
                         {
-                          "name": "due",
-                          "type": {
-                            "type": "union",
-                            "members": [
-                              {
-                                "type": "number",
-                                "checks": [
-                                  {
-                                    "check": "finite"
-                                  }
-                                ]
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          }
-                        },
-                        {
                           "name": "files",
                           "type": {
                             "type": "array",
@@ -2423,25 +2386,6 @@
                           "checks": [
                             {
                               "check": "finite"
-                            }
-                          ]
-                        }
-                      },
-                      {
-                        "name": "due",
-                        "type": {
-                          "type": "union",
-                          "members": [
-                            {
-                              "type": "number",
-                              "checks": [
-                                {
-                                  "check": "finite"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "null"
                             }
                           ]
                         }
@@ -3042,25 +2986,6 @@
                 }
               },
               {
-                "name": "due",
-                "type": {
-                  "type": "union",
-                  "members": [
-                    {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "check": "finite"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              {
                 "name": "files",
                 "type": {
                   "type": "array",
@@ -3143,217 +3068,6 @@
                     },
                     {
                       "type": "null"
-                    }
-                  ]
-                }
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "identity": "Schedule",
-      "kind": "entity",
-      "idField": "scheduleId",
-      "versions": [
-        {
-          "version": "v1",
-          "shape": {
-            "type": "struct",
-            "fields": [
-              {
-                "name": "addedAt",
-                "type": {
-                  "type": "number",
-                  "checks": [
-                    {
-                      "check": "finite"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "chatId",
-                "type": {
-                  "type": "string"
-                }
-              },
-              {
-                "name": "isOn",
-                "type": {
-                  "type": "boolean"
-                }
-              },
-              {
-                "name": "list",
-                "type": {
-                  "type": "literal",
-                  "value": "all"
-                }
-              },
-              {
-                "name": "nextAt",
-                "type": {
-                  "type": "union",
-                  "members": [
-                    {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "check": "finite"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "removedAt",
-                "type": {
-                  "type": "union",
-                  "members": [
-                    {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "check": "finite"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "scheduleId",
-                "type": {
-                  "type": "string"
-                }
-              },
-              {
-                "name": "what",
-                "type": {
-                  "type": "string"
-                }
-              },
-              {
-                "name": "when",
-                "type": {
-                  "type": "union",
-                  "members": [
-                    {
-                      "type": "struct",
-                      "fields": [
-                        {
-                          "name": "_tag",
-                          "type": {
-                            "type": "literal",
-                            "value": "Once"
-                          }
-                        },
-                        {
-                          "name": "day",
-                          "type": {
-                            "type": "string",
-                            "checks": [
-                              {
-                                "check": "pattern",
-                                "source": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$",
-                                "flags": ""
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "time",
-                          "type": {
-                            "type": "string",
-                            "checks": [
-                              {
-                                "check": "pattern",
-                                "source": "^([01]\\d|2[0-3]):[0-5]\\d$",
-                                "flags": ""
-                              }
-                            ]
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "type": "struct",
-                      "fields": [
-                        {
-                          "name": "_tag",
-                          "type": {
-                            "type": "literal",
-                            "value": "Weekly"
-                          }
-                        },
-                        {
-                          "name": "days",
-                          "type": {
-                            "type": "array",
-                            "element": {
-                              "type": "union",
-                              "members": [
-                                {
-                                  "type": "literal",
-                                  "value": "Monday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Tuesday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Wednesday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Thursday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Friday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Saturday"
-                                },
-                                {
-                                  "type": "literal",
-                                  "value": "Sunday"
-                                }
-                              ]
-                            },
-                            "checks": [
-                              {
-                                "check": "minLength",
-                                "minLength": 1
-                              }
-                            ]
-                          }
-                        },
-                        {
-                          "name": "time",
-                          "type": {
-                            "type": "string",
-                            "checks": [
-                              {
-                                "check": "pattern",
-                                "source": "^([01]\\d|2[0-3]):[0-5]\\d$",
-                                "flags": ""
-                              }
-                            ]
-                          }
-                        }
-                      ]
                     }
                   ]
                 }

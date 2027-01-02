@@ -11,7 +11,6 @@ export {
 export { linesOf, linesOfAgent, nameOf, timeKnown } from './lines.ts';
 export {
   cardSeen,
-  duesIn,
   enlargedCard,
   isRunning,
   linesIn,
@@ -22,7 +21,6 @@ export {
   openWhy,
   placeWith,
   promptSent,
-  ranLine,
   shownFrom,
 } from './selectors.ts';
 export type { Line, QuestionItem } from './lines.ts';

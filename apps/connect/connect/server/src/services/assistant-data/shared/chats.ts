@@ -20,7 +20,7 @@ export const keepChat = (chat: ChatRecord) =>
     yield* known === null ? chats.insert(chat) : chats.getAndUpdate(key, chat);
   });
 
-export const forgetMessages = (chatId: string) =>
+const forgetMessages = (chatId: string) =>
   Effect.gen(function* () {
     const { items } = yield* messages.query(
       'primary',

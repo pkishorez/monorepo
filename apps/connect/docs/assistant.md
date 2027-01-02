@@ -15,8 +15,8 @@ closed on every device.
   and choosing one moves no chat.
 - **A dot on the tab** says that a chat waits for an answer, on any Computer.
 - **Away, its chats can be read**, from the copy on the device. What you say then, in a
-  chat or to start one, and what you change, such as a chat's name, its model or a
-  schedule, waits as “In queue” on the device, and is sent in order once the Computer is
+  chat or to start one, and what you change, such as a chat's name or its
+  model, waits as “In queue” on the device, and is sent in order once the Computer is
   back. Only answering a question, a sign-in and stopping it need the Computer.
 
 ## A chat
@@ -39,9 +39,7 @@ closed on every device.
   sent until the User picks another.
 - **The agent runs in the User's home folder and asks for no permission.** It may still
   ask the User a question, and the chat is **Waiting** until it is answered, on any device.
-- **Remove** can be undone. A removed chat is deleted when Connect next starts. When
-  something it scheduled goes on, only its messages are, and its row stays until a new chat
-  has taken over.
+- **Remove** can be undone. A removed chat is deleted when Connect next starts.
 
 ## The Apps of a chat
 
@@ -87,14 +85,12 @@ User's.
 
 ### What waits for the User
 
-Three things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
+Two things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
 agent's call stays open until the User answers on any device, and the chat is **Waiting**.
 
 - **Anything an App calls a delete.** The agent writes the question itself, in
   `askFirst`, which every such tool must be given. Calls with the same question are
   asked once.
-- **Anything to be scheduled.** The User sees what and when, and may choose another time
-  with the yes.
 - **Adding a Local App.** The card is the one **From a folder** ends in: its name, its folder and
   its Computer. Nothing is written before the yes, and after a no there is no trace.
 
@@ -106,7 +102,7 @@ and Connect asks nothing about those.
 
 ### A tool of Connect's own
 
-Each group of them, such as `schedules`, is one file in each of these folders, with a line
+Each group of them, such as `memories`, is one file in each of these folders, with a line
 in the list beside the folder, `own-tools.ts` or `own-tools.tsx`:
 
 | Folder                                    | Holds                      |
@@ -243,31 +239,6 @@ Todos draws its own, so a todo is ticked in the chat.
 - **A tab keeps its place.** Pressing **Assistant** is the same chat, where it was left.
 - **Only the User moves.** An agent adds, changes and shows things, and never opens an App.
 
-## Scheduled
-
-A chat can have things done later, once or on days of the week. The agent schedules them with
-a tool of its own, beside those of the Apps, and the User pauses, changes or removes them on
-their card in the chat, or by saying so. No page lists them.
-
-- **Each is of a chat, and of the Computer of that chat.** Its answers land there, and it
-  uses the account and settings of that chat.
-- **It outlives its chat.** Once that chat is removed, the next run starts a new one with the
-  same account and settings, and later runs land there. It ends only when it is removed itself.
-- **Each time starts afresh.** The agent gets only the words that were scheduled and what it
-  remembers, never the chat before. What the User writes next goes on from there.
-- **The time is a time of day on that Computer**, so it stays 09:00 when the clocks change.
-  A Computer taken to another time zone goes by the new one from the next time Connect
-  starts.
-- **Missed is done once.** A Computer that slept through three Mondays does it once when it
-  wakes, and the chat says that it was late.
-- **Never lost, never twice.** A run has an id made of its schedule and its time. The next time
-  is kept only once the chat has kept that run, and a chat takes the same run once. So after a
-  crash in between, it is handed over again and changes nothing.
-- **One cut short is not begun again.** The chat says that Connect restarted, as for any
-  message.
-- **One at a time.** While its last run still waits for its chat, the next waits too. Pausing
-  or removing it drops a run that has not begun.
-
 ## What it remembers
 
 Short sentences the User asked it to keep in mind, one list for each Computer. Every chat there
@@ -277,7 +248,7 @@ page lists them.
 
 ## What Connect keeps
 
-In `connect.sqlite`, in Connect's folder on that Computer: a row for each chat, each thing scheduled and each thing remembered, and
+In `connect.sqlite`, in Connect's folder on that Computer: a row for each chat and each thing remembered, and
 the messages of each chat, exactly as the agent said them. What is shown is worked out from those, never kept.
 
 - A prompt is kept before it is handed over, so one asked just before a crash is

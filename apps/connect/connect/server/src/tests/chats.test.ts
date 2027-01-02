@@ -620,7 +620,6 @@ describe('a chat once Connect starts again', () => {
                 text: 'And then?',
                 files: [],
                 at: 2,
-                due: null,
               },
             ],
           },

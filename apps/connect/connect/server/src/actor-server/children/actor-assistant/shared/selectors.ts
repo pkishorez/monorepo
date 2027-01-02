@@ -133,7 +133,7 @@ const statusOf = (model: Asks, chat: Chat): ChatStatus => {
     : 'Resting';
 };
 
-export const keptChats = ({ chats, keeping }: Model) =>
+const keptChats = ({ chats, keeping }: Model) =>
   chats.flatMap((chat) => {
     const kept = keeping[chat.chatId];
     return (kept === undefined ? chat : kept.before) ?? [];

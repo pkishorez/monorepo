@@ -57,7 +57,6 @@ export const assistantData = Fake.make({
           chats: Effect.andThen(pastWritten, data.chats),
           keepAgent: (agent) => orFull(data.keepAgent(agent)),
           keepChat: (chat) => orFull(data.keepChat(chat)),
-          keepSchedule: (schedule) => orFull(data.keepSchedule(schedule)),
           keepMemory: (memory) => orFull(data.keepMemory(memory)),
           say: (chatId, said, asked) => orFull(data.say(chatId, said, asked)),
         };

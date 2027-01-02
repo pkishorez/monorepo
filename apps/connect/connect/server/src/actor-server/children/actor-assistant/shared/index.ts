@@ -7,7 +7,6 @@ export {
   findAsk,
   isAtRest,
   isResting,
-  keptChats,
   keptPrompts,
   latestWith,
   liveChats,

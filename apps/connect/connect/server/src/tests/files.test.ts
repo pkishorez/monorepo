@@ -269,28 +269,10 @@ describe('the files of a chat', () => {
       connectOnFakeNet(
         {
           apps: [],
-          chats: [
-            chat('stays', null),
-            chat('removed', 5),
-            chat('scheduled', 5),
-          ],
-          schedules: [
-            {
-              scheduleId: 'daily',
-              list: 'all',
-              chatId: 'scheduled',
-              what: 'Look',
-              when: { _tag: 'Weekly', days: ['Monday'], time: '09:00' },
-              isOn: true,
-              nextAt: Number.MAX_SAFE_INTEGER,
-              addedAt: 1,
-              removedAt: null,
-            },
-          ],
-          before: Effect.forEach(
-            ['stays', 'removed', 'scheduled'],
-            sentIn,
-          ).pipe(Effect.asVoid),
+          chats: [chat('stays', null), chat('removed', 5)],
+          before: Effect.forEach(['stays', 'removed'], sentIn).pipe(
+            Effect.asVoid,
+          ),
         },
         ({ ui }) =>
           Effect.gen(function* () {
@@ -302,7 +284,6 @@ describe('the files of a chat', () => {
               );
             expect(yield* isThere('stays')).toBe(true);
             expect(yield* isThere('removed')).toBe(false);
-            expect(yield* isThere('scheduled')).toBe(false);
             yield* ui['Chats.Remove']({ chatId: 'stays' });
             expect(yield* isThere('stays')).toBe(true);
           }),

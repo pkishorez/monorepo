@@ -11,7 +11,7 @@
 - Add an account of Claude, ChatGPT, Grok, GitHub Copilot, OpenCode Go, Gemini or another provider, from any device: with a sign-in, or with a key. Connect says so once it is connected. Its page says what is left of its usage, and installs or updates Claude Code when that is needed.
 - One page has your favourite models, and a tab for each account with its models to star. The first favourite starts every new chat, each with the thinking and speed you gave it, and they follow you to every device.
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
-- The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
+- The Assistant has your chats. It remembers what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
 - You can talk to the Assistant. Your words show as you say them, on the device and with no network, and nothing is sent until you send it. Send at once, before the words are even there, or keep them to fix a word or say more. Throw away what you just said, with Undo. A phone call ends it, and keeps what you said. Typed and spoken words are one text.
 - Talk says “Starting…” until the microphone truly hears you, then “Listening…”, and you feel it. A microphone that does not start says so, with **Try again**.
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
@@ -35,4 +35,4 @@
 - When Connect has an update, **Update** waits at the top of the Computers. A Computer that restarts says "Starting…", and nothing on its page moves while it is away.
 - An App that fails says how: its download failed, it crashed, or it showed nothing. **Try again** opens it again, and a Local App that crashed has **Reload** right there.
 - What you say to the Assistant while its Computer is away waits in its chat as “In queue”, also after a reload, and is sent once the Computer is back. So does a new chat.
-- What you change while your Computer or the internet is away waits too, and is saved once it is back: an App, a Favourite, an account's name, a chat's name or model, a schedule, a Computer you stop. Its own row says “In queue”, a check lands once it is saved, and an ⓘ says why one was refused, with **Try again** and **Discard**.
+- What you change while your Computer or the internet is away waits too, and is saved once it is back: an App, a Favourite, an account's name, a chat's name or model, a Computer you stop. Its own row says “In queue”, a check lands once it is saved, and an ⓘ says why one was refused, with **Try again** and **Discard**.

@@ -1,5 +1,4 @@
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
-import type { When } from '../../../../../../../../../replica/index.ts';
 import type { ChatShape } from '../../shape.ts';
 import type { Line, OwnCard } from '../../shared/index.ts';
 
@@ -17,5 +16,5 @@ export interface AskProps<
   Tag extends Asked['_tag'] = Asked['_tag'],
 > extends InChat {
   readonly ask: Extract<Asked, { readonly _tag: Tag }>;
-  readonly onDecide: (isYes: boolean, when?: When) => void;
+  readonly onDecide: (isYes: boolean) => void;
 }

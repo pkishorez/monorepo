@@ -14,9 +14,6 @@ import type {
   FoundFolder,
   MemorySeen,
   Provider,
-  ScheduleChange,
-  ScheduleSeen,
-  When,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { Reply } from '@kestack/ai-toolkit/projection';
 
@@ -49,8 +46,6 @@ type Asked = Effect.Effect<void, AskRefused | ConnectServerUnreachable>;
 type AskAgent = (at: Reach, agentId: string) => Asked;
 
 type AskChat = (at: Reach, chatId: string) => Asked;
-
-type AskSchedule = (at: Reach, scheduleId: string) => Asked;
 
 type AskMemory = (at: Reach, memoryId: string) => Asked;
 
@@ -142,7 +137,6 @@ export class ConnectServer extends Context.Service<
         chatId: string,
         askId: string,
         isYes: boolean,
-        when: When | null,
       ) => Asked;
       readonly rename: (at: Reach, chatId: string, title: string) => Asked;
       readonly remove: AskChat;
@@ -178,18 +172,6 @@ export class ConnectServer extends Context.Service<
         McpSchema.CallToolResult,
         AskRefused | ConnectServerUnreachable
       >;
-    };
-    readonly schedules: {
-      readonly watch: (
-        at: Reach,
-      ) => Stream.Stream<ReadonlyArray<ScheduleSeen>, ConnectServerUnreachable>;
-      readonly change: (
-        at: Reach,
-        scheduleId: string,
-        change: ScheduleChange,
-      ) => Asked;
-      readonly remove: AskSchedule;
-      readonly restore: AskSchedule;
     };
     readonly memories: {
       readonly watch: (

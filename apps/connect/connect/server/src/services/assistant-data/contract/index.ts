@@ -10,7 +10,6 @@ import type {
   ChatRecord,
   MemoryRecord,
   MessageRecord,
-  ScheduleRecord,
 } from '../../../db/index.ts';
 
 export class NotKept extends Data.TaggedError('NotKept')<{
@@ -29,10 +28,6 @@ export class AssistantData extends Context.Service<
     readonly chats: Rows<ChatRecord>;
     readonly keepChat: (chat: ChatRecord) => Kept;
     readonly forgetChat: (chatId: string) => Kept;
-    readonly forgetMessages: (chatId: string) => Kept;
-    readonly schedules: Rows<ScheduleRecord>;
-    readonly keepSchedule: (schedule: ScheduleRecord) => Kept;
-    readonly forgetSchedule: (scheduleId: string) => Kept;
     readonly memories: Rows<MemoryRecord>;
     readonly keepMemory: (memory: MemoryRecord) => Kept;
     readonly forgetMemory: (memoryId: string) => Kept;
@@ -52,16 +47,13 @@ export class AssistantData extends Context.Service<
   }
 >()('Server/service/AssistantData') {}
 
-export type Asked = Pick<MessageRecord, 'due' | 'files'> & {
+export type Asked = Pick<MessageRecord, 'files'> & {
   readonly promptId: string;
   readonly text: string;
 };
 
-export interface MessageSaid extends Pick<
-  MessageRecord,
-  'promptId' | 'due' | 'files'
-> {
+export interface MessageSaid extends Pick<MessageRecord, 'promptId' | 'files'> {
   readonly message: Message;
 }
 
-export type { AgentRecord, ChatRecord, MemoryRecord, Said, ScheduleRecord };
+export type { AgentRecord, ChatRecord, MemoryRecord, Said };

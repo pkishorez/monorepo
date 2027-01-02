@@ -2,14 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import type { Connection } from '../../../../../shared/index.ts';
 import { Assistant } from '../index.ts';
-import {
-  dayOptions,
-  draftFor,
-  removedLine,
-  scheduleLine,
-  timeOptions,
-  whenInDraft,
-} from '../shared/index.ts';
+import { removedLine } from '../shared/index.ts';
 
 const props = (chatId: string | null, link: Connection['link'] = 'Online') => {
   const computer = {
@@ -62,15 +55,7 @@ const CHAT = {
   asks: [],
 };
 
-const REMOVED = { _tag: 'Chat', chat: CHAT, hadSchedules: false } as const;
-
-const CLEANUP = {
-  scheduleId: 'cleanup',
-  chatId: 'a-chat',
-  what: 'Clean up my todos',
-  when: { _tag: 'Weekly', days: ['Monday'], time: '09:00' },
-  state: 'On',
-} as const;
+const REMOVED = { _tag: 'Chat', chat: CHAT } as const;
 
 const SHORT = {
   memoryId: 'short',
@@ -99,12 +84,6 @@ describe('Assistant', () => {
 
   it.each([
     ['chat', REMOVED, 'a-chat', 'RestoreChat.run'],
-    [
-      'schedule',
-      { _tag: 'Schedule', schedule: CLEANUP },
-      'cleanup',
-      'RestoreSchedule.run',
-    ],
     ['memory', { _tag: 'Memory', memory: SHORT }, 'short', 'RestoreMemory.run'],
   ] as const)(
     'offers to undo a %s only while it is removed, also when Undo fails',
@@ -147,13 +126,8 @@ describe('Assistant', () => {
     expect(s.model.removed).toBeNull();
   });
 
-  it('changes what is scheduled also while its Computer is away, and when the open chat asks', () => {
+  it('undoes also while its Computer is away, when the open chat asks', () => {
     const s = Story.start(Assistant, { props: props('a-chat', 'Unreached') });
-    s.childEmit('chat', 'a-chat', {
-      _tag: 'ScheduleChanged',
-      scheduleId: 'cleanup',
-      change: { isOn: false },
-    }).expectRunning('ChangeSchedule.run');
     s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });
     s.childEmit('chat', 'a-chat', { _tag: 'Undone' });
     s.expectRunning('RestoreChat.run');
@@ -161,71 +135,10 @@ describe('Assistant', () => {
 });
 
 describe('what was removed', () => {
-  it('is said by its name, and that what it scheduled goes on', () => {
+  it('is said by its name', () => {
     expect(removedLine(REMOVED)).toBe('“My list” is removed.');
-    expect(removedLine({ ...REMOVED, hadSchedules: true })).toBe(
-      'The chat is removed. What it scheduled goes on.',
-    );
-    expect(removedLine({ _tag: 'Schedule', schedule: CLEANUP })).toBe(
-      '“Clean up my todos” is not scheduled any more.',
-    );
     expect(removedLine({ _tag: 'Memory', memory: SHORT })).toBe(
       '“Keep answers short” is forgotten.',
     );
-  });
-});
-
-describe('what is scheduled', () => {
-  it('says when, and that it is paused or done', () => {
-    expect(scheduleLine(CLEANUP)).toBe('Every Monday at 09:00');
-    expect(scheduleLine({ ...CLEANUP, state: 'Paused' })).toBe(
-      'Paused · Every Monday at 09:00',
-    );
-    expect(scheduleLine({ ...CLEANUP, state: 'Done' })).toBe('Done');
-  });
-
-  const now = new Date(2026, 11, 30, 15, 10);
-
-  it.each([
-    { _tag: 'Once', day: '2027-01-02', time: '08:10' },
-    { _tag: 'Weekly', days: ['Monday', 'Thursday'], time: '09:00' },
-    {
-      _tag: 'Weekly',
-      days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-      time: '09:00',
-    },
-  ] as const)('keeps its time when nothing is changed: %j', (when) => {
-    expect(whenInDraft(draftFor(when, now))).toEqual(when);
-  });
-
-  it('goes from once to every week on the same weekday, and back to tomorrow', () => {
-    const once = { _tag: 'Once', day: '2027-01-02', time: '08:10' } as const;
-    expect(
-      whenInDraft({ ...draftFor(once, now), repeat: 'Every week' }),
-    ).toEqual({ _tag: 'Weekly', days: ['Saturday'], time: '08:10' });
-    expect(
-      whenInDraft({ ...draftFor(CLEANUP.when, now), repeat: 'Once' }),
-    ).toEqual({ _tag: 'Once', day: '2026-12-31', time: '09:00' });
-  });
-
-  it('offers the next days across a new year, and always the day and time chosen', () => {
-    const near = dayOptions(now, '2026-12-31');
-    expect(near).toHaveLength(14);
-    expect(near.slice(0, 3).map(({ value }) => value)).toEqual([
-      '2026-12-30',
-      '2026-12-31',
-      '2027-01-01',
-    ]);
-    expect(near.slice(0, 2).map(({ label }) => label)).toEqual([
-      'Today',
-      'Tomorrow',
-    ]);
-    expect(dayOptions(now, '2027-03-01').at(-1)?.value).toBe('2027-03-01');
-    expect(timeOptions('09:00')).toHaveLength(48);
-    expect(timeOptions('08:10').slice(16, 19)).toEqual([
-      '08:00',
-      '08:10',
-      '08:30',
-    ]);
   });
 });

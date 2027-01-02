@@ -1,10 +1,7 @@
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { Session } from '@kestack/ai-toolkit/projection';
-import type {
-  ChatAsk,
-  When,
-} from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { ChatAsk } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import { Assistant } from '../index.ts';
@@ -34,13 +31,12 @@ const CHAT: Chat = {
   problem: null,
 };
 
-const FIRST = { promptId: 'first', text: 'Hello', files: [], at: 1, due: null };
+const FIRST = { promptId: 'first', text: 'Hello', files: [], at: 1 };
 const SECOND = {
   promptId: 'second',
   text: 'Again',
   files: [],
   at: 5,
-  due: null,
 };
 
 const session = (status: Session['status']): Session => ({
@@ -66,14 +62,12 @@ const DELETE: ChatAsk = {
   question: 'Delete 3 todos?',
 };
 
-const MONDAYS: When = { _tag: 'Weekly', days: ['Monday'], time: '09:00' };
-
-const PLAN: ChatAsk = {
-  _tag: 'Schedule',
-  askId: 'plan',
-  what: 'Clean up my todos',
-  when: MONDAYS,
-  first: 'Monday 5 January, 09:00',
+const ADD: ChatAsk = {
+  _tag: 'AddApp',
+  askId: 'add',
+  app: { id: 'pulse', name: 'Pulse', icon: 'P', description: 'Your pulse' },
+  folder: '/sources/pulse',
+  isNew: true,
 };
 
 const leave = (ask: ChatAsk, call = 'one') =>
@@ -82,8 +76,8 @@ const leave = (ask: ChatAsk, call = 'one') =>
 const drop = ({ askId }: ChatAsk, call = 'one') =>
   ({ _tag: 'CallDropped', chatId: 'todos', askId, call }) as const;
 
-const decide = ({ askId }: ChatAsk, isYes: boolean, when: When | null = null) =>
-  ({ _tag: 'Decided', chatId: 'todos', askId, isYes, when }) as const;
+const decide = ({ askId }: ChatAsk, isYes: boolean) =>
+  ({ _tag: 'Decided', chatId: 'todos', askId, isYes }) as const;
 
 const found = ({ model }: Steps<typeof Assistant>, { askId }: ChatAsk) =>
   findAsk(model, { chatId: 'todos', askId });
@@ -273,27 +267,6 @@ describe('Ready', () => {
       expect(seenChats(s.model)).toHaveLength(1);
     }));
 
-  it('does a run of a removed chat in a new one, with its agent, once', () =>
-    story((s) => {
-      const run = { ...SECOND, promptId: 'cleanup@5', due: 5 };
-      const due = { _tag: 'RunDue', chatId: 'todos', prompt: run } as const;
-      recovered(s, [{ ...CHAT, agentId: 'openai', removedAt: 4 }]).send(due);
-      kept(s, 1, 'cleanup@5');
-      expect(seenChats(s.model)).toMatchObject([
-        {
-          chatId: 'cleanup@5',
-          title: 'Again',
-          agentId: 'openai',
-          prompts: [run],
-        },
-      ]);
-      s.send({ _tag: 'RemoveAsked', chatId: 'cleanup@5', at: 6 });
-      s.send(due);
-      expect(s.model.chats).toHaveLength(2);
-      kept(s, 2, 'cleanup@5');
-      expect(seenChats(s.model)).toEqual([]);
-    }));
-
   it('shows a change only once it is kept', () =>
     story((s) => {
       recovered(s).send({
@@ -344,8 +317,8 @@ describe('What it asks the User first', () => {
   it('forgets an answer when the next message begins, and not a question still open', () =>
     story((s) => {
       recovered(s, [{ ...working, prompts: [SECOND] }]);
-      s.send(leave(PLAN));
-      s.send(decide(PLAN, true));
+      s.send(leave(ADD));
+      s.send(decide(ADD, true));
       s.send(leave(DELETE));
       s.send({ _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' });
       expect(s.model.asks).toMatchObject([{ ask: DELETE }]);
@@ -370,17 +343,6 @@ describe('What it asks the User first', () => {
       s.send(decide(DELETE, false));
       s.send(drop(DELETE));
       expect(found(s, DELETE)?.answer).toBe(false);
-    }));
-
-  it('takes the time the User changed it to as the answer', () =>
-    story((s) => {
-      const later: When = { ...MONDAYS, time: '10:00' };
-      recovered(s, [working]).send(leave(PLAN));
-      s.send(decide(PLAN, true, later));
-      expect(found(s, PLAN)).toMatchObject({
-        answer: true,
-        ask: { when: later },
-      });
     }));
 
   it('asks nothing for a chat at rest', () =>
@@ -435,7 +397,6 @@ describe('every order of events', () => {
         },
         { _tag: 'SendAsked', chatId: 'todos', prompt: SECOND },
         { _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' },
-        { _tag: 'RunDue', chatId: 'todos', prompt: { ...SECOND, due: 5 } },
         { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
         { _tag: 'RestoreAsked', chatId: 'todos' },
         leave(DELETE),

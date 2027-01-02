@@ -27,11 +27,10 @@ export const chatsHandlers = (server: RunningServer) => {
         'Chats.Messages': ({ chatId, after }) =>
           data.messages(chatId, after).pipe(
             Stream.map((messages) =>
-              messages.map(({ promptId, due, files, message }) => ({
+              messages.map(({ promptId, files, message }) => ({
                 id: message.id,
                 chatId,
                 promptId,
-                due,
                 files,
                 message,
               })),

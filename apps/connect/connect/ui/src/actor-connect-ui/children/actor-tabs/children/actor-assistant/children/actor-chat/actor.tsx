@@ -97,7 +97,7 @@ export const Chat = ChatShape.build({
         answered: model.answered.filter((one) => one !== request),
       },
     }),
-    DecideAsked: ({ askId, isYes, when }, { props }) => {
+    DecideAsked: ({ askId, isYes }, { props }) => {
       const ask = props.chat?.asks.find((one) => one.askId === askId);
       if (ask === undefined) return {};
       const which = { chatId: props.chatId, askId };
@@ -106,7 +106,7 @@ export const Chat = ChatShape.build({
         return {
           model,
           command: DecideAsk.run(
-            { ...onComputer(props), ...which, isYes, when },
+            { ...onComputer(props), ...which, isYes },
             CHANGED,
           ),
         };
@@ -213,14 +213,6 @@ export const Chat = ChatShape.build({
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
     RemoveAsked: () => ({ emit: { _tag: 'Removed' } }),
-    ScheduleChangeAsked: ({ scheduleId, change }) => ({
-      model: { refused: null },
-      emit: { _tag: 'ScheduleChanged', scheduleId, change },
-    }),
-    ScheduleRemoveAsked: ({ scheduleId }) => ({
-      model: { refused: null },
-      emit: { _tag: 'ScheduleRemoved', scheduleId },
-    }),
     ForgetAsked: ({ memoryId }) => ({
       model: { refused: null },
       emit: { _tag: 'Forgotten', memoryId },

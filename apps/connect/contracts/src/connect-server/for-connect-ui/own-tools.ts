@@ -1,8 +1,4 @@
 export const OWN_TOOLS = [
-  'schedule',
-  'schedules',
-  'reschedule',
-  'unschedule',
   'remember',
   'forget',
   'local_apps',

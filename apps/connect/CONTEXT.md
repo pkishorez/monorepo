@@ -133,10 +133,6 @@ _Avoid_: widget, embed, preview
 What the browser shows for the place the User is at, down to one thing in an App. Opening it again is that place.
 _Avoid_: route, URL, deep link
 
-**Schedule**:
-Something a chat does by itself at a time, once or every week. Its answers land in its chat, or in a new one once that chat is removed.
-_Avoid_: job, cron, routine, automation, reminder
-
 **Memory**:
 One sentence every chat on a Computer starts with, because the User asked for it.
 _Avoid_: note, preference, instruction

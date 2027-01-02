@@ -23,7 +23,6 @@ import {
   isAsked,
   isInterrupted,
   isReplying,
-  isResting,
   nextTaken,
   runsWith,
   toolsPath,
@@ -71,7 +70,7 @@ const agentOf = (self: Self) =>
 
 const inputFor = (
   self: Self,
-  { text, files, due }: ChatPrompt,
+  { text, files }: ChatPrompt,
   runs: ReturnType<typeof runsWith>,
 ): Effect.Effect<
   StartInput,
@@ -95,7 +94,6 @@ const inputFor = (
           memories: memories
             .filter(({ removedAt }) => removedAt === null)
             .toSorted((one, other) => one.addedAt - other.addedAt),
-          isScheduled: due !== null,
         }),
         mcp: {
           connect: {
@@ -242,22 +240,16 @@ const takeTurns = (self: Self, live: AgentService) =>
         yield* self.send({ _tag: 'Answered', request: answer.request });
         yield* self.until(({ model }) => !model.replies.includes(answer));
       } else if (prompt !== undefined) {
-        const isFresh = prompt.due !== null;
         const isOther =
           using !== null && !Equal.equals(using, runsWith(now.props.settings));
-        if (isFresh || isOther) {
+        if (isOther) {
           const isElse = (here: Parameters<typeof unsent>[0]) =>
             isInterrupted(here) || unsent(here)?.promptId !== prompt.promptId;
           const next = yield* self.until(
-            (here) =>
-              isElse(here) || (isFresh ? isResting(here) : !isReplying(here)),
+            (here) => isElse(here) || !isReplying(here),
           );
           if (isElse(next)) continue;
         }
-        if (isFresh && session !== null)
-          yield* live
-            .close(session)
-            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
         using = runsWith((yield* self.get).props.settings);
         session =
           (yield* hand(
@@ -265,7 +257,7 @@ const takeTurns = (self: Self, live: AgentService) =>
             live,
             yield* inputFor(self, prompt, using),
             prompt,
-            isFresh ? null : session,
+            session,
             stops,
           )) ?? session;
       }

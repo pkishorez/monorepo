@@ -2,21 +2,17 @@ import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChangeSchedule,
   ForgetMemory,
   KnownAgents,
   KnownChats,
   KnownFilesToSend,
   KnownMemories,
   KnownMessagesToSend,
-  KnownSchedules,
   MakePrimary,
   RemoveChat,
-  RemoveSchedule,
   RenameChat,
   RestoreChat,
   RestoreMemory,
-  RestoreSchedule,
   SentMessages,
 } from '../../../../../replica/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
@@ -36,7 +32,6 @@ import {
   memoriesSeen,
   needsAnswer,
   removedId,
-  schedulesSeen,
   unsentIn,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -62,11 +57,6 @@ const restore = (at: ReturnType<typeof onComputer>, removed: Removed) => {
   switch (removed._tag) {
     case 'Chat':
       return RestoreChat.run({ ...at, chat: removed.chat }, answers);
-    case 'Schedule':
-      return RestoreSchedule.run(
-        { ...at, schedule: removed.schedule },
-        answers,
-      );
     case 'Memory':
       return RestoreMemory.run({ ...at, memory: removed.memory }, answers);
   }
@@ -84,10 +74,6 @@ export const Assistant = AssistantShape.build({
       computer: props.computer.computerId,
     })),
     chats: KnownChats.read(({ props }) => ({
-      account: props.account.id,
-      computer: props.computer.computerId,
-    })),
-    schedules: KnownSchedules.read(({ props }) => ({
       account: props.account.id,
       computer: props.computer.computerId,
     })),
@@ -129,13 +115,7 @@ export const Assistant = AssistantShape.build({
         : {
             model: {
               refused: null,
-              removed: {
-                _tag: 'Chat',
-                chat: Replica.value(removed),
-                hadSchedules: (schedulesSeen(self) ?? []).some(
-                  (one) => one.chatId === chatId && one.state !== 'Done',
-                ),
-              },
+              removed: { _tag: 'Chat', chat: Replica.value(removed) },
             },
             command: RemoveChat.run({ ...at, chatId }, orNotRemoved(chatId)),
             emit: { _tag: 'ChatGone', chatId },
@@ -148,28 +128,6 @@ export const Assistant = AssistantShape.build({
             model: NOTHING_SAID,
             command: restore(onComputer(props), removed),
           },
-    ScheduleChangeAsked: ({ scheduleId, change }, { props }) => ({
-      model: NOTHING_SAID,
-      command: ChangeSchedule.run(
-        { ...onComputer(props), scheduleId, change },
-        ANSWERED,
-      ),
-    }),
-    ScheduleRemoveAsked: ({ scheduleId }, self) => {
-      const at = onComputer(self.props);
-      const schedule = schedulesSeen(self)?.find(
-        (one) => one.scheduleId === scheduleId,
-      );
-      return schedule === undefined
-        ? {}
-        : {
-            model: { refused: null, removed: { _tag: 'Schedule', schedule } },
-            command: RemoveSchedule.run(
-              { ...at, scheduleId },
-              orNotRemoved(scheduleId),
-            ),
-          };
-    },
     ForgetAsked: ({ memoryId }, self) => {
       const at = onComputer(self.props);
       const memory = memoriesSeen(self)?.find(
@@ -233,7 +191,6 @@ export const Assistant = AssistantShape.build({
           unsent: unsentIn(self, self.row),
           refused: self.model.refused,
           removed: self.model.removed,
-          schedules: schedulesSeen(self),
           memories: memoriesSeen(self),
           isComing:
             self.props.sending?.chatId === self.row ||
@@ -249,15 +206,6 @@ export const Assistant = AssistantShape.build({
         }),
         Gone: (_, chatId) => ({ _tag: 'NotStarted', chatId }),
         Removed: (_, chatId) => ({ _tag: 'RemoveAsked', chatId }),
-        ScheduleChanged: ({ scheduleId, change }) => ({
-          _tag: 'ScheduleChangeAsked',
-          scheduleId,
-          change,
-        }),
-        ScheduleRemoved: ({ scheduleId }) => ({
-          _tag: 'ScheduleRemoveAsked',
-          scheduleId,
-        }),
         Forgotten: ({ memoryId }) => ({ _tag: 'ForgetAsked', memoryId }),
         Undone: () => ({ _tag: 'UndoAsked' }),
       },

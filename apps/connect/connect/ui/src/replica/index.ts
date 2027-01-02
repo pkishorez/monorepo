@@ -30,9 +30,6 @@ import {
   FoundFolder,
   MemorySeen,
   Provider,
-  ScheduleChange,
-  ScheduleSeen,
-  When,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import {
   DEVICE,
@@ -703,7 +700,7 @@ export const chatAsked = ({
   saidAt: at,
   status: 'Working',
   problem: null,
-  prompts: [{ promptId, text, files, at, due: null }],
+  prompts: [{ promptId, text, files, at }],
   settings,
   without,
   asks: [],
@@ -763,10 +760,7 @@ export const SendToChat = Replica.mutation('SendToChat', {
   ) => {
     chats.at({ account, computer }).update(chatId, (chat) => {
       if (chat.prompts.some((one) => one.promptId === promptId)) return;
-      chat.prompts = [
-        ...chat.prompts,
-        { promptId, text, files, at, due: null },
-      ];
+      chat.prompts = [...chat.prompts, { promptId, text, files, at }];
       chat.status = 'Working';
       chat.problem = null;
       chat.saidAt = at;
@@ -838,16 +832,13 @@ export const DecideAsk = Replica.mutation('DecideAsk', {
     ...OneChat,
     askId: Schema.String,
     isYes: Schema.Boolean,
-    when: Schema.NullOr(When),
   }),
   error: NotDone,
   optimistic: ({ account, computer, chatId, askId }, { chats }) => {
     chats.at({ account, computer }).update(chatId, withoutAsk(askId));
   },
-  run: ({ chatId, askId, isYes, when, ...line }) =>
-    onceThere(line, ({ chats }, at) =>
-      chats.decide(at, chatId, askId, isYes, when),
-    ),
+  run: ({ chatId, askId, isYes, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.decide(at, chatId, askId, isYes)),
 });
 
 export const AddAskedApp = Replica.mutation('AddAskedApp', {
@@ -874,7 +865,7 @@ export const AddAskedApp = Replica.mutation('AddAskedApp', {
         app,
       });
       yield* server.cloud.check(at);
-      yield* server.chats.decide(at, chatId, askId, true, null);
+      yield* server.chats.decide(at, chatId, askId, true);
     }).pipe(Effect.mapError(notDone)),
   commit: (_, { account, address, key }, { known, there }) => {
     known.at({ account }).refresh();
@@ -894,18 +885,6 @@ export const RenameChat = Replica.mutation('RenameChat', {
   },
   run: ({ chatId, title, ...line }) =>
     onceThere(line, ({ chats }, at) => chats.rename(at, chatId, title)),
-});
-
-export const KnownSchedules = Replica.single('schedules', {
-  group: ComputerGroup,
-  schema: Schema.Struct({ schedules: Schema.Array(ScheduleSeen) }),
-  sync: ({ account, computer }) =>
-    Sync.snapshot({
-      subscribe: () =>
-        fromComputer(account, computer, ({ schedules }, at) =>
-          schedules.watch(at),
-        ).pipe(Stream.map((schedules) => [{ schedules }])),
-    }),
 });
 
 export const KnownMemories = Replica.single('memories', {
@@ -942,77 +921,6 @@ export const RestoreChat = Replica.mutation('RestoreChat', {
   },
   run: ({ chat, ...line }) =>
     onceThere(line, ({ chats }, at) => chats.restore(at, chat.chatId)),
-});
-
-const OneSchedule = { ...TheComputer, scheduleId: Schema.String };
-
-const stateAfter = (
-  { state }: ScheduleSeen,
-  { when, isOn }: ScheduleChange,
-): ScheduleSeen['state'] => {
-  if (isOn !== undefined) return isOn ? 'On' : 'Paused';
-  return when !== undefined && state === 'Done' ? 'On' : state;
-};
-
-export const ChangeSchedule = Replica.mutation('ChangeSchedule', {
-  queue: lineTo,
-  requires: { known: KnownSchedules, computers: KnownComputers },
-  args: Schema.Struct({ ...OneSchedule, change: ScheduleChange }),
-  error: NotDone,
-  optimistic: ({ account, computer, scheduleId, change }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.schedules = now.schedules.map((one) =>
-        one.scheduleId === scheduleId
-          ? {
-              ...one,
-              when: change.when ?? one.when,
-              state: stateAfter(one, change),
-            }
-          : one,
-      );
-    });
-  },
-  run: ({ scheduleId, change, ...line }) =>
-    onceThere(line, ({ schedules }, at) =>
-      schedules.change(at, scheduleId, change),
-    ),
-});
-
-export const RemoveSchedule = Replica.mutation('RemoveSchedule', {
-  queue: lineTo,
-  requires: { known: KnownSchedules, computers: KnownComputers },
-  args: Schema.Struct(OneSchedule),
-  error: NotDone,
-  optimistic: ({ account, computer, scheduleId }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.schedules = now.schedules.filter(
-        (one) => one.scheduleId !== scheduleId,
-      );
-    });
-  },
-  run: ({ scheduleId, ...line }) =>
-    onceThere(line, ({ schedules }, at) => schedules.remove(at, scheduleId)),
-});
-
-export const RestoreSchedule = Replica.mutation('RestoreSchedule', {
-  queue: lineTo,
-  requires: { known: KnownSchedules, computers: KnownComputers },
-  args: Schema.Struct({ ...TheComputer, schedule: ScheduleSeen }),
-  error: NotDone,
-  optimistic: ({ account, computer, schedule }, { known }) => {
-    known.at({ account, computer }).update((now) => {
-      now.schedules = [
-        schedule,
-        ...now.schedules.filter(
-          ({ scheduleId }) => scheduleId !== schedule.scheduleId,
-        ),
-      ];
-    });
-  },
-  run: ({ schedule, ...line }) =>
-    onceThere(line, ({ schedules }, at) =>
-      schedules.restore(at, schedule.scheduleId),
-    ),
 });
 
 export const ForgetMemory = Replica.mutation('ForgetMemory', {
@@ -1085,9 +993,6 @@ const CHANGES = [
   RenameChat,
   RemoveChat,
   RestoreChat,
-  ChangeSchedule,
-  RemoveSchedule,
-  RestoreSchedule,
   ForgetMemory,
   RestoreMemory,
 ] as const;
@@ -1096,7 +1001,6 @@ export const Changes = Replica.transactions(CHANGES);
 
 const knownLayer = Layer.mergeAll(
   KnownAgents.layer,
-  KnownSchedules.layer,
   KnownMemories.layer,
   Chats.layer,
   ChatMessages.layer,
@@ -1159,9 +1063,6 @@ export {
   Provider,
   ReduceMotion,
   Release,
-  ScheduleChange,
-  ScheduleSeen,
-  When,
 };
 
 export type { LocalInfo };

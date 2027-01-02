@@ -2,10 +2,8 @@ import { Clock, Effect, Schedule, Stream } from 'effect';
 import type { ChatFile } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { OperationsOf, SelfOf } from '@kestack/kabuki/types';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
-import type { ChatRecord } from '../../../services/assistant-data/contract/index.ts';
 import { UploadFiles } from '../../../services/upload-files/contract/index.ts';
 import { keepKey } from '../../shared/index.ts';
-import { goesOn, timeAhead } from './children/actor-schedules/index.ts';
 import type { Asked, AssistantShape } from './shape.ts';
 import {
   findAsk,
@@ -29,34 +27,25 @@ export const recover = (self: Self) =>
   Effect.gen(function* () {
     const data = yield* AssistantData;
     const { forgetChat: forgetFiles } = yield* UploadFiles;
-    const [stored, schedules] = yield* Effect.all([
-      data.chats,
-      data.schedules,
-    ]).pipe(
+    const stored = yield* data.chats.pipe(
       Effect.tapError(({ message }) => Effect.logWarning(message)),
       Effect.retry({ schedule: AGAIN_LATER }),
       Effect.orDie,
     );
-    const isScheduled = ({ chatId }: ChatRecord) =>
-      schedules.some((one) => one.chatId === chatId && goesOn(one));
     yield* Effect.forEach(
       stored.filter(({ removedAt }) => removedAt !== null),
       (chat) =>
         Effect.catch(
           Effect.andThen(
             forgetFiles(chat.chatId),
-            isScheduled(chat)
-              ? data.forgetMessages(chat.chatId)
-              : data.forgetChat(chat.chatId),
+            data.forgetChat(chat.chatId),
           ),
           ({ message }) => Effect.logWarning(message),
         ),
     );
     yield* self.send({
       _tag: 'Recovered',
-      chats: stored.filter(
-        (chat) => chat.removedAt === null || isScheduled(chat),
-      ),
+      chats: stored.filter(({ removedAt }) => removedAt === null),
     });
   });
 
@@ -116,8 +105,7 @@ const decided = (self: Self, asked: Asked) =>
           self.send({ _tag: 'CallDropped', ...which, call }),
         ),
       );
-    const found = findAsk(model, which);
-    return found?.answer === true ? found.ask : null;
+    return findAsk(model, which)?.answer === true;
   });
 
 const agentHere = (agentId: string) =>
@@ -172,7 +160,7 @@ export const operations = {
           agentId,
           settings,
           without,
-          prompt: { promptId, text, files, at, due: null },
+          prompt: { promptId, text, files, at },
         }),
       });
       yield* onceKept(self, chatId);
@@ -195,7 +183,6 @@ export const operations = {
           text,
           files,
           at: yield* Clock.currentTimeMillis,
-          due: null,
         },
       });
       yield* onceKept(self, chatId);
@@ -216,12 +203,10 @@ export const operations = {
     Effect.map(chatAt(self, chatId), ({ without }) => without),
   ask: (self, asked) =>
     Effect.andThen(chatAt(self, asked.chatId), decided(self, asked)),
-  decide: (self, { chatId, askId, isYes, when }) =>
+  decide: (self, { chatId, askId, isYes }) =>
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
-      const ask = findAsk((yield* self.get).model, { chatId, askId })?.ask;
-      if (isYes && ask?._tag === 'Schedule') yield* timeAhead(when ?? ask.when);
-      yield* self.send({ _tag: 'Decided', chatId, askId, isYes, when });
+      yield* self.send({ _tag: 'Decided', chatId, askId, isYes });
       yield* onceKept(self, chatId);
     }),
   settled: (self, { chatId }) => onceKept(self, chatId),

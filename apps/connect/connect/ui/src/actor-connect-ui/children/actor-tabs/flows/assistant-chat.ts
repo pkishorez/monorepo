@@ -58,7 +58,6 @@ import {
   scrollsUp,
   scrollsUpWhileItWrites,
 } from './reading.ts';
-import { asksToSchedule, movesToTen, news, schedules } from './schedules.ts';
 import { addsTodos } from './settings.ts';
 import {
   answersInWords,
@@ -229,14 +228,10 @@ export const assistantChat = Flow.group('Assistant chat', {
     asksForPulse(pulse),
     saysYes,
   ]),
-  later: Flow.happy('10. Later: remembers, and plans ahead', [
+  memory: Flow.happy('10. Memory: remembers, and forgets', [
     noChats,
     asks(oatMilk),
     forgets,
     remembersAgain,
-    leaves(oatMilk),
-    asksToSchedule(news),
-    schedules,
-    movesToTen,
   ]),
 });

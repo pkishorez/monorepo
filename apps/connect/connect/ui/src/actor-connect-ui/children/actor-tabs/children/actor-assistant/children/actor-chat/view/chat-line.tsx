@@ -1,4 +1,4 @@
-import { ClockIcon, SquareIcon } from 'lucide-react';
+import { SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import {
   Activity,
@@ -13,13 +13,7 @@ import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { cn } from '@kestack/web-platform/ui/foundations';
 import type { ChatShape } from '../shape.ts';
-import {
-  cardSeen,
-  placeWith,
-  ranLine,
-  shownFrom,
-  timeKnown,
-} from '../shared/index.ts';
+import { cardSeen, placeWith, shownFrom, timeKnown } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
 import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
@@ -103,16 +97,6 @@ export function ChatLine({
             </p>
           )}
         </>
-      );
-    case 'Run':
-      return (
-        <Message from="reply" className="pt-6">
-          <p className="flex items-start gap-1.5 text-caption text-pretty text-muted-foreground tabular-nums">
-            <ClockIcon aria-hidden className="mt-px size-3.5 shrink-0" />
-            {ranLine(line.due, line.at)}
-          </p>
-          <p className="text-label text-pretty wrap-anywhere">{line.text}</p>
-        </Message>
       );
     case 'Shown': {
       const open = (thing: Thing | null) =>
@@ -219,12 +203,11 @@ export function ChatLine({
           <Ask
             ask={line.ask}
             self={self}
-            onDecide={(isYes, when) =>
+            onDecide={(isYes) =>
               send({
                 _tag: 'DecideAsked',
                 askId: line.ask.askId,
                 isYes,
-                when: when ?? null,
               })
             }
           />

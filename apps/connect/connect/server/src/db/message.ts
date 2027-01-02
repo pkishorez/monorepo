@@ -10,11 +10,17 @@ export const MessageRecord = EntityESchema.make('Message', 'messageId', {
   .evolve(
     'v2',
     {
+      due: null,
       files: Schema.Array(ChatFile),
       promptId: Schema.NullOr(Schema.String),
       text: Schema.NullOr(Schema.String),
     },
-    (before) => ({ ...before, files: [], promptId: null, text: null }),
+    ({ due: _due, ...kept }) => ({
+      ...kept,
+      files: [],
+      promptId: null,
+      text: null,
+    }),
   )
   .build();
 

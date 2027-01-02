@@ -229,17 +229,18 @@ export const localAppTools = (server: RunningServer) =>
                   return yield* notDone(
                     'It is added already. Build it again with reload_app.',
                   );
-                const ask = yield* server.children.assistant.operations.ask({
-                  chatId: yield* askingChat,
-                  ask: {
-                    _tag: 'AddApp',
-                    askId: JSON.stringify(['add', folder]),
-                    app: about ?? (yield* appIn(folder)),
-                    folder,
-                    isNew: about !== undefined,
-                  },
-                });
-                if (ask === null) return yield* notDone(NO);
+                const isAllowed =
+                  yield* server.children.assistant.operations.ask({
+                    chatId: yield* askingChat,
+                    ask: {
+                      _tag: 'AddApp',
+                      askId: JSON.stringify(['add', folder]),
+                      app: about ?? (yield* appIn(folder)),
+                      folder,
+                      isNew: about !== undefined,
+                    },
+                  });
+                if (!isAllowed) return yield* notDone(NO);
                 return folder;
               }).pipe(
                 Effect.provideContext(folders),

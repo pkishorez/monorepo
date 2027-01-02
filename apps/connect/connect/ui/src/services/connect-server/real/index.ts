@@ -209,9 +209,9 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.UseApps']({ chatId, without }),
           ),
-        decide: (at, chatId, askId, isYes, when) =>
+        decide: (at, chatId, askId, isYes) =>
           asked(at, TO_READ, (server) =>
-            server['Chats.Decide']({ chatId, askId, isYes, when }),
+            server['Chats.Decide']({ chatId, askId, isYes }),
           ),
         rename: (at, chatId, title) =>
           asked(at, TO_READ, (server) =>
@@ -254,21 +254,6 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         call: (at, card, args) =>
           asked(at, TO_FINISH, (server) =>
             server['Cards.Call']({ ...card, args }),
-          ),
-      },
-      schedules: {
-        watch: (at) => watch(at, (server) => server['Schedules.Watch']()),
-        change: (at, scheduleId, change) =>
-          asked(at, TO_READ, (server) =>
-            server['Schedules.Change']({ scheduleId, change }),
-          ),
-        remove: (at, scheduleId) =>
-          asked(at, TO_READ, (server) =>
-            server['Schedules.Remove']({ scheduleId }),
-          ),
-        restore: (at, scheduleId) =>
-          asked(at, TO_READ, (server) =>
-            server['Schedules.Restore']({ scheduleId }),
           ),
       },
       memories: {

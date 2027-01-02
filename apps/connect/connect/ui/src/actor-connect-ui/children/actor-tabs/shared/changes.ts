@@ -39,8 +39,6 @@ export const about = {
   favourite: ({ computerId, agentId, model }: Which) =>
     `favourite/${computerId}/${agentId}/${model}`,
   chat: (computer: string, chat: string) => `chat/${computer}/${chat}`,
-  schedule: (computer: string, schedule: string) =>
-    `schedule/${computer}/${schedule}`,
   memory: (computer: string, memory: string) => `memory/${computer}/${memory}`,
 };
 
@@ -124,22 +122,6 @@ const describe = (change: Change) => {
     case 'RestoreChat':
       return {
         about: about.chat(change.args.computer, change.args.chat.chatId),
-        on: change.args.computer,
-        tried: 'Bring it back',
-      };
-    case 'ChangeSchedule':
-    case 'RemoveSchedule':
-      return {
-        about: about.schedule(change.args.computer, change.args.scheduleId),
-        on: change.args.computer,
-        tried: change._tag === 'ChangeSchedule' ? 'Change it' : 'Remove it',
-      };
-    case 'RestoreSchedule':
-      return {
-        about: about.schedule(
-          change.args.computer,
-          change.args.schedule.scheduleId,
-        ),
         on: change.args.computer,
         tried: 'Bring it back',
       };
@@ -286,8 +268,6 @@ const restoredName = (change: Change) => {
   switch (change._tag) {
     case 'RestoreChat':
       return change.args.chat.title;
-    case 'RestoreSchedule':
-      return change.args.schedule.what;
     case 'RestoreMemory':
       return change.args.memory.text;
     default:

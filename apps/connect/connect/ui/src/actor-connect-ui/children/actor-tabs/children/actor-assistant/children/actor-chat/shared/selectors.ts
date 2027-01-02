@@ -1,4 +1,3 @@
-import { momentLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { fileUrl } from '@kestack/connect-sdk/contract';
 import { view } from '@kestack/ai-toolkit/projection';
 import type { Chat, ChatAgent, Message } from '@kestack/ai-toolkit/projection';
@@ -18,17 +17,6 @@ export const messagesOf = ({
   return read._tag === 'Pending'
     ? []
     : (read.value ?? []).map(({ message }) => message);
-};
-
-export const duesIn = ({
-  data,
-}: Pick<Self, 'data'>): ReadonlyMap<string, number> => {
-  const read = data.messages.value;
-  const dues = new Map<string, number>();
-  if (read._tag !== 'Pending')
-    for (const { id, due } of read.value ?? [])
-      if (due !== null) dues.set(id, due);
-  return dues;
 };
 
 const promptIdsIn = ({
@@ -82,7 +70,6 @@ export const linesIn = ({
   const lines = linesOf(
     seen,
     chat,
-    duesIn({ data }),
     unsent,
     promptIdsIn({ data }),
     filesIn({ data }),
@@ -146,13 +133,6 @@ export const placeWith = (
     drawer: null,
     ...withAgents(agents),
   }) as const;
-
-const LATE = 5 * 60 * 1000;
-
-export const ranLine = (due: number, at: number) =>
-  at - due > LATE
-    ? `${momentLine(new Date(due))} · done late, ${momentLine(new Date(at))}`
-    : momentLine(new Date(due));
 
 type ShownLine = Extract<Line, { readonly kind: 'Shown' }>;
 
@@ -281,7 +261,7 @@ export const promptSent = (
 ) => {
   const key = promptKey(promptId);
   const isFirst = linesIn(self).every(
-    (line) => (line.kind !== 'Said' && line.kind !== 'Run') || line.key === key,
+    (line) => line.kind !== 'Said' || line.key === key,
   );
   return isFirst ? null : key;
 };

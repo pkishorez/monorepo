@@ -18,8 +18,6 @@ import {
   MessagesOfChat,
   MessagesToSend,
   RemoveUpload,
-  ScheduleSeen,
-  When,
 } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
@@ -29,14 +27,7 @@ import { Account, Connections } from '../../../../../../shared/index.ts';
 import { FileBytes } from '../../../../capabilities/file-bytes/contract/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
 import { Unsent } from '../../shared/index.ts';
-import {
-  ForgetAsked,
-  Removed,
-  ScheduleChangeAsked,
-  ScheduleRemoveAsked,
-  UndoAsked,
-  Why,
-} from '../../shape.ts';
+import { ForgetAsked, Removed, UndoAsked, Why } from '../../shape.ts';
 
 const Request = Schema.String.annotate({ examples: ['which-color'] });
 
@@ -100,7 +91,6 @@ export const ChatShape = Actor.define('Chat', {
     hasStarted: Schema.Boolean,
     unsent: Schema.Array(Unsent),
     refused: Schema.NullOr(Why),
-    schedules: Schema.NullOr(Schema.Array(ScheduleSeen)),
     memories: Schema.NullOr(Schema.Array(MemorySeen)),
     removed: Schema.NullOr(Removed),
   },
@@ -147,13 +137,10 @@ export const ChatShape = Actor.define('Chat', {
     DecideAsked: Schema.Struct({
       askId: Schema.String.annotate({ examples: ['delete todos'] }),
       isYes: Schema.Boolean,
-      when: Schema.NullOr(When).annotate({
-        examples: [null, { _tag: 'Once', day: '2027-01-02', time: '09:00' }],
-      }),
     }).annotate({
       title: 'Allow or refuse',
       description:
-        'Says yes or no to what the chat waits for: to delete something, to add an App, or to schedule something, then perhaps at another time.',
+        'Says yes or no to what the chat waits for: to delete something, or to add an App.',
     }),
     RenameAsked: Schema.Struct({ title: Title }).annotate({
       title: 'Rename this chat',
@@ -163,8 +150,6 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Remove this chat',
       description: 'Takes this chat off the list, until Undo puts it back.',
     }),
-    ScheduleChangeAsked,
-    ScheduleRemoveAsked,
     ForgetAsked,
     UndoAsked,
     WhyOpened: Schema.Struct({ changeId: ChangeId }).annotate({
@@ -247,8 +232,6 @@ export const ChatShape = Actor.define('Chat', {
     Renamed: { title: Title },
     Removed: {},
     Gone: {},
-    ScheduleChanged: ScheduleChangeAsked.fields,
-    ScheduleRemoved: ScheduleRemoveAsked.fields,
     Forgotten: ForgetAsked.fields,
     Undone: {},
   },

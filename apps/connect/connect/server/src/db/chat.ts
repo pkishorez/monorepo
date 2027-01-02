@@ -41,6 +41,11 @@ const SettingsBefore = Schema.Union([
   Schema.Struct({ _tag: Schema.Literal('Antigravity'), ...ModelBefore }),
 ]);
 
+const promptNow = ({
+  due: _due,
+  ...kept
+}: typeof PromptBefore.Type): ChatPrompt => ({ ...kept, files: [] });
+
 const sessionNow = (session: typeof SessionBefore.Type | null) => {
   if (session === null) return null;
   const { harness, ...kept } = session;
@@ -99,8 +104,8 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
     },
     ({ prompts, begun, ...kept }) => ({
       ...kept,
-      prompts: prompts.map((prompt) => ({ ...prompt, files: [] })),
-      begun: begun === null ? null : { ...begun, files: [] },
+      prompts: prompts.map(promptNow),
+      begun: begun === null ? null : promptNow(begun),
       without: [],
     }),
   )

@@ -6,7 +6,6 @@ import {
   ChatPrompt,
   ChatSeen,
   ChatSettings,
-  When,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import { Actor } from '@kestack/kabuki';
 import { AssistantData } from '../../../services/assistant-data/contract/index.ts';
@@ -86,8 +85,6 @@ export const AssistantShape = Actor.define('Assistant', {
     Recovered: { chats: Schema.Array(Chat) },
     StartAsked: { chat: Chat },
     SendAsked: { chatId: Id, prompt: ChatPrompt },
-    RunDue: { chatId: Id, prompt: ChatPrompt },
-    RunsDropped: { chatId: Id, scheduleId: Schema.String },
     RenameAsked: { chatId: Id, title: Title },
     RemoveAsked: { chatId: Id, at: At },
     RestoreAsked: { chatId: Id },
@@ -101,7 +98,6 @@ export const AssistantShape = Actor.define('Assistant', {
       chatId: Id,
       askId: AskId,
       isYes: Schema.Boolean,
-      when: Schema.NullOr(When),
     },
     ChatBroke: { chatId: Id, why: Schema.String },
     Kept: { chatId: Id, turn: Turn },
@@ -138,7 +134,7 @@ export const AssistantShape = Actor.define('Assistant', {
     without: { args: OneChat, result: Without, error: Refused },
     ask: {
       args: Asked.fields,
-      result: Schema.NullOr(ChatAsk),
+      result: Schema.Boolean,
       error: Refused,
     },
     decide: {
@@ -146,7 +142,6 @@ export const AssistantShape = Actor.define('Assistant', {
         ...OneChat,
         askId: Schema.String,
         isYes: Schema.Boolean,
-        when: Schema.NullOr(When),
       },
       result: Schema.Void,
       error: Refused,

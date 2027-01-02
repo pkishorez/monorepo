@@ -13,7 +13,7 @@
 - A chat's files, and the pictures its tools gave back, open at an address of their own that ends. Messages carry only where a picture is, so a chat with many loads far faster.
 - The Assistant knows how to show a picture, a video or a file of its Computer in a chat.
 - An App can be switched off for one chat. From the next message on the Assistant is not told of it there, and can’t use it on any Computer.
-- The Assistant does things by itself at a time, once when a Computer that was asleep wakes, and goes on when the chat it was asked in is removed. It remembers what it is told, for every chat on that Computer.
+- The Assistant remembers what it is told, for every chat on that Computer.
 - Each Computer keeps its own accounts: Claude, which runs on its Claude Code, and ChatGPT, Grok, GitHub Copilot, OpenCode Go, Gemini and many more, which run on the OpenCode inside Connect. It says what is left of their usage, and signs in to one with a link and a code, or a key, none of which it keeps itself.
 - It installs Claude Code when it is missing, updates one that is too old, and keeps one that can update itself up to date, unless you turned that off.
 - One address, `/mcp`, gives an AI the tools of every App that runs on the Computer, and the pages of the cards they draw.

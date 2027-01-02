@@ -2,7 +2,6 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChangeSchedule,
   ChatSeen,
   Computer,
   ForgetMemory,
@@ -11,18 +10,13 @@ import {
   KnownFilesToSend,
   KnownMemories,
   KnownMessagesToSend,
-  KnownSchedules,
   MakePrimary,
   MemorySeen,
   MessagesOfChat,
   RemoveChat,
-  RemoveSchedule,
   RenameChat,
   RestoreChat,
   RestoreMemory,
-  RestoreSchedule,
-  ScheduleChange,
-  ScheduleSeen,
   SentMessages,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
@@ -39,26 +33,7 @@ export const Why = Schema.String.annotate({
   examples: ['The disk of this Computer is full'],
 });
 
-const ScheduleId = Schema.String.annotate({ examples: ['cleanup'] });
-
 const MemoryId = Schema.String.annotate({ examples: ['short'] });
-
-export const ScheduleChangeAsked = Schema.Struct({
-  scheduleId: ScheduleId,
-  change: ScheduleChange.annotate({
-    examples: [{ isOn: false }, { isOn: true }],
-  }),
-}).annotate({
-  title: 'Change something scheduled',
-  description: 'Pauses it, turns it on again, or gives it another time.',
-});
-
-export const ScheduleRemoveAsked = Schema.Struct({
-  scheduleId: ScheduleId,
-}).annotate({
-  title: 'Remove from Scheduled',
-  description: 'Never does this again, until Undo puts it back.',
-});
 
 export const ForgetAsked = Schema.Struct({ memoryId: MemoryId }).annotate({
   title: 'Forget',
@@ -72,14 +47,13 @@ export const UndoAsked = Schema.Struct({}).annotate({
 });
 
 export const Removed = Schema.TaggedUnion({
-  Chat: { chat: ChatSeen, hadSchedules: Schema.Boolean },
-  Schedule: { schedule: ScheduleSeen },
+  Chat: { chat: ChatSeen },
   Memory: { memory: MemorySeen },
 });
 
 export const AssistantShape = Actor.define('Assistant', {
   description:
-    'The Assistant on one Computer: its chats, the one that is open, what is scheduled and what it remembers',
+    'The Assistant on one Computer: its chats, the one that is open, and what it remembers',
   requires: [
     Cloud,
     CloudUi,
@@ -91,10 +65,6 @@ export const AssistantShape = Actor.define('Assistant', {
       RenameChat,
       RemoveChat,
       RestoreChat,
-      KnownSchedules,
-      ChangeSchedule,
-      RemoveSchedule,
-      RestoreSchedule,
       KnownMemories,
       ForgetMemory,
       RestoreMemory,
@@ -132,8 +102,6 @@ export const AssistantShape = Actor.define('Assistant', {
       title: 'Remove a chat',
       description: 'Takes a chat off the list, until Undo puts it back.',
     }),
-    ScheduleChangeAsked,
-    ScheduleRemoveAsked,
     ForgetAsked,
     UndoAsked,
     PrimaryAsked: Schema.Struct({}).annotate({
@@ -152,7 +120,6 @@ export const AssistantShape = Actor.define('Assistant', {
   data: {
     agents: KnownAgents.data,
     chats: KnownChats.data,
-    schedules: KnownSchedules.data,
     memories: KnownMemories.data,
     sent: SentMessages.data,
     messages: KnownMessagesToSend.data,

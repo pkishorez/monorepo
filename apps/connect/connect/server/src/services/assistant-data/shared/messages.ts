@@ -25,7 +25,6 @@ export const say = (chatId: string, said: Said, asked: Asked | null) =>
       chatId,
       messageId: idAfter(items[0]?.value.messageId),
       record: JSON.stringify(said),
-      due: asked?.due ?? null,
       files: asked?.files ?? [],
       promptId: asked?.promptId ?? null,
       text: asked?.text ?? null,
@@ -54,14 +53,13 @@ const asTyped = (message: Message, { text, files }: MessageRecord): Message =>
       };
 
 const drawn = (row: MessageRecord): ReadonlyArray<MessageSaid> => {
-  const { promptId, due, files } = row;
+  const { promptId, files } = row;
   const message = messageIn(row);
   return message === null
     ? []
     : [
         {
           promptId,
-          due,
           files,
           message: withReferences(asTyped(message, row)),
         },

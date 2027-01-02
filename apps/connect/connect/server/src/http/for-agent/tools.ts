@@ -133,7 +133,7 @@ export const callTool = (
           return failed(`Say ${ASK}: the question to ask the User.`);
         const computer = names.length > 1 ? (place?.name ?? null) : null;
         const asked = question.trim();
-        const allowed = yield* ask({
+        const isAllowed = yield* ask({
           chatId,
           ask: {
             _tag: 'Delete',
@@ -143,7 +143,7 @@ export const callTool = (
             question: asked,
           },
         });
-        return allowed === null ? failed(NO) : null;
+        return isAllowed ? null : failed(NO);
       });
     if (place === undefined || place.isHere)
       return here === undefined

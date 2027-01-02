@@ -8,14 +8,7 @@ import type {
 import type { Connection } from '../../../../../../../shared/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
 import { Chat } from '../index.ts';
-import {
-  duesIn,
-  fileSeen,
-  linesOf,
-  linesOfAgent,
-  ranLine,
-  shownFrom,
-} from '../shared/index.ts';
+import { fileSeen, linesOf, linesOfAgent, shownFrom } from '../shared/index.ts';
 
 const CLAUDE: AgentSeen = {
   agentId: 'claude',
@@ -103,7 +96,6 @@ const props = (
   unsent: [] as ReadonlyArray<Unsent>,
   refused: null,
   removed: null,
-  schedules: [],
   memories: [],
 });
 
@@ -152,9 +144,7 @@ describe('Chat', () => {
       props: {
         ...props({
           ...chat(),
-          prompts: [
-            { promptId: 'first', text: 'My list', files: [], at: 1, due: null },
-          ],
+          prompts: [{ promptId: 'first', text: 'My list', files: [], at: 1 }],
         }),
         sending: 'second',
       },
@@ -206,7 +196,6 @@ describe('Chat', () => {
       _tag: 'DecideAsked',
       askId: 'delete',
       isYes: true,
-      when: null,
     } as const;
     const before = start(chat('Working'));
     before.send(yes);
@@ -218,14 +207,6 @@ describe('Chat', () => {
   });
 
   it.each([
-    [
-      { _tag: 'ScheduleChangeAsked', scheduleId: 'c', change: { isOn: false } },
-      { _tag: 'ScheduleChanged', scheduleId: 'c', change: { isOn: false } },
-    ],
-    [
-      { _tag: 'ScheduleRemoveAsked', scheduleId: 'c' },
-      { _tag: 'ScheduleRemoved', scheduleId: 'c' },
-    ],
     [
       { _tag: 'ForgetAsked', memoryId: 'm' },
       { _tag: 'Forgotten', memoryId: 'm' },
@@ -358,11 +339,9 @@ const lines = (
   items: ReadonlyArray<ChatItem>,
   seen: Partial<ChatSeen> = {},
   agents: Talk['agents'] = {},
-  dues: ReadonlyMap<string, number> = new Map(),
   unsent: ReadonlyArray<Unsent> = [],
   promptIds: ReadonlyMap<string, string> = new Map(),
-) =>
-  linesOf({ items, agents }, { ...chat(), ...seen }, dues, unsent, promptIds);
+) => linesOf({ items, agents }, { ...chat(), ...seen }, unsent, promptIds);
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
@@ -568,7 +547,6 @@ describe('what a chat shows', () => {
       linesOf(
         { items: [...begun, text('s', reply)], agents: {} },
         { ...chat(), status: 'Working' },
-        new Map(),
         [],
       );
     const before = shown('It');
@@ -585,7 +563,6 @@ describe('what a chat shows', () => {
       text: 'My list',
       files: [],
       at: 1,
-      due: null,
     };
     const waiting = (saving: Unsent['saving'], promptId: string) => ({
       changeId: `${promptId}-change`,
@@ -597,7 +574,7 @@ describe('what a chat shows', () => {
       why: '',
     });
     const shown = (...unsent: ReadonlyArray<Unsent>) =>
-      lines([], { status: 'Working', prompts: [first] }, {}, new Map(), unsent);
+      lines([], { status: 'Working', prompts: [first] }, {}, unsent);
     expect(
       shown(waiting('queued', 'first'), waiting('failed', 'second')),
     ).toMatchObject([
@@ -617,7 +594,7 @@ describe('what a chat shows', () => {
     expect(
       lines([], {
         ...working,
-        prompts: [{ promptId: 'p', text: 'Go', files: [], at: 5, due: null }],
+        prompts: [{ promptId: 'p', text: 'Go', files: [], at: 5 }],
       }).at(-1),
     ).toMatchObject({ kind: 'Doing', text: 'Starting…', since: 5 });
     expect(
@@ -678,14 +655,13 @@ describe('what a chat shows', () => {
 
   it('shows what was just asked before the agent has it, once, under one key', () => {
     const asked = {
-      prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: null }],
+      prompts: [{ promptId: '1', text: 'Go', files: [], at: 9 }],
     };
     const before = lines([], asked);
     const after = lines(
       [prompt('p', 'Go')],
       asked,
       {},
-      new Map(),
       [],
       new Map([['p', '1']]),
     );
@@ -707,12 +683,10 @@ describe('what a chat shows', () => {
       text: '',
       files: [file(promptId)],
       at: 9,
-      due: null,
     });
     const shown = linesOf(
       { items: [prompt('p', '')], agents: {} },
       { ...chat('Working'), prompts: [asked('one'), asked('two')] },
-      new Map(),
       [],
       new Map([['p', 'one']]),
     );
@@ -721,7 +695,7 @@ describe('what a chat shows', () => {
 
   it('shows the same words asked a second time', () => {
     const again = {
-      prompts: [{ promptId: '2', text: 'Go', files: [], at: 20, due: null }],
+      prompts: [{ promptId: '2', text: 'Go', files: [], at: 20 }],
     };
     expect(kinds([prompt('p', 'Go'), end('completed')], again)).toEqual([
       'Said',
@@ -757,26 +731,17 @@ describe('what a chat shows', () => {
     },
   });
 
-  const planned = (scheduleId: string, time: string) => ({
-    scheduleId,
-    what: 'Clean up',
-    when: `Every Monday at ${time}`,
-  });
-
   const memory = { memoryId: 'm', text: 'Short' };
 
-  it('shows what was scheduled and remembered as a card, each once, where it last changed', () => {
+  it('shows what it remembers as a card, each once, where it last changed', () => {
     const shown = lines([
-      own('1', 'schedule', planned('a', '09:00')),
-      own('2', 'schedule', planned('b', '10:00')),
-      own('3', 'remember', memory),
-      own('4', 'reschedule', planned('a', '11:00')),
-      own('5', 'forget', memory),
+      own('1', 'remember', memory),
+      own('2', 'remember', { memoryId: 'n', text: 'In Dutch' }),
+      own('3', 'forget', memory),
     ]);
     expect(shown.map(({ key, kind }) => [key, kind])).toEqual([
-      ['2', 'Planned'],
-      ['4', 'Planned'],
-      ['5', 'Remembered'],
+      ['2', 'Remembered'],
+      ['3', 'Remembered'],
     ]);
   });
 
@@ -888,57 +853,10 @@ describe('what a chat shows', () => {
   it('counts a tool of its own as a step when nothing came of it', () => {
     expect(
       lines([
-        own('1', 'schedule', planned('a', '09:00'), 'failed'),
+        own('1', 'remember', memory, 'failed'),
         own('2', 'remember', { what: 'else' }),
-        own('3', 'schedules', []),
+        own('3', 'local_apps', []),
       ]),
     ).toMatchObject([{ kind: 'Steps', count: 3 }]);
-  });
-
-  it('shows what it did by itself as a run, before and after it began', () => {
-    const waiting = {
-      prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: 5 }],
-    };
-    expect(lines([], waiting)).toEqual([
-      { key: 'prompt/1', kind: 'Run', text: 'Go', due: 5, at: 9 },
-    ]);
-    expect(
-      lines(
-        [prompt('p', 'Go')],
-        waiting,
-        {},
-        new Map([['p', 5]]),
-        [],
-        new Map([['p', '1']]),
-      ),
-    ).toEqual([{ key: 'prompt/1', kind: 'Run', text: 'Go', due: 5, at: 10 }]);
-  });
-});
-
-describe('when it did something by itself', () => {
-  it('is said once, and that it was late only when it was', () => {
-    const due = new Date(2026, 0, 5, 9, 0).getTime();
-    const minutes = (count: number) => due + count * 60_000;
-    expect(ranLine(due, minutes(5))).not.toContain('late');
-    expect(ranLine(due, minutes(6))).toMatch(/09:00 · done late, .*09:06/);
-  });
-
-  it('is known from what it was told, once that is known', () => {
-    const read = (value: unknown) =>
-      ({ messages: { value } }) as unknown as Parameters<
-        typeof duesIn
-      >[0]['data'];
-    expect(duesIn({ data: read({ _tag: 'Pending' }) }).size).toBe(0);
-    expect([
-      ...duesIn({
-        data: read({
-          _tag: 'Success',
-          value: [
-            { id: 'p', due: 5 },
-            { id: 'q', due: null },
-          ],
-        }),
-      }),
-    ]).toEqual([['p', 5]]);
   });
 });

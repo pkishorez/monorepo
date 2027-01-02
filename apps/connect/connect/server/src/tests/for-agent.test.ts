@@ -26,7 +26,6 @@ import {
   offerTools,
 } from '@kestack/connect-contracts/mcp';
 import { OWN_TOOLS } from '@kestack/connect-contracts/connect-server/for-connect-ui';
-import type { When } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { McpAddress, OfferedTool } from '@kestack/connect-contracts/mcp';
 import { netHttpServerLayer } from '@kestack/rpc-toolkit/rpc/fake';
 import { AppKeys } from '../services/app-keys/contract/index.ts';
@@ -183,10 +182,7 @@ interface Asked extends Started {
     unknown,
     HttpClient.HttpClient
   >;
-  readonly decide: (
-    isYes: boolean,
-    when?: When | null,
-  ) => Effect.Effect<unknown, unknown>;
+  readonly decide: (isYes: boolean) => Effect.Effect<unknown, unknown>;
 }
 
 const NEWEST = '2026-07-28';
@@ -279,7 +275,7 @@ const asAgent = (
                 new McpSchema.Tool({ name, inputSchema: { type: 'object' } }),
                 args,
               ).pipe(Effect.map(textOf)),
-            decide: (isYes, when = null) =>
+            decide: (isYes) =>
               started.ui['Chats.Watch']().pipe(
                 Stream.map(([chat]) => chat?.asks[0]),
                 Stream.filter((ask) => ask !== undefined),
@@ -289,7 +285,6 @@ const asAgent = (
                     chatId: CHAT.chatId,
                     askId,
                     isYes,
-                    when,
                   }),
                 ),
               ),

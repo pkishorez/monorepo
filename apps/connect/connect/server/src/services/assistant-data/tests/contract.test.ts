@@ -12,7 +12,6 @@ import type {
   ChatRecord,
   MemoryRecord,
   Said,
-  ScheduleRecord,
 } from '../contract/index.ts';
 import { assistantData } from '../fake/index.ts';
 import { databaseAssistantDataLayer } from '../real/index.ts';
@@ -37,22 +36,10 @@ const CHAT: ChatRecord = {
   startedAt: 1,
   saidAt: 1,
   removedAt: null,
-  prompts: [{ promptId: 'first', text: 'Hello', files: [], at: 1, due: null }],
+  prompts: [{ promptId: 'first', text: 'Hello', files: [], at: 1 }],
   begun: null,
   session: null,
   problem: null,
-};
-
-const SCHEDULE: ScheduleRecord = {
-  scheduleId: 'cleanup',
-  list: 'all',
-  chatId: 'todos',
-  what: 'Clean up my todos',
-  when: { _tag: 'Weekly', days: ['Monday'], time: '09:00' },
-  isOn: true,
-  nextAt: 9,
-  addedAt: 1,
-  removedAt: null,
 };
 
 const MEMORY: MemoryRecord = {
@@ -99,21 +86,13 @@ const keepsTheContract = (
   it('keeps what a chat says in order, gives what comes after, and forgets it all', () =>
     using(
       Effect.gen(function* () {
-        const {
-          chats,
-          keepChat,
-          forgetChat,
-          forgetMessages,
-          say,
-          isSaid,
-          messages,
-        } = yield* AssistantData;
+        const { chats, keepChat, forgetChat, say, isSaid, messages } =
+          yield* AssistantData;
         const texts = (after: string | null) =>
           messages('todos', after).pipe(
             Stream.map((found) =>
               found.map(
                 ({
-                  due,
                   files,
                   message: {
                     id,
@@ -121,7 +100,6 @@ const keepsTheContract = (
                   },
                 }) => ({
                   id,
-                  due,
                   files,
                   text: part?.type === 'prompt' ? part.text : '',
                 }),
@@ -153,22 +131,17 @@ const keepsTheContract = (
         yield* say('todos', said('Three'), {
           promptId: 'third',
           text: 'Three',
-          due: 7,
           files: [PHOTO],
         });
         expect((yield* Fiber.join(next)).flat()).toMatchObject([
-          { text: 'Three', due: 7, files: [PHOTO] },
+          { text: 'Three', files: [PHOTO] },
         ]);
         expect(yield* isSaid('todos', 'third')).toBe(true);
         expect(yield* isSaid('other', 'third')).toBe(false);
-        yield* forgetMessages('todos');
-        expect(yield* isSaid('todos', 'third')).toBe(false);
-        expect(yield* chats).toHaveLength(1);
-        expect(yield* now(null)).toEqual([]);
-        yield* say('todos', said('Four'), null);
         yield* forgetChat('todos');
         expect(yield* chats).toEqual([]);
         expect(yield* now(null)).toEqual([]);
+        expect(yield* isSaid('todos', 'third')).toBe(false);
       }),
     ));
 
@@ -223,7 +196,6 @@ const keepsTheContract = (
           yield* say('typed', said(`${text}\n\n${list}`), {
             promptId: `sent-${text}`,
             text,
-            due: null,
             files: [PHOTO],
           });
         yield* say('typed', said(list), null);
@@ -246,17 +218,10 @@ const keepsTheContract = (
       }),
     ));
 
-  it('keeps a schedule and a memory, what changed about them, and forgets them', () =>
+  it('keeps a memory, what changed about it, and forgets it', () =>
     using(
       Effect.gen(function* () {
         const data = yield* AssistantData;
-        yield* data.keepSchedule(SCHEDULE);
-        yield* data.keepSchedule({ ...SCHEDULE, isOn: false, nextAt: null });
-        expect(yield* data.schedules).toEqual([
-          { ...SCHEDULE, isOn: false, nextAt: null },
-        ]);
-        yield* data.forgetSchedule(SCHEDULE.scheduleId);
-        expect(yield* data.schedules).toEqual([]);
         yield* data.keepMemory(MEMORY);
         yield* data.keepMemory({ ...MEMORY, removedAt: 5 });
         expect(yield* data.memories).toEqual([{ ...MEMORY, removedAt: 5 }]);
@@ -342,7 +307,7 @@ describe('real', () => {
       .then(() => {
         const old = new DatabaseSync(file);
         const withoutFiles = old.prepare(
-          "update \"connect-server\" set _v = ?, data = json_set(json_remove(data, '$.files', '$.promptId', '$.text', '$.without', '$.prompts[0].files'), '$._v', ?) where _e = ?",
+          "update \"connect-server\" set _v = ?, data = json_set(json_remove(data, '$.files', '$.promptId', '$.text', '$.without', '$.prompts[0].files'), '$.prompts[0].due', json('null'), '$.due', json('null'), '$._v', ?) where _e = ?",
         );
         const changed = [
           withoutFiles.run('v3', 'v3', 'Chat'),
@@ -362,7 +327,6 @@ describe('real', () => {
               {
                 promptId: null,
                 files: [],
-                due: null,
                 message: { parts: [{ text: 'Hello' }] },
               },
             ]);

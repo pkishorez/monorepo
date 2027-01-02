@@ -38,31 +38,14 @@ export { LONGEST_MEMORY, MemoriesCalls, MemorySeen } from './memories.ts';
 export { OWN_TOOLS } from './own-tools.ts';
 export { Refused } from './refused.ts';
 export {
-  ScheduleChange,
-  ScheduledAnswer,
-  ScheduleSeen,
-  SchedulesCalls,
-} from './schedules.ts';
-export {
   LARGEST_FILE,
   NotNext,
   PART_BYTES,
   UPLOADS_PATH,
   UploadsCalls,
 } from './uploads.ts';
-export {
-  dayLine,
-  momentLine,
-  momentAt,
-  repeatFor,
-  Weekday,
-  WEEKDAYS,
-  When,
-  whenLine,
-} from './when.ts';
 
 export type { AppAbout } from './local-apps.ts';
 export type { AppSeen, AppStatus, Build } from './apps.ts';
 export type { AppFound } from './folders.ts';
 export type { OwnToolName } from './own-tools.ts';
-export type { Repeat } from './when.ts';

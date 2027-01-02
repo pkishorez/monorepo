@@ -3,7 +3,6 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { keepRow, refusedFor, settled, toKeep } from '../../shared/index.ts';
 import { Chat } from './children/actor-chat/index.ts';
 import { Memories } from './children/actor-memories/index.ts';
-import { isRunFor, Schedules } from './children/actor-schedules/index.ts';
 import { forgetLeftOvers, keep, operations, recover } from './effects.ts';
 import { AssistantShape } from './shape.ts';
 import type { Chat as ChatRow } from './shape.ts';
@@ -15,11 +14,9 @@ import {
   findAsk,
   isAtRest,
   isResting,
-  keptChats,
   keptPrompts,
   latestWith,
   put,
-  newChat,
   seenPrompts,
 } from './shared/index.ts';
 
@@ -97,31 +94,6 @@ export const Assistant = AssistantShape.build({
   operations,
   children: {
     memories: Actor.child(Memories),
-    schedules: Actor.child(Schedules, {
-      props: ({ model, state }) => ({
-        chats:
-          state._tag === 'Ready'
-            ? keptChats(model).map(({ chatId, removedAt, prompts, begun }) => ({
-                chatId,
-                isRemoved: removedAt !== null,
-                prompts: prompts.map(({ promptId }) => promptId),
-                begun: begun?.promptId ?? null,
-              }))
-            : null,
-      }),
-      emits: {
-        RunDue: ({ chatId, runId, what, due, at }) => ({
-          _tag: 'RunDue',
-          chatId,
-          prompt: { promptId: runId, text: what, files: [], at, due },
-        }),
-        RunsDropped: ({ chatId, scheduleId }) => ({
-          _tag: 'RunsDropped',
-          chatId,
-          scheduleId,
-        }),
-      },
-    }),
   },
   states: {
     Recovering: {
@@ -145,35 +117,6 @@ export const Assistant = AssistantShape.build({
           )
             ? {}
             : { model: sent(model, chatId, prompt) },
-        RunDue: ({ chatId, prompt }, { model }) => {
-          const chat = find(model, chatId);
-          const isHandedOver = model.chats.some((one) =>
-            seenPrompts(one).some(
-              ({ promptId }) => promptId === prompt.promptId,
-            ),
-          );
-          if (chat === undefined || isHandedOver) return {};
-          return {
-            model:
-              chat.removedAt === null
-                ? sent(model, chatId, prompt)
-                : started(
-                    model,
-                    newChat({ ...chat, chatId: prompt.promptId, prompt }),
-                  ),
-          };
-        },
-        RunsDropped: ({ chatId, scheduleId }, { model }) => {
-          const isRun = ({ promptId }: ChatRow['prompts'][number]) =>
-            isRunFor(scheduleId, promptId);
-          return find(model, chatId)?.prompts.some(isRun)
-            ? {
-                model: asked(model, chatId, ({ prompts }) => ({
-                  prompts: prompts.filter((one) => !isRun(one)),
-                })),
-              }
-            : {};
-        },
         RenameAsked: ({ chatId, title }, { model }) => ({
           model: asked(model, chatId, () => ({ title })),
         }),
@@ -219,16 +162,13 @@ export const Assistant = AssistantShape.build({
             },
           };
         },
-        Decided: ({ chatId, askId, isYes, when }, { model }) => {
+        Decided: ({ chatId, askId, isYes }, { model }) => {
           const found = findAsk(model, { chatId, askId });
           if (found === undefined || found.answer !== null) return {};
-          const { ask } = found;
-          const decided =
-            ask._tag === 'Schedule' && when !== null ? { ...ask, when } : ask;
           return {
             model: {
               asks: model.asks.map((one) =>
-                one === found ? { ...one, ask: decided, answer: isYes } : one,
+                one === found ? { ...one, answer: isYes } : one,
               ),
             },
           };

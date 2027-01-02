@@ -6,14 +6,12 @@ import { ChatFile } from './chat-file.ts';
 import { ChatLink } from './chat-link.ts';
 import { ChatSettings } from './chat-settings.ts';
 import { Refused } from './refused.ts';
-import { When } from './when.ts';
 
 export const ChatPrompt = Schema.Struct({
   promptId: Schema.String,
   text: Schema.String,
   files: Schema.Array(ChatFile),
   at: Schema.Finite,
-  due: Schema.NullOr(Schema.Finite),
 });
 
 export const ChatStatus = Schema.Literals(['Resting', 'Working', 'Waiting']);
@@ -33,7 +31,6 @@ export const ChatAsk = Schema.TaggedUnion({
     folder: Schema.String,
     isNew: Schema.Boolean,
   },
-  Schedule: { ...AskId, what: Schema.String, when: When, first: Schema.String },
 });
 
 export const ChatSeen = Schema.Struct({
@@ -53,7 +50,6 @@ export const ChatMessage = Schema.Struct({
   id: Schema.String,
   chatId: Schema.String,
   promptId: Schema.NullOr(Schema.String),
-  due: Schema.NullOr(Schema.Finite),
   files: Schema.Array(ChatFile),
   message: MessageSchema,
 });
@@ -111,7 +107,6 @@ export const ChatsCalls = RpcGroup.make(
       ...OneChat,
       askId: Schema.String,
       isYes: Schema.Boolean,
-      when: Schema.NullOr(When),
     },
     error: Refused,
   }),

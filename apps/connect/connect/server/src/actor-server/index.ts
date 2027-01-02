@@ -1,5 +1,5 @@
 export { Server } from './actor.ts';
-export { timeAhead, toolsPath } from './children/actor-assistant/index.ts';
+export { toolsPath } from './children/actor-assistant/index.ts';
 export { appsHere } from './effects.ts';
 export { metParts, namedComputers } from './shared/index.ts';
 

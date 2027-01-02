@@ -6,7 +6,6 @@ export {
   isAsked,
   isInterrupted,
   isReplying,
-  isResting,
   nextTaken,
   unsent,
 } from './selectors.ts';

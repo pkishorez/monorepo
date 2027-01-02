@@ -78,20 +78,6 @@ import { bar } from './states.ts';
 import { manyChats, noChats, noMicrophone } from './openings.ts';
 import { closesPicture, opensPicture } from './files.ts';
 import {
-  asksToSchedule,
-  doesNotSchedule,
-  goesOn,
-  laterNews,
-  movesToTen,
-  news,
-  noNews,
-  pauses,
-  removes,
-  schedules,
-  schedulesLater,
-  undoesRemoval,
-} from './schedules.ts';
-import {
   addsChatGpt,
   addsTodos,
   opensOnItsOldModel,
@@ -381,28 +367,6 @@ export const flows = Flow.group('Assistant', {
       'another-agent': Flow.make('Claude asks another agent', [
         noChats,
         asks(helper),
-      ]),
-    }),
-    schedules: Flow.group('Doing it later', {
-      planned: Flow.make('You plan the news, then change it on its card', [
-        noChats,
-        asksToSchedule(news),
-        schedules,
-        pauses,
-        goesOn,
-        movesToTen,
-        removes,
-        undoesRemoval,
-      ]),
-      'another-time': Flow.make('Claude offers a time, and you pick another', [
-        noChats,
-        asksToSchedule(laterNews),
-        schedulesLater,
-      ]),
-      'not-planned': Flow.make('Claude offers to do it later, and you say no', [
-        noChats,
-        asksToSchedule(noNews),
-        doesNotSchedule,
       ]),
     }),
   }),

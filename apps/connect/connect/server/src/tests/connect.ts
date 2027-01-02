@@ -63,7 +63,6 @@ import type {
   AgentRecord,
   ChatRecord,
   MemoryRecord,
-  ScheduleRecord,
 } from '../services/assistant-data/contract/index.ts';
 import { assistantData } from '../services/assistant-data/fake/index.ts';
 import { disk } from '../services/disk/fake/index.ts';
@@ -306,7 +305,6 @@ export const connectOnFakeNet = <A, E>(
     readonly withData?: ReadonlyArray<string>;
     readonly agents?: ReadonlyArray<AgentRecord>;
     readonly chats?: ReadonlyArray<ChatRecord>;
-    readonly schedules?: ReadonlyArray<ScheduleRecord>;
     readonly memories?: ReadonlyArray<MemoryRecord>;
     readonly before?: Effect.Effect<void, unknown, UploadFiles>;
     readonly startsAt?: number;
@@ -365,7 +363,6 @@ export const connectOnFakeNet = <A, E>(
     const data = Context.get(services, AssistantData);
     yield* Effect.forEach(options.agents ?? [], data.keepAgent);
     yield* Effect.forEach(options.chats ?? [], data.keepChat);
-    yield* Effect.forEach(options.schedules ?? [], data.keepSchedule);
     yield* Effect.forEach(options.memories ?? [], data.keepMemory);
     yield* Effect.orDie(
       Effect.provideContext(options.before ?? Effect.void, services),

@@ -3,22 +3,13 @@ import type {
   AgentSeen,
   ChatSeen,
   MemorySeen,
-  ScheduleSeen,
 } from '../../../../../../replica/index.ts';
 import { agentsSeen, chatsSeen, noneSignedIn } from '../../../shared/index.ts';
-import { whenLine } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import type { AssistantShape, Removed } from '../shape.ts';
 
 type Self = InstanceOf<typeof AssistantShape>;
 
 type Seen = Pick<Self, 'data'>;
-
-export const schedulesSeen = ({
-  data,
-}: Seen): ReadonlyArray<ScheduleSeen> | null => {
-  const read = data.schedules.value;
-  return read._tag === 'Pending' ? null : (read.value?.schedules ?? null);
-};
 
 export const memoriesSeen = ({
   data,
@@ -31,8 +22,6 @@ export const removedId = (removed: Removed) => {
   switch (removed._tag) {
     case 'Chat':
       return removed.chat.chatId;
-    case 'Schedule':
-      return removed.schedule.scheduleId;
     case 'Memory':
       return removed.memory.memoryId;
   }
@@ -41,24 +30,9 @@ export const removedId = (removed: Removed) => {
 export const removedLine = (removed: Removed) => {
   switch (removed._tag) {
     case 'Chat':
-      return removed.hadSchedules
-        ? 'The chat is removed. What it scheduled goes on.'
-        : `“${removed.chat.title}” is removed.`;
-    case 'Schedule':
-      return `“${removed.schedule.what}” is not scheduled any more.`;
+      return `“${removed.chat.title}” is removed.`;
     case 'Memory':
       return `“${removed.memory.text}” is forgotten.`;
-  }
-};
-
-export const scheduleLine = ({ state, when }: ScheduleSeen) => {
-  switch (state) {
-    case 'On':
-      return whenLine(when);
-    case 'Paused':
-      return `Paused · ${whenLine(when)}`;
-    case 'Done':
-      return 'Done';
   }
 };
 
