@@ -102,6 +102,7 @@ export const writePast = (
         settings: { model: null, effort: null, speed: null },
         startedAt: saidAt,
         saidAt,
+        archivedAt: null,
         removedAt: null,
         prompts: [],
         begun: null,

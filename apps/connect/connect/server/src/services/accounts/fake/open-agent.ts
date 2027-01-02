@@ -13,6 +13,7 @@ import { makeOpenCode } from '@kestack/ai-toolkit/harness/opencode/fake';
 import { Fake } from '@kestack/kabuki/fake';
 import { answerWith } from './answer.ts';
 import { gardenAlbum } from './garden-album.ts';
+import { siteBuild } from './site-build.ts';
 import type { State } from './state.ts';
 import { whyNoModel, whyNotReady } from './why-not.ts';
 
@@ -24,7 +25,7 @@ const agentThat = (
     ? Effect.flatMap(
         makeClaude({
           reply,
-          recordings: [...recordings, ...gardenAlbum],
+          recordings: [...recordings, ...gardenAlbum, ...siteBuild],
         }),
         makeAgent,
       )

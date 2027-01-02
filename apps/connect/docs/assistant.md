@@ -41,7 +41,21 @@ closed on every device.
   sent until the User picks another.
 - **The agent runs in the User's home folder and asks for no permission.** It may still
   ask the User a question, and the chat is **Waiting** until it is answered, on any device.
-- **Remove** can be undone. A removed chat is deleted when Connect next starts.
+
+## The list, and the archive
+
+- **One list, and one line for each chat.** Those that wait for the User are first, then
+  those at work, then the others, the last one said something in on top. A chat is at work
+  while its agent replies, and while a job it left running goes on: “1 job still running”.
+- **Archive puts a chat away**, and can be undone. The list leaves it out, and everything it
+  said and its files stay.
+- **Archiving ends what the chat does**: its reply, its jobs and its questions. So one at work, or
+  waiting, asks first. **Archive finished chats** leaves those, and any with an unsent
+  message, where they are.
+- **An archived chat can be read, and not written in.** **Bring back** returns it to the
+  list. So does a message that was still on its way to it, from another device.
+- **Deleting is only in the archive**, one chat or all of them, and can be undone. A deleted
+  chat is gone for good when Connect next starts.
 
 ## The Apps of a chat
 
@@ -181,7 +195,7 @@ uploads/
   for each message, on the device. The Computer takes each message once, by its id, whenever
   it comes again.
 - **When its chat is gone, what waits in it comes back** to the field of a new chat: after the
-  refused start of a chat is discarded, or when another device removed the chat.
+  refused start of a chat is discarded, or when another device archived or deleted the chat.
 - **The agent gets the path of each file**, in a list after what the User typed, and
   sees up to five pictures at once: PNG, JPEG, GIF and WebP of at most 3.75 MB and
   2000 pixels a side. A larger one it opens by its path. One that a provider refuses
@@ -189,7 +203,7 @@ uploads/
   name, and hands over none that was cut off. The chat shows only what was typed, which
   is kept beside what the agent got.
 - **A file that was never sent is deleted** 48 hours after its last part, and what
-  was sent 48 hours after its chat was removed. Connect looks only after the Computer
+  was sent 48 hours after its chat was deleted. Connect looks only after the Computer
   was awake for an hour without a break, so a device has time to come back first.
 - **Messages carry no pictures, only where each is**, also those a tool gave back. A
   device asks for an address of what it shows, which ends after half a day or when

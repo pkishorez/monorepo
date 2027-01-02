@@ -46,6 +46,7 @@ export const newChat = ({
   without,
   startedAt: prompt.at,
   saidAt: prompt.at,
+  archivedAt: null,
   removedAt: null,
   prompts: [prompt],
   begun: null,
@@ -77,6 +78,7 @@ const isNew = ({ keeping }: Pick<Model, 'keeping'>, { chatId }: Chat) =>
 export const awakeChats = (model: Model) =>
   liveChats(model).filter(
     (chat) =>
+      chat.archivedAt === null &&
       !isNew(model, chat) &&
       (chat.prompts.length > 0 ||
         !isAtRest(chat.session) ||
@@ -156,7 +158,9 @@ export const seenChats = (model: Model): ReadonlyArray<ChatSeen> =>
       title: chat.title,
       agentId: chat.agentId,
       saidAt: chat.saidAt,
+      isArchived: chat.archivedAt !== null,
       status: statusOf(model, chat),
+      jobs: chat.session?.jobs.length ?? 0,
       problem: chat.problem,
       prompts: seenPrompts(chat),
       settings: chat.settings,

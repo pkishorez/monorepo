@@ -104,26 +104,26 @@ export const talksInNewOne = (
     gives: [`words kept in “${before.prompt}”`, facts.words],
   });
 
-export const removesWhileTalking = (chat: Chat) =>
-  talking.inChat(chat).step('Removes the chat while talking in it', {
+export const archivesWhileTalking = (chat: Chat) =>
+  talking.inChat(chat).step('Archives the chat while talking in it', {
     about: 'That ends the recording, and keeps its words',
     do: [
       press('More for this chat'),
-      Act.click(role('menuitem', { name: 'Remove' })),
+      Act.click(role('menuitem', { name: 'Archive' })),
       Act.waitFor(button('Undo')),
     ],
     to: chats,
     see: [pill(chat.prompt).absent(), text('Listening…').absent()],
     needs: [facts.recording(chat)],
     ends: [facts.recording(chat), facts.chat(chat)],
-    gives: [`“${chat.prompt}”, removed`],
+    gives: [`“${chat.prompt}”, archived`],
   });
 
 export const bringsBack = (chat: Chat) =>
   chats.step(`Brings “${chat.prompt}” back`, {
     do: [press('Undo'), Act.waitFor(text(chat.prompt))],
-    needs: [`“${chat.prompt}”, removed`],
-    ends: [`“${chat.prompt}”, removed`],
+    needs: [`“${chat.prompt}”, archived`],
+    ends: [`“${chat.prompt}”, archived`],
     gives: [facts.chat(chat), `words kept in “${chat.prompt}”`],
   });
 

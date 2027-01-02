@@ -16,32 +16,39 @@ import {
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
 import { awayLine, linkTo, reachOf } from '../../../../../shared/index.ts';
-import { agentOf } from '../../../shared/index.ts';
+import { agentOf, within } from '../../../shared/index.ts';
 import type { AssistantPlace } from '../../../shared/index.ts';
 import { ComposerSlot, Rename } from '../../../view/shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 import {
   chatsRead,
-  chatsShown,
+  archivedCount,
+  chatsFinished,
+  chatsListed,
   removedLine,
   unsentIn,
 } from '../shared/index.ts';
 import { ChatRows } from './chat-rows.tsx';
 import { ComputerSwitcher } from './computer-switcher.tsx';
+import { ListActions } from './list-actions.tsx';
 import { LoadingRows } from './shared/index.ts';
+import { StopFirst } from './stop-first.tsx';
 
 export function Body({
+  archived,
   chat,
   ...self
 }: ViewPropsOf<typeof AssistantShape> & {
+  readonly archived: ReadonlyArray<ReactNode>;
   readonly chat: ReadonlyArray<ReactNode>;
 }) {
   const { root, model, props, send } = self;
-  const { computer, computers, connections, isPrimary, chatId } = props;
+  const { computer, computers, connections, isPrimary, inArchive, chatId } =
+    props;
   const { computerId, name } = computer;
   const [naming, setNaming] = useState<ChatSeen | null>(null);
   const [isNaming, setIsNaming] = useState(false);
-  const chats = chatsShown(self);
+  const chats = chatsListed(self);
   const { removed } = model;
   const isPending = chatsRead(self)._tag === 'Pending';
   const isHere = reachOf(props) !== null;
@@ -60,6 +67,19 @@ export function Body({
         ...to,
       },
     });
+  const openChat = (
+    <TrailNext
+      open={chatId !== null}
+      onOpenChange={(isOpen) =>
+        go({
+          ...(isOpen && { chatId: props.justClosed }),
+          ...within(inArchive),
+        })
+      }
+    >
+      {chat.length > 0 && chat}
+    </TrailNext>
+  );
   return (
     <div {...root} className="flex min-h-0 flex-1 flex-col">
       <Trail align="center">
@@ -74,6 +94,14 @@ export function Body({
                   isPrimary={isPrimary}
                   onChoose={(picked) => go({ computerId: picked })}
                   onMakePrimary={() => send({ _tag: 'PrimaryAsked' })}
+                />
+                <ListActions
+                  archived={archivedCount(self)}
+                  finished={chatsFinished(self).length}
+                  onOpenArchive={() => go({ inArchive: true })}
+                  onArchiveFinished={() =>
+                    send({ _tag: 'ArchiveFinishedAsked' })
+                  }
                 />
               </Header>
             }
@@ -106,21 +134,23 @@ export function Body({
                   setNaming(renamed);
                   setIsNaming(true);
                 }}
-                onRemove={(removed) =>
-                  send({ _tag: 'RemoveAsked', chatId: removed })
+                onArchive={(which) =>
+                  send({ _tag: 'ArchiveAsked', chatId: which })
                 }
               />
             )}
           </Page>
         </TrailScreen>
-        <TrailNext
-          open={chatId !== null}
-          onOpenChange={(isOpen) =>
-            go(isOpen ? { chatId: props.justClosed } : {})
-          }
-        >
-          {chat.length > 0 && chat}
-        </TrailNext>
+        {inArchive ? (
+          <TrailNext onOpenChange={() => go({})}>
+            <Trail>
+              <TrailScreen name="Archived">{archived}</TrailScreen>
+              {openChat}
+            </Trail>
+          </TrailNext>
+        ) : (
+          openChat
+        )}
       </Trail>
       <ToastNotice
         type="error"
@@ -134,13 +164,20 @@ export function Body({
       <ToastNotice
         about={removed}
         title={
-          removed === null || chatId !== null ? null : removedLine(removed)
+          removed === null || (removed._tag === 'Memory' && chatId !== null)
+            ? null
+            : removedLine(removed)
         }
         action={{
           label: 'Undo',
           onAction: () => send({ _tag: 'UndoAsked' }),
         }}
         onGone={() => send({ _tag: 'NoticeGone', notice: 'removed' })}
+      />
+      <StopFirst
+        isOpen={model.stopsFirst !== null}
+        onKeep={() => send({ _tag: 'KeepAsked' })}
+        onStop={() => send({ _tag: 'StopAndArchiveAsked' })}
       />
       <Rename
         isOpen={isNaming}

@@ -42,6 +42,7 @@ import {
   openWhy,
 } from '../shared/index.ts';
 import { Agents } from './agents.tsx';
+import { Archived } from './archived.tsx';
 import { Enlarged } from './cards/live.tsx';
 import { Conversation, LoadingLines } from './conversation.tsx';
 import { FilesShown } from './files.tsx';
@@ -70,6 +71,13 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
           <TrailScreen name={title}>
             <Page
               scroll={false}
+              dock={
+                chat?.isArchived === true && (
+                  <Archived
+                    onBringBack={() => send({ _tag: 'BringBackAsked' })}
+                  />
+                )
+              }
               header={
                 <Header>
                   <TrailBack label="Back to your chats" />
@@ -80,26 +88,28 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                         about={about.chat(computer.computerId, props.chatId)}
                         name={title}
                       />
-                      <Menu>
-                        <MenuTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label="More for this chat"
+                      {!chat.isArchived && (
+                        <Menu>
+                          <MenuTrigger
+                            render={
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="More for this chat"
+                              />
+                            }
+                          >
+                            <EllipsisIcon aria-hidden />
+                          </MenuTrigger>
+                          <MenuContent align="end">
+                            <ChatActions
+                              isOff={props.unsent.length > 0}
+                              onRename={() => setNaming(true)}
+                              onArchive={() => send({ _tag: 'ArchiveAsked' })}
                             />
-                          }
-                        >
-                          <EllipsisIcon aria-hidden />
-                        </MenuTrigger>
-                        <MenuContent align="end">
-                          <ChatActions
-                            isOff={props.unsent.length > 0}
-                            onRename={() => setNaming(true)}
-                            onRemove={() => send({ _tag: 'RemoveAsked' })}
-                          />
-                        </MenuContent>
-                      </Menu>
+                          </MenuContent>
+                        </Menu>
+                      )}
                     </HeaderActions>
                   )}
                 </Header>
@@ -138,7 +148,7 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
                       onStop={() => send({ _tag: 'StopAsked' })}
                     />
                   )}
-                  <ComposerSlot chatId={props.chatId} />
+                  {!chat.isArchived && <ComposerSlot chatId={props.chatId} />}
                 </>
               )}
             </Page>

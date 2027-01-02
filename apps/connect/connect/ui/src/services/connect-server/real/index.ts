@@ -217,6 +217,10 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
           asked(at, TO_READ, (server) =>
             server['Chats.Rename']({ chatId, title }),
           ),
+        archive: (at, chatId) =>
+          asked(at, TO_FINISH, (server) => server['Chats.Archive']({ chatId })),
+        unarchive: (at, chatId) =>
+          asked(at, TO_READ, (server) => server['Chats.Unarchive']({ chatId })),
         remove: (at, chatId) =>
           asked(at, TO_READ, (server) => server['Chats.Remove']({ chatId })),
         restore: (at, chatId) =>

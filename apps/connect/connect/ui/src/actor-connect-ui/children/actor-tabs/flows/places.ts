@@ -29,7 +29,13 @@ export interface Chat {
 export const chats = Flow.place(
   Assistant,
   'the chats',
-  ({ props }) => props.chatId === null,
+  ({ props }) => props.chatId === null && !props.inArchive,
+);
+
+export const archive = Flow.place(
+  Assistant,
+  'the archive',
+  ({ props }) => props.chatId === null && props.inArchive,
 );
 
 const openChat = (
@@ -117,6 +123,8 @@ export const facts = {
   recording: ({ prompt }: Chat) => `a recording in “${prompt}”`,
   noPower: 'a Computer that is off',
   chat: ({ prompt }: Chat) => `the chat “${prompt}”`,
+  archived: ({ prompt }: Chat) => `“${prompt}” in the archive`,
+  job: ({ prompt }: Chat) => `a job under way in “${prompt}”`,
   busy: ({ prompt }: Chat) => `an answer under way in “${prompt}”`,
   question: ({ prompt }: Chat) => `a question in “${prompt}”`,
   offer: ({ prompt }: Chat) => `something to say yes or no to in “${prompt}”`,

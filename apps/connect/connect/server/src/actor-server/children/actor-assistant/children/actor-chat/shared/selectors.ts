@@ -31,6 +31,11 @@ export const isReplying = ({ model, props: { session } }: Here) =>
   session?.status === 'working' ||
   session?.status === 'waiting';
 
+export const hasWork = (here: Here) =>
+  isAsked(here) ||
+  isReplying(here) ||
+  (here.props.session?.jobs.length ?? 0) > 0;
+
 export const isInterrupted = ({ model }: Pick<Here, 'model'>) =>
   model.stops > model.stopped || model.replies.length > 0;
 

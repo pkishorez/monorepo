@@ -19,6 +19,7 @@ const STORED: ChatRecord = {
   without: [],
   startedAt: 1,
   saidAt: 1,
+  archivedAt: null,
   removedAt: null,
   prompts: [],
   begun: null,
@@ -475,6 +476,42 @@ describe('a chat', () => {
       }),
     ));
 
+  it('is archived with all its work stopped, a background job too, and brought back at rest', () =>
+    connect(({ ui, pressAgents, start, send, drawn, seen }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('Answer', {
+          parts: [{ plays: 'site-build-begins' }, { says: 'It builds.' }],
+        });
+        yield* start('Build it');
+        const [busy] = yield* seen(([chat]) => chat?.jobs === 1);
+        expect(busy).toMatchObject({ isArchived: false });
+        yield* seen(([chat]) => chat?.status === 'Resting');
+        yield* ui['Chats.Archive']({ chatId: 'todos' });
+        const [archived] = yield* seen(([chat]) => chat?.isArchived === true);
+        expect(archived).toMatchObject({ jobs: 0, status: 'Resting' });
+        yield* ui['Chats.Unarchive']({ chatId: 'todos' });
+        const [back] = yield* seen(([chat]) => chat?.isArchived === false);
+        expect(back).toMatchObject({ jobs: 0, status: 'Resting' });
+        yield* send('Go on');
+        expect(lines(yield* drawn(ends(2)))).not.toContain('interrupted');
+      }),
+    ));
+
+  it('is archived while it writes, and comes back with what is said in it', () =>
+    connect(({ ui, pressAgents, start, send, drawn, seen }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('Hello');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* ui['Chats.Archive']({ chatId: 'todos' });
+        expect(lines(yield* drawn(ends(1))).at(-1)).toBe('cancelled');
+        yield* pressAgents('LetRepliesGo');
+        yield* send('Once more');
+        const [chat] = yield* seen(() => true);
+        expect(chat).toMatchObject({ isArchived: false });
+      }),
+    ));
+
   it('refuses what cannot be done, and says why', () =>
     connect(({ ui, start, send, drawn }) =>
       Effect.gen(function* () {
@@ -634,6 +671,15 @@ describe('a chat once Connect starts again', () => {
           },
         ],
       },
+    ));
+
+  it('is still archived after a restart', () =>
+    connect(
+      ({ seen }) =>
+        Effect.gen(function* () {
+          expect(yield* seen(() => true)).toMatchObject([{ isArchived: true }]);
+        }),
+      { chats: [{ ...STORED, archivedAt: 5 }] },
     ));
 
   it('is gone for good when it was removed', () =>

@@ -109,6 +109,10 @@ export const ChatRecord = EntityESchema.make('Chat', 'chatId', {
       without: [],
     }),
   )
+  .evolve('v5', { archivedAt: Schema.NullOr(Schema.Finite) }, (before) => ({
+    ...before,
+    archivedAt: null,
+  }))
   .build();
 
 export type ChatRecord = typeof ChatRecord.Type;

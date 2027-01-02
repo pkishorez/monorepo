@@ -36,6 +36,7 @@ export const ChatShape = Actor.define('Chat', {
     begun: Schema.Array(Schema.String),
     handed: Schema.Array(Schema.String),
     stops: Schema.Finite,
+    isClosing: Schema.Boolean,
     stopped: Schema.Finite,
     replies: Schema.Array(
       Schema.Struct({ request: Schema.String, reply: ReplySchema }),
@@ -49,6 +50,7 @@ export const ChatShape = Actor.define('Chat', {
     Begun: { promptId: PromptId },
     SessionHeard: { session: SessionSchema, at: At },
     StopAsked: {},
+    CloseAsked: {},
     Stopped: { stops: Stops },
     AnswerAsked: { request: Request, reply: ReplySchema },
     Answered: { request: Request },
@@ -61,6 +63,7 @@ export const ChatShape = Actor.define('Chat', {
   },
   operations: {
     stop: { result: Schema.Void },
+    close: { result: Schema.Void },
     answer: {
       args: { request: Schema.String, reply: ReplySchema },
       result: Schema.Void,

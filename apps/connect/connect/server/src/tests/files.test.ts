@@ -257,6 +257,7 @@ describe('the files of a chat', () => {
     without: [],
     startedAt: 1,
     saidAt: 1,
+    archivedAt: null,
     removedAt,
     prompts: [],
     begun: null,

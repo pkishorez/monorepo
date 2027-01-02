@@ -26,10 +26,10 @@ export const chatNow = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
 export const asksNow = (now: Pick<Now, 'props' | 'data'>) =>
   chatNow(now)?.asks ?? [];
 
-export const isChatGone = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
-  props.chatId !== null &&
-  data.chats.value._tag !== 'Pending' &&
-  chatNow({ props, data }) === null;
+export const isChatGone = (now: Pick<Now, 'props' | 'data'>) =>
+  now.props.chatId !== null &&
+  now.data.chats.value._tag !== 'Pending' &&
+  (chatNow(now)?.isArchived ?? true);
 
 export const titleNow = (now: Pick<Now, 'props' | 'data'>) =>
   chatNow(now)?.title ?? 'New chat';

@@ -13,6 +13,7 @@ export const AssistantPlace = Schema.TaggedStruct('Assistant', {
   chatId: Schema.NullOr(Schema.String),
   drawer: Schema.NullOr(Schema.Literals(['Model', 'Apps'])),
   agents: Schema.optionalKey(Schema.NonEmptyArray(Schema.String)),
+  inArchive: Schema.optionalKey(Schema.Literal(true)),
 });
 
 export const Place = Schema.Union([
@@ -80,6 +81,20 @@ export const Place = Schema.Union([
       _tag: 'Assistant',
       computerId: 'ada-macbook',
       chatId: null,
+      drawer: null,
+      inArchive: true,
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      chatId: 'a-chat',
+      drawer: null,
+      inArchive: true,
+    },
+    {
+      _tag: 'Assistant',
+      computerId: 'ada-macbook',
+      chatId: null,
       drawer: 'Model',
     },
     {
@@ -102,11 +117,14 @@ export type Place = typeof Place.Type;
 export const Went = Schema.Struct({ to: Place }).annotate({
   title: 'Go to',
   description:
-    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer or one of its chats, what an agent in that chat did and the agents that one asked in turn, the drawer with the model that chat or a new one uses or the Apps it may use, or an App, perhaps on one thing of it.',
+    'Shows the Computers page, one Computer, one of its accounts, its models with those of one account first, the settings of one of its Apps, Connect’s own settings, the Assistant on a Computer, its archive, or a chat in either, what an agent in that chat did and the agents that one asked in turn, the drawer with the model that chat or a new one uses or the Apps it may use, or an App, perhaps on one thing of it.',
 });
 
 export const withAgents = (agents: ReadonlyArray<string>) =>
   Array.isReadonlyArrayNonEmpty(agents) ? { agents } : {};
+
+export const within = (inArchive: boolean) =>
+  inArchive ? ({ inArchive } as const) : {};
 
 export const placeAbove = (at: Place): Place => {
   if (at._tag === 'Models' && at.agent !== null)
@@ -123,6 +141,10 @@ export const placeAbove = (at: Place): Place => {
   }
   if (at._tag === 'Assistant' && at.chatId !== null)
     return { ...at, chatId: null };
+  if (at._tag === 'Assistant' && at.inArchive === true) {
+    const { inArchive: _, ...chats } = at;
+    return chats;
+  }
   if (at._tag === 'OpenApp' && at.thing !== null) return { ...at, thing: null };
   return { _tag: 'Computers' };
 };

@@ -9,6 +9,7 @@ export const Chat = ChatShape.build({
       begun: [],
       handed: [],
       stops: 0,
+      isClosing: false,
       stopped: 0,
       replies: [],
     },
@@ -20,6 +21,9 @@ export const Chat = ChatShape.build({
       emit: { _tag: 'SessionChanged', session, at },
     }),
     StopAsked: (_, { model }) => ({ model: { stops: model.stops + 1 } }),
+    CloseAsked: (_, { model }) => ({
+      model: { stops: model.stops + 1, isClosing: true },
+    }),
     AnswerAsked: ({ request, reply }, { model }) => ({
       model: {
         replies: [
@@ -45,14 +49,21 @@ export const Chat = ChatShape.build({
           return promptId === undefined ? {} : begun(model, promptId);
         },
         Begun: ({ promptId }, { model }) => begun(model, promptId),
-        Stopped: ({ stops }) => ({ model: { stopped: stops } }),
+        Stopped: ({ stops }) => ({
+          model: { stopped: stops, isClosing: false },
+        }),
         Answered: ({ request }, { model }) => ({
           model: {
             replies: model.replies.filter((one) => one.request !== request),
           },
         }),
         TalkBroke: ({ why }, { model }) => ({
-          model: { stopped: model.stops, replies: [], handed: [] },
+          model: {
+            stopped: model.stops,
+            isClosing: false,
+            replies: [],
+            handed: [],
+          },
           state: { _tag: 'Recovering' },
           emit: { _tag: 'Broke', why },
         }),

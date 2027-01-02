@@ -43,7 +43,9 @@ export const ChatSeen = Schema.Struct({
   title: Schema.String,
   agentId: Schema.String,
   saidAt: Schema.Finite,
+  isArchived: Schema.Boolean,
   status: ChatStatus,
+  jobs: Schema.Finite,
   problem: Schema.NullOr(Schema.String),
   prompts: Schema.Array(ChatPrompt),
   settings: ChatSettings,
@@ -119,6 +121,8 @@ export const ChatsCalls = RpcGroup.make(
     payload: { ...OneChat, title: Schema.String },
     error: Refused,
   }),
+  Rpc.make('Archive', { payload: OneChat, error: Refused }),
+  Rpc.make('Unarchive', { payload: OneChat, error: Refused }),
   Rpc.make('Remove', { payload: OneChat, error: Refused }),
   Rpc.make('Restore', { payload: OneChat, error: Refused }),
 ).prefix('Chats.');

@@ -73,6 +73,7 @@ const sent = (
   ...asked(model, chatId, ({ prompts }) => ({
     prompts: [...prompts, prompt],
     saidAt: prompt.at,
+    archivedAt: null,
     problem: null,
   })),
   latest: latestWith(model.latest, chatId),
@@ -173,6 +174,15 @@ export const Assistant = AssistantShape.build({
             },
           };
         },
+        ArchiveAsked: ({ chatId, at }, { model }) => ({
+          model: {
+            ...asked(model, chatId, () => ({ archivedAt: at })),
+            asks: asksWithout(model, chatId),
+          },
+        }),
+        UnarchiveAsked: ({ chatId }, { model }) => ({
+          model: asked(model, chatId, () => ({ archivedAt: null })),
+        }),
         RemoveAsked: ({ chatId, at }, { model }) => ({
           model: {
             ...asked(model, chatId, () => ({ removedAt: at })),

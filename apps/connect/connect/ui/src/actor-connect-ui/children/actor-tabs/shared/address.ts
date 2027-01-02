@@ -1,5 +1,5 @@
 import { Route, Router } from '@kestack/kabuki/routing';
-import { placeAbove, withAgents } from './place.ts';
+import { placeAbove, withAgents, within } from './place.ts';
 import type { Place } from './place.ts';
 
 const BETWEEN_AGENTS = '~';
@@ -20,6 +20,13 @@ const routes = Router.define({
     children: {
       On: Route.at('/:computerId', {
         children: {
+          Archived: Route.at('/archived', {
+            children: {
+              Chat: Route.at('/:chatId', {
+                children: { Agents: Route.at('/agents/:agents') },
+              }),
+            },
+          }),
           Chats: Route.at('/chats', {
             children: {
               Model: Route.at('/uses', {
@@ -70,19 +77,25 @@ const routeTo = (at: Place) => {
         app: at.app,
       });
     case 'Assistant': {
-      const { computerId, chatId, drawer, agents } = at;
+      const { computerId, chatId, drawer, agents, inArchive } = at;
       if (computerId === null) return routes.Assistant();
       const { On } = routes.Assistant;
       switch (drawer) {
-        case null:
-          if (chatId === null) return On({ computerId });
+        case null: {
+          const isArchived = inArchive === true;
+          if (chatId === null)
+            return isArchived
+              ? On.Archived({ computerId })
+              : On({ computerId });
+          const { Chat } = isArchived ? On.Archived : On.Chats;
           return agents === undefined
-            ? On.Chats.Chat({ computerId, chatId })
-            : On.Chats.Chat.Agents({
+            ? Chat({ computerId, chatId })
+            : Chat.Agents({
                 computerId,
                 chatId,
                 agents: agents.join(BETWEEN_AGENTS),
               });
+        }
         case 'Model':
           return chatId === null
             ? On.Chats.Model({ computerId })
@@ -134,7 +147,8 @@ export const placeAt = (address: string): Place => {
       }
     }
     case 'Assistant': {
-      const inChats = route.child?.child?.child;
+      const listed = route.child?.child ?? null;
+      const inChats = listed?.child ?? null;
       const chat = inChats?._tag === 'Chat' ? inChats : null;
       const inChat = chat?.child ?? null;
       const agents = inChat?._tag === 'Agents' ? inChat.params.agents : null;
@@ -150,6 +164,7 @@ export const placeAt = (address: string): Place => {
         chatId: chat?.params.chatId ?? null,
         drawer: drawer?.child?._tag ?? drawer?._tag ?? null,
         ...withAgents(agents?.split(BETWEEN_AGENTS) ?? []),
+        ...within(listed?._tag === 'Archived'),
       };
     }
     case 'App':

@@ -136,6 +136,16 @@ describe('Tabs', () => {
     });
   });
 
+  it('goes back from an archived chat to the archive, and from there to the chats', () => {
+    const archive = { ...chat, chatId: null, inArchive: true } as const;
+    expect(placeAbove({ ...chat, inArchive: true })).toEqual(archive);
+    expect(placeAbove(archive)).toEqual({ ...chat, chatId: null });
+    const s = Story.start(Tabs, { input: HOME, props });
+    s.send({ _tag: 'Went', to: { ...chat, inArchive: true } });
+    s.send({ _tag: 'ChatGone', chatId: 'a-chat' });
+    expect(s.model.at).toEqual(archive);
+  });
+
   it('is in the App itself once a card opened it, and stays there when the thing is closed', () => {
     expect(placeAbove(milk)).toEqual(todos);
     const s = Story.start(Tabs, { input: HOME, props });
@@ -190,6 +200,15 @@ describe('Tabs', () => {
       ],
       [{ ...chat, chatId: null }, '/assistant/ada-mini'],
       [chat, '/assistant/ada-mini/chats/a-chat'],
+      [
+        { ...chat, chatId: null, inArchive: true },
+        '/assistant/ada-mini/archived',
+      ],
+      [{ ...chat, inArchive: true }, '/assistant/ada-mini/archived/a-chat'],
+      [
+        { ...chat, inArchive: true, agents: ['one', 'two'] },
+        '/assistant/ada-mini/archived/a-chat/agents/one~two',
+      ],
       [{ ...chat, drawer: 'Model' }, '/assistant/ada-mini/chats/a-chat/uses'],
       [
         { ...chat, drawer: 'Apps' },

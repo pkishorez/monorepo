@@ -35,6 +35,7 @@ const CHAT: ChatRecord = {
   without: [],
   startedAt: 1,
   saidAt: 1,
+  archivedAt: null,
   removedAt: null,
   prompts: [{ promptId: 'first', text: 'Hello', files: [], at: 1 }],
   begun: null,

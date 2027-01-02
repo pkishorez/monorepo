@@ -1,6 +1,7 @@
 export { addressOf, placeAt, trailTo } from './address.ts';
 export {
   closedBy,
+  isInArchive,
   isPrimary,
   shownAgents,
   shownChat,
@@ -77,6 +78,7 @@ export {
   ThingOrNone,
   Went,
   withAgents,
+  within,
 } from './place.ts';
 export { fileLine, isPicture } from './file-look.ts';
 export { alone, claim } from './alone.ts';

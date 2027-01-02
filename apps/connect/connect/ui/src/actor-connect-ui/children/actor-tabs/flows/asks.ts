@@ -233,6 +233,25 @@ export const buildJob: Endless = {
   unless: [facts.signedOut, facts.chatGpt],
 };
 
+export const siteJob: Ask = {
+  prompt: 'Build my photo site',
+  about: 'It starts a job, answers, and the job runs on',
+  answer: [
+    { plays: 'site-build-begins' },
+    { says: 'It builds. I tell you once it is done.' },
+  ],
+  ends: 'It builds. I tell you once it is done.',
+  unless: [facts.signedOut, facts.chatGpt],
+};
+
+export const siteIsBuilt: Ask = {
+  prompt: 'Is it done?',
+  about: 'The job ends, and Claude says so',
+  answer: [{ plays: 'site-build-ends' }, { says: 'Yes, your site is there.' }],
+  ends: 'Yes, your site is there.',
+  unless: [facts.signedOut, facts.chatGpt],
+};
+
 export const overloadedInbox: Lasting = {
   prompt: 'Sum up my inbox',
   begins: 'I look through your new messages.',

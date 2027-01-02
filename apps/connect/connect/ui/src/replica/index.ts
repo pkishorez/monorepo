@@ -699,7 +699,9 @@ export const chatAsked = ({
   title: text === '' ? (files[0]?.name ?? '') : text,
   agentId,
   saidAt: at,
+  isArchived: false,
   status: 'Working',
+  jobs: 0,
   problem: null,
   prompts: [{ promptId, text, files, at }],
   settings,
@@ -765,6 +767,7 @@ export const SendToChat = Replica.mutation('SendToChat', {
       chat.status = 'Working';
       chat.problem = null;
       chat.saidAt = at;
+      chat.isArchived = false;
     });
   },
   run: ({ chatId, promptId, text, files = [], ...line }) =>
@@ -918,6 +921,37 @@ export const KnownMemories = Replica.single('memories', {
     }),
 });
 
+export const ArchiveChat = Replica.mutation('ArchiveChat', {
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
+  args: Schema.Struct(OneChat),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.isArchived = true;
+      chat.status = 'Resting';
+      chat.jobs = 0;
+      chat.asks = [];
+    });
+  },
+  run: ({ chatId, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.archive(at, chatId)),
+});
+
+export const UnarchiveChat = Replica.mutation('UnarchiveChat', {
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
+  args: Schema.Struct(OneChat),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, (chat) => {
+      chat.isArchived = false;
+    });
+  },
+  run: ({ chatId, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.unarchive(at, chatId)),
+});
+
 export const RemoveChat = Replica.mutation('RemoveChat', {
   queue: lineTo,
   requires: { chats: Chats, computers: KnownComputers },
@@ -1011,6 +1045,8 @@ const CHANGES = [
   AnswerAsk,
   DecideAsk,
   RenameChat,
+  ArchiveChat,
+  UnarchiveChat,
   RemoveChat,
   RestoreChat,
   ForgetMemory,

@@ -57,6 +57,7 @@ const CHAT: ChatRecord = {
   without: [],
   startedAt: 1,
   saidAt: 1,
+  archivedAt: null,
   removedAt: null,
   prompts: [],
   begun: null,

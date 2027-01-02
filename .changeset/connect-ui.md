@@ -31,7 +31,8 @@
 - Updating Connect updates its Apps with it, and each App can be updated on its own. **Update** says first what will restart, and only what changed restarts.
 - What is not well says so in words, and an update is one amber dot. Red is kept for what failed.
 - Everything pressed sinks and is felt on a phone, once for each touch, in the Apps too: firm for a button, light for something small. **Haptics** in Settings turns that off, on each device, and **Reduce motion** keeps things still, in the Apps too. Connect makes no sound.
-- Removing a chat or an App says so in a toast, with Undo, and so does what went wrong.
+- Removing an App, and archiving or deleting a chat, says so in a toast, with Undo, and so does what went wrong.
+- Your chats are one list: those that wait for you first, then those at work, also when only a job of theirs still runs. Swipe one left, or press its button, to archive it, or archive all that are finished at once. **Archived** keeps them to read, bring back, or delete for good.
 - An App opens and updates behind a loader of its own, and shows once all of it is ready. The tab bar stays.
 - When Connect has an update, **Update** waits at the top of the Computers. A Computer that restarts says "Starting…", and nothing on its page moves while it is away.
 - An App that fails says how: its download failed, it crashed, or it showed nothing. **Try again** opens it again, and a Local App that crashed has **Reload** right there.

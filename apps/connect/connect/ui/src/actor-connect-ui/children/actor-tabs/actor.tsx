@@ -40,6 +40,7 @@ import { TabsShape } from './shape.ts';
 import {
   addressOf,
   closedBy,
+  isInArchive,
   appFiles,
   composerPlaces,
   goneApps,
@@ -57,6 +58,7 @@ import {
   shownThing,
   startedUpdate,
   waitingUpdates,
+  within,
   withOpenedChat,
   yourApps,
 } from './shared/index.ts';
@@ -168,6 +170,7 @@ export const Tabs = TabsShape.build({
       const closed = {
         ...NOWHERE_YET.assistant,
         computerId: assistant.computerId,
+        ...within(assistant.inArchive === true),
       };
       return {
         model: {
@@ -282,6 +285,7 @@ export const Tabs = TabsShape.build({
             ? shownChat(self)
             : null,
         agents: shownAgents(self),
+        inArchive: isInArchive(self),
         sending: self.model.sending,
         justClosed:
           shownComputer(self)?.computerId === self.row.computerId

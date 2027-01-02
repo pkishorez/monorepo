@@ -109,6 +109,10 @@ _Avoid_: bot, copilot, AI App
 One conversation with the Assistant. It lives on one Computer, stays with one account, and keeps its own settings.
 _Avoid_: thread, session, conversation
 
+**Archive**:
+Where a User puts chats they are done with, one for each Computer. A chat there can be read, brought back, or deleted for good.
+_Avoid_: trash, history, hidden chats
+
 **Composer**:
 Where the User says or types what a chat is asked, with what the chat uses beside it. Each chat has one, and a new chat has one, each with its own unsent words.
 _Avoid_: input, text field, prompt box

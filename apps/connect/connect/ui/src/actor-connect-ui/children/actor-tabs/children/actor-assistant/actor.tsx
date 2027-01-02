@@ -1,7 +1,7 @@
 import { Actor } from '@kestack/kabuki';
 import { View } from '@kestack/kabuki/react';
-import { Replica } from '@kestack/replica-toolkit';
 import {
+  ArchiveChat,
   ForgetMemory,
   KnownAgents,
   KnownChats,
@@ -9,29 +9,26 @@ import {
   KnownMemories,
   KnownMessagesToSend,
   MakePrimary,
-  RemoveChat,
   RenameChat,
-  RestoreChat,
   RestoreMemory,
   SentMessages,
+  UnarchiveChat,
 } from '../../../../../replica/index.ts';
+import { Archived, ArchivedView } from './children/actor-archived/index.ts';
 import { Chat, ChatView } from './children/actor-chat/index.ts';
 import { ask, forgetChats } from './effects.ts';
 import { AssistantShape } from './shape.ts';
-import type { Removed } from './shape.ts';
+import type { Chats, Removed } from './shape.ts';
+import { agentOf, chatSeen, onComputer } from '../../shared/index.ts';
 import {
-  agentOf,
-  chatSeen,
-  chatsSeen,
-  onComputer,
-} from '../../shared/index.ts';
-import {
+  chatsFinished,
   chatShown,
   chatsRead,
+  isBusy,
   listedNow,
   memoriesSeen,
   needsAnswer,
-  removedId,
+  removedWithout,
   unsentIn,
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
@@ -55,8 +52,21 @@ const restore = (at: ReturnType<typeof onComputer>, removed: Removed) => {
       ({ _tag: 'NotRestored', removed, why: message }) as const,
   };
   switch (removed._tag) {
-    case 'Chat':
-      return RestoreChat.run({ ...at, chat: removed.chat }, answers);
+    case 'Chats':
+      return removed.chats.map((chat) =>
+        UnarchiveChat.run(
+          { ...at, chatId: chat.chatId },
+          {
+            ...ANSWERED,
+            failed: ({ message }: { readonly message: string }) =>
+              ({
+                _tag: 'NotRestored',
+                removed: { _tag: 'Chats', chats: [chat] },
+                why: message,
+              }) as const,
+          },
+        ),
+      );
     case 'Memory':
       return RestoreMemory.run({ ...at, memory: removed.memory }, answers);
   }
@@ -64,9 +74,23 @@ const restore = (at: ReturnType<typeof onComputer>, removed: Removed) => {
 
 const NOTHING_SAID = { refused: null, removed: null };
 
+const archived = (at: ReturnType<typeof onComputer>, seen: Chats) => {
+  const chats = seen.map(({ chatId, title }) => ({ chatId, title }));
+  return {
+    model: {
+      refused: null,
+      stopsFirst: null,
+      removed: { _tag: 'Chats', chats },
+    },
+    command: chats.map(({ chatId }) =>
+      ArchiveChat.run({ ...at, chatId }, orNotRemoved(chatId)),
+    ),
+  } as const;
+};
+
 export const Assistant = AssistantShape.build({
   init: () => ({
-    model: NOTHING_SAID,
+    model: { ...NOTHING_SAID, stopsFirst: null },
   }),
   data: {
     agents: KnownAgents.read(({ props }) => ({
@@ -95,7 +119,8 @@ export const Assistant = AssistantShape.build({
         to._tag === 'Assistant' &&
         to.computerId === props.computer.computerId &&
         to.chatId === null &&
-        to.drawer === null
+        to.drawer === null &&
+        to.inArchive !== true
           ? { refused: null }
           : NOTHING_SAID,
       emit: { _tag: 'Went', to },
@@ -107,19 +132,55 @@ export const Assistant = AssistantShape.build({
         ANSWERED,
       ),
     }),
-    RemoveAsked: ({ chatId }, self) => {
-      const at = onComputer(self.props);
-      const removed = chatsSeen(self).find((chat) => chat.chatId === chatId);
-      return removed === undefined
-        ? {}
+    ArchiveAsked: ({ chatId }, self) => {
+      const chat = chatSeen(self, chatId);
+      if (chat === null) return {};
+      return isBusy(chat)
+        ? { model: { stopsFirst: chatId } }
         : {
-            model: {
-              refused: null,
-              removed: { _tag: 'Chat', chat: Replica.value(removed) },
-            },
-            command: RemoveChat.run({ ...at, chatId }, orNotRemoved(chatId)),
+            ...archived(onComputer(self.props), [chat]),
             emit: { _tag: 'ChatGone', chatId },
           };
+    },
+    StopAndArchiveAsked: (_, self) => {
+      const { stopsFirst } = self.model;
+      const chat = stopsFirst === null ? null : chatSeen(self, stopsFirst);
+      return chat === null
+        ? { model: { stopsFirst: null } }
+        : {
+            ...archived(onComputer(self.props), [chat]),
+            emit: { _tag: 'ChatGone', chatId: chat.chatId },
+          };
+    },
+    KeepAsked: () => ({ model: { stopsFirst: null } }),
+    ArchiveFinishedAsked: (_, self) => {
+      const chats = chatsFinished(self);
+      if (chats.length === 0) return {};
+      const open = chats.find(({ chatId }) => chatId === self.props.chatId);
+      return {
+        ...archived(onComputer(self.props), chats),
+        ...(open !== undefined && {
+          emit: { _tag: 'ChatGone', chatId: open.chatId } as const,
+        }),
+      };
+    },
+    BringBackAsked: ({ chatId }, { props }) => {
+      const at = onComputer(props);
+      return {
+        model: NOTHING_SAID,
+        command: UnarchiveChat.run({ ...at, chatId }, ANSWERED),
+        ...(props.chatId === chatId && {
+          emit: {
+            _tag: 'Went',
+            to: {
+              _tag: 'Assistant',
+              computerId: at.computer,
+              chatId,
+              drawer: null,
+            },
+          } as const,
+        }),
+      };
     },
     UndoAsked: (_, { props, model: { removed } }) =>
       removed === null
@@ -157,7 +218,7 @@ export const Assistant = AssistantShape.build({
     NotRemoved: ({ id, why }, { model: { removed } }) => ({
       model: {
         refused: why,
-        removed: removed === null || removedId(removed) === id ? null : removed,
+        removed: removed === null ? null : removedWithout(removed, id),
       },
     }),
     NotRestored: ({ removed, why }) => ({
@@ -165,6 +226,20 @@ export const Assistant = AssistantShape.build({
     }),
   },
   children: {
+    archived: Actor.child(Archived, {
+      each: ({ props }) => (props.inArchive ? ['archive'] : []),
+      key: (which) => which,
+      props: ({ props }) => ({
+        account: props.account,
+        computer: props.computer,
+        chatId: props.chatId,
+      }),
+      emits: {
+        Went: ({ to }) => ({ _tag: 'Went', to }),
+        BroughtBack: ({ chatId }) => ({ _tag: 'BringBackAsked', chatId }),
+        ChatGone: ({ chatId }) => ({ _tag: 'NotStarted', chatId }),
+      },
+    }),
     chat: Actor.child(Chat, {
       each: ({ props }) => {
         const drawn = props.chatId ?? props.justClosed;
@@ -180,6 +255,7 @@ export const Assistant = AssistantShape.build({
           computers: self.props.computers,
           apps: self.props.apps,
           chatId: self.row,
+          inArchive: self.props.inArchive,
           agents: self.row === self.props.chatId ? self.props.agents : [],
           chat,
           agent: chat === null ? null : agentOf(self, chat.agentId),
@@ -205,7 +281,8 @@ export const Assistant = AssistantShape.build({
           title,
         }),
         Gone: (_, chatId) => ({ _tag: 'NotStarted', chatId }),
-        Removed: (_, chatId) => ({ _tag: 'RemoveAsked', chatId }),
+        Archived: (_, chatId) => ({ _tag: 'ArchiveAsked', chatId }),
+        BroughtBack: (_, chatId) => ({ _tag: 'BringBackAsked', chatId }),
         Forgotten: ({ memoryId }) => ({ _tag: 'ForgetAsked', memoryId }),
         Undone: () => ({ _tag: 'UndoAsked' }),
       },
@@ -216,6 +293,9 @@ export const Assistant = AssistantShape.build({
 export const AssistantView = View.make(Assistant, (self) => (
   <Body
     {...self}
+    archived={self.children.archived.map((one) => (
+      <ArchivedView key={one.key} instance={one} />
+    ))}
     chat={self.children.chat.map((one) => (
       <ChatView key={one.key} instance={one} />
     ))}

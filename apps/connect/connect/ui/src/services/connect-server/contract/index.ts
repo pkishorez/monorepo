@@ -139,6 +139,8 @@ export class ConnectServer extends Context.Service<
         isYes: boolean,
       ) => Asked;
       readonly rename: (at: Reach, chatId: string, title: string) => Asked;
+      readonly archive: AskChat;
+      readonly unarchive: AskChat;
       readonly remove: AskChat;
       readonly restore: AskChat;
     };

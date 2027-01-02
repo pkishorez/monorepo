@@ -18,19 +18,22 @@ export const memoriesSeen = ({
   return read._tag === 'Pending' ? null : (read.value?.memories ?? null);
 };
 
-export const removedId = (removed: Removed) => {
-  switch (removed._tag) {
-    case 'Chat':
-      return removed.chat.chatId;
-    case 'Memory':
-      return removed.memory.memoryId;
-  }
+export const removedWithout = (
+  removed: Removed,
+  id: string,
+): Removed | null => {
+  if (removed._tag === 'Memory')
+    return removed.memory.memoryId === id ? null : removed;
+  const chats = removed.chats.filter(({ chatId }) => chatId !== id);
+  return chats.length === 0 ? null : { _tag: 'Chats', chats };
 };
 
 export const removedLine = (removed: Removed) => {
   switch (removed._tag) {
-    case 'Chat':
-      return `“${removed.chat.title}” is removed.`;
+    case 'Chats':
+      return removed.chats.length === 1
+        ? `“${removed.chats[0]?.title}” is archived.`
+        : `${removed.chats.length} chats are archived.`;
     case 'Memory':
       return `“${removed.memory.text}” is forgotten.`;
   }
@@ -55,11 +58,16 @@ export const needsAnswer = (seen: Seen) =>
 
 export const needsSignIn = (seen: Seen) => noneSignedIn(agentsSeen(seen) ?? []);
 
+export const isBusy = ({ status, jobs }: Pick<ChatSeen, 'status' | 'jobs'>) =>
+  status !== 'Resting' || jobs > 0;
+
 export const chatLine = (
-  { status, problem }: ChatSeen,
+  { status, jobs, problem }: ChatSeen,
   agent: AgentSeen | null,
 ) => {
   if (status === 'Waiting') return 'Waiting for your answer';
   if (status === 'Working') return 'Working…';
+  if (jobs > 0)
+    return jobs === 1 ? '1 job still running' : `${jobs} jobs still running`;
   return problem ?? agent?.name ?? 'Its account was removed';
 };

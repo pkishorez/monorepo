@@ -1,43 +1,10 @@
-import type {
-  Recording,
-  RecordingEntry,
-} from '@kestack/ai-toolkit/harness/claude/fake';
+import type { Recording } from '@kestack/ai-toolkit/harness/claude/fake';
+import { gets, told, uses, words } from './recorded.ts';
 
 const A_MOMENT = { wait: 300 };
 
 const PICTURE =
   'iVBORw0KGgoAAAANSUhEUgAAAAwAAAAICAIAAABChommAAAAkklEQVR42oXCOw4BURSA4bsriRDvn2EYhvF+hEg0pzrVqc4y7MAO7ECjVCotYZZgCffLF+7vMjo8PmV0eH7L6PD6ldEBJ3FSJ3Nyp3DWzs45Omfn6tyc0DK6Rt8YGmNjasyNpbEx9sbJuBihpjSUttJTBspImSgzZaGslK1yUEJFqAp1oSl0BIRESIVMyIVCWAt/dlGm+aBi2icAAAAASUVORK5CYII=';
-
-const told = (
-  type: 'assistant' | 'user',
-  agent: string | null,
-  content: object,
-) =>
-  ({
-    message: {
-      type,
-      parent_tool_use_id: agent,
-      message: { role: type, content: [content] },
-    },
-  }) as unknown as RecordingEntry;
-
-const uses = (agent: string | null, id: string, name: string, input: object) =>
-  told('assistant', agent, { type: 'tool_use', id, name, input });
-
-const gets = (
-  agent: string | null,
-  id: string,
-  content: object,
-  isError = false,
-) =>
-  told('user', agent, {
-    type: 'tool_result',
-    tool_use_id: id,
-    content: [content],
-    is_error: isError,
-  });
-
-const words = (text: string) => ({ type: 'text', text });
 
 const looksAt = (agent: string | null, id: string) => [
   uses(agent, id, 'Read', { file_path: `/Users/ada/Pictures/${id}.png` }),

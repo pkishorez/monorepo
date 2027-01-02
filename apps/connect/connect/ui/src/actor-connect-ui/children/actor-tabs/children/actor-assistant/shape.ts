@@ -2,7 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
-  ChatSeen,
+  ArchiveChat,
   Computer,
   ForgetMemory,
   KnownAgents,
@@ -13,11 +13,10 @@ import {
   MakePrimary,
   MemorySeen,
   MessagesOfChat,
-  RemoveChat,
   RenameChat,
-  RestoreChat,
   RestoreMemory,
   SentMessages,
+  UnarchiveChat,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
@@ -43,11 +42,15 @@ export const ForgetAsked = Schema.Struct({ memoryId: MemoryId }).annotate({
 
 export const UndoAsked = Schema.Struct({}).annotate({
   title: 'Undo',
-  description: 'Puts back what was just removed or forgotten.',
+  description: 'Puts back what was just archived or forgotten.',
 });
 
 export const Removed = Schema.TaggedUnion({
-  Chat: { chat: ChatSeen },
+  Chats: {
+    chats: Schema.Array(
+      Schema.Struct({ chatId: Schema.String, title: Schema.String }),
+    ),
+  },
   Memory: { memory: MemorySeen },
 });
 
@@ -63,8 +66,8 @@ export const AssistantShape = Actor.define('Assistant', {
       KnownChats,
       MessagesOfChat,
       RenameChat,
-      RemoveChat,
-      RestoreChat,
+      ArchiveChat,
+      UnarchiveChat,
       KnownMemories,
       ForgetMemory,
       RestoreMemory,
@@ -80,6 +83,7 @@ export const AssistantShape = Actor.define('Assistant', {
     computers: Schema.Array(Computer),
     apps: Schema.Array(YourApp),
     isPrimary: Schema.Boolean,
+    inArchive: Schema.Boolean,
     chatId: Schema.NullOr(Schema.String),
     agents: Schema.Array(Schema.String),
     sending: Schema.NullOr(Sending),
@@ -88,6 +92,7 @@ export const AssistantShape = Actor.define('Assistant', {
   model: {
     refused: Schema.NullOr(Why),
     removed: Schema.NullOr(Removed),
+    stopsFirst: Schema.NullOr(Schema.String),
   },
   message: {
     Went,
@@ -98,9 +103,27 @@ export const AssistantShape = Actor.define('Assistant', {
       title: 'Rename a chat',
       description: 'Gives a chat another name.',
     }),
-    RemoveAsked: Schema.Struct({ chatId: ChatId }).annotate({
-      title: 'Remove a chat',
-      description: 'Takes a chat off the list, until Undo puts it back.',
+    ArchiveAsked: Schema.Struct({ chatId: ChatId }).annotate({
+      title: 'Archive a chat',
+      description:
+        'Moves a chat to the archive, until Undo puts it back. One that still works or waits for an answer asks first.',
+    }),
+    StopAndArchiveAsked: Schema.Struct({}).annotate({
+      title: 'Stop and archive',
+      description: 'Stops the chat it asked about, and archives it.',
+    }),
+    KeepAsked: Schema.Struct({}).annotate({
+      title: 'Keep it',
+      description: 'Leaves the chat it asked about as it is.',
+    }),
+    ArchiveFinishedAsked: Schema.Struct({}).annotate({
+      title: 'Archive finished chats',
+      description:
+        'Moves every chat to the archive that neither works nor waits for an answer.',
+    }),
+    BringBackAsked: Schema.Struct({ chatId: ChatId }).annotate({
+      title: 'Bring a chat back',
+      description: 'Takes a chat out of the archive, to go on with it.',
     }),
     ForgetAsked,
     UndoAsked,
@@ -128,3 +151,5 @@ export const AssistantShape = Actor.define('Assistant', {
 });
 
 export type Removed = typeof Removed.Type;
+
+export type Chats = Extract<Removed, { readonly _tag: 'Chats' }>['chats'];

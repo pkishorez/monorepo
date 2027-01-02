@@ -46,6 +46,9 @@ const isItsPlace = (tabs: Tabs) => {
 export const shownChat = (tabs: Tabs) =>
   isItsPlace(tabs) ? tabs.model.assistant.chatId : null;
 
+export const isInArchive = (tabs: Tabs) =>
+  isItsPlace(tabs) && tabs.model.assistant.inArchive === true;
+
 export const shownAgents = (tabs: Tabs) =>
   isItsPlace(tabs) ? (tabs.model.assistant.agents ?? NO_AGENTS) : NO_AGENTS;
 

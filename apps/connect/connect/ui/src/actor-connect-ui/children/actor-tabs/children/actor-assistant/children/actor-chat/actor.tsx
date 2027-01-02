@@ -150,7 +150,8 @@ export const Chat = ChatShape.build({
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     RenameAsked: ({ title }) => ({ emit: { _tag: 'Renamed', title } }),
-    RemoveAsked: () => ({ emit: { _tag: 'Removed' } }),
+    ArchiveAsked: () => ({ emit: { _tag: 'Archived' } }),
+    BringBackAsked: () => ({ emit: { _tag: 'BroughtBack' } }),
     ForgetAsked: ({ memoryId }) => ({
       model: { refused: null },
       emit: { _tag: 'Forgotten', memoryId },

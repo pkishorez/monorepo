@@ -217,6 +217,23 @@ export const operations = {
       yield* self.send({ _tag: 'RenameAsked', chatId, title: title.trim() });
       yield* onceKept(self, chatId);
     }),
+  archive: (self, { chatId }) =>
+    Effect.gen(function* () {
+      const { archivedAt } = yield* chatAt(self, chatId);
+      if (archivedAt !== null) return;
+      yield* self.send({
+        _tag: 'ArchiveAsked',
+        chatId,
+        at: yield* Clock.currentTimeMillis,
+      });
+      yield* onceKept(self, chatId);
+    }),
+  unarchive: (self, { chatId }) =>
+    Effect.gen(function* () {
+      yield* chatAt(self, chatId);
+      yield* self.send({ _tag: 'UnarchiveAsked', chatId });
+      yield* onceKept(self, chatId);
+    }),
   remove: (self, { chatId }) =>
     Effect.gen(function* () {
       const { model } = yield* ready(self);

@@ -115,6 +115,8 @@ const describe = (change: Change) => {
     case 'UseApps':
     case 'DecideAsk':
     case 'RenameChat':
+    case 'ArchiveChat':
+    case 'UnarchiveChat':
     case 'RemoveChat':
       return {
         about: about.chat(change.args.computer, change.args.chatId),
@@ -161,6 +163,8 @@ const triedInChat = (
         | 'UseApps'
         | 'DecideAsk'
         | 'RenameChat'
+        | 'ArchiveChat'
+        | 'UnarchiveChat'
         | 'RemoveChat';
     }
   >,
@@ -174,8 +178,12 @@ const triedInChat = (
       return change.args.isYes ? 'Say yes to it' : 'Say no to it';
     case 'RenameChat':
       return `Call it “${change.args.title}”`;
+    case 'ArchiveChat':
+      return 'Archive it';
+    case 'UnarchiveChat':
+      return 'Bring it back';
     case 'RemoveChat':
-      return 'Remove it';
+      return 'Delete it for good';
   }
 };
 

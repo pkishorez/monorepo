@@ -24,6 +24,7 @@ const CHAT: Chat = {
   without: [],
   startedAt: 1,
   saidAt: 1,
+  archivedAt: null,
   removedAt: null,
   prompts: [],
   begun: null,
@@ -267,6 +268,39 @@ describe('Ready', () => {
       expect(seenChats(s.model)).toHaveLength(1);
     }));
 
+  it('puts its agent to sleep when it is archived, and a message brings it back', () =>
+    story((s) => {
+      recovered(s, [{ ...CHAT, session: session('working') }]).send({
+        _tag: 'ArchiveAsked',
+        chatId: 'todos',
+        at: 5,
+      });
+      expect(awake(s)).toEqual([]);
+      kept(s, 1);
+      expect(seenChats(s.model)[0]).toMatchObject({ isArchived: true });
+      s.send({ _tag: 'SendAsked', chatId: 'todos', prompt: SECOND });
+      kept(s, 2);
+      expect(awake(s)).toEqual(['todos']);
+      expect(seenChats(s.model)[0]).toMatchObject({ isArchived: false });
+    }));
+
+  it('is in the list again when it could not be archived', () =>
+    story((s) => {
+      recovered(s).send({ _tag: 'ArchiveAsked', chatId: 'todos', at: 5 });
+      notKept(s, 1);
+      expect(only(s).archivedAt).toBeNull();
+    }));
+
+  it('says how many jobs still run behind a chat at rest', () =>
+    story((s) => {
+      const job = { id: 'build', kind: 'command', title: 'Build' } as const;
+      recovered(s, [{ ...CHAT, session: { ...session('idle'), jobs: [job] } }]);
+      expect(seenChats(s.model)[0]).toMatchObject({
+        status: 'Resting',
+        jobs: 1,
+      });
+    }));
+
   it('shows a change only once it is kept', () =>
     story((s) => {
       recovered(s).send({
@@ -353,15 +387,17 @@ describe('What it asks the User first', () => {
       expect(seenChats(s.model)[0]?.status).toBe('Resting');
     }));
 
-  it('asks nothing more for a chat that broke or was removed', () =>
+  it.each([
+    { _tag: 'ChatBroke', chatId: 'todos', why: 'full' },
+    { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
+    { _tag: 'ArchiveAsked', chatId: 'todos', at: 5 },
+  ] as const)('asks nothing more after $_tag', (ends) =>
     story((s) => {
       recovered(s, [working]).send(leave(DELETE));
-      s.send({ _tag: 'ChatBroke', chatId: 'todos', why: 'full' });
+      s.send(ends);
       expect(s.model.asks).toEqual([]);
-      s.send(leave(DELETE));
-      s.send({ _tag: 'RemoveAsked', chatId: 'todos', at: 5 });
-      expect(s.model.asks).toEqual([]);
-    }));
+    }),
+  );
 });
 
 describe('every order of events', () => {
@@ -376,6 +412,7 @@ describe('every order of events', () => {
         expect(model.latest.length).toBeLessThanOrEqual(3);
         for (const chat of awakeChats(model)) {
           expect(chat.removedAt).toBeNull();
+          expect(chat.archivedAt).toBeNull();
           for (const prompt of keptPrompts(model, chat))
             expect(chat.prompts).toContain(prompt);
         }
@@ -399,6 +436,8 @@ describe('every order of events', () => {
         { _tag: 'PromptBegun', chatId: 'todos', promptId: 'second' },
         { _tag: 'RemoveAsked', chatId: 'todos', at: 5 },
         { _tag: 'RestoreAsked', chatId: 'todos' },
+        { _tag: 'ArchiveAsked', chatId: 'todos', at: 6 },
+        { _tag: 'UnarchiveAsked', chatId: 'todos' },
         leave(DELETE),
         drop(DELETE),
         decide(DELETE, true),

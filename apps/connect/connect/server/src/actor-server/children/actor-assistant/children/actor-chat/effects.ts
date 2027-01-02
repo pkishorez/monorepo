@@ -19,6 +19,7 @@ import { UploadFiles } from '../../../../../services/upload-files/contract/index
 import type { ChatShape } from './shape.ts';
 import {
   allUnsent,
+  hasWork,
   instructionsFor,
   isAsked,
   isInterrupted,
@@ -213,14 +214,15 @@ const takeTurns = (self: Self, live: AgentService) =>
     let using: ReturnType<typeof runsWith> | null = null;
     while (true) {
       const now = yield* self.until(isAsked);
-      const { stops, stopped, replies } = now.model;
+      const { stops, stopped, isClosing, replies } = now.model;
       const [answer] = replies;
       const prompt = unsent(now);
       if (stops > stopped) {
         if (session !== null)
-          yield* live
-            .cancel(session)
-            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+          yield* (isClosing ? live.close(session) : live.cancel(session)).pipe(
+            Effect.timeout(PATIENCE),
+            Effect.ignore,
+          );
         yield* Effect.forEach(allUnsent(now), (one) =>
           Effect.gen(function* () {
             yield* sayNotBegun(self, live.harness, one, {
@@ -289,12 +291,22 @@ export const talk = (self: Self) =>
     }),
   );
 
+const stoppedBy = (self: Self, message: 'StopAsked' | 'CloseAsked') =>
+  Effect.gen(function* () {
+    const { stops } = (yield* self.get).model;
+    yield* self.send({ _tag: message });
+    yield* self.until(({ model }) => model.stopped > stops);
+  });
+
 export const operations = {
-  stop: (self) =>
+  stop: (self) => stoppedBy(self, 'StopAsked'),
+  close: (self) =>
     Effect.gen(function* () {
-      const { stops } = (yield* self.get).model;
-      yield* self.send({ _tag: 'StopAsked' });
-      yield* self.until(({ model }) => model.stopped > stops);
+      if (!hasWork(yield* self.get)) return;
+      yield* stoppedBy(self, 'CloseAsked');
+      yield* self
+        .until((here) => !hasWork(here))
+        .pipe(Effect.timeout(PATIENCE), Effect.ignore);
     }),
   answer: (self, { request, reply }) =>
     Effect.gen(function* () {

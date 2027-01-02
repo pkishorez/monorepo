@@ -80,6 +80,7 @@ export const ChatShape = Actor.define('Chat', {
     apps: Schema.Array(YourApp),
     chatId: Schema.String,
     agents: Schema.Array(Schema.String),
+    inArchive: Schema.Boolean,
     chat: Schema.NullOr(ChatSeen),
     agent: Schema.NullOr(AgentSeen),
     sending: Schema.NullOr(PromptId),
@@ -123,9 +124,14 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Rename this chat',
       description: 'Gives this chat another name.',
     }),
-    RemoveAsked: Schema.Struct({}).annotate({
-      title: 'Remove this chat',
-      description: 'Takes this chat off the list, until Undo puts it back.',
+    ArchiveAsked: Schema.Struct({}).annotate({
+      title: 'Archive this chat',
+      description:
+        'Moves this chat to the archive, after asking first when it still works or waits for an answer.',
+    }),
+    BringBackAsked: Schema.Struct({}).annotate({
+      title: 'Bring this chat back',
+      description: 'Takes this chat out of the archive, to go on with it.',
     }),
     ForgetAsked,
     UndoAsked,
@@ -205,7 +211,8 @@ export const ChatShape = Actor.define('Chat', {
   emits: {
     Went,
     Renamed: { title: Title },
-    Removed: {},
+    Archived: {},
+    BroughtBack: {},
     Gone: {},
     Forgotten: ForgetAsked.fields,
     Undone: {},

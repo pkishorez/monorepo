@@ -3,7 +3,7 @@ import { view } from '@kestack/ai-toolkit/projection';
 import type { Chat, ChatAgent, Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { appOn, appServer } from '../../../../../../../shared/index.ts';
-import { appName, withAgents } from '../../../../../shared/index.ts';
+import { appName, withAgents, within } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { linesOf, linesOfAgent, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
@@ -142,7 +142,7 @@ export const openAgents = (self: Pick<Self, 'data' | 'props'>) => {
 export type OpenAgent = ReturnType<typeof openAgents>[number];
 
 export const placeWith = (
-  { props: { computer, chatId } }: Pick<Self, 'props'>,
+  { props: { computer, chatId, inArchive } }: Pick<Self, 'props'>,
   agents: ReadonlyArray<string>,
 ) =>
   ({
@@ -150,6 +150,7 @@ export const placeWith = (
     computerId: computer.computerId,
     chatId,
     drawer: null,
+    ...within(inArchive),
     ...withAgents(agents),
   }) as const;
 
