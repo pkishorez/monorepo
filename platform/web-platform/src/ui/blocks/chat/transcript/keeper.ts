@@ -94,6 +94,7 @@ export const makeKeeper = (heights: Map<string, number>, tell: Tell) => {
   let waitingFor: string | null = null;
   let startsAt: Hold | null = null;
   let isTouching = false;
+  let bounceTo: number | null = null;
   let lastTouchScroll = -Infinity;
   let lastScroll = -Infinity;
   let idle: ReturnType<typeof setTimeout> | undefined;
@@ -254,7 +255,11 @@ export const makeKeeper = (heights: Map<string, number>, tell: Tell) => {
     const { scrollTop } = scroller;
     if (Math.abs(scrollTop - seen) < 1 || isCut(scroller)) return null;
     const now = performance.now();
-    const here = holdAt(at, scrollTop, scrollTop < seen);
+    if (scrollTop > at.most + 1) bounceTo = at.most;
+    else if (bounceTo !== null && scrollTop < bounceTo - 1) bounceTo = null;
+    const isUp = bounceTo === null && scrollTop < seen;
+    const here =
+      held.hold.at === 'end' && !isUp ? END : holdAt(at, scrollTop, isUp);
     const next = scrolled(held, here, now, glide.left() !== 0);
     held = next.held;
     if (next.isPutBack) return next;
@@ -385,6 +390,7 @@ export const makeKeeper = (heights: Map<string, number>, tell: Tell) => {
   const onHand = () => {
     if (parts === null || geometry === null) return;
     held = { ...held, guardedUntil: 0 };
+    bounceTo = null;
     if (glide.left() === 0) return;
     glide.stop();
     const here = holdAt(geometry, parts.scroller.scrollTop, false);

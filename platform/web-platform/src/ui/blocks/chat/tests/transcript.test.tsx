@@ -31,6 +31,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const VIEW = 500;
 let view = VIEW;
 let drawnAt = 1;
+let bounce = 0;
 const FOOT = 32;
 const OLDER_ROW = 48;
 const LEAD = 24;
@@ -165,12 +166,13 @@ beforeAll(() => {
         const scrolled = scrolls.get(this) ?? 0;
         if (this.getAttribute('role') !== 'log' || scrolled === 0)
           return scrolled;
-        const most = Math.max(0, contentHeight(this as HTMLElement) - view);
+        const most =
+          Math.max(0, contentHeight(this as HTMLElement) - view) + bounce;
         scrolls.set(this, Math.min(scrolled, most));
         return scrolls.get(this)!;
       },
       set(this: HTMLElement, value: number) {
-        const most = Math.max(0, contentHeight(this) - view);
+        const most = Math.max(0, contentHeight(this) - view) + bounce;
         scrolls.set(this, Math.min(Math.max(value, 0), most));
       },
     },
@@ -212,6 +214,7 @@ beforeEach(() => {
   heights.clear();
   view = VIEW;
   drawnAt = 1;
+  bounce = 0;
   setReduceMotion('off');
   host = document.createElement('div');
   document.body.append(host);
@@ -696,6 +699,39 @@ describe('Transcript', () => {
       show([...items]);
       expect(scroller().scrollTop, `step ${step}`).toBe(to);
     }
+  });
+
+  it('follows on when the last of a scroll down arrives as the reply grows', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    await settle();
+    wheelTo(endTop() - 300);
+    wheelTo(endTop());
+    for (let step = 1; step <= 5; step++) {
+      heights.set('m199', 100 + step * 40);
+      show([...items]);
+      wheelTo(scroller().scrollTop + 2);
+    }
+    await settle();
+    expect(atEnd()).toBe(true);
+  });
+
+  it('follows on when an iPhone bounces back from its end as the reply grows', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    await settle();
+    const end = endTop();
+    bounce = 80;
+    act(() => void touch('touchstart'));
+    scrollAlone(end + 20);
+    scrollAlone(end + 60);
+    act(() => void touch('touchend'));
+    heights.set('m199', 400);
+    show([...items]);
+    for (const past of [40, 20, 5, 0]) scrollAlone(end + past);
+    bounce = 0;
+    await settle();
+    expect(atEnd()).toBe(true);
   });
 
   it('never sets the scroll while a finger is down, and goes on with the end once it is up', async () => {
