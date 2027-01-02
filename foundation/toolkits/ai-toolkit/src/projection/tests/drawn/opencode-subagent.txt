@@ -34,7 +34,8 @@
     "output": "The subagent is working in the background (sessionID: ses_d4264588fffewZBkrCRhReWVxr). You will receive a <background-result kind=\"subagent\"> message when it goes idle, and again after each later round of work.\nDO NOT sleep, poll, proactively check on its progress, or duplicate this subagent's work.\nWork on non-overlapping tasks, or briefly tell the user what you launched and end your response.\nTo send it follow-ups or change its instructions while it runs, call subagent again with this sessionID.",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 56
   },
   {
    "id": "000028",
@@ -118,7 +119,8 @@
       "output": "child\n",
       "truncated": false,
       "error": false
-     }
+     },
+     "ended": 42
     },
     {
      "id": "000049",
@@ -133,6 +135,7 @@
    "agentType": "general",
    "call": "call_2",
    "prompt": "CHILDTASK",
+   "began": 17,
    "ended": 54
   }
  },

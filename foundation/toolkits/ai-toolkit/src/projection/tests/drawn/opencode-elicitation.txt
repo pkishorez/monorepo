@@ -32,7 +32,8 @@
     "output": "elicitation={\"action\":\"accept\",\"content\":{\"colour\":\"blue\"}} waited_ms=15033",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 18
   },
   {
    "id": "000014",

@@ -51,7 +51,8 @@
     "output": "The user answered: \"Pick a color: red or blue?\"=\"blue\". Read the answers carefully — they may request clarification, changes, or that you not proceed — and follow what they actually say.",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 10
   },
   {
    "id": "000008",

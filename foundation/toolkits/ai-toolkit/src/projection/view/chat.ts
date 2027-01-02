@@ -45,6 +45,7 @@ export const ChatItemSchema = Schema.Union([
     result: Schema.optionalKey(ResultSchema),
     job: Schema.optionalKey(Schema.String),
     agent: Schema.optionalKey(Schema.String),
+    ended: Schema.optionalKey(Schema.Finite),
   }),
   Schema.Struct({
     ...at,
@@ -97,7 +98,9 @@ export const ChatAgentSchema = Schema.Struct({
   id: Schema.String,
   parent: Schema.NullOr(Schema.String),
   status: WorkStatusSchema,
+  began: Schema.optionalKey(Schema.Finite),
   ended: Schema.optionalKey(Schema.Finite),
+  error: Schema.optionalKey(Schema.String),
   call: Schema.optionalKey(Schema.String),
   title: Schema.optionalKey(Schema.String),
   prompt: Schema.optionalKey(Schema.String),

@@ -36,7 +36,8 @@
     "output": "File created successfully at: /tmp/ai-toolkit-claude/note.txt (file state is current in your context — no need to Read it back)",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 10
   },
   {
    "id": "000008",

@@ -103,6 +103,7 @@ export const makeFold = () => {
   const shownAgents = new Map<string, ChatAgent>();
   let agentsNow: Chat['agents'] | null = null;
   let context: Chat['context'];
+  let lastAt = 0;
 
   const redraw = (list: List) => {
     list.drawn = null;
@@ -150,7 +151,7 @@ export const makeFold = () => {
 
   const describe = (
     thread: Thread,
-    about: About | Pick<ChatAgent, 'status' | 'ended'>,
+    about: About | Partial<Pick<ChatAgent, 'status' | 'ended' | 'error'>>,
   ) => {
     const { id, call } = thread.about;
     const known = Object.entries(about).filter(
@@ -173,9 +174,19 @@ export const makeFold = () => {
     else working.delete(slot);
   };
 
-  const startAgent = (thread: Thread) => {
-    thread.about = Struct.omit(thread.about, ['ended']);
-    describe(thread, { status: 'running' });
+  const startAgent = (thread: Thread, at: number) => {
+    const { status, began = at } = thread.about;
+    thread.about = {
+      ...Struct.omit(thread.about, ['ended', 'error']),
+      status: 'running',
+      began: status === 'running' ? began : at,
+    };
+    redraw(thread);
+  };
+
+  const keepsWorking = (slot: Slot<ItemOf<'tool'>>, job: string) => {
+    slot.item = Struct.omit(slot.item, ['ended']);
+    setWork(slot, { job, status: 'running' });
   };
 
   const stopTools = (list: List, at: number, run?: string | null) => {
@@ -190,8 +201,17 @@ export const makeFold = () => {
     }
   };
 
-  const endAgent = (thread: Thread, status: JobStatus, at: number) => {
-    describe(thread, { status, ended: at });
+  const endAgent = (
+    thread: Thread,
+    status: JobStatus,
+    at: number,
+    error?: string,
+  ) => {
+    describe(thread, {
+      status,
+      ended: at,
+      ...(error === undefined ? {} : { error }),
+    });
     stopTools(thread, at);
   };
 
@@ -203,9 +223,11 @@ export const makeFold = () => {
     status: JobStatus,
     at: number,
   ) => {
-    setWork(slot, { status });
+    setWork(slot, { status, ended: at });
     const thread = agentIn(slot);
-    if (thread?.about.status === 'running') endAgent(thread, status, at);
+    const { result } = slot.item;
+    if (thread?.about.status === 'running')
+      endAgent(thread, status, at, result?.error ? result.output : undefined);
   };
 
   const attach = (thread: Thread) => {
@@ -219,21 +241,20 @@ export const makeFold = () => {
       describe(thread, { prompt, title, agentType, model });
     }
     const job = jobs.get(id);
-    if (job?.status === 'running')
-      setWork(slot, { job: job.id, status: 'running' });
+    if (job?.status === 'running') keepsWorking(slot, job.id);
   };
 
   const callOf = (job: Job): string | undefined =>
     job.call ?? agents.get(job.id)?.about.call;
 
-  const startJob = (job: Job) => {
+  const startJob = (job: Job, at: number) => {
     jobs.set(job.id, { ...job, status: 'running' });
     const call = callOf(job);
     const slot = call === undefined ? undefined : tools.get(call);
     if (slot === undefined) return;
-    setWork(slot, { job: job.id, status: 'running' });
+    keepsWorking(slot, job.id);
     const thread = agentIn(slot);
-    if (thread !== undefined) startAgent(thread);
+    if (thread !== undefined) startAgent(thread, at);
   };
 
   const endJob = (id: string, status: JobStatus, at: number) => {
@@ -255,21 +276,21 @@ export const makeFold = () => {
     ends.set(run, [...(ends.get(run) ?? []), slot]);
   };
 
-  const interrupt = (place: Place) => {
+  const interrupt = ({ id }: Place) => {
     for (const job of jobs.values())
       if (job.status === 'running')
         jobs.set(job.id, { ...job, status: 'stopped' });
-    stopTools(main, place.at);
+    stopTools(main, lastAt);
     for (const thread of agents.values())
       if (thread.about.status === 'running')
-        endAgent(thread, 'stopped', place.at);
+        endAgent(thread, 'stopped', lastAt);
     for (const slot of questions.values())
       if (slot.item.status === 'open') change(slot, { status: 'expired' });
     for (const run of running)
       pushEnd({
-        ...place,
-        id: `${place.id}:${run}`,
+        id: `${id}:${run}`,
         run,
+        at: lastAt,
         type: 'end',
         status: 'interrupted',
       });
@@ -307,9 +328,11 @@ export const makeFold = () => {
   };
 
   const add = (place: Place, agent: string | null, part: Part): void => {
+    if (part.type === 'interrupted') return interrupt(place);
+    lastAt = Math.max(lastAt, place.at);
     switch (part.type) {
       case 'start':
-        if (agent !== null) startAgent(threadOf(agent));
+        if (agent !== null) startAgent(threadOf(agent), place.at);
         else if (place.run !== null) running.add(place.run);
         return;
       case 'queued':
@@ -384,7 +407,7 @@ export const makeFold = () => {
         return;
       }
       case 'job':
-        startJob(part.job);
+        startJob(part.job, place.at);
         return;
       case 'jobEnd':
         endJob(part.job, part.status, place.at);
@@ -408,7 +431,7 @@ export const makeFold = () => {
       }
       case 'end': {
         if (agent !== null) {
-          endAgent(threadOf(agent), DONE[part.status], place.at);
+          endAgent(threadOf(agent), DONE[part.status], place.at, part.error);
           return;
         }
         const { at: fork, error, status } = part;
@@ -423,9 +446,6 @@ export const makeFold = () => {
         });
         return;
       }
-      case 'interrupted':
-        interrupt(place);
-        return;
       case 'prompt':
       case 'error':
       case 'notice':

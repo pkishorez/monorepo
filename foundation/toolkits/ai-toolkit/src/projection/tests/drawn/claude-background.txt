@@ -32,7 +32,8 @@
     "output": "Command running in background with ID: ba9n8fnug. Output is being written to: /tmp/ai-toolkit-claude/output You will be notified when it completes. To check interim output, use Read on that file path.",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 21
   },
   {
    "id": "000014",

@@ -30,7 +30,8 @@
     "output": "hi\n",
     "truncated": false,
     "error": false
-   }
+   },
+   "ended": 18
   },
   {
    "id": "000013",
