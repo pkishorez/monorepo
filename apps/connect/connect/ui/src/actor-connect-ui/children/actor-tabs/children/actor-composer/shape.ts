@@ -82,12 +82,7 @@ const Prompt = Schema.Struct({
   without: Without,
 });
 
-const NotSent = Schema.Struct({
-  chatId: ChatId,
-  promptId: PromptId,
-  text: Text,
-  why: Why,
-});
+const NotSent = Schema.Struct({ ...Prompt.fields, why: Why });
 
 const Unwritten = Schema.Struct({ noteId: NoteId, why: Why, words: Words });
 

@@ -156,6 +156,10 @@ const NOT_SENT = {
   chatId: 'a-chat',
   promptId: 'first',
   text: 'Plan my week',
+  computerId: 'ada-mini',
+  agentId: 'claude',
+  settings: ON_OPUS,
+  without: ['todos'],
   why: 'No room',
 } as const;
 
@@ -408,6 +412,27 @@ describe('Composer', () => {
     });
     expect(s.model.without).toEqual(['todos']);
     expect(commands(s)).toEqual([]);
+  });
+
+  it('gives a new chat that was refused its words, model and Apps back, and keeps what was picked since', () => {
+    const s = start();
+    s.send(NOT_SENT);
+    expect(s.model).toMatchObject({
+      text: 'Plan my week',
+      picked: {
+        computerId: 'ada-mini',
+        agentId: 'claude',
+        settings: ON_OPUS,
+      },
+      without: ['todos'],
+    });
+    const since = start();
+    since.send({ _tag: 'AppsPicked', without: ['library'] });
+    since.send(NOT_SENT);
+    expect(since.model.without).toEqual(['library']);
+    const open = start('a-chat');
+    open.send(NOT_SENT);
+    expect(open.model).toMatchObject({ picked: null, without: [] });
   });
 
   it('goes to the Computer of the setup that was picked, and keeps the words', () => {

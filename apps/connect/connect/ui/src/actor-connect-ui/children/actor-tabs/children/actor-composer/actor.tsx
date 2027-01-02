@@ -197,14 +197,18 @@ export const Composer = ComposerShape.build({
     Unfolded: ({ isOn }) => ({ model: { isUnfolded: isOn } }),
     Started: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
     Sent: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
-    NotSent: ({ chatId, promptId, text, why }, { props, model }) => {
+    NotSent: ({ why, ...prompt }, { props, model }) => {
+      const { chatId, promptId, computerId, agentId, settings } = prompt;
       const settled = { _tag: 'Settled', promptId } as const;
+      const back = { text: joined(prompt.text, model.text), refused: why };
+      if (props.chatId !== null) return { model: back, emit: settled };
       return {
-        model: { text: joined(text, model.text), refused: why },
-        emit:
-          props.chatId === null
-            ? [{ _tag: 'ChatGone', chatId }, settled]
-            : settled,
+        model: {
+          ...back,
+          picked: model.picked ?? { computerId, agentId, settings },
+          without: model.without.length > 0 ? model.without : prompt.without,
+        },
+        emit: [{ _tag: 'ChatGone', chatId }, settled],
       };
     },
     DrawerShown: ({ drawer }, { props: { computer, chatId } }) => ({

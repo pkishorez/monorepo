@@ -65,7 +65,10 @@ interface Choosing {
 export function AppsPage(choosing: Choosing) {
   return (
     <GestureProvider>
-      <GestureZone className="absolute inset-x-5 inset-y-0">
+      <GestureZone
+        data-zone-gesture="auto"
+        className="absolute inset-x-5 inset-y-0"
+      >
         <Switches {...choosing} />
       </GestureZone>
     </GestureProvider>

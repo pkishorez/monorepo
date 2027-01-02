@@ -24,15 +24,9 @@ const argsOf = ({ prompt, account }: typeof Sending.Type) =>
   }));
 
 const notSent =
-  ({ chatId, promptId, text }: Prompt) =>
+  (prompt: Prompt) =>
   ({ message }: { readonly message: string }) =>
-    Effect.succeed({
-      _tag: 'NotSent',
-      chatId,
-      promptId,
-      text,
-      why: message,
-    } as const);
+    Effect.succeed({ _tag: 'NotSent', ...prompt, why: message } as const);
 
 export const startChat = Command.make('startChat', {
   args: Sending,
