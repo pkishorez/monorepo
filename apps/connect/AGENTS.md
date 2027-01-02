@@ -402,7 +402,8 @@ account/<id>/
 ├── …/chat/<chat>/messages          what was said in one        the Connect UI
 ├── computer/<computer>/…           what waits to be sent there the Connect UI
 │   ├── messages-to-send            messages that wait for files
-│   ├── files-to-send               how far each file is
+│   ├── files-to-send               their files, and whether each is there
+│   ├── upload-progress             how much of each has arrived
 │   └── bytes-to-send               the files, until they arrived
 ├── wanted-files, file/<id>         files Apps keep here        the Connect UI
 └── app/<app>/

@@ -162,13 +162,22 @@ uploads/
 - **The device keeps a file until it has arrived**, up to 256 MB, so an upload goes on after a
   reload or after iOS closed Connect. A larger one, or one in a private window, is only in
   memory: after a reload Connect asks for the same file, compares name, size and a hash of its
-  two ends, and goes on where it was.
+  two ends, and goes on where it was. When the file was changed since, it starts from zero, so
+  two versions are never mixed.
 - **A HEIC picture becomes a JPEG on the device** where its browser can read one, as Safari can.
-  Anywhere else it goes as it is.
+  Anywhere else it goes as it is. When the device could not keep the JPEG, the User is asked to
+  add the picture again: the original is never sent in its name.
 - **A message with files is not in the line of changes yet.** That line does one change after
   another for a whole Computer, and a large file would hold up every chat. It waits in
   `messages-to-send`, and `actor-uploads` hands the first one of each chat to that line once its
   files are there. So does a message said behind one that waits.
+- **Right before, it asks the Computer again whether each file is there.** One that waited too
+  long was deleted, so it is uploaded anew, or asked for when this device no longer has it.
+- **Cancel and the hand-over never happen both**, also with Connect open in two tabs: one lock
+  for each message, on the device. The Computer takes each message once, by its id, whenever
+  it comes again.
+- **When its chat is gone, what waits in it comes back** to the field of a new chat: after the
+  refused start of a chat is discarded, or when another device removed the chat.
 - **The agent gets the path of each file**, in a list after what the User typed, and
   sees up to five pictures at once: PNG, JPEG, GIF and WebP of at most 3.75 MB and
   2000 pixels a side. A larger one it opens by its path. One that a provider refuses
