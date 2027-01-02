@@ -19,11 +19,13 @@ export interface Found {
 
 const nameIn = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
-const ENDINGS: Readonly<Record<string, string>> = {
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-};
+const ENDINGS = new Map(
+  Object.entries({
+    'image/jpeg': 'jpg',
+    'image/gif': 'gif',
+    'image/webp': 'webp',
+  }),
+);
 
 export const fileFinder = Effect.gen(function* () {
   const { realPath, look, read } = yield* Disk;
@@ -49,7 +51,7 @@ export const fileFinder = Effect.gen(function* () {
         tag: `"${found.bytes.toString(36)}-${Math.round(found.changedAt * 1000).toString(36)}"`,
         read: (range) => read(path, range),
       } satisfies ShownFile;
-    });
+    }).pipe(Effect.orElseSucceed(() => null));
 
   const pictureInChat = (chatId: string, reference: string) =>
     Effect.gen(function* () {
@@ -60,7 +62,7 @@ export const fileFinder = Effect.gen(function* () {
       const { mediaType } = found;
       const data = Uint8Array.from(bytes);
       return {
-        name: `picture.${ENDINGS[mediaType] ?? 'png'}`,
+        name: `picture.${ENDINGS.get(mediaType) ?? 'png'}`,
         mediaType,
         isInline: isShownInline(mediaType),
         bytes: data.length,

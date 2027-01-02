@@ -85,7 +85,8 @@ describe('a file shown in a chat', () => {
         'cache-control': 'private, no-cache',
         'content-disposition': "inline; filename*=UTF-8''film.mp4",
         'content-length': '10',
-        'content-security-policy': "sandbox; default-src 'none'",
+        'content-security-policy':
+          "sandbox; default-src 'none'; media-src 'self'",
         'content-type': 'video/mp4',
         'cross-origin-resource-policy': 'cross-origin',
         'referrer-policy': 'no-referrer',

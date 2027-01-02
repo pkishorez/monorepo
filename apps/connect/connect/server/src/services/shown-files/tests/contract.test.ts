@@ -43,6 +43,8 @@ const keepsTheContract = (run: ReturnType<typeof using>) => {
       Effect.gen(function* () {
         const { append } = yield* Disk;
         yield* append('/Users/ada/a b%.txt', text('percent'));
+        yield* append('/Users/ada/x.constructor', text('odd'));
+        yield* append('/Users/ada/x.__proto__', text('odd'));
         const { links } = yield* ShownFiles;
         const garden = [
           '/Users/ada/Pictures/garden.png',
@@ -61,6 +63,12 @@ const keepsTheContract = (run: ReturnType<typeof using>) => {
           });
         expect(yield* links('todos', ['/Users/ada/a b%.txt'])).toMatchObject([
           { name: 'a b%.txt', mediaType: 'text/plain', bytes: 7 },
+        ]);
+        expect(
+          yield* links('todos', ['~/x.constructor', '~/x.__proto__']),
+        ).toMatchObject([
+          { mediaType: 'application/octet-stream' },
+          { mediaType: 'application/octet-stream' },
         ]);
       }),
     ));
