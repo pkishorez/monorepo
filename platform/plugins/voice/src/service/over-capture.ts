@@ -346,7 +346,6 @@ export const voiceOverCapture = (
 
     const open = (id: string) =>
       Effect.gen(function* () {
-        const isAllowed = yield* Effect.promise(() => capture.isAllowed());
         let isStarted = false;
         const starting = capture.start({ id }).then(() => {
           isStarted = true;
@@ -359,7 +358,7 @@ export const voiceOverCapture = (
           );
         });
         yield* asked(() => starting).pipe(
-          within(isAllowed ? OPENS_WITHIN : ANSWERED_WITHIN),
+          within(ANSWERED_WITHIN),
           Effect.andThen(within(OPENS_WITHIN)(firstSound(id))),
           Effect.onError(() => letGo),
         );

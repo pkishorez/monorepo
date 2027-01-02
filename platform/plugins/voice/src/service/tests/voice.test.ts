@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { readFileSync } from 'node:fs';
 import { Effect, Fiber, Option, Stream } from 'effect';
 import type { Duration, Scope } from 'effect';
 import { TestClock } from 'effect/testing';
@@ -185,7 +186,6 @@ it('listens to nobody when it was given up before the person allowed it', () =>
 const plugInPhone = (own: Partial<VoicePlugin>) => {
   native.platform = 'IosApp';
   native.plugin = {
-    checkPermissions: async () => ({ microphone: 'granted' }),
     start: async () => {},
     pause: async () => {},
     resume: async () => {},
@@ -206,6 +206,33 @@ const plugInPhone = (own: Partial<VoicePlugin>) => {
 };
 
 const neverAnswers = () => new Promise<never>(() => {});
+
+it('starts on an iPhone, which never answers a method its plugin does not list', () => {
+  const swift = readFileSync(
+    new URL(
+      '../../../ios/Sources/VoicePlugin/VoicePlugin.swift',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const [, listed = ''] = /pluginMethods[^=]*= \[([^\]]*)\]/.exec(swift) ?? [];
+  const methods = [...listed.matchAll(/"(\w+)"/g)].map(([, name]) => name);
+  expect(methods).toContain('start');
+  plugInPhone({});
+  native.plugin = new Proxy(native.plugin!, {
+    get: (plugin, name) =>
+      name === 'addListener' || methods.includes(String(name))
+        ? Reflect.get(plugin, name)
+        : neverAnswers,
+  });
+  return atOnce(
+    Effect.gen(function* () {
+      const starting = yield* startsToRecord;
+      yield* pass('1 second');
+      expect(starting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
+    }),
+  );
+});
 
 it('goes on with a phone that pauses it before its first sound', () => {
   let isPaused = true;
@@ -313,7 +340,7 @@ it('fails in time on a phone that answers nothing any more, each time it is aske
         const starting = yield* Effect.forkChild(Effect.flip(record(ADA)), {
           startImmediately: true,
         });
-        yield* pass('8 seconds');
+        yield* pass('20 seconds');
         yield* pass('2 seconds');
         expect(starting.pollUnsafe()).toMatchObject({
           _tag: 'Success',
@@ -402,31 +429,18 @@ it('fails to stop in time on a phone that no longer answers, keeps its words, an
   );
 });
 
-it.each([
-  { microphone: 'granted', seconds: 8 },
-  { microphone: 'prompt', seconds: 20 },
-  { microphone: null, seconds: 20 },
-] as const)(
-  'waits $seconds seconds for a phone that says $microphone',
-  ({ microphone, seconds }) => {
-    plugInPhone({
-      checkPermissions: async () => {
-        if (microphone === null) throw new Error('not implemented');
-        return { microphone };
-      },
-      start: neverAnswers,
-    });
-    return atOnce(
-      Effect.gen(function* () {
-        const starting = yield* startsToRecord;
-        yield* pass(`${seconds - 1} seconds`);
-        expect(starting.pollUnsafe()).toBeUndefined();
-        yield* pass('1 second');
-        expect(starting.pollUnsafe()).toBeDefined();
-      }),
-    );
-  },
-);
+it('gives the person 20 seconds to allow the microphone', () => {
+  plugInPhone({ start: neverAnswers });
+  return atOnce(
+    Effect.gen(function* () {
+      const starting = yield* startsToRecord;
+      yield* pass('19 seconds');
+      expect(starting.pollUnsafe()).toBeUndefined();
+      yield* pass('1 second');
+      expect(starting.pollUnsafe()).toBeDefined();
+    }),
+  );
+});
 
 it('stops a browser once when it gives no sound, so the next Talk does not wait', () =>
   atOnce(
@@ -558,7 +572,6 @@ it('goes on in the page from the last settled word when the phone stops listenin
   let frames = 16000;
   let state: 'Recording' | 'Stopped' = 'Recording';
   const plugin: VoicePlugin = {
-    checkPermissions: async () => ({ microphone: 'granted' }),
     start: async () => {},
     pause: async () => {},
     resume: async () => {},

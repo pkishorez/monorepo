@@ -86,9 +86,8 @@ const dictate = Effect.gen(function* () {
 
 - `record` asks for the microphone, and fails with `Refused` when the person
   says no. It answers once the first sound is in, so the person can be told to
-  speak then. A microphone that does not start within 8 seconds,
-  or gives no sound for 8 more, fails it. Where the person may still have to
-  allow it, and on an iPhone, which does not say, it has 20 seconds to start.
+  speak then. A microphone that does not start within 20 seconds,
+  or gives no sound for 8 more, fails it: the person may first have to allow it.
   Interrupting it lets the microphone go. `owner` says whose Note it is. The
   Note stops when its Scope closes, or with `note.stop`.
 - `stop`, `pause` and `resume` fail within seconds when the phone no longer

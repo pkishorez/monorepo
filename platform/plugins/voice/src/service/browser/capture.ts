@@ -70,12 +70,6 @@ export class BrowserCapture implements Capture {
   private flushed: (() => void) | undefined;
   private quiet = () => {};
   private giveUp = () => {};
-  async isAllowed() {
-    const microphone = await navigator.permissions
-      ?.query({ name: 'microphone' })
-      .catch(() => null);
-    return microphone?.state === 'granted';
-  }
   async start({ id }: Named) {
     if (this.active) throw withCode('Busy', 'Already recording.');
     const free = await reserve();
