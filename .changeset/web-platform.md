@@ -67,6 +67,8 @@
 
 - A page opened in a `Stack` is there sooner.
 - In an app's shell a `Composer` glides with the keyboard, where it jumped.
+- `Steps`, `AgentRow`, `AgentState`, `Media`, `MediaRow`, `FileRow` and `FileLink` are what a reply in a chat holds besides words: what was done in one line that counts up, another agent at work, and pictures, videos and files.
+- `Markdown` takes `file`: what to draw for a link or a picture whose address is a path on a computer.
 - A `Transcript` keeps its end in view when the keyboard makes it shorter, for a reader who is at the end.
 - Under a mouse a press goes a third as far and lands at once. A `Switch`, a `SwitchRow` and other rows keep their size.
 - A `Switch` slides as smoothly off as on. Its thumb started so fast that going off looked instant.

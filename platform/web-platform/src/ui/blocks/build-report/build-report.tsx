@@ -24,7 +24,8 @@ import {
   STATE_TEXT_CLASS,
   STATE_TITLE_CLASS,
 } from './styles.ts';
-import { duration, fileSize, sizeChange } from './words.ts';
+import { fileSize } from '../../components/shared/index.ts';
+import { duration, sizeChange } from './words.ts';
 
 const SHOWN_BUILDS = 5;
 const TICK_MS = 1000;

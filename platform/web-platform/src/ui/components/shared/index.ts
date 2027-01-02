@@ -28,3 +28,4 @@ export {
 export { isFilled, IsOpen, Opened, useEscape } from './opened.ts';
 export { ScreenSwipes } from './swipes.ts';
 export { DockSlotContext, UnderContext } from './page-header.ts';
+export { fileSize } from './file-size.ts';

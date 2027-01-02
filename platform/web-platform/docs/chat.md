@@ -15,6 +15,23 @@ How the Chat block's parts behave, and why. How to use them is in
   caller draws: Markdown, a tool's line, `Writing`, `MessageActions`.
 - The bubble is never wider than 80% or 36rem.
 
+## What a reply holds
+
+- **`Steps`** is one line for everything done between two things a reply says:
+  "5 steps · 1m 20s". It does not open. The time counts up in place, in digits
+  of one width, until `until` is given.
+- **`AgentRow`** is another agent that helps: what it does, a dot and a word
+  for how it is, and how long it has worked. A press opens what it did, where
+  `AgentState` says the same under its name.
+- **`Media`** is a picture or a video in a frame that has its size before it
+  loads, so nothing moves when it does. One in the text is 3 by 2 and shows
+  the whole picture; one in a `MediaRow` is a square. Put those in the text in a
+  `Gallery`; a `MediaRow` is one. A video in the text plays where it is. It
+  asks only for its first frame, at `#t=0.001`, as Safari draws none without.
+- **`FileRow`** is any other file: its name and size, and a press that opens it
+  in a new tab. **`FileLink`** is the same in the middle of a sentence.
+- What is not there any more says so in the same room, and is no button.
+
 ## Composer
 
 - Sending is the form's submit, so the composer knows nothing of what is

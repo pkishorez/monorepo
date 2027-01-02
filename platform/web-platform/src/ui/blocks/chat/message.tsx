@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Spinner } from '../../components/spinner/index.ts';
 import { cn } from '../../foundations/index.ts';
-import { elapsed } from './elapsed.ts';
+import { Elapsed } from './elapsed.tsx';
 import {
   ACTIONS_CLASS,
   ACTIVITY_CLASS,
-  ACTIVITY_TIME_CLASS,
   REPLY_CLASS,
+  TIME_CLASS,
   USER_CLASS,
   WRITING_CLASS,
   WRITING_DOT_CLASS,
@@ -74,20 +73,11 @@ export function Activity({ children, since }: ActivityProps) {
     <p role="status" className={ACTIVITY_CLASS}>
       <Spinner aria-hidden />
       <span className="min-w-0 truncate">{children}</span>
-      {since !== undefined && <Elapsed since={since} />}
+      {since !== undefined && (
+        <span aria-hidden className={TIME_CLASS}>
+          <Elapsed since={since} until={null} />
+        </span>
+      )}
     </p>
-  );
-}
-
-function Elapsed({ since }: { readonly since: number }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <span aria-hidden className={ACTIVITY_TIME_CLASS}>
-      {elapsed(since, now)}
-    </span>
   );
 }
