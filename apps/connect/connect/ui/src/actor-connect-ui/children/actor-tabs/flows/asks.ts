@@ -109,6 +109,18 @@ export const pausingStory: Lasting = {
   ends: 'That night, its light was on.',
 };
 
+export const garage: Lasting = {
+  prompt: 'How do I clear my garage?',
+  begins: 'Take a day for each corner.',
+  about: 'It writes for a while, looks something up, and goes on',
+  answer: [
+    { says: `Take a day for each corner.\n\n${days(16)}\n\n` },
+    { runs: 'sleep 1' },
+    { says: 'The dump is open until six.\n\nThen the car fits again.' },
+  ],
+  ends: 'Then the car fits again.',
+};
+
 export const tests: Ask = {
   prompt: 'Are my tests green?',
   about: 'It runs three things, and one fails',
