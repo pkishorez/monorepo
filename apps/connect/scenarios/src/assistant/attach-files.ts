@@ -2,15 +2,19 @@ import { rmSync, statSync } from 'node:fs';
 import { expect } from 'playwright/test';
 import { scenario } from '@kestack/workbench/scenario';
 import {
+  appsRunning,
+  approve,
   button,
   isSameFile,
   newFolder,
+  newPerson,
+  openOn,
   see,
   seeComputerOnline,
-  signedIn,
+  seeConnect,
+  signIn,
   until,
   uploadsOn,
-  withAComputer,
   writeFile,
 } from '../shared/index.ts';
 import type { Device } from '../shared/index.ts';
@@ -23,13 +27,18 @@ export const attachFiles = (device: Device) =>
       name: `Attach files, on a ${device.name.toLowerCase()}`,
       about:
         'Files reach the Computer unchanged, also when Connect restarts halfway, and a removed one is gone from it.',
-      after: withAComputer,
-      isAlone: true,
+      after: appsRunning,
     },
-    async (run, { person, cloudUi, computer }) => {
+    async (run, { cloudUi }) => {
       const folder = newFolder();
       try {
-        const { page } = await signedIn(run, device, cloudUi, person);
+        const computer = await run.start('connect/launcher');
+        const page = await openOn(run, device, cloudUi);
+        await run.step('Sign in, and connect a Computer', async () => {
+          await signIn(page, newPerson());
+          await approve(page, computer);
+          await seeConnect(page);
+        });
         const uploads = await uploadsOn(run, computer);
         const attach = (...files: ReadonlyArray<string>) =>
           page.locator('input[type=file]').setInputFiles([...files]);
@@ -50,11 +59,14 @@ export const attachFiles = (device: Device) =>
         await run.step('Attach a large one, and Connect restarts', async () => {
           const attached = attach(film);
           await until(() => uploads.sizeOf(film)).toBeGreaterThan(0);
-          await run.start(computer);
+          await run.stop(computer);
           const arrived = uploads.sizeOf(film);
           expect(arrived).toBeGreaterThan(0);
           expect(arrived).toBeLessThan(statSync(film).size);
           await attached;
+          expect(uploads.sizeOf(film)).toBe(arrived);
+          await run.start(computer);
+          await computer.printed(/Connect is (Online)/);
         });
         await run.step('It goes on by itself, and arrives whole', async () => {
           await arrives(film);
