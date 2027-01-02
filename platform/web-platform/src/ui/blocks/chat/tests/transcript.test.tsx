@@ -97,7 +97,48 @@ const descriptors = {
   )!,
 };
 
+const watchers = new Set<Watcher>();
+
+class Watcher {
+  readonly sizes = new Map<Element, number>();
+  readonly onResize: () => void;
+  constructor(onResize: () => void) {
+    this.onResize = onResize;
+    watchers.add(this);
+  }
+  observe(element: Element) {
+    this.sizes.set(element, NaN);
+  }
+  unobserve(element: Element) {
+    this.sizes.delete(element);
+  }
+  disconnect() {
+    this.sizes.clear();
+  }
+  check() {
+    let isChanged = false;
+    for (const [element, before] of this.sizes) {
+      const { height } = element.getBoundingClientRect();
+      if (height !== before) isChanged = true;
+      this.sizes.set(element, height);
+    }
+    if (isChanged) this.onResize();
+  }
+}
+
+const resized = () =>
+  act(() => {
+    for (const watcher of watchers) watcher.check();
+  });
+
+const resizeAlone = (key: string, height: number) => {
+  resized();
+  heights.set(key, height);
+  resized();
+};
+
 beforeAll(() => {
+  vi.stubGlobal('ResizeObserver', Watcher);
   Object.defineProperties(Element.prototype, {
     getBoundingClientRect: {
       configurable: true,
@@ -160,6 +201,7 @@ beforeAll(() => {
 
 afterAll(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   Object.defineProperties(Element.prototype, descriptors);
 });
 
@@ -339,7 +381,7 @@ describe('Transcript', () => {
     expect(topOf('m10')).toBe(shown);
   });
 
-  it('never moves as a reply grows, for a reader further up, and follows again at the end', () => {
+  it('never moves as a reply grows, for a reader further up, and follows again at the end', async () => {
     const items = itemsOf(0, 50);
     show(items);
     wheelTo(endTop() - 300);
@@ -350,6 +392,7 @@ describe('Transcript', () => {
     wheelTo(endTop());
     heights.set('m49', 1200);
     show([...items]);
+    await settle();
     expect(atEnd()).toBe(true);
   });
 
@@ -569,5 +612,118 @@ describe('Transcript', () => {
     show(itemsOf(0, 100), { id: 'a chat' });
     const all = itemsOf(0, 100).reduce((sum, { id }) => sum + heightOf(id), 0);
     expect(scroller().scrollHeight).toBeCloseTo(all + LEAD + FOOT);
+  });
+
+  it('keeps what is read in place when a message grows or shrinks by itself', () => {
+    show(itemsOf(0, 200));
+    wheelTo(8000);
+    const shown = topOf('m80');
+    for (const [key, height] of [
+      ['m78', 300],
+      ['m83', 500],
+      ['m78', 20],
+    ] as const) {
+      resizeAlone(key, height);
+      expect(topOf('m80'), `${key} is ${height}`).toBeCloseTo(shown);
+    }
+  });
+
+  it('stays at the end, with nothing blank, when a message grows and shrinks by itself', () => {
+    show(itemsOf(0, 200));
+    for (const height of [400, 100]) {
+      resizeAlone('m199', height);
+      expect(atEnd()).toBe(true);
+      expect(topOf('m199')).toBeCloseTo(VIEW - FOOT - height);
+    }
+  });
+
+  it.each([12, 1000])(
+    'glides a sent message up from where it comes in, with %i before it',
+    async (count) => {
+      for (let i = 0; i < count; i++)
+        heights.set(`m${i}`, 40 + ((i * 37) % 400));
+      heights.set('sent', 60);
+      view = 400;
+      const items = itemsOf(0, count);
+      show(items, { pinned: null });
+      for (let up = 200; up < 3000; up += 200) wheelTo(endTop() - up);
+      wheelTo(endTop());
+      await settle();
+      const last = `m${count - 1}`;
+      const before = topOf(last);
+      show(sentAfter(items), { pinned: 'sent' });
+      expect(topOf(last)).toBeCloseTo(before, 0);
+      await pass(40);
+      const gone = topOf('sent');
+      view = VIEW;
+      resized();
+      expect(Math.abs(topOf('sent') - gone)).toBeLessThan(1);
+      let top = topOf('sent');
+      expect(top).toBeGreaterThan(MIDDLE + 50);
+      for (let frame = 0; frame < 60; frame++) {
+        await pass(16);
+        expect(topOf('sent'), `frame ${frame}`).toBeLessThanOrEqual(top + 0.5);
+        top = topOf('sent');
+      }
+      expect(top).toBeCloseTo(MIDDLE, 0);
+    },
+  );
+
+  it('leaves the end for a scroll that is not its own, such as find in page or a selection that is dragged', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    await settle();
+    scrollAlone(9000);
+    await settle();
+    heights.set('m199', 900);
+    show([...items]);
+    expect(scroller().scrollTop).toBe(9000);
+    scrollAlone(endTop());
+    heights.set('m199', 1200);
+    show([...items]);
+    await settle();
+    await settle();
+    expect(atEnd()).toBe(true);
+  });
+
+  it('lets a reader scroll up slowly while a reply grows', () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    for (let step = 1; step <= 20; step++) {
+      const to = scroller().scrollTop - 5;
+      wheelTo(to);
+      heights.set('m199', 100 + step * 30);
+      show([...items]);
+      expect(scroller().scrollTop, `step ${step}`).toBe(to);
+    }
+  });
+
+  it('never sets the scroll while a finger is down, and goes on with the end once it is up', async () => {
+    const items = itemsOf(0, 200);
+    show(items);
+    act(() => void touch('touchstart'));
+    const { scrollTop } = scroller();
+    const shown = topOf('m197');
+    heights.set('m199', 400);
+    heights.set('m192', 300);
+    show([...items]);
+    expect(scroller().scrollTop).toBe(scrollTop);
+    expect(topOf('m197')).toBeCloseTo(shown);
+    act(() => void touch('touchend'));
+    await settle();
+    expect(atEnd()).toBe(true);
+    expect(topOf('m199')).toBeCloseTo(VIEW - FOOT - 400, 0);
+  });
+
+  it('leaves no room behind once the sent message is taken back', async () => {
+    const items = itemsOf(0, 50);
+    show(items, { pinned: null });
+    heights.set('sent', 60);
+    show(sentAfter(items), { pinned: 'sent' });
+    await settle();
+    show(items, { pinned: 'sent' });
+    await settle();
+    expect(atEnd()).toBe(true);
+    expect(topOf('m49')).toBeCloseTo(VIEW - FOOT - 100, 0);
   });
 });

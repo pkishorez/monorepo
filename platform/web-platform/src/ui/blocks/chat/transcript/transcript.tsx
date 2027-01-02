@@ -82,11 +82,20 @@ type RowProps = {
   readonly hidden: boolean;
   readonly item: unknown;
   readonly draw: (item: never) => ReactNode;
+  readonly watch: (row: HTMLDivElement) => () => void;
 };
 
-const Row = memo(function Row({ id, first, hidden, item, draw }: RowProps) {
+const Row = memo(function Row({
+  id,
+  first,
+  hidden,
+  item,
+  draw,
+  watch,
+}: RowProps) {
   return (
     <div
+      ref={watch}
       data-key={id}
       className={cn(first ? FIRST_CLASS : ITEM_CLASS, hidden && 'invisible')}
     >
@@ -199,6 +208,7 @@ export function Transcript<T>({
                       first={index === 0}
                       hidden={!isNear(index)}
                       item={item}
+                      watch={keeper.watch}
                       draw={children as (item: never) => ReactNode}
                     />,
                   ]

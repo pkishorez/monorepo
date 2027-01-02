@@ -1,13 +1,13 @@
-import type { KnownHeights } from './heights.ts';
 import {
   END,
   END_TOLERANCE_PX,
   holdAt,
   intend,
+  messageAt,
   roomUnder,
   scrolled,
   scrollFor,
-  touched,
+  topFor,
 } from './hold.ts';
 import type { Geometry, Held, Hold } from './hold.ts';
 import { makeGlide } from './glide.ts';
@@ -73,22 +73,26 @@ const isTyping = (target: EventTarget | null) =>
   (target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
 
-export const makeKeeper = (known: KnownHeights, tell: Tell) => {
+interface Measured {
+  readonly parts: Parts;
+  readonly shown: Shown;
+  readonly scale: number;
+}
+
+export const makeKeeper = (heights: Map<string, number>, tell: Tell) => {
   let parts: Parts | null = null;
   let shown: Shown | null = null;
-  let held: Held = { hold: END, mover: 'us', guardedUntil: 0 };
-  let heights = new Map<string, number>();
+  let held: Held = { hold: END, guardedUntil: 0 };
   const spaces = new Map<string, number>();
-  let width = -1;
   let view = 0;
-  let guess = GUESSED_HEIGHT_PX;
+  let guess = guessOf(heights, GUESSED_HEIGHT_PX);
   let drift = 0;
   let tops = topsOf([], heights, guess);
   let geometry: Geometry | null = null;
   let seen = 0;
   let sent: string | null = null;
   let waitingFor: string | null = null;
-  let isStarting = false;
+  let startsAt: Hold | null = null;
   let isTouching = false;
   let lastTouchScroll = -Infinity;
   let lastScroll = -Infinity;
@@ -98,22 +102,23 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
   let leftWith: Shown | null = null;
 
   const glide = makeGlide(() => place());
+  const resized =
+    typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(() => update());
 
-  const geometryOf = (
-    { scroller, column, list }: Parts,
-    { keys }: Shown,
-    scale: number,
-  ): Geometry => ({
-    keys,
-    tops,
-    isMeasured: (key) => heights.has(key),
-    start:
-      (list.getBoundingClientRect().top - column.getBoundingClientRect().top) /
-        scale +
-      drift,
-    most: scroller.scrollHeight - scroller.clientHeight,
-    view: scroller.clientHeight,
-  });
+  const geometryOf = ({ parts, shown, scale }: Measured): Geometry => {
+    const { scroller, column, list } = parts;
+    const listTop = list.getBoundingClientRect().top;
+    return {
+      keys: shown.keys,
+      tops,
+      isMeasured: (key) => heights.has(key),
+      start: (listTop - column.getBoundingClientRect().top) / scale + drift,
+      most: scroller.scrollHeight - scroller.clientHeight,
+      view: scroller.clientHeight,
+    };
+  };
 
   const rowsOf = ({ list }: Parts, { indexOf }: Shown) =>
     [...list.children].flatMap((child) => {
@@ -141,19 +146,20 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
     parts.list.style.minHeight = `${Math.max(0, drift + tops[tops.length - 1]!)}px`;
   };
 
-  const keepSpace = (key: string, space: number) => {
+  const keepSpace = (spot: Hold, key: string, space: number): Hold => {
     const before = spaces.get(key) ?? space;
     spaces.set(key, space);
-    const { hold } = held;
-    if (hold.at !== 'message' || hold.key !== key || before === space) return;
-    if (hold.offset === 'middle') return;
-    const offset = hold.offset + before - space;
-    held = { ...held, hold: { ...hold, offset } };
+    return spot.at === 'message' && spot.key === key && spot.offset !== 'middle'
+      ? { ...spot, offset: spot.offset + before - space }
+      : spot;
   };
 
-  const measure = (scale: number) => {
+  const measure = (
+    { parts, shown, scale }: Measured,
+    given: Hold,
+  ): { readonly tall: ReadonlyMap<number, number>; readonly spot: Hold } => {
     const tall = new Map<number, number>();
-    if (parts === null || shown === null) return tall;
+    let spot = given;
     let before = -1;
     for (const { element, index } of rowsOf(parts, shown)) {
       const height = element.getBoundingClientRect().height / scale;
@@ -161,13 +167,13 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
       if (hasItsNeighbour) {
         const key = shown.keys[index]!;
         heights.set(key, height);
-        keepSpace(key, spaceIn(element) / scale);
+        spot = keepSpace(spot, key, spaceIn(element) / scale);
       } else tall.set(index, height);
       before = index;
     }
     if (geometry === null) guess = guessOf(heights, guess);
     tops = topsOf(shown.keys, heights, guess);
-    return tall;
+    return { tall, spot };
   };
 
   const write = (top: number) => {
@@ -177,23 +183,22 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
     seen = scroller.scrollTop;
   };
 
+  const destination = () =>
+    shown === null || geometry === null
+      ? 0
+      : scrollFor(held.hold, geometry, shown.indexOf);
+
   const place = () => {
-    if (parts === null || shown === null || geometry === null) return;
-    if (held.mover === 'us' || held.hold.at === 'end')
-      write(scrollFor(held.hold, geometry, shown.indexOf) + glide.left());
+    if (geometry === null) return;
+    write(destination() + glide.left());
     draw();
     tellAway();
-  };
-
-  const destination = () => {
-    if (shown === null || geometry === null) return 0;
-    return scrollFor(held.hold, geometry, shown.indexOf);
   };
 
   const draw = () => {
     if (parts === null || shown === null || geometry === null) return true;
     const { start } = geometry;
-    const at = isStarting ? destination() : parts.scroller.scrollTop;
+    const at = startsAt !== null ? destination() : parts.scroller.scrollTop;
     const band = { top: at - start, bottom: at - start + view };
     const near = nextSpan(tops, shown.near, band, view);
     const far = nextSpan(tops, shown.far, band, view * KEPT_SCREENS);
@@ -208,7 +213,8 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
     if (parts === null || shown === null) return;
     const { scrollHeight, clientHeight, scrollTop } = parts.scroller;
     const isAway =
-      !isStarting &&
+      held.hold.at === 'message' &&
+      startsAt === null &&
       glide.left() === 0 &&
       scrollHeight - clientHeight - scrollTop > END_TOLERANCE_PX;
     if (!isAway) leftWith = null;
@@ -239,154 +245,156 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
 
   const isMoving = () => isTouching || performance.now() - lastScroll < IDLE_MS;
 
+  const isCut = ({ scrollTop, scrollHeight, clientHeight }: HTMLElement) => {
+    const most = scrollHeight - clientHeight;
+    return seen > most + 0.5 && Math.abs(scrollTop - most) < 1;
+  };
+
+  const heardScroll = (scroller: HTMLElement, at: Geometry) => {
+    const { scrollTop } = scroller;
+    if (Math.abs(scrollTop - seen) < 1 || isCut(scroller)) return null;
+    const now = performance.now();
+    const here = holdAt(at, scrollTop, scrollTop < seen);
+    const next = scrolled(held, here, now, glide.left() !== 0);
+    held = next.held;
+    if (next.isPutBack) return next;
+    seen = scrollTop;
+    lastScroll = now;
+    if (isTouching || now - lastTouchScroll < IDLE_MS) lastTouchScroll = now;
+    clearTimeout(idle);
+    idle = setTimeout(onIdle, IDLE_MS);
+    return next;
+  };
+
+  const makeRoom = (
+    { parts: { column, room }, shown, scale }: Measured,
+    flat: Geometry,
+  ) => {
+    if (sent === null) return;
+    const sentAt = shown.indexOf.get(sent);
+    const foot =
+      (column.getBoundingClientRect().bottom -
+        room.getBoundingClientRect().bottom) /
+      scale;
+    const wanted = sentAt === undefined ? 0 : roomUnder(flat, foot, sentAt);
+    room.style.height = `${wanted}px`;
+    if (wanted > 0) return;
+    sent = null;
+    if (held.hold.at === 'message' && held.hold.offset === 'middle')
+      held = { ...held, hold: END };
+  };
+
+  const glideFrom = (top: number) => {
+    const far = top - destination();
+    glide.start(Math.min(Math.max(far, -view), view));
+  };
+
   const update = () => {
     if (parts === null || shown === null) return;
-    const { scroller, column, room } = parts;
-    const before = geometry;
+    const { scroller } = parts;
     if (scroller.clientHeight === 0) {
       glide.stop();
       isTouching = false;
-      held = { ...held, mover: 'us' };
+      lastScroll = -Infinity;
       view = 0;
       return;
     }
-    if (scroller.clientWidth !== width) {
-      width = scroller.clientWidth;
-      heights = known.at(width);
-      if (heights.size > 0) guess = guessOf(heights, guess);
-    }
+    const before = geometry;
     tops = topsOf(shown.keys, heights, guess);
     lay(new Map());
-    const { scrollTop } = scroller;
-    const scale = scaleOf(scroller);
-    const most = scroller.scrollHeight - scroller.clientHeight;
-    const isCut = seen > most + 0.5 && Math.abs(scrollTop - most) < 1;
-    const isResized = scroller.clientHeight !== view;
     const wasHidden = view === 0;
+    const isResized = scroller.clientHeight !== view;
     view = scroller.clientHeight;
-    if (
-      before !== null &&
-      held.mover === 'person' &&
-      !isCut &&
-      !isResized &&
-      Math.abs(scrollTop - seen) >= 1
-    )
-      held = { ...held, hold: holdAt(before, scrollTop) };
+    if (before !== null && !isResized) heardScroll(scroller, before);
 
-    const tall = measure(scale);
-
-    const isHeldByMessage =
-      held.hold.at === 'message' && shown.indexOf.has(held.hold.key);
-    if (held.hold.at === 'message' && !isHeldByMessage)
+    const isReading =
+      held.hold.at === 'message' && held.hold.offset !== 'middle';
+    const onScreen =
+      startsAt ??
+      (isReading || before === null ? held.hold : messageAt(before, seen));
+    const measured = { parts, shown, scale: scaleOf(scroller) };
+    const { tall, spot } = measure(measured, onScreen);
+    if (isReading) held = { ...held, hold: spot };
+    if (held.hold.at === 'message' && !shown.indexOf.has(held.hold.key))
       held = { ...held, hold: END };
-    const isAbsorbed = held.mover === 'person' && isHeldByMessage && isMoving();
-    const driftBefore = drift;
-    drift = 0;
-    const flat = geometryOf(parts, shown, scale);
-    const sentAt = sent === null ? undefined : shown.indexOf.get(sent);
-    if (sentAt !== undefined) {
-      const foot =
-        (column.getBoundingClientRect().bottom -
-          room.getBoundingClientRect().bottom) /
-        scale;
-      const wanted = roomUnder(flat, foot, sentAt);
-      room.style.height = `${wanted}px`;
-      if (wanted === 0) {
-        sent = null;
-        if (held.hold.at === 'message' && held.hold.offset === 'middle')
-          held = { ...held, hold: END };
-      }
-    }
-    if (isAbsorbed && held.hold.at === 'message') {
-      const index = shown.indexOf.get(held.hold.key)!;
-      const offset = held.hold.offset === 'middle' ? 0 : held.hold.offset;
-      drift = scrollTop + offset - flat.start - flat.tops[index]!;
-    }
-    lay(tall);
-    geometry = geometryOf(parts, shown, scale);
 
-    if (isStarting) {
-      if (driftBefore !== 0) write(scrollTop - driftBefore);
+    drift = 0;
+    geometry = geometryOf(measured);
+    makeRoom(measured, geometry);
+    const spotTop = topFor(spot, geometry, shown.indexOf);
+    const isStill =
+      spotTop !== null && startsAt === null && !wasHidden && isMoving();
+    if (isStill) drift = scroller.scrollTop - spotTop;
+    lay(tall);
+    geometry = geometryOf(measured);
+
+    if (startsAt !== null) {
+      startsAt = spot;
       if (!draw()) return;
-      isStarting = false;
-      const far = scroller.scrollTop - destination();
-      glide.start(Math.min(Math.max(far, -view), view));
+      startsAt = null;
+      glideFrom(spotTop ?? scroller.scrollTop);
       held = intend(held.hold, performance.now());
     } else if (
       isResized &&
       !wasHidden &&
+      spotTop !== null &&
       held.hold.at === 'message' &&
       held.hold.offset === 'middle'
     )
-      glide.start(seen - destination());
-    if (!isAbsorbed)
-      write(scrollFor(held.hold, geometry, shown.indexOf) + glide.left());
-    else seen = scroller.scrollTop;
+      glideFrom(spotTop);
+    if (isStill) seen = scroller.scrollTop;
+    else write(destination() + glide.left());
     draw();
     askOlder();
     tellAway();
   };
 
   const go = (hold: Hold) => {
-    if (parts === null) return;
+    if (parts === null || geometry === null) return;
     const now = performance.now();
     if (now - lastTouchScroll < IDLE_MS) stopMomentum(parts.scroller);
     held = intend(hold, now);
-    isStarting = true;
+    lastScroll = -Infinity;
+    startsAt = messageAt(geometry, parts.scroller.scrollTop);
     update();
   };
 
   const onIdle = () => {
     clearTimeout(idle);
+    if (parts === null) return;
+    const isBehind =
+      held.hold.at === 'end' && destination() - parts.scroller.scrollTop >= 1;
     if (isMoving()) idle = setTimeout(onIdle, IDLE_MS);
+    else if (isBehind) go(END);
     else if (drift !== 0) update();
   };
 
   const onScroll = () => {
     if (parts === null || geometry === null || view === 0) return;
     const { scroller } = parts;
-    const { scrollTop } = scroller;
     if (scroller.clientHeight !== view) return;
-    if (Math.abs(scrollTop - seen) < 1) return;
-    const now = performance.now();
-    if (held.mover === 'person') {
-      lastScroll = now;
-      if (isTouching || now - lastTouchScroll < IDLE_MS) lastTouchScroll = now;
-    }
     const most = scroller.scrollHeight - scroller.clientHeight;
-    const isCut = seen > most + 0.5 && Math.abs(scrollTop - most) < 1;
-    if (isCut) {
-      seen = scrollTop;
-      return;
-    }
-    geometry = { ...geometry, most };
-    const next = scrolled(
-      held,
-      holdAt(geometry, scrollTop),
-      now,
-      glide.left() !== 0,
-    );
-    held = next.held;
-    if (next.isPutBack) return place();
-    seen = scrollTop;
+    const heard = heardScroll(scroller, { ...geometry, most });
+    if (heard === null) return;
+    if (heard.isPutBack) return place();
     draw();
     askOlder();
     tellAway();
-    clearTimeout(idle);
-    idle = setTimeout(onIdle, IDLE_MS);
   };
 
   const onHand = () => {
     if (parts === null || geometry === null) return;
-    const isGliding = glide.left() !== 0;
+    held = { ...held, guardedUntil: 0 };
+    if (glide.left() === 0) return;
     glide.stop();
-    held = touched(held, holdAt(geometry, parts.scroller.scrollTop), isGliding);
-    if (isGliding) tellAway();
+    const here = holdAt(geometry, parts.scroller.scrollTop, false);
+    held = { ...held, hold: here };
+    tellAway();
   };
 
   const attach = (given: Parts) => {
     parts = given;
-    const { scroller, list } = given;
+    const { scroller } = given;
     const touchstart = () => {
       isTouching = true;
       onHand();
@@ -412,10 +420,7 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
     scroller.addEventListener('touchcancel', touchend, passive);
     scroller.addEventListener('pointerdown', pointerdown, passive);
     document.addEventListener('keydown', keydown, passive);
-    const resized =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
     resized?.observe(scroller);
-    resized?.observe(list);
     return () => {
       glide.stop();
       clearTimeout(idle);
@@ -432,21 +437,24 @@ export const makeKeeper = (known: KnownHeights, tell: Tell) => {
 
   return {
     attach,
+    watch: (row: HTMLElement) => {
+      resized?.observe(row, { box: 'border-box' });
+      return () => resized?.unobserve(row);
+    },
     toEnd: () => go(END),
     drawn: (now: Shown) => {
       const before = shown;
       shown = now;
-      const isOtherList =
-        before !== null &&
-        (before.keys.length !== now.keys.length ||
-          before.keys[0] !== now.keys[0]);
-      if (isOtherList) guess = guessOf(heights, guess);
       const isSent =
         before !== null &&
         now.pinned !== before.pinned &&
         typeof now.pinned === 'string';
       if (isSent) waitingFor = now.pinned;
-      if (waitingFor !== null && now.indexOf.has(waitingFor)) {
+      if (
+        waitingFor !== null &&
+        before !== null &&
+        now.indexOf.has(waitingFor)
+      ) {
         sent = waitingFor;
         waitingFor = null;
         return go({ at: 'message', key: sent, offset: 'middle' });

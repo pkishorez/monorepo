@@ -84,7 +84,8 @@
 - A `Gallery` item with more than its picture opens fitted to the screen. It opened zoomed in, and off to one side.
 - A `Transcript` stays at the end it opened on, until the reader scrolls or sends. It was left above the end when a card, a picture or newer messages were drawn late.
 - A `Transcript` keeps its place on iPhone after it was hidden, such as in a tab left for another. It came back at the top.
-- A `Transcript` never moves what is read, whatever is drawn, measured or added above or below it, also while an iPhone's momentum scrolls it.
+- A `Transcript` never moves what is read, whatever is drawn, measured or added above or below it, also when a message changes height by itself or an iPhone's momentum scrolls it.
+- A `Transcript` lets go of its end at the smallest scroll up, also one by find in page or by selecting text, and takes it again only when scrolled down to it.
 - In a `Transcript`, the button to the latest message glides there and stays, on iPhone too, where momentum undid it. It is round, 44px, and has a dot once there is something new below.
 - A message just sent glides to the middle of a `Transcript`, also in a screen that is still sliding in. The reply fills the room under it, and is then followed. A touch stops any glide.
 - A long name in a `Button` is cut short with an ellipsis when its text has `truncate`. In a one-line row of a `List`, the checkbox or dot is centered inside a `label` too.

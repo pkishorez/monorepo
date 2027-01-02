@@ -65,13 +65,14 @@ in `hold.ts`, with no screen in it, and `keeper.ts` carries it out.
 
 - It opens at the end, and follows what arrives there. It asks for older
   messages (`onOlder`) as the view nears the top.
-- **Only the person's own hand lets go of it**: a touch, a wheel, the scrollbar
-  or a scroll key. From then on the message at the top of the view holds it,
-  or the end again once they are within 8px of it. A scroll event alone never
-  lets go, as an iPhone's momentum sends them long after the finger left: one
-  that comes while the view moves by itself, or up to 250ms after the last, is
-  put back. A later one, such as a screen reader's, is left where it is until
-  something changes.
+- **Any scroll that is not its own takes the hold**: a finger, a wheel, a key,
+  a selection dragged past the edge, find in page, a screen reader. The message
+  at the top of the view then holds it. One move up lets go of the end, however
+  small, and only a move down to within 8px of it takes the end again.
+- **The one exception is a glide**, and the 250ms after it or after the last
+  scroll put back: an iPhone's momentum sends scrolls long after the finger
+  left, and they are put back. A touch, a wheel, the scrollbar or a scroll key
+  ends both at once.
 - **The view moves by itself twice**, and glides there: to the end when the
   button is pressed, and to a message just sent (`pinned`), which comes to rest
   in the middle with room under it. The reply fills that room, then is
@@ -82,9 +83,12 @@ in `hold.ts`, with no screen in it, and `keeper.ts` carries it out.
 - **An iPhone's momentum ignores a `scrollTop` that is set.** Taking
   `overflow-y` away for two frames stops it, which the button does when the
   view was still moving under momentum (`momentum.ts`).
-- While a finger or its momentum moves the view, `scrollTop` is not written at
-  all, as that would stop it. A height that turns out different above is taken
-  up by a margin, and settled once the view has rested for 120ms.
+- While a finger is down, and until a scroll has rested for 120ms, updates do
+  not set `scrollTop`, as that would stop the momentum. What changes height
+  above is taken up by a margin, and settled after. At the end, the view then
+  glides to what came meanwhile.
+- Each drawn message is observed, so one that changes height by itself, such as
+  a picture that loads, moves nothing either.
 - Only the messages within a screen or so of the view are drawn. The rest are
   room of the height they were measured at, or a guess, so thousands cost what
   a few do. The drawn run changes only every so often, never on every pixel of
@@ -92,11 +96,11 @@ in `hold.ts`, with no screen in it, and `keeper.ts` carries it out.
 - **`keeps`** says which messages are slow to come back, such as one with a
   page in a frame. They stay loaded, hidden, for three screens, and further
   away they go too, their height kept.
-- The guess for an unmeasured message is the mean of the measured ones, so a
-  page of older messages arrives about as tall as it will be. It changes only
-  when messages come or go, never as a reply grows.
-- Heights are remembered for each width, and with an `id` also after the
-  Transcript is gone, for the last 30, so coming back to a chat moves nothing.
+- The guess for an unmeasured message is the mean of the first ones measured,
+  and never changes, so nothing moves for a better guess.
+- Heights are remembered with an `id` also after the Transcript is gone, for the
+  last 30, so coming back to a chat moves nothing. After a change of width they
+  are guesses until each message is drawn again.
 - The space above a message may depend on the one before it, so the first of
   the drawn ones is never measured: its neighbour is not there. It stands on
   the bottom of its room, where being wrong is out of view.

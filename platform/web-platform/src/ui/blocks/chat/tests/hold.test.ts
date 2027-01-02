@@ -6,9 +6,8 @@ import {
   roomUnder,
   scrolled,
   scrollFor,
-  touched,
 } from '../transcript/hold.ts';
-import type { Geometry, Held, Hold } from '../transcript/hold.ts';
+import type { Geometry, Hold } from '../transcript/hold.ts';
 import { topsOf } from '../transcript/window.ts';
 
 const keys = Array.from({ length: 50 }, (_, i) => `m${i}`);
@@ -53,33 +52,28 @@ describe('what holds the view', () => {
     },
   );
 
-  it.each(intentions)('after %s, a touch that scrolls ends it', (_, hold) => {
-    const held = touched(intend(hold, 0), UP, false);
-    expect(held.hold).toBe(hold);
-    expect(scrolled(held, UP, 1, false)).toMatchObject({
-      held: { hold: UP },
-      isPutBack: false,
-    });
-  });
-
   it.each(intentions)(
-    'a touch stops the glide of %s where it is',
+    'once %s is done, any scroll that is not its own takes the hold',
     (_, hold) => {
-      expect(touched(intend(hold, 0), UP, true).hold).toBe(UP);
+      const next = scrolled(intend(hold, 0), UP, 5000, false);
+      expect(next).toMatchObject({ held: { hold: UP }, isPutBack: false });
     },
   );
 
-  it('goes on past the finger, and to the end again once it is scrolled there', () => {
-    let held: Held = touched(intend(END, 0), END, false);
-    for (const here of [UP, { ...UP, key: 'm4' }, END]) {
-      held = scrolled(held, here, 1000, false).held;
-      expect(held.hold).toBe(here);
-    }
-  });
-
-  it('leaves a scroll nobody’s finger made alone once all is calm, and keeps its hold', () => {
-    const held = intend(END, 0);
-    expect(scrolled(held, UP, 5000, false)).toEqual({ held, isPutBack: false });
+  it('lets go of the end with any move up, and takes it again only with one down to it', () => {
+    const geometry = geometryOf();
+    for (const [below, isUp, at] of [
+      [0, true, 'end'],
+      [-30, true, 'end'],
+      [1, true, 'message'],
+      [8, true, 'message'],
+      [8, false, 'end'],
+      [9, false, 'message'],
+    ] as const)
+      expect(
+        holdAt(geometry, geometry.most - below, isUp).at,
+        `${below}px below, ${isUp ? 'up' : 'down'}`,
+      ).toBe(at);
   });
 });
 
@@ -93,7 +87,7 @@ describe('where a hold is', () => {
       ]),
     );
     for (let top = 0; top <= before.most; top += 37) {
-      const hold = holdAt(before, top);
+      const hold = holdAt(before, top, false);
       expect(scrollFor(hold, before, indexOf), `at ${top}`).toBeCloseTo(
         hold.at === 'end' ? before.most : top,
       );

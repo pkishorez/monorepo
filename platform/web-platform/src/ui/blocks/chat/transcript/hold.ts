@@ -12,7 +12,6 @@ export const END: Hold = { at: 'end' };
 
 export interface Held {
   readonly hold: Hold;
-  readonly mover: 'us' | 'person';
   readonly guardedUntil: number;
 }
 
@@ -34,11 +33,11 @@ const GUARD_MS = 250;
 export const middleOf = (view: number, height: number) =>
   Math.max(MIDDLE_LEAST_PX, (view - height) / 2);
 
-export const holdAt = (
-  { keys, tops, isMeasured, start, most, view }: Geometry,
+export const messageAt = (
+  { keys, tops, isMeasured, start, view }: Geometry,
   scrollTop: number,
 ): Hold => {
-  if (keys.length === 0 || most - scrollTop <= END_TOLERANCE_PX) return END;
+  if (keys.length === 0) return END;
   const top = scrollTop - start;
   const atTop = indexAt(tops, top);
   let index = atTop;
@@ -51,31 +50,45 @@ export const holdAt = (
   };
 };
 
-export const scrollFor = (
+export const holdAt = (
+  geometry: Geometry,
+  scrollTop: number,
+  isUp: boolean,
+): Hold => {
+  const below = geometry.most - scrollTop;
+  return below < 1 || (!isUp && below <= END_TOLERANCE_PX)
+    ? END
+    : messageAt(geometry, scrollTop);
+};
+
+export const topFor = (
   hold: Hold,
-  { tops, start, most, view }: Geometry,
+  { tops, start, view }: Geometry,
   indexOf: ReadonlyMap<string, number>,
-): number => {
-  if (hold.at === 'end') return most;
+): number | null => {
+  if (hold.at === 'end') return null;
   const index = indexOf.get(hold.key);
-  if (index === undefined) return most;
+  if (index === undefined) return null;
   const offset =
     hold.offset === 'middle'
       ? middleOf(view, tops[index + 1]! - tops[index]!)
       : hold.offset;
-  return Math.min(Math.max(start + tops[index]! - offset, 0), most);
+  return start + tops[index]! - offset;
+};
+
+export const scrollFor = (
+  hold: Hold,
+  geometry: Geometry,
+  indexOf: ReadonlyMap<string, number>,
+): number => {
+  const { most } = geometry;
+  const top = topFor(hold, geometry, indexOf) ?? most;
+  return Math.min(Math.max(top, 0), most);
 };
 
 export const intend = (hold: Hold, now: number): Held => ({
   hold,
-  mover: 'us',
   guardedUntil: now + GUARD_MS,
-});
-
-export const touched = (held: Held, here: Hold, isGliding: boolean): Held => ({
-  hold: isGliding ? here : held.hold,
-  mover: 'person',
-  guardedUntil: 0,
 });
 
 export const scrolled = (
@@ -83,13 +96,10 @@ export const scrolled = (
   here: Hold,
   now: number,
   isGliding: boolean,
-): { readonly held: Held; readonly isPutBack: boolean } => {
-  if (held.mover === 'person')
-    return { held: { ...held, hold: here }, isPutBack: false };
-  return isGliding || now < held.guardedUntil
-    ? { held: { ...held, guardedUntil: now + GUARD_MS }, isPutBack: true }
-    : { held, isPutBack: false };
-};
+): { readonly held: Held; readonly isPutBack: boolean } =>
+  isGliding || now < held.guardedUntil
+    ? { held: intend(held.hold, now), isPutBack: true }
+    : { held: { ...held, hold: here }, isPutBack: false };
 
 export const roomUnder = (
   { tops, view }: Pick<Geometry, 'tops' | 'view'>,
