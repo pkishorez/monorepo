@@ -12,6 +12,7 @@ import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import type { FileToSend } from '../../../../../../../../replica/index.ts';
 import type { ChatShape } from '../shape.ts';
 import {
   cardSeen,
@@ -25,6 +26,8 @@ import { Asked } from './asked.tsx';
 import type { Picked } from './asked.tsx';
 import { Live } from './cards/live.tsx';
 import { Shown } from './cards/shown.tsx';
+import { Files } from './said/files.tsx';
+import { Waiting } from './said/waiting.tsx';
 import { Ask, OwnToolCard } from './own-tools.tsx';
 import { drawFile, StepPictures } from './files.tsx';
 
@@ -40,6 +43,7 @@ function StoppedLine({ agent }: { readonly agent: string }) {
 export function ChatLine({
   line,
   self,
+  toSend,
   isHere,
   within,
   picked,
@@ -50,6 +54,7 @@ export function ChatLine({
     ViewPropsOf<typeof ChatShape>,
     'props' | 'model' | 'send'
   >;
+  readonly toSend: ReadonlyArray<FileToSend>;
   readonly isHere: boolean;
   readonly within: ReadonlyArray<string>;
   readonly picked: Readonly<Record<string, Picked>>;
@@ -61,22 +66,44 @@ export function ChatLine({
     case 'Said':
       return (
         <>
-          <div className="flex items-center justify-end gap-2">
+          {line.files.length > 0 && (
+            <Files
+              toSend={toSend}
+              files={line.files}
+              isSent={line.saving === 'saved'}
+            />
+          )}
+          <div
+            className={cn(
+              'flex items-center justify-end gap-2',
+              line.files.length > 0 && line.text !== '' && 'mt-1.5',
+            )}
+          >
             <Saving
-              status={line.saving}
+              status={line.saving === 'waiting' ? 'saved' : line.saving}
               why={`Why “${line.text}” is not sent`}
               onWhy={() => {
                 if (line.changeId !== null)
                   send({ _tag: 'WhyOpened', changeId: line.changeId });
               }}
             />
-            <Message
-              from="user"
-              className={cn('ml-0', savingClass(line.saving))}
-            >
-              {line.text}
-            </Message>
+            {line.text !== '' && (
+              <Message
+                from="user"
+                className={cn(
+                  'ml-0',
+                  savingClass(
+                    line.saving === 'waiting' ? 'queued' : line.saving,
+                  ),
+                )}
+              >
+                {line.text}
+              </Message>
+            )}
           </div>
+          {line.saving === 'waiting' && line.changeId !== null && (
+            <Waiting self={self} toSend={toSend} promptId={line.changeId} />
+          )}
           {line.isUnread && (
             <p className="mt-1.5 pr-1 text-right text-caption text-pretty text-muted-foreground">
               Stopped before {agent} read this

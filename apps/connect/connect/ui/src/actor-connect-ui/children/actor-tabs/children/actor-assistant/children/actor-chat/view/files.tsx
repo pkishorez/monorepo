@@ -28,10 +28,12 @@ export function FilesShown({
   return <ShownFiles value={{ files, send }}>{children}</ShownFiles>;
 }
 
-const useFile = (of: string) => {
+export const useFile = (of: string, isWanted = true) => {
   const shown = useContext(ShownFiles);
   const send = shown?.send;
-  useEffect(() => send?.({ _tag: 'LinkWanted', of }), [send, of]);
+  useEffect(() => {
+    if (isWanted) send?.({ _tag: 'LinkWanted', of });
+  }, [send, of, isWanted]);
   const file = fileSeen({ files: shown?.files ?? {} }, of);
   const { address } = file;
   return {

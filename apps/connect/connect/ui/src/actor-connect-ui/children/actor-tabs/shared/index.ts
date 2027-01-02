@@ -77,7 +77,17 @@ export {
   Went,
   withAgents,
 } from './place.ts';
+export { fileLine, isPicture, sizeLine } from './file-look.ts';
+export { printOf } from './print.ts';
 export { onComputer, there } from './there.ts';
+export {
+  chatOrNotStarted,
+  chatsNotStarted,
+  filesToSendSeen,
+  messagesToSendSeen,
+  percentOf,
+  waitingIn,
+} from './to-send.ts';
 export {
   AppRelease,
   CONNECT,

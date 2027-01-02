@@ -3,7 +3,7 @@ import type { AgentSeen } from '../../../../../../replica/index.ts';
 import {
   agentOf,
   agentsSeen,
-  chatSeen,
+  chatOrNotStarted,
   favouritesOn,
   favouritesSeen,
   firstSetup,
@@ -12,6 +12,7 @@ import {
   there,
 } from '../../../shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
+import { filesNow } from './files.ts';
 import { goneModel } from './setup.ts';
 import { joined, textOf } from './words.ts';
 
@@ -20,7 +21,7 @@ type Self = InstanceOf<typeof ComposerShape>;
 type Now = Pick<Self, 'props' | 'model' | 'data'>;
 
 export const chatNow = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
-  props.chatId === null ? null : chatSeen({ data }, props.chatId);
+  props.chatId === null ? null : chatOrNotStarted({ data }, props.chatId);
 
 export const isChatGone = ({ props, data }: Pick<Now, 'props' | 'data'>) =>
   props.chatId !== null &&
@@ -126,7 +127,11 @@ export const notSent = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   return joined(model.text, said);
 };
 
-export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
+export const faceNow = ({
+  model,
+  state,
+  ...now
+}: Now & Pick<Self, 'state'>) => {
   switch (state._tag) {
     case 'Starting':
     case 'Talking':
@@ -135,7 +140,9 @@ export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
     case 'Unwritten':
       return state._tag;
     case 'Still':
-      return model.text.trim() === '' ? 'Empty' : 'Words';
+      return model.text.trim() === '' && filesNow(now).length === 0
+        ? 'Empty'
+        : 'Words';
   }
 };
 
@@ -162,7 +169,10 @@ const SENDABLE: ReadonlyArray<Face> = [
 ];
 
 export const hasSend = (now: Now & Pick<Self, 'state'>) =>
-  canSend(now) && !isSending(now) && SENDABLE.includes(faceNow(now));
+  canSend(now) &&
+  !isSending(now) &&
+  filesNow(now).every(({ problem }) => problem === null) &&
+  SENDABLE.includes(faceNow(now));
 
 const isSetupKnown = (now: Now) =>
   agentsSeen(now) !== null &&

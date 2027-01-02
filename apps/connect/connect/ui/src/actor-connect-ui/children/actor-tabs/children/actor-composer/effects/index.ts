@@ -2,12 +2,22 @@ import { Clock, Effect, Equal, Option, Schema, Stream } from 'effect';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import type { NoteNow } from '@kestack/plugin-voice';
-import { SendToChat, StartChat } from '../../../../../replica/index.ts';
-import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
-import type { Recording } from '../../../../capabilities/microphone/contract/index.ts';
-import { Prompt } from './shape.ts';
-import type { ComposerShape } from './shape.ts';
-import { titleNow } from './shared/index.ts';
+import { SendToChat, StartChat } from '../../../../../../replica/index.ts';
+import { Microphone } from '../../../../../capabilities/microphone/contract/index.ts';
+import type { Recording } from '../../../../../capabilities/microphone/contract/index.ts';
+import { Prompt } from '../shape.ts';
+import type { ComposerShape } from '../shape.ts';
+import { titleNow } from '../shared/index.ts';
+import { notSent } from './not-sent.ts';
+
+export {
+  addFiles,
+  bringFiles,
+  findFile,
+  removeFile,
+  takeBack,
+  waitToSend,
+} from './files.ts';
 
 type Self = SelfOf<typeof ComposerShape>;
 
@@ -22,11 +32,6 @@ const argsOf = ({ prompt, account }: typeof Sending.Type) =>
     text: prompt.text,
     at: now,
   }));
-
-const notSent =
-  (prompt: Prompt) =>
-  ({ message }: { readonly message: string }) =>
-    Effect.succeed({ _tag: 'NotSent', ...prompt, why: message } as const);
 
 export const startChat = Command.make('startChat', {
   args: Sending,

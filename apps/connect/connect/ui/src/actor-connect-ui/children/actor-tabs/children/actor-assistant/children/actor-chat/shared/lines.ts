@@ -6,7 +6,10 @@ import type {
   ChatItem,
   WorkStatus,
 } from '@kestack/ai-toolkit/projection';
-import type { ChatSeen } from '../../../../../../../../replica/index.ts';
+import type {
+  ChatFile,
+  ChatSeen,
+} from '../../../../../../../../replica/index.ts';
 import type { YourApp } from '../../../../../shared/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
 import { isOwn, ownCard } from './own-tools.ts';
@@ -29,6 +32,7 @@ export type Line = { readonly key: string } & (
   | {
       readonly kind: 'Said';
       readonly text: string;
+      readonly files: ReadonlyArray<ChatFile>;
       readonly isUnread: boolean;
       readonly saving: 'saved' | Unsent['saving'];
       readonly changeId: string | null;
@@ -234,11 +238,14 @@ const isBegun = (
       : promptId === prompt.promptId;
   });
 
+const NO_FILES: ReadonlyArray<ChatFile> = [];
+
 const saidLine = (
   key: string,
   text: string,
   at: number,
   due: number | null,
+  files: ReadonlyArray<ChatFile>,
   change: Unsent | null = null,
 ): Line =>
   due === null
@@ -246,6 +253,7 @@ const saidLine = (
         key,
         kind: 'Said',
         text,
+        files,
         isUnread: false,
         saving: change?.saving ?? 'saved',
         changeId: change?.changeId ?? null,
@@ -256,6 +264,7 @@ interface Turn {
   readonly items: ReadonlyArray<ChatItem>;
   readonly key: string;
   readonly due: number | null;
+  readonly files: ReadonlyArray<ChatFile>;
   readonly isWorking: boolean;
   readonly until: number | null;
 }
@@ -264,6 +273,7 @@ const turnsOf = (
   items: ReadonlyArray<ChatItem>,
   dues: ReadonlyMap<string, number>,
   promptIds: ReadonlyMap<string, string>,
+  files: ReadonlyMap<string, ReadonlyArray<ChatFile>>,
   isWorking: boolean,
   until: number | null,
 ): ReadonlyArray<Turn> => {
@@ -275,6 +285,7 @@ const turnsOf = (
     items: items.slice(from, to),
     key,
     due: dues.get(items[from]?.id ?? '') ?? null,
+    files: files.get(items[from]?.id ?? '') ?? NO_FILES,
     isWorking: isWorking && to === items.length,
     until: items[to]?.at ?? until,
   });
@@ -291,7 +302,7 @@ const turnsOf = (
 };
 
 const linesOfTurn = (
-  { items, key, due, isWorking, until }: Turn,
+  { items, key, due, files, isWorking, until }: Turn,
   agents: Chat['agents'],
 ): ReadonlyArray<Line> => {
   let lines: Array<Line> = [];
@@ -322,7 +333,7 @@ const linesOfTurn = (
     switch (item.type) {
       case 'prompt':
         endSteps(item.at);
-        lines.push(saidLine(key, item.text, item.at, due));
+        lines.push(saidLine(key, item.text, item.at, due, files));
         break;
       case 'text':
         if (item.channel === 'reasoning' || item.text === '') break;
@@ -371,12 +382,13 @@ interface DrawnTurn {
 const turnCache = new WeakMap<ChatItem, DrawnTurn>();
 
 const drawnTurn = (turn: Turn, agents: Chat['agents']): ReadonlyArray<Line> => {
-  const { items, key, due, isWorking, until } = turn;
+  const { items, key, due, files, isWorking, until } = turn;
   const [first] = items;
   if (first === undefined) return [];
   const from = [
     key,
     due,
+    files,
     isWorking,
     until,
     ...items,
@@ -426,11 +438,12 @@ export const linesOf = (
   dues: ReadonlyMap<string, number>,
   unsent: ReadonlyArray<Unsent>,
   promptIds: ReadonlyMap<string, string> = new Map(),
+  files: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'Working';
   const last = items.at(-1);
   const until = status === 'Resting' ? (last?.at ?? null) : null;
-  const turns = turnsOf(items, dues, promptIds, isWorking, until);
+  const turns = turnsOf(items, dues, promptIds, files, isWorking, until);
   const lines = turns.flatMap((turn) => drawnTurn(turn, agents));
   const waiting = prompts.filter(
     (prompt) => !isBegun(prompt, items, promptIds),
@@ -439,12 +452,26 @@ export const linesOf = (
     unsent.find((one) => one.promptId === promptId) ?? null;
   for (const prompt of waiting) {
     const { promptId, text, at, due } = prompt;
-    lines.push(saidLine(promptKey(promptId), text, at, due, changeOf(prompt)));
+    const change = changeOf(prompt);
+    lines.push(
+      saidLine(promptKey(promptId), text, at, due, prompt.files, change),
+    );
   }
   for (const one of unsent)
-    if (one.saving === 'failed')
+    if (
+      one.saving === 'failed' ||
+      (one.saving === 'waiting' &&
+        prompts.every(({ promptId }) => promptId !== one.promptId))
+    )
       lines.push(
-        saidLine(promptKey(one.promptId), one.text, one.at, null, one),
+        saidLine(
+          promptKey(one.promptId),
+          one.text,
+          one.at,
+          null,
+          one.files,
+          one,
+        ),
       );
   const isQueued =
     isIdle(last) && waiting[0] !== undefined
@@ -467,19 +494,26 @@ const NO_DUES: ReadonlyMap<string, number> = new Map();
 
 const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
 
+const NO_FILES_SAID: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map();
+
 export const linesOfAgent = (
   { items, prompt, status, began, ended, error }: ChatAgent,
   agents: Chat['agents'],
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'running';
   const until = isWorking ? null : (ended ?? items.at(-1)?.at ?? null);
-  const did = turnsOf(items, NO_DUES, NO_PROMPT_IDS, isWorking, until).flatMap(
-    (turn) => drawnTurn(turn, agents),
-  );
+  const did = turnsOf(
+    items,
+    NO_DUES,
+    NO_PROMPT_IDS,
+    NO_FILES_SAID,
+    isWorking,
+    until,
+  ).flatMap((turn) => drawnTurn(turn, agents));
   const lines =
     prompt === undefined || items[0]?.type === 'prompt'
       ? did
-      : [saidLine('asked', prompt, 0, null), ...did];
+      : [saidLine('asked', prompt, 0, null, NO_FILES), ...did];
   if (status === 'failed')
     return settled([...lines, problemLine('end', error)]);
   return settled(

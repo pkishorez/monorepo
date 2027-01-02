@@ -10,6 +10,8 @@ import {
   blockedBy,
   canTalk,
   faceNow,
+  filesNow,
+  filesProblem,
   hasSend,
   isClosed,
   isSending,
@@ -19,6 +21,9 @@ import {
 } from '../shared/index.ts';
 import { Bar } from './bar.tsx';
 import { Choices } from './choices.tsx';
+import { DropHere } from './files/drop-here.tsx';
+import type { GivenFiles } from './files/given.ts';
+import { useGivenFiles } from './files/use-given-files.ts';
 import { FixIt } from './fix-it.tsx';
 
 export function Body({
@@ -46,6 +51,16 @@ export function Body({
       promptId: crypto.randomUUID(),
     });
   };
+  const files = filesNow(self);
+  const problem = filesProblem(self);
+  const isGone = isClosed(self) && face === 'Empty';
+  const add = ({ files: given, hasFolders }: GivenFiles) =>
+    send({
+      _tag: 'FilesAdded',
+      files: given.map((file) => ({ fileId: crypto.randomUUID(), file })),
+      hasFolders,
+    });
+  const isOver = useGivenFiles(props.isShown && !isGone, add);
   const fix = () => {
     if (blocked?.fix === 'PickAnother') return show('Model');
     send({
@@ -65,11 +80,19 @@ export function Body({
           </p>
         </AboveComposer>
       )}
+      {problem !== null && (
+        <AboveComposer>
+          <p role="alert" className="text-label text-pretty text-destructive">
+            {problem}
+          </p>
+        </AboveComposer>
+      )}
+      {isOver && <DropHere />}
       <ComposerFrame
         aria-label={isNew ? 'New chat' : 'Reply in this chat'}
         onSend={sendNow}
       >
-        {!(isClosed(self) && face === 'Empty') && (
+        {!isGone && (
           <Bar
             face={face}
             isShown={props.isShown}
@@ -83,6 +106,12 @@ export function Body({
             {...saidNow(self)}
             preparing={state._tag === 'Talking' ? state.preparing : null}
             talkId={state._tag === 'Talking' ? state.talkId : null}
+            files={files}
+            onFile={{
+              remove: (fileId) => send({ _tag: 'FileRemoved', fileId }),
+              tryAgain: (fileId) => send({ _tag: 'FileTried', fileId }),
+              find: (fileId, file) => send({ _tag: 'FileFound', fileId, file }),
+            }}
             choices={
               <Choices
                 isShown={props.isShown}
@@ -93,6 +122,7 @@ export function Body({
               />
             }
             on={{
+              add: (given) => add({ files: given, hasFolders: false }),
               talk: () =>
                 send({ _tag: 'TalkAsked', talkId: crypto.randomUUID() }),
               accept: () => send({ _tag: 'AcceptAsked' }),

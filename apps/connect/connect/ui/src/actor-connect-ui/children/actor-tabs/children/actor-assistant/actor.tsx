@@ -6,7 +6,9 @@ import {
   ForgetMemory,
   KnownAgents,
   KnownChats,
+  KnownFilesToSend,
   KnownMemories,
+  KnownMessagesToSend,
   KnownSchedules,
   MakePrimary,
   RemoveChat,
@@ -94,6 +96,8 @@ export const Assistant = AssistantShape.build({
       computer: props.computer.computerId,
     })),
     sent: SentMessages.read(),
+    messages: KnownMessagesToSend.read(({ props }) => onComputer(props)),
+    files: KnownFilesToSend.read(({ props }) => onComputer(props)),
   },
   workers: {
     forgetChats: { each: listedNow, run: forgetChats },

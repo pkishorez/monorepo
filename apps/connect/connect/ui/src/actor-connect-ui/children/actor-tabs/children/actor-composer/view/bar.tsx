@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { ArrowUpIcon, CheckIcon, MicIcon, XIcon } from 'lucide-react';
+import { ArrowUpIcon, CheckIcon, MicIcon, PlusIcon, XIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { VoiceField } from '@kestack/web-platform/ui/blocks/voice-field';
 import { Button } from '@kestack/web-platform/ui/components/button';
@@ -8,6 +8,10 @@ import { cn, feedback } from '@kestack/web-platform/ui/foundations';
 import { useTalking } from '../../../../../view/shared/index.ts';
 import type { Face } from '../shared/index.ts';
 import { Field } from './field.tsx';
+import type { FileToSend } from '../../../../../../replica/index.ts';
+import { Attached } from './files/attached.tsx';
+import type { OnFile } from './files/attached.tsx';
+import { Choose } from './files/choose.tsx';
 import { Coming, MainSurface, Part, useMoves } from './moving.tsx';
 import { TextBox } from './text-box.tsx';
 import { Words } from './words.tsx';
@@ -15,7 +19,9 @@ import { Words } from './words.tsx';
 const BOX_CLASS =
   '@container/bar relative grid h-16 grid-cols-[minmax(0,1fr)_auto] overflow-clip rounded-[2rem] bg-foreground/5 inset-ring-(length:--hairline) inset-ring-foreground/10';
 
-const HEIGHTS = { one: '4rem', two: '9.125rem', four: '12.375rem' } as const;
+const HEIGHTS = { one: 4, two: 9.125, four: 12.375 } as const;
+
+const FILES_HEIGHT = 4.75;
 
 const SOFT_CLASS =
   'bg-foreground/10 not-data-disabled:not-data-pending:hover:bg-foreground/15';
@@ -25,6 +31,9 @@ const MAIN_CLASS =
 
 const PILL_CLASS =
   'h-12 shrink-0 gap-1.5 rounded-full px-5 text-control [&_svg]:size-5';
+
+const ADD_CLASS =
+  'size-11 rounded-full text-muted-foreground transition-colors duration-150 pointer-fine:hover:bg-foreground/6 [&_svg]:size-5.5';
 
 const STARTING = 'Starting…';
 
@@ -68,6 +77,8 @@ export function Bar({
   draft,
   preparing,
   talkId,
+  files,
+  onFile,
   choices,
   on,
 }: {
@@ -84,8 +95,11 @@ export function Bar({
   readonly draft: string;
   readonly preparing: number | null;
   readonly talkId: string | null;
+  readonly files: ReadonlyArray<FileToSend>;
+  readonly onFile: OnFile;
   readonly choices: ReactNode;
   readonly on: {
+    readonly add: (files: ReadonlyArray<File>) => void;
     readonly talk: () => void;
     readonly accept: () => void;
     readonly drop: () => void;
@@ -104,7 +118,8 @@ export function Bar({
   const isStarting = face === 'Starting';
   const wasStarting = useRef(isStarting);
   const isBig = isWritten ? isTyping && isLong : isUnfolded;
-  const isTall = isTyping || face !== 'Empty';
+  const hasFiles = files.length > 0;
+  const isTall = isTyping || hasFiles || face !== 'Empty';
   const busy = busyLine(face, isSending, sure !== '');
   const look = [face, isTall, canTalk, canSend].join();
   const surface = useId();
@@ -133,14 +148,18 @@ export function Bar({
     <motion.div
       ref={box}
       initial={false}
-      animate={{ height: HEIGHTS[isBig ? 'four' : isTall ? 'two' : 'one'] }}
+      animate={{
+        height: `${HEIGHTS[isBig ? 'four' : isTall ? 'two' : 'one'] + (hasFiles ? FILES_HEIGHT : 0)}rem`,
+      }}
       transition={moves}
       className={BOX_CLASS}
     >
       <p role="status" className="sr-only">
         {isHearing ? 'Listening' : isStarting ? 'Starting' : busy}
       </p>
+      {hasFiles && <Attached files={files} on={onFile} />}
       <TextBox
+        isLow={hasFiles}
         isTall={isTall}
         isBig={isBig}
         text={isWritten ? text : `${sure} ${draft}`}
@@ -165,10 +184,29 @@ export function Bar({
           />
         )}
       </TextBox>
+      <Coming>
+        {isWritten && (
+          <Part
+            key="add"
+            look={look}
+            className="absolute bottom-2.5 left-1.5 z-1"
+          >
+            <Choose
+              isMany
+              label="Add files"
+              className={ADD_CLASS}
+              onChosen={on.add}
+            >
+              <PlusIcon aria-hidden />
+            </Choose>
+          </Part>
+        )}
+      </Coming>
       <div
         className={cn(
           'relative flex h-16 min-w-0 items-center gap-1 self-end py-2 pr-2',
-          isTall && 'col-span-2 pl-2',
+          isTall && 'col-span-2',
+          isTall && (isWritten ? 'pl-13' : 'pl-2'),
         )}
         onMouseDown={keepFocus}
       >

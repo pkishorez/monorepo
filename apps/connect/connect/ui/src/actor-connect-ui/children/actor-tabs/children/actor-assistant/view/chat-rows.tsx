@@ -8,7 +8,6 @@ import {
 } from '@kestack/web-platform/ui/blocks/list';
 import { Freshness } from '@kestack/web-platform/ui/blocks/freshness';
 import { savingClass } from '@kestack/web-platform/ui/blocks/saving';
-import type { SavingStatus } from '@kestack/web-platform/ui/blocks/saving';
 import { StatusDot } from '@kestack/web-platform/ui/blocks/status-dot';
 import { ContextMenu } from '@kestack/web-platform/ui/components/context-menu';
 import { cn } from '@kestack/web-platform/ui/foundations';
@@ -20,6 +19,13 @@ import { RowSaving, SavingRow, useUnsaid } from '../../../view/shared/index.ts';
 import { ChatActions } from './shared/index.ts';
 
 const DOTS = { Working: 'busy', Waiting: 'waiting', Resting: null } as const;
+
+const savingOf = (unsent: Unsent | null) => {
+  if (unsent === null) return 'saved';
+  return unsent.saving === 'waiting' && unsent.why !== ''
+    ? 'failed'
+    : unsent.saving;
+};
 
 export function ChatRows({
   computerId,
@@ -62,7 +68,7 @@ export function ChatRows({
                   chat={chat}
                   about={about.chat(computerId, chatId)}
                   isOpen={chatId === open}
-                  saving={unsent?.saving ?? 'saved'}
+                  saving={savingOf(unsent)}
                   line={chatLine(
                     unsent === null ? chat : { ...chat, status: 'Resting' },
                     agentOf(chat.agentId),
@@ -89,7 +95,7 @@ function ChatRow({
   readonly chat: ChatSeen;
   readonly about: string;
   readonly isOpen: boolean;
-  readonly saving: SavingStatus;
+  readonly saving: ReturnType<typeof savingOf>;
   readonly line: string;
   readonly onOpen: () => void;
 }) {
@@ -103,7 +109,7 @@ function ChatRow({
       className={cn(
         rowClass({ lines: 2 }),
         'py-2.75 pointer-fine:py-2',
-        savingClass(saving),
+        savingClass(saving === 'waiting' ? 'queued' : saving),
       )}
       onClick={onOpen}
     >
@@ -126,6 +132,10 @@ function ChatRow({
       {saving === 'queued' ? (
         <span className="shrink-0 text-label text-muted-foreground">
           In queue
+        </span>
+      ) : saving === 'waiting' ? (
+        <span className="shrink-0 text-label text-muted-foreground">
+          Uploading
         </span>
       ) : saving === 'failed' ? (
         <span className="shrink-0 text-label text-destructive">Not sent</span>

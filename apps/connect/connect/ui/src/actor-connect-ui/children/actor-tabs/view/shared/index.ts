@@ -15,3 +15,4 @@ export {
 } from './saving.tsx';
 export { useNow } from './use-now.ts';
 export { ValueRow } from './value-row.tsx';
+export { FileFace, RingOver } from './file-look.tsx';

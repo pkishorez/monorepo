@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  BytesToSend,
   Changes,
   KnownApps,
   KnownComputers,
@@ -44,7 +45,13 @@ export const TabsShape = Actor.define('Tabs', {
     Cloud,
     CloudUi,
     ConnectServer,
-    ...Replica.requires(KnownComputers, KnownApps, KnownNews, Changes),
+    ...Replica.requires(
+      KnownComputers,
+      KnownApps,
+      KnownNews,
+      Changes,
+      BytesToSend,
+    ),
   ],
   input: {
     address: Schema.String.annotate({

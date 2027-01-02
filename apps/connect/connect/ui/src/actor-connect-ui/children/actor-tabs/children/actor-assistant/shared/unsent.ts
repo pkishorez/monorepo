@@ -1,16 +1,23 @@
 import { Schema } from 'effect';
 import type { InstanceOf } from '@kestack/kabuki/types';
-import { chatAsked } from '../../../../../../replica/index.ts';
+import { chatAsked, ChatFile } from '../../../../../../replica/index.ts';
 import type { ChatSeen } from '../../../../../../replica/index.ts';
-import { chatsSeen, there } from '../../../shared/index.ts';
+import {
+  chatsNotStarted,
+  chatsSeen,
+  filesToSendSeen,
+  there,
+  waitingIn,
+} from '../../../shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 
 export const Unsent = Schema.Struct({
   changeId: Schema.String,
   promptId: Schema.String,
   text: Schema.String,
+  files: Schema.Array(ChatFile),
   at: Schema.Finite,
-  saving: Schema.Literals(['sending', 'queued', 'failed']),
+  saving: Schema.Literals(['sending', 'queued', 'failed', 'waiting']),
   why: Schema.String,
 });
 
@@ -27,13 +34,14 @@ const sentFromHere = ({ data, props }: Seen) =>
       : [],
   );
 
-export const unsentIn = (seen: Seen, which: string): ReadonlyArray<Unsent> =>
+const changesIn = (seen: Seen, which: string): ReadonlyArray<Unsent> =>
   sentFromHere(seen)
     .filter(({ args }) => args.chatId === which)
-    .map(({ id, status, error, args: { promptId, text, at } }) => ({
+    .map(({ id, status, error, args: { promptId, text, files = [], at } }) => ({
       changeId: id,
       promptId,
       text,
+      files,
       at,
       saving:
         status === 'failed'
@@ -43,6 +51,33 @@ export const unsentIn = (seen: Seen, which: string): ReadonlyArray<Unsent> =>
             : 'sending',
       why: error?.message ?? '',
     }));
+
+const problemOf = (seen: Seen, promptId: string) => {
+  const file = filesToSendSeen(seen).find(
+    (one) => one.promptId === promptId && one.problem !== null,
+  );
+  return file?.problem == null ? '' : `“${file.name}”: ${file.problem.why}`;
+};
+
+export const unsentIn = (seen: Seen, which: string): ReadonlyArray<Unsent> => {
+  const changes = changesIn(seen, which);
+  return [
+    ...changes,
+    ...waitingIn(seen, which)
+      .filter((one) =>
+        changes.every(({ promptId }) => promptId !== one.promptId),
+      )
+      .map(({ promptId, text, files, at }) => ({
+        changeId: promptId,
+        promptId,
+        text,
+        files,
+        at,
+        saving: 'waiting' as const,
+        why: problemOf(seen, promptId),
+      })),
+  ];
+};
 
 export const chatsShown = (seen: Seen): ReadonlyArray<ChatSeen> => {
   const chats: ReadonlyArray<ChatSeen> = chatsSeen(seen);
@@ -57,11 +92,14 @@ export const chatsShown = (seen: Seen): ReadonlyArray<ChatSeen> => {
       ? [{ ...chat, status: 'Resting' as const, prompts: [] }]
       : [chat];
   });
-  return started.length === 0
+  const isStarted = new Set(started.map(({ chatId }) => chatId));
+  const comes = [
+    ...started,
+    ...chatsNotStarted(seen).filter(({ chatId }) => !isStarted.has(chatId)),
+  ];
+  return comes.length === 0
     ? chats
-    : [...started, ...chats].toSorted(
-        (one, other) => other.saidAt - one.saidAt,
-      );
+    : [...comes, ...chats].toSorted((one, other) => other.saidAt - one.saidAt);
 };
 
 export const chatShown = (seen: Seen, which: string) =>

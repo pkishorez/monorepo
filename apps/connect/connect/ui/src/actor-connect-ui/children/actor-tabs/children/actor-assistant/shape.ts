@@ -8,7 +8,9 @@ import {
   ForgetMemory,
   KnownAgents,
   KnownChats,
+  KnownFilesToSend,
   KnownMemories,
+  KnownMessagesToSend,
   KnownSchedules,
   MakePrimary,
   MemorySeen,
@@ -97,6 +99,8 @@ export const AssistantShape = Actor.define('Assistant', {
       ForgetMemory,
       RestoreMemory,
       MakePrimary,
+      KnownMessagesToSend,
+      KnownFilesToSend,
     ),
   ],
   props: {
@@ -151,6 +155,8 @@ export const AssistantShape = Actor.define('Assistant', {
     schedules: KnownSchedules.data,
     memories: KnownMemories.data,
     sent: SentMessages.data,
+    messages: KnownMessagesToSend.data,
+    files: KnownFilesToSend.data,
   },
 });
 

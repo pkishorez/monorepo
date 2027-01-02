@@ -43,6 +43,15 @@ const promptIdsIn = ({
   );
 };
 
+const filesIn = ({ data }: Pick<Self, 'data'>) => {
+  const read = data.messages.value;
+  return new Map(
+    (read._tag === 'Pending' ? [] : (read.value ?? [])).flatMap(
+      ({ id, files }) => (files.length === 0 ? [] : [[id, files] as const]),
+    ),
+  );
+};
+
 const viewCache = new WeakMap<object, Chat>();
 
 const viewIn = ({ data }: Pick<Self, 'data'>): Chat => {
@@ -76,6 +85,7 @@ export const linesIn = ({
     duesIn({ data }),
     unsent,
     promptIdsIn({ data }),
+    filesIn({ data }),
   );
   linesCache.set(seen, { chat, unsent, lines });
   return lines;

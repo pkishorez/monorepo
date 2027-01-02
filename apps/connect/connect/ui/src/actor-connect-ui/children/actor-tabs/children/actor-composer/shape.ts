@@ -8,8 +8,13 @@ import {
   Computer,
   KnownAgents,
   KnownChats,
+  FilesToSend,
   KnownFavourites,
+  KnownFilesToSend,
+  KnownMessagesToSend,
+  MessagesToSend,
   RemoveFavourite,
+  RemoveUpload,
   SaveFavourite,
   SendToChat,
   StartChat,
@@ -20,6 +25,7 @@ import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../services/connect-server/contract/index.ts';
 import { Microphone } from '../../../../capabilities/microphone/contract/index.ts';
 import { Account, Connections, TalkId } from '../../../../shared/index.ts';
+import { FileBytes } from '../../capabilities/file-bytes/contract/index.ts';
 import { AssistantPlace, Went, YourApp } from '../../shared/index.ts';
 
 const ChatId = Schema.String.annotate({ examples: ['a-chat', 'another'] });
@@ -96,6 +102,8 @@ const Notice = Schema.TaggedUnion({
   NotStarted: { why: Why },
 });
 
+const FileId = Schema.String.annotate({ examples: ['a-file'] });
+
 const Said = { words: Words, draft: Words };
 
 export const ComposerShape = Actor.define('Composer', {
@@ -105,6 +113,7 @@ export const ComposerShape = Actor.define('Composer', {
     Cloud,
     CloudUi,
     ConnectServer,
+    FileBytes,
     Microphone,
     ...Replica.requires(
       KnownAgents,
@@ -116,6 +125,11 @@ export const ComposerShape = Actor.define('Composer', {
       KnownFavourites,
       SaveFavourite,
       RemoveFavourite,
+      KnownFilesToSend,
+      FilesToSend,
+      KnownMessagesToSend,
+      MessagesToSend,
+      RemoveUpload,
     ),
   ],
   props: {
@@ -190,6 +204,35 @@ export const ComposerShape = Actor.define('Composer', {
       description:
         'Sends what was typed or said, and starts a chat with it when this is for a new one. While the agent works, it reads this at its next step. Its ids are new ones; an open chat ignores the first.',
     }),
+    FilesAdded: Schema.Struct({
+      files: Schema.Array(
+        Schema.Struct({ fileId: FileId, file: Schema.File }),
+      ).annotate({ examples: [[]] }),
+      hasFolders: Schema.Boolean,
+    }).annotate({
+      title: 'Add files',
+      description:
+        'Adds files to what is not sent yet, and starts to upload them. Their ids are new ones.',
+    }),
+    FileRemoved: Schema.Struct({ fileId: FileId }).annotate({
+      title: 'Remove a file',
+      description: 'Takes a file off what is not sent yet.',
+    }),
+    FileTried: Schema.Struct({ fileId: FileId }).annotate({
+      title: 'Try a file again',
+      description: 'Goes on with a file whose upload was refused.',
+    }),
+    FileFound: Schema.Struct({
+      fileId: FileId,
+      file: Schema.NullOr(Schema.File).annotate({ examples: [null] }),
+    }).annotate({
+      title: 'Choose a file again',
+      description:
+        'Gives back a file that this device no longer has, to go on where it stopped.',
+    }),
+    FilesDone: {},
+    FilesRefused: { why: Why },
+    TakenBack: { text: Text },
     DrawerShown: Schema.Struct({
       drawer: AssistantPlace.fields.drawer,
     }).annotate({
@@ -239,6 +282,8 @@ export const ComposerShape = Actor.define('Composer', {
     agents: KnownAgents.data,
     chats: KnownChats.data,
     favourites: KnownFavourites.data,
+    files: KnownFilesToSend.data,
+    messages: KnownMessagesToSend.data,
   },
 });
 

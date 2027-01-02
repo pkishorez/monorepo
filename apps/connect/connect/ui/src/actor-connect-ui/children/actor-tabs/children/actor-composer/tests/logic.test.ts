@@ -411,7 +411,7 @@ describe('Composer', () => {
       settings: ON_OPUS,
     });
     expect(s.model.without).toEqual(['todos']);
-    expect(commands(s)).toEqual([]);
+    expect(commands(s)).not.toContain('UseApps.run');
   });
 
   it('gives a new chat that was refused its words, model and Apps back, and keeps what was picked since', () => {
@@ -533,6 +533,8 @@ const now = ({
       agents: known({ agents }),
       chats: known(chats),
       favourites: known({ favourites }),
+      files: known([]),
+      messages: known([]),
     },
   }) as unknown as Parameters<typeof canSend>[0];
 

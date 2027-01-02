@@ -36,7 +36,7 @@ export function Choices({
         <span
           className={cn(
             'truncate text-foreground',
-            agent !== null && '@max-[16rem]/bar:hidden',
+            agent !== null && '@max-[19rem]/bar:hidden',
           )}
         >
           {model}

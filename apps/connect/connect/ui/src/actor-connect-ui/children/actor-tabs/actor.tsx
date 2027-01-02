@@ -22,6 +22,9 @@ import {
 } from './children/actor-composer/index.ts';
 import { Computers, ComputersView } from './children/actor-computers/index.ts';
 import { App, AppView, fullScreenApp } from './children/actor-app/index.ts';
+import { Uploads } from './children/actor-uploads/index.ts';
+import { FileBytes } from './capabilities/file-bytes/contract/index.ts';
+import { fileBytesLayer } from './capabilities/file-bytes/real/index.ts';
 import { computersSeen } from '../../shared/index.ts';
 import {
   followAddress,
@@ -119,6 +122,7 @@ export const Tabs = TabsShape.build({
     news: KnownNews.read(({ props }) => ({ account: props.account.id })),
     changes: Changes.read(),
   },
+  provides: { capabilities: [FileBytes], layer: fileBytesLayer },
   workers: {
     sayReady: { while: (self) => !isLoading(self), run: sayReady },
     showAddress: {
@@ -288,6 +292,15 @@ export const Tabs = TabsShape.build({
         Went: ({ to }) => ({ _tag: 'Went', to }),
         ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
       },
+    }),
+    uploads: Actor.child(Uploads, {
+      each: computersSeen,
+      key: ({ computerId }) => computerId,
+      props: ({ props, row }) => ({
+        account: props.account,
+        connections: props.connections,
+        computer: row,
+      }),
     }),
     composers: Actor.child(Composer, {
       each: (self) => composerPlaces(self, shownComputer(self)),

@@ -6,25 +6,45 @@ import {
   ChangeChat,
   KnownAgents,
   KnownChats,
+  FilesToSend,
   KnownFavourites,
+  KnownFilesToSend,
+  KnownMessagesToSend,
   UseApps,
 } from '../../../../../replica/index.ts';
-import { agentsSeen, onComputer } from '../../shared/index.ts';
+import { agentsSeen, onComputer, waitingIn } from '../../shared/index.ts';
 import {
   ModelPicker,
   ModelPickerView,
 } from './children/actor-model-picker/index.ts';
-import { forget, rewrite, sendPrompt, startChat, talk } from './effects.ts';
+import {
+  addFiles,
+  bringFiles,
+  findFile,
+  removeFile,
+  takeBack,
+  waitToSend,
+  forget,
+  rewrite,
+  sendPrompt,
+  startChat,
+  talk,
+} from './effects/index.ts';
 import { ComposerShape } from './shape.ts';
 import type { Prompt, Setup, Unwritten } from './shape.ts';
 import {
   agentNow,
   canSend,
   canTalk,
+  filesNow,
+  FOLDERS,
   isChatGone,
   joined,
+  placeNow,
   settingsNow,
+  takenBackHere,
   textOf,
+  whyNotTaken,
   withoutNow,
 } from './shared/index.ts';
 import { Body, Notices } from './view/index.ts';
@@ -55,8 +75,19 @@ const sending = (self: Self, prompt: Prompt) => {
   const args = { account: self.props.account.id, prompt };
   const said = { _tag: 'Sending', chatId, promptId } as const;
   const model = { refused: null, notice: null };
+  const fileIds = filesNow(self).map(({ fileId }) => fileId);
+  const waiting = waitingIn(self, chatId);
+  const now = self.props.chatId === null ? startChat(args) : sendPrompt(args);
   const command = [
-    self.props.chatId === null ? startChat(args) : sendPrompt(args),
+    fileIds.length === 0 && waiting.length === 0
+      ? now
+      : waitToSend({
+          ...args,
+          fileIds,
+          isNew:
+            self.props.chatId === null ||
+            waiting.some(({ start }) => start !== null),
+        }),
     ...forgetting(self),
   ];
   if (self.props.chatId !== null || !self.props.isShown)
@@ -81,7 +112,8 @@ const sendingText = (
 ) => {
   const agent = agentNow(self);
   const settings = settingsNow(self);
-  if (text === '' || agent === null || settings === null || !canSend(self))
+  const isNothing = text === '' && filesNow(self).length === 0;
+  if (isNothing || agent === null || settings === null || !canSend(self))
     return { model: { text } };
   const sent = sending(self, {
     computerId: self.props.computer.computerId,
@@ -166,8 +198,16 @@ export const Composer = ComposerShape.build({
     favourites: KnownFavourites.read(({ props }) => ({
       account: props.account.id,
     })),
+    files: KnownFilesToSend.read(({ props }) => onComputer(props)),
+    messages: KnownMessagesToSend.read(({ props }) => onComputer(props)),
   },
   workers: {
+    bringFiles: {
+      each: ({ props }) =>
+        props.chatId === null ? [props.computer.computerId] : [],
+      run: bringFiles,
+    },
+    takeBack: { each: takenBackHere, run: takeBack },
     putAway: {
       while: ({ props, model }) => model.isTyping && !props.isShown,
       run: ({ send }) => send({ _tag: 'TypingTurned', isOn: false }),
@@ -234,6 +274,46 @@ export const Composer = ComposerShape.build({
               CHANGED,
             ),
           },
+    FilesAdded: ({ files, hasFolders }, self) => {
+      const why = ({ file }: (typeof files)[number]) =>
+        whyNotTaken({ name: file.name, bytes: file.size });
+      const taken = files.filter((one) => why(one) === null);
+      const refused = [
+        ...(hasFolders ? [FOLDERS] : []),
+        ...files.flatMap((one) => why(one) ?? []),
+      ];
+      return {
+        model: { refused: refused.length === 0 ? null : refused.join(' ') },
+        command:
+          taken.length === 0
+            ? []
+            : addFiles({
+                ...onComputer(self.props),
+                place: placeNow(self),
+                files: taken,
+              }),
+      };
+    },
+    FileRemoved: ({ fileId }, { props }) => ({
+      command: removeFile({ ...onComputer(props), fileId }),
+    }),
+    FileTried: ({ fileId }, { props }) => ({
+      command: FilesToSend.update(onComputer(props), fileId, (file) => ({
+        ...file,
+        problem: null,
+      })),
+    }),
+    FileFound: ({ fileId, file }, self) => {
+      const before = filesNow(self).find((one) => one.fileId === fileId);
+      return file === null || before === undefined
+        ? {}
+        : { command: findFile({ ...onComputer(self.props), before, file }) };
+    },
+    FilesDone: () => ({}),
+    FilesRefused: ({ why }) => ({ model: { refused: why } }),
+    TakenBack: ({ text }, { model }) => ({
+      model: { text: joined(text, model.text) },
+    }),
     Changed: () => ({}),
     NotChanged: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: ({ which }, self) => {

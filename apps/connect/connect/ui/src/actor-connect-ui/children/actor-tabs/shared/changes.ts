@@ -50,6 +50,7 @@ const describe = (change: Change) => {
   switch (change._tag) {
     case 'StartChat':
     case 'SendToChat':
+    case 'RemoveUpload':
       return null;
     case 'SaveFavourite':
       return {

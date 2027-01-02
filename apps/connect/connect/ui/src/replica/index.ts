@@ -38,7 +38,6 @@ import {
   DEVICE,
   ReduceMotion,
 } from '@kestack/connect-contracts/cloud-ui/for-connect-ui';
-import { COMPUTER_GROUP } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { CloudUi } from '../services/cloud-ui/contract/index.ts';
 import { Cloud } from '../services/cloud/contract/index.ts';
 import type {
@@ -50,16 +49,13 @@ import type {
   ConnectServerUnreachable,
   Reach as ReachOfServer,
 } from '../services/connect-server/contract/index.ts';
-
-export const AccountGroup = Replica.root().child(DEVICE.group);
-
-export const AppGroup = AccountGroup.child('app');
-
-export const AppRowsGroup = AppGroup.child(COMPUTER_GROUP);
-
-export const ComputerGroup = AccountGroup.child('computer');
-
-export const ChatGroup = ComputerGroup.child('chat');
+import {
+  AccountGroup,
+  ChatGroup,
+  ComputerGroup,
+  TheComputer,
+} from './groups.ts';
+import { toSendLayer } from './to-send.ts';
 
 const OfAccount = { account: Schema.String };
 
@@ -161,8 +157,6 @@ const thenTellComputers =
       ).pipe(Effect.forkDetach);
       return answer;
     });
-
-const TheComputer = { account: Schema.String, computer: Schema.String };
 
 const Line = Schema.Struct(TheComputer);
 
@@ -704,7 +698,7 @@ export const chatAsked = ({
   readonly at: number;
 }): ChatSeen => ({
   chatId,
-  title: text,
+  title: text === '' ? (files[0]?.name ?? '') : text,
   agentId,
   saidAt: at,
   status: 'Working',
@@ -781,6 +775,20 @@ export const SendToChat = Replica.mutation('SendToChat', {
   run: ({ chatId, promptId, text, files = [], ...line }) =>
     onceThere(line, ({ chats }, at) =>
       chats.send(at, { chatId, promptId, text, files }),
+    ),
+});
+
+export const RemoveUpload = Replica.mutation('RemoveUpload', {
+  queue: lineTo,
+  requires: { computers: KnownComputers },
+  args: Schema.Struct({ ...TheComputer, fileId: Schema.String }),
+  error: NotDone,
+  optimistic: () => {},
+  run: ({ fileId, ...line }) =>
+    onceThere(line, ({ uploads }, at) =>
+      uploads
+        .remove(at, fileId)
+        .pipe(Effect.catchTag('AskRefused', () => Effect.void)),
     ),
 });
 
@@ -1059,6 +1067,7 @@ export const MakePrimary = Replica.mutation('MakePrimary', {
 
 const CHANGES = [
   ...MESSAGES,
+  RemoveUpload,
   SaveFavourite,
   MoveFavourite,
   RemoveFavourite,
@@ -1105,6 +1114,7 @@ const knownLayer = Layer.mergeAll(
       FoldersThere.layer,
       ProvidersThere.layer,
       LocalAppsMade.layer,
+      toSendLayer,
     ),
   ),
 );
@@ -1114,10 +1124,31 @@ export const replicaLayer = Replica.outbox(CHANGES).pipe(
 );
 
 export {
+  AccountGroup,
+  AppGroup,
+  AppRowsGroup,
+  ChatGroup,
+  ComputerGroup,
+} from './groups.ts';
+export {
+  BytesToSend,
+  bytesToSend,
+  FileToSend,
+  FilesToSend,
+  filesToSend,
+  KnownFilesToSend,
+  KnownMessagesToSend,
+  MessagesToSend,
+  messagesToSend,
+  MessageToSend,
+} from './to-send.ts';
+
+export {
   AgentSeen,
   AgentsSeen,
   Apps,
   ChatMessage,
+  ChatFile,
   ChatSeen,
   ChatSettings,
   Computer,

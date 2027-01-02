@@ -11,8 +11,11 @@ import {
   ChatSeen,
   Computer,
   DecideAsk,
+  FilesToSend,
+  KnownFilesToSend,
   MemorySeen,
   MessagesOfChat,
+  MessagesToSend,
   ScheduleSeen,
   When,
 } from '../../../../../../../replica/index.ts';
@@ -66,7 +69,15 @@ export const ChatShape = Actor.define('Chat', {
     CloudUi,
     ConnectServer,
     CardFrames,
-    ...Replica.requires(MessagesOfChat, CardPage, DecideAsk, AddAskedApp),
+    ...Replica.requires(
+      MessagesOfChat,
+      CardPage,
+      DecideAsk,
+      AddAskedApp,
+      KnownFilesToSend,
+      FilesToSend,
+      MessagesToSend,
+    ),
   ],
   props: {
     account: Account,
@@ -167,6 +178,15 @@ export const ChatShape = Actor.define('Chat', {
       description:
         'Forgets the message that is open, and the chat with it when it never started.',
     }),
+    TakeBackAsked: Schema.Struct({ promptId: PromptId }).annotate({
+      title: 'Cancel a message',
+      description:
+        'Takes back a message that waits for its files: its words and files are in the field again.',
+    }),
+    FilesTriedAgain: Schema.Struct({ promptId: PromptId }).annotate({
+      title: 'Try its files again',
+      description: 'Goes on with the files of a message whose upload stopped.',
+    }),
     CardEnlarged: Schema.Struct({ card: OneCard }).annotate({
       title: 'Show a card in full',
       description: 'Opens one card of this chat over it, as it is now.',
@@ -218,5 +238,5 @@ export const ChatShape = Actor.define('Chat', {
     Forgotten: ForgetAsked.fields,
     Undone: {},
   },
-  data: { messages: MessagesOfChat.data },
+  data: { messages: MessagesOfChat.data, files: KnownFilesToSend.data },
 });

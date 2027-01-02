@@ -2,10 +2,17 @@ import { View } from '@kestack/kabuki/react';
 import {
   AddAskedApp,
   DecideAsk,
+  FilesToSend,
+  KnownFilesToSend,
   MessagesOfChat,
+  MessagesToSend,
   SentMessages,
 } from '../../../../../../../replica/index.ts';
-import { onComputer, there } from '../../../../shared/index.ts';
+import {
+  filesToSendSeen,
+  onComputer,
+  there,
+} from '../../../../shared/index.ts';
 import {
   answerChat,
   askLinks,
@@ -55,6 +62,7 @@ export const Chat = ChatShape.build({
       computer: props.computer.computerId,
       chat: props.chatId,
     })),
+    files: KnownFilesToSend.read(({ props }) => onComputer(props)),
   },
   on: {
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
@@ -132,6 +140,24 @@ export const Chat = ChatShape.build({
             emit: { _tag: 'Gone' },
           };
     },
+    TakeBackAsked: ({ promptId }, { props }) => ({
+      command: MessagesToSend.update(onComputer(props), promptId, (one) => ({
+        ...one,
+        isTakenBack: true,
+      })),
+      ...(!props.hasStarted &&
+        props.unsent.length === 1 && { emit: { _tag: 'Gone' } as const }),
+    }),
+    FilesTriedAgain: ({ promptId }, self) => ({
+      command: filesToSendSeen(self)
+        .filter((file) => file.promptId === promptId)
+        .map(({ fileId }) =>
+          FilesToSend.update(onComputer(self.props), fileId, (file) => ({
+            ...file,
+            problem: null,
+          })),
+        ),
+    }),
     CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
     CardClosed: () => ({ model: { enlarged: null } }),
     CardPlaced: ({ place }, { model: { placed } }) =>
