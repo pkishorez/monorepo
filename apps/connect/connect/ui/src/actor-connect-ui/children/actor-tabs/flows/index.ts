@@ -108,7 +108,7 @@ import {
   startsNewOnesWithOpus,
 } from './settings.ts';
 import {
-  answerIsDropped,
+  answerIsLate,
   answerIsSent,
   answersAway,
   answersByTalking,
@@ -421,7 +421,7 @@ export const flows = Flow.group('Assistant', {
           noChats,
           asks(seat),
           answersAway(seat, 'Window'),
-          answerIsDropped(seat),
+          answerIsLate(seat, 'Window'),
         ],
       ),
     }),

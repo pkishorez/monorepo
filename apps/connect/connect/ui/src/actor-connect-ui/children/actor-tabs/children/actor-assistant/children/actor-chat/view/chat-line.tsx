@@ -178,6 +178,7 @@ export function ChatLine({
         <Message from="reply">
           <Answers
             item={line.item}
+            notSent={line.notSent}
             about={about.answer(
               props.computer.computerId,
               props.chatId,

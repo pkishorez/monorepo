@@ -52,7 +52,17 @@ export const chatsHandlers = (server: RunningServer) => {
             Effect.flatMap(
               awake(chatId),
               (chat) =>
-                chat?.operations.answer({ request, reply }) ?? Effect.void,
+                chat?.operations.answer({ request, reply }) ??
+                Effect.succeed(false),
+            ).pipe(
+              Effect.filterOrFail(
+                (isTaken) => isTaken,
+                () =>
+                  new Refused({
+                    why: 'The Assistant no longer waited for it.',
+                  }),
+              ),
+              Effect.asVoid,
             ),
           ),
         'Chats.Change': (asked) => answered(operations.change(asked)),

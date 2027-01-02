@@ -76,7 +76,7 @@ export const Asks = AsksShape.build({
                     askId,
                     reply: replyNow(self),
                   },
-                  CHANGED,
+                  { done: CHANGED.done, failed: CHANGED.done },
                 ),
               };
         },

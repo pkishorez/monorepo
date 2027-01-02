@@ -22,6 +22,8 @@ const ANSWERED = 'an answer to each question';
 
 const QUEUED = 'an answer that is not sent yet';
 
+const NOT_SENT = 'Not sent. The Assistant no longer waited for it.';
+
 const inQueue = text('In queue');
 
 export const picks = <Choice extends string>(
@@ -196,18 +198,26 @@ export const answerIsSent = <Choice extends string>(
     ends: [QUEUED, facts.noLine, facts.question(question)],
   });
 
-export const answerIsDropped = (question: Question) =>
+export const answerIsLate = <Choice extends string>(
+  question: Question<Choice>,
+  choice: NoInfer<Choice>,
+) =>
   inChat(question).step(
-    `${macbook.name} restarted meanwhile, and no longer needs it`,
+    `${macbook.name} restarted meanwhile, and your answer is too late`,
     {
-      about: 'The answer is dropped, without a word',
+      about: 'What you picked stays, and says that it was not sent',
       do: [
         onMacbook(macbook.power.do.TurnOff()),
         onMacbook(macbook.power.do.TurnOn()),
         ...restoresLine,
-        waitsFor('Not answered'),
+        waitsFor(NOT_SENT),
       ],
-      see: [inQueue.absent(), away.absent(), button('Make it small').absent()],
+      see: [
+        text(choice),
+        inQueue.absent(),
+        away.absent(),
+        button('Make it small').absent(),
+      ],
       needs: [QUEUED],
       ends: [QUEUED, facts.noLine, facts.question(question)],
     },

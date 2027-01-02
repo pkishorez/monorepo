@@ -317,9 +317,15 @@ export const operations = {
     }),
   answer: (self, { request, reply }) =>
     Effect.gen(function* () {
+      const { props } = yield* self.until(
+        ({ state }) => state._tag === 'Ready',
+      );
+      if (!props.session?.questions.some((one) => one.request === request))
+        return false;
       yield* self.send({ _tag: 'AnswerAsked', request, reply });
       yield* self.until(
         ({ model }) => !model.replies.some((one) => one.request === request),
       );
+      return true;
     }),
 } satisfies OperationsOf<typeof ChatShape>;

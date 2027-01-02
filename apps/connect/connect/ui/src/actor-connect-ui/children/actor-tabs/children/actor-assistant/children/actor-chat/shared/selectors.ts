@@ -54,11 +54,20 @@ const viewIn = ({ data }: Pick<Self, 'data'>): Chat => {
 const answersIn = (answers: Self['data']['answers']['value'], chatId: string) =>
   new Map(
     answers.flatMap((change) =>
-      change.status === 'unreadable' ||
-      change.status === 'failed' ||
-      change.args.chatId !== chatId
+      change.status === 'unreadable' || change.args.chatId !== chatId
         ? []
-        : [[change.args.askId, change.args.reply] as const],
+        : [
+            [
+              change.args.askId,
+              {
+                reply: change.args.reply,
+                notSent:
+                  change.status === 'failed'
+                    ? (change.error?.message ?? '')
+                    : null,
+              },
+            ] as const,
+          ],
     ),
   );
 

@@ -2,6 +2,11 @@ import type { ChatItem, Reply } from '@kestack/ai-toolkit/projection';
 
 export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
 
+export interface GivenAnswer {
+  readonly reply: Reply;
+  readonly notSent: string | null;
+}
+
 const HIDDEN = '••••';
 
 interface Answer {

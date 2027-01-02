@@ -426,10 +426,15 @@ describe('a chat', () => {
         expect(yield* asks).toEqual([]);
         const chat = yield* drawn(ends(1));
         expect(lines(chat).join(' ')).toContain('You chose Red. You said: ');
-        yield* ui['Chats.Answer']({
-          chatId: 'todos',
-          request: 'long gone',
-          reply: null,
+        const late = yield* Effect.flip(
+          ui['Chats.Answer']({
+            chatId: 'todos',
+            request: 'long gone',
+            reply: null,
+          }),
+        );
+        expect(late).toMatchObject({
+          why: 'The Assistant no longer waited for it.',
         });
       }),
     ));

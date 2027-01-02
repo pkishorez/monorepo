@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  Chat as Talk,
-  ChatItem,
-  Reply,
-} from '@kestack/ai-toolkit/projection';
+import type { Chat as Talk, ChatItem } from '@kestack/ai-toolkit/projection';
 import { Story } from '@kestack/kabuki/fake';
 import type {
   AgentSeen,
@@ -615,7 +611,7 @@ describe('what a chat shows', () => {
 
   it('shows a question once it has an answer, on its way or taken, and not while it waits', () => {
     const reply = { color: { choices: ['red'] } };
-    const asked = (status: 'open' | 'answered'): ChatItem => ({
+    const asked = (status: 'open' | 'answered' | 'expired'): ChatItem => ({
       ...at('q'),
       type: 'question',
       question: {
@@ -628,19 +624,26 @@ describe('what a chat shows', () => {
       status,
       ...(status === 'answered' && { reply }),
     });
-    const shown = (item: ChatItem, answers: ReadonlyMap<string, Reply>) =>
+    const shown = (item: ChatItem, answers: Parameters<typeof linesOf>[5]) =>
       linesOf(
         { items: [item], agents: {} },
-        chat(answers.size === 0 ? 'Waiting' : 'Working'),
+        chat(answers?.size === 0 ? 'Waiting' : 'Working'),
         [],
         new Map(),
         new Map(),
         answers,
-      );
+      ).filter(({ kind }) => kind === 'Asked');
     expect(shown(asked('open'), new Map())).toEqual([]);
-    const sent = shown(asked('open'), new Map([['q', reply]]));
+    const given = (notSent: string | null) =>
+      new Map([['q', { reply, notSent }]]);
+    const sent = shown(asked('open'), given(null));
     expect(sent).toMatchObject([{ kind: 'Asked', item: { reply } }]);
     expect(shown(asked('answered'), new Map())).toEqual(sent);
+    expect(shown(asked('answered'), given('Too late'))).toEqual(sent);
+    expect(shown(asked('open'), given('No room'))).toEqual([]);
+    expect(shown(asked('expired'), given('Too late'))).toMatchObject([
+      { item: { status: 'expired', reply }, notSent: 'Too late' },
+    ]);
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {

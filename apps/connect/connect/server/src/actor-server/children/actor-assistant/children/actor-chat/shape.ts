@@ -64,7 +64,7 @@ export const ChatShape = Actor.define('Chat', {
     stop: { result: Schema.Void },
     answer: {
       args: { request: Schema.String, reply: ReplySchema },
-      result: Schema.Void,
+      result: Schema.Boolean,
     },
   },
 });

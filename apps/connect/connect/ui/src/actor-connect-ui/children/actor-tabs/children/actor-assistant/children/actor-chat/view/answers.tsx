@@ -1,13 +1,15 @@
 import { CheckIcon } from 'lucide-react';
-import { SavingMark } from '../../../../../view/shared/index.ts';
+import { RowSaving } from '../../../../../view/shared/index.ts';
 import { answersTo } from '../shared/index.ts';
 import type { QuestionItem } from '../shared/index.ts';
 
 export function Answers({
   item: { question, status, reply = null },
+  notSent,
   about,
 }: {
   readonly item: QuestionItem;
+  readonly notSent: string | null;
   readonly about: string;
 }) {
   const { items, title } = question;
@@ -51,7 +53,13 @@ export function Answers({
           );
         })}
       </dl>
-      <SavingMark about={about} name={title} />
+      {notSent === null ? (
+        <RowSaving about={about} />
+      ) : (
+        <p className="text-label text-pretty text-muted-foreground">
+          Not sent. {notSent}
+        </p>
+      )}
     </div>
   );
 }

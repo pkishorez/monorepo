@@ -4,7 +4,6 @@ import type {
   Chat,
   ChatAgent,
   ChatItem,
-  Reply,
   WorkStatus,
 } from '@kestack/ai-toolkit/projection';
 import type {
@@ -12,7 +11,7 @@ import type {
   ChatSeen,
 } from '../../../../../../../../replica/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
-import type { QuestionItem } from './answers.ts';
+import type { GivenAnswer, QuestionItem } from './answers.ts';
 import { isOwn, ownCard } from './own-tools.ts';
 import type { OwnCard } from './own-tools.ts';
 
@@ -54,7 +53,11 @@ export type Line = { readonly key: string } & (
       readonly since: number;
       readonly until: number | null;
     }
-  | { readonly kind: 'Asked'; readonly item: QuestionItem }
+  | {
+      readonly kind: 'Asked';
+      readonly item: QuestionItem;
+      readonly notSent: string | null;
+    }
   | OwnCard
   | {
       readonly kind: 'Shown';
@@ -325,7 +328,7 @@ const linesOfTurn = (
         break;
       case 'question':
         endSteps(item.at);
-        lines.push({ key: item.id, kind: 'Asked', item });
+        lines.push({ key: item.id, kind: 'Asked', item, notSent: null });
         break;
       case 'end':
         endSteps(item.at);
@@ -410,13 +413,34 @@ const settled = (lines: ReadonlyArray<Line>) =>
 
 const withAnswer = (
   line: Line,
-  answers: ReadonlyMap<string, Reply>,
+  answers: ReadonlyMap<string, GivenAnswer>,
 ): ReadonlyArray<Line> => {
-  if (line.kind !== 'Asked' || line.item.status !== 'open') return [line];
-  const reply = answers.get(line.item.question.request);
-  return reply === undefined
-    ? []
-    : [{ ...line, item: { ...line.item, status: 'answered', reply } }];
+  if (line.kind !== 'Asked') return [line];
+  const { item } = line;
+  const given = answers.get(item.question.request);
+  switch (item.status) {
+    case 'answered':
+      return [line];
+    case 'expired':
+      return given === undefined
+        ? [line]
+        : [
+            {
+              ...line,
+              item: { ...item, reply: given.reply },
+              notSent: given.reply === null ? null : given.notSent,
+            },
+          ];
+    case 'open':
+      return given === undefined || given.notSent !== null
+        ? []
+        : [
+            {
+              ...line,
+              item: { ...item, status: 'answered', reply: given.reply },
+            },
+          ];
+  }
 };
 
 export const linesOf = (
@@ -425,7 +449,7 @@ export const linesOf = (
   unsent: ReadonlyArray<Unsent>,
   promptIds: ReadonlyMap<string, string> = new Map(),
   files: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map(),
-  answers: ReadonlyMap<string, Reply> = new Map(),
+  answers: ReadonlyMap<string, GivenAnswer> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'Working';
   const last = items.at(-1);
@@ -460,7 +484,7 @@ export const linesOf = (
     (item) =>
       item.type === 'question' &&
       item.status === 'open' &&
-      answers.has(item.question.request),
+      answers.get(item.question.request)?.notSent === null,
   );
   return settled(
     isWorking && !isQueued && !isAnswering
@@ -473,7 +497,7 @@ export const linesOf = (
   );
 };
 
-const NO_ANSWERS: ReadonlyMap<string, Reply> = new Map();
+const NO_ANSWERS: ReadonlyMap<string, GivenAnswer> = new Map();
 
 const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
 

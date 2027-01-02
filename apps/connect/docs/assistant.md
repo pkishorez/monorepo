@@ -17,8 +17,8 @@ closed on every device.
 - **Away, its chats can be read**, from the copy on the device. What you say then, in a
   chat or to start one, and what you change, such as a chat's name or its
   model, waits as “In queue” on the device, and is sent in order once the Computer is
-  back. An answer to a question waits the same way, and is dropped without a word when
-  the chat no longer waits for it. Only adding an App, a sign-in and stopping it need the
+  back. An answer to a question waits the same way. When the chat no longer waits for
+  it, the answer stays in the chat and says “Not sent”. Only adding an App, a sign-in and stopping it need the
   Computer.
 
 ## A chat
