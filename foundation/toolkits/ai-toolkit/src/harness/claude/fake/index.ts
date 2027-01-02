@@ -42,4 +42,11 @@ export interface Options {
   /** What answers each prompt, in place of the recording named as it. */
   readonly reply?: Reply;
 }
-export type { Asked, Reply, Speaker, Use, Used } from '../../shared/index.ts';
+export type {
+  Asked,
+  Asking,
+  Reply,
+  Speaker,
+  Use,
+  Used,
+} from '../../shared/index.ts';

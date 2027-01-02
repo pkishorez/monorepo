@@ -2,6 +2,7 @@ export { skillNames } from './skill-names.ts';
 
 export type {
   Asked,
+  Asking,
   AskedServer,
   Reply,
   Speaker,

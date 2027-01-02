@@ -34,8 +34,18 @@ const UsedApp = Schema.Struct({
 });
 
 const AskedUser = Schema.Struct({
-  asks: Schema.String,
-  options: Schema.Array(Schema.String),
+  asks: Schema.Array(
+    Schema.Struct({
+      question: Schema.String,
+      options: Schema.Array(
+        Schema.Struct({
+          label: Schema.String,
+          description: Schema.optionalKey(Schema.String),
+        }),
+      ),
+      isMany: Schema.optionalKey(Schema.Boolean),
+    }),
+  ),
   when,
 });
 

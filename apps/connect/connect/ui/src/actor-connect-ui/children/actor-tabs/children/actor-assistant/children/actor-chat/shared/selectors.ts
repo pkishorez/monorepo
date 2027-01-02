@@ -3,9 +3,9 @@ import { view } from '@kestack/ai-toolkit/projection';
 import type { Chat, ChatAgent, Message } from '@kestack/ai-toolkit/projection';
 import type { InstanceOf } from '@kestack/kabuki/types';
 import { appOn, appServer } from '../../../../../../../shared/index.ts';
-import { withAgents } from '../../../../../shared/index.ts';
+import { appName, withAgents } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { linesOf, linesOfAgent, nameOf, promptKey } from './lines.ts';
+import { linesOf, linesOfAgent, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
 
 type Self = InstanceOf<typeof ChatShape>;
@@ -51,9 +51,21 @@ const viewIn = ({ data }: Pick<Self, 'data'>): Chat => {
   return seen;
 };
 
+const answersIn = (answers: Self['data']['answers']['value'], chatId: string) =>
+  new Map(
+    answers.flatMap((change) =>
+      change.status === 'unreadable' ||
+      change.status === 'failed' ||
+      change.args.chatId !== chatId
+        ? []
+        : [[change.args.askId, change.args.reply] as const],
+    ),
+  );
+
 interface Drawn {
   readonly chat: Self['props']['chat'];
   readonly unsent: Self['props']['unsent'];
+  readonly answers: Self['data']['answers']['value'];
   readonly lines: ReadonlyArray<Line>;
 }
 
@@ -66,15 +78,22 @@ export const linesIn = ({
   if (chat === null) return [];
   const seen = viewIn({ data });
   const known = linesCache.get(seen);
-  if (known?.chat === chat && known.unsent === unsent) return known.lines;
+  const answers = data.answers.value;
+  if (
+    known?.chat === chat &&
+    known.unsent === unsent &&
+    known.answers === answers
+  )
+    return known.lines;
   const lines = linesOf(
     seen,
     chat,
     unsent,
     promptIdsIn({ data }),
     filesIn({ data }),
+    answersIn(answers, chat.chatId),
   );
-  linesCache.set(seen, { chat, unsent, lines });
+  linesCache.set(seen, { chat, unsent, answers, lines });
   return lines;
 };
 
@@ -179,7 +198,7 @@ export const cardSeen = (
   const isLive = liveCard(self, line) !== null;
   return {
     ...shownFrom(self.props, shown === null ? line : { ...line, shown }),
-    name: nameOf(self.props.apps, line.app),
+    name: appName(self.props.apps, line.app),
     icon: self.props.apps.find(({ id }) => id === line.app)?.icon ?? '',
     height: isLive ? height : null,
     app: line.app,
@@ -217,7 +236,7 @@ export const shownFrom = (
           serverSha256: app.released?.serverSha256 ?? null,
         });
   return {
-    label: `From ${nameOf(apps, id)}`,
+    label: `From ${appName(apps, id)}`,
     isOpenable: app !== undefined,
     elsewhere:
       computerId === here.computerId
@@ -253,7 +272,7 @@ export const openWhy = ({
 };
 
 export const isRunning = ({ chat }: Self['props']) =>
-  chat !== null && chat.status !== 'Resting';
+  chat?.status === 'Working';
 
 export const promptSent = (
   self: Pick<Self, 'data' | 'props'>,

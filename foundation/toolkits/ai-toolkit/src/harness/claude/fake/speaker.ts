@@ -144,19 +144,20 @@ export const makeSpeaker = ({ model, play, ask, recorded }: Stage) => {
         yield* answered(id, used.text, used.isError === true);
         return used;
       }),
-    asks: (question, options) =>
+    asks: (questions) =>
       Effect.gen(function* () {
         const id = idOf('toolu');
         const toolName = 'AskUserQuestion';
         const input = {
-          questions: [
-            {
-              question,
-              header: 'Question',
-              multiSelect: false,
-              options: options.map((label) => ({ label, description: '' })),
-            },
-          ],
+          questions: questions.map(({ question, options, isMany = false }) => ({
+            question,
+            header: 'Question',
+            multiSelect: isMany,
+            options: options.map(({ label, description = '' }) => ({
+              label,
+              description,
+            })),
+          })),
         };
         yield* calls(id, toolName, input);
         const reply = yield* ask({
@@ -169,18 +170,19 @@ export const makeSpeaker = ({ model, play, ask, recorded }: Stage) => {
           },
         });
         const answers =
-          reply?.behavior === 'allow' ? reply.updatedInput?.['answers'] : null;
-        const chosen =
-          (answers as Record<string, string> | null | undefined)?.[question] ??
-          null;
+          reply?.behavior === 'allow'
+            ? ((reply.updatedInput?.['answers'] ?? null) as Readonly<
+                Record<string, string>
+              > | null)
+            : null;
         yield* answered(
           id,
-          chosen === null
+          answers === null
             ? 'The user declined.'
-            : `The user answered: "${question}"="${chosen}".`,
-          chosen === null,
+            : `The user answered: ${JSON.stringify(answers)}.`,
+          answers === null,
         );
-        return chosen;
+        return answers;
       }),
     plays: (name) => Effect.andThen(finish, play(recorded(name))),
   };

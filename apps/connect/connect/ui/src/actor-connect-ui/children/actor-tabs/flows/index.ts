@@ -17,6 +17,9 @@ import {
   train,
   twoTodos,
   week,
+  lunch,
+  seat,
+  trip,
 } from './asks.ts';
 import {
   cancels,
@@ -87,15 +90,24 @@ import {
   startsNewOnesWithOpus,
 } from './settings.ts';
 import {
+  answerIsDropped,
+  answerIsSent,
+  answersAway,
+  answersByTalking,
+  passesOne,
+  picks,
+  seesWaiting,
+  sendsAnyway,
+  stopsInstead,
+} from './questions.ts';
+import {
   asks,
   leaves,
   leavesItWriting,
   opens,
-  picks,
   readsOn,
   says,
   saysMeanwhile,
-  seesWaiting,
   startsReading,
   stops,
   stopsUnread,
@@ -362,6 +374,38 @@ export const flows = Flow.group('Assistant', {
         opens(train),
         picks(train, 'Evening'),
       ]),
+      'sends-anyway': Flow.make('Answers two of three, and sends them anyway', [
+        noChats,
+        asks(trip),
+        passesOne,
+        sendsAnyway,
+      ]),
+      'by-talking': Flow.make('Says the answer out loud', [
+        noChats,
+        asks(lunch),
+        answersByTalking(lunch, 'Something cold, with lemon'),
+      ]),
+      'stops-instead': Flow.make('Stops Claude, in place of an answer', [
+        noChats,
+        asks(seat),
+        stopsInstead(seat),
+        says(dinner, { to: seat }),
+      ]),
+      away: Flow.make('Answers while the Computer is away', [
+        noChats,
+        asks(seat),
+        answersAway(seat, 'Window'),
+        answerIsSent(seat, 'Window'),
+      ]),
+      'no-longer-needed': Flow.make(
+        'Answers while the Computer is away, and it restarts',
+        [
+          noChats,
+          asks(seat),
+          answersAway(seat, 'Window'),
+          answerIsDropped(seat),
+        ],
+      ),
     }),
     working: Flow.group('Working', {
       'another-agent': Flow.make('Claude asks another agent', [

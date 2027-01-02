@@ -117,10 +117,19 @@ export const asksBut = ({ asks }: Asks, { chatId, askId }: OneAsk) =>
 export const asksWithout = ({ asks }: Asks, chatId: string) =>
   asks.filter((ask) => ask.chatId !== chatId);
 
-const openAsks = ({ asks }: Asks, { chatId }: Chat) =>
-  asks.flatMap((one) =>
+const openAsks = (
+  { asks }: Asks,
+  { chatId, session }: Chat,
+): ChatSeen['asks'] => [
+  ...(session?.questions ?? []).map((question) => ({
+    _tag: 'Question' as const,
+    askId: question.request,
+    question,
+  })),
+  ...asks.flatMap((one) =>
     one.chatId === chatId && one.answer === null ? [one.ask] : [],
-  );
+  ),
+];
 
 const statusOf = (model: Asks, chat: Chat): ChatStatus => {
   const { prompts, session } = chat;

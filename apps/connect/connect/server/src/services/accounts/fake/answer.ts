@@ -21,6 +21,11 @@ const PIECE_TAKES = '50 millis';
 
 const WORK_TAKES = '500 millis';
 
+const COLOR = {
+  question: 'Which color?',
+  options: [{ label: 'Red' }, { label: 'Blue' }],
+};
+
 const RECALL = 'What do you remember?';
 
 const recalled = ({ instructions }: Asked) =>
@@ -122,8 +127,9 @@ export const answerWith =
           if ('fails' in part) return yield* Effect.fail(part.fails);
           if ('plays' in part) return yield* speaker.plays(part.plays);
           if ('asks' in part) {
+            const answers = yield* speaker.asks(part.asks);
             lastAnswer =
-              (yield* speaker.asks(part.asks, part.options)) ?? SKIPPED;
+              answers === null ? SKIPPED : Object.values(answers).join(', ');
             return;
           }
           if ('runs' in part)
@@ -150,8 +156,9 @@ export const answerWith =
         });
 
       if (asksFirst) {
-        const chosen = yield* speaker.asks('Which color?', ['Red', 'Blue']);
-        yield* spoken(speaker.says, [`You chose ${chosen ?? 'nothing'}. `]);
+        const answers = yield* speaker.asks([COLOR]);
+        const chosen = answers?.[COLOR.question] ?? 'nothing';
+        yield* spoken(speaker.says, [`You chose ${chosen}. `]);
       }
       for (const part of next ?? usualAnswer(asked))
         if (part.when === undefined || part.when === lastAnswer)

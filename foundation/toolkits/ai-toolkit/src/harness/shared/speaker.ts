@@ -21,6 +21,15 @@ export interface Used {
   readonly text: string;
   readonly isError?: boolean;
 }
+/** One of the things an agent asks together. */
+export interface Asking {
+  readonly question: string;
+  readonly options: ReadonlyArray<{
+    readonly label: string;
+    readonly description?: string;
+  }>;
+  readonly isMany?: boolean;
+}
 /** What a stand-in agent can do in one turn, told in its harness's own messages. */
 export interface Speaker {
   /** Writes on in the text it is writing. */
@@ -32,11 +41,10 @@ export interface Speaker {
     use: Use,
     work: Effect.Effect<Used, E>,
   ) => Effect.Effect<Used, E>;
-  /** Asks the User to choose one, and gives their answer, or null when they skip it. */
+  /** Asks the User all of these at once, and gives the answers by question, or null when they skip it. */
   readonly asks: (
-    question: string,
-    options: ReadonlyArray<string>,
-  ) => Effect.Effect<string | null>;
+    questions: ReadonlyArray<Asking>,
+  ) => Effect.Effect<Readonly<Record<string, string>> | null>;
   /** Plays a recording of the real agent. */
   readonly plays: (recording: string) => Effect.Effect<void>;
 }

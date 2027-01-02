@@ -8,6 +8,7 @@ import { AboveComposer } from '../../../view/shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
 import {
   agentNow,
+  asksNow,
   blockedBy,
   canTalk,
   faceNow,
@@ -28,9 +29,13 @@ import { useGivenFiles } from './files/use-given-files.ts';
 import { FixIt } from './fix-it.tsx';
 
 export function Body({
+  asks,
   modelPicker,
   ...self
-}: ViewPropsOf<typeof ComposerShape> & { readonly modelPicker: ReactNode }) {
+}: ViewPropsOf<typeof ComposerShape> & {
+  readonly asks: ReactNode;
+  readonly modelPicker: ReactNode;
+}) {
   const { root, props, model, state, send } = self;
   const { computer, connections, chatId, drawer } = props;
   const { computerId } = computer;
@@ -61,7 +66,8 @@ export function Body({
       files: given.map((file) => ({ fileId: crypto.randomUUID(), file })),
       hasFolders,
     });
-  const isOver = useGivenFiles(props.isShown && !isGone, add);
+  const isAsked = asksNow(self).length > 0;
+  const isOver = useGivenFiles(props.isShown && !isGone && !isAsked, add);
   const fix = () => {
     if (blocked?.fix === 'PickAnother') return show('Model');
     send({
@@ -72,6 +78,12 @@ export function Body({
           : { _tag: 'Agent', computerId, agent: agent.agentId },
     });
   };
+  if (isAsked)
+    return (
+      <div {...root} className="contents">
+        {asks}
+      </div>
+    );
   return (
     <div {...root} className="contents">
       {state._tag === 'Unwritten' && (

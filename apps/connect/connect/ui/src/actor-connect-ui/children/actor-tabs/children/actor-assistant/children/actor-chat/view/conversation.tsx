@@ -5,7 +5,6 @@ import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
 import type { ChatShape } from '../shape.ts';
 import { liveCard } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
-import type { Picked } from './asked.tsx';
 import { ChatLine } from './chat-line.tsx';
 
 const keyOf = ({ key }: Line) => key;
@@ -13,15 +12,11 @@ const keyOf = ({ key }: Line) => key;
 export interface Talk {
   readonly self: ViewPropsOf<typeof ChatShape>;
   readonly isHere: boolean;
-  readonly picked: Readonly<Record<string, Picked>>;
-  readonly onPick: (request: string, picked: Picked) => void;
 }
 
 export function Conversation({
   self,
   isHere,
-  picked,
-  onPick,
   within,
   lines,
   pinned,
@@ -40,11 +35,9 @@ export function Conversation({
         self={{ props, model, send }}
         isHere={isHere}
         within={within}
-        picked={picked}
-        onPick={onPick}
       />
     ),
-    [props, model, send, isHere, within, picked, onPick],
+    [props, model, send, isHere, within],
   );
   return (
     <Transcript

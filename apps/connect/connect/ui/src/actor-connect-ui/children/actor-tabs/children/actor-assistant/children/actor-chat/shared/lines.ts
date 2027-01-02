@@ -4,22 +4,18 @@ import type {
   Chat,
   ChatAgent,
   ChatItem,
+  Reply,
   WorkStatus,
 } from '@kestack/ai-toolkit/projection';
 import type {
   ChatFile,
   ChatSeen,
 } from '../../../../../../../../replica/index.ts';
-import type { YourApp } from '../../../../../shared/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
 import { isOwn, ownCard } from './own-tools.ts';
 import type { OwnCard } from './own-tools.ts';
 
 export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
-
-type Apps = ReadonlyArray<Pick<YourApp, 'id' | 'name'>>;
-
-type Ask = ChatSeen['asks'][number];
 
 const AGENT_STATUS = {
   running: 'working',
@@ -60,7 +56,6 @@ export type Line = { readonly key: string } & (
       readonly until: number | null;
     }
   | { readonly kind: 'Asked'; readonly item: QuestionItem }
-  | { readonly kind: 'Ask'; readonly ask: Ask }
   | OwnCard
   | {
       readonly kind: 'Shown';
@@ -93,9 +88,6 @@ const CONNECT = 'connect';
 const readShown = Schema.decodeUnknownOption(Schema.fromJsonString(ShownCards));
 
 export const promptKey = (id: string) => `prompt/${id}`;
-
-export const nameOf = (apps: Apps, app: string) =>
-  apps.find(({ id }) => id === app)?.name ?? app;
 
 const appOf = (tool: string) => tool.slice(0, tool.indexOf('_'));
 
@@ -417,18 +409,32 @@ const withDoing = (
 const settled = (lines: ReadonlyArray<Line>) =>
   withOldFolded(withNewestCards(lines));
 
+const withAnswer = (
+  line: Line,
+  answers: ReadonlyMap<string, Reply>,
+): ReadonlyArray<Line> => {
+  if (line.kind !== 'Asked' || line.item.status !== 'open') return [line];
+  const reply = answers.get(line.item.question.request);
+  return reply === undefined
+    ? []
+    : [{ ...line, item: { ...line.item, status: 'answered', reply } }];
+};
+
 export const linesOf = (
   { items, agents }: Pick<Chat, 'items' | 'agents'>,
-  { status, prompts, asks }: Pick<ChatSeen, 'status' | 'prompts' | 'asks'>,
+  { status, prompts }: Pick<ChatSeen, 'status' | 'prompts'>,
   unsent: ReadonlyArray<Unsent>,
   promptIds: ReadonlyMap<string, string> = new Map(),
   files: ReadonlyMap<string, ReadonlyArray<ChatFile>> = new Map(),
+  answers: ReadonlyMap<string, Reply> = new Map(),
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'Working';
   const last = items.at(-1);
   const until = status === 'Resting' ? (last?.at ?? null) : null;
   const turns = turnsOf(items, promptIds, files, isWorking, until);
-  const lines = turns.flatMap((turn) => drawnTurn(turn, agents));
+  const lines = turns
+    .flatMap((turn) => drawnTurn(turn, agents))
+    .flatMap((line) => withAnswer(line, answers));
   const waiting = prompts.filter(
     (prompt) => !isBegun(prompt, items, promptIds),
   );
@@ -451,10 +457,14 @@ export const linesOf = (
     isIdle(last) && waiting[0] !== undefined
       ? changeOf(waiting[0])?.saving === 'queued'
       : false;
-  for (const ask of asks)
-    lines.push({ key: `ask/${ask.askId}`, kind: 'Ask', ask });
+  const isAnswering = items.some(
+    (item) =>
+      item.type === 'question' &&
+      item.status === 'open' &&
+      answers.has(item.question.request),
+  );
   return settled(
-    isWorking && !isQueued
+    isWorking && !isQueued && !isAnswering
       ? withDoing(
           lines,
           isIdle(last) ? 'Starting…' : THINKING,
@@ -463,6 +473,8 @@ export const linesOf = (
       : lines,
   );
 };
+
+const NO_ANSWERS: ReadonlyMap<string, Reply> = new Map();
 
 const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
 
@@ -474,13 +486,9 @@ export const linesOfAgent = (
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'running';
   const until = isWorking ? null : (ended ?? items.at(-1)?.at ?? null);
-  const did = turnsOf(
-    items,
-    NO_PROMPT_IDS,
-    NO_FILES_SAID,
-    isWorking,
-    until,
-  ).flatMap((turn) => drawnTurn(turn, agents));
+  const did = turnsOf(items, NO_PROMPT_IDS, NO_FILES_SAID, isWorking, until)
+    .flatMap((turn) => drawnTurn(turn, agents))
+    .flatMap((line) => withAnswer(line, NO_ANSWERS));
   const lines =
     prompt === undefined || items[0]?.type === 'prompt'
       ? did

@@ -1,16 +1,13 @@
 import { Schema } from 'effect';
-import { ReplySchema } from '@kestack/ai-toolkit/projection';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import { ShownCards } from '@kestack/connect-contracts/cards';
 import { ChatLink } from '@kestack/connect-contracts/connect-server/for-connect-ui';
 import {
-  AddAskedApp,
   AgentSeen,
   CardPage,
   ChatSeen,
   Computer,
-  DecideAsk,
   FilesToSend,
   KnownFilesToSend,
   KnownUploadProgress,
@@ -18,6 +15,8 @@ import {
   MessagesOfChat,
   MessagesToSend,
   RemoveUpload,
+  SendToChat,
+  SentAnswers,
 } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
 import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
@@ -28,8 +27,6 @@ import { FileBytes } from '../../../../capabilities/file-bytes/contract/index.ts
 import { Went, YourApp } from '../../../../shared/index.ts';
 import { Unsent } from '../../shared/index.ts';
 import { ForgetAsked, Removed, UndoAsked, Why } from '../../shape.ts';
-
-const Request = Schema.String.annotate({ examples: ['which-color'] });
 
 const PromptId = Schema.String.annotate({ examples: ['first', 'second'] });
 
@@ -67,13 +64,12 @@ export const ChatShape = Actor.define('Chat', {
     ...Replica.requires(
       MessagesOfChat,
       CardPage,
-      DecideAsk,
-      AddAskedApp,
       KnownFilesToSend,
       FilesToSend,
       KnownUploadProgress,
       MessagesToSend,
       RemoveUpload,
+      SendToChat,
     ),
   ],
   props: {
@@ -97,7 +93,6 @@ export const ChatShape = Actor.define('Chat', {
   model: {
     pinned: Schema.NullOr(Schema.String),
     refused: Schema.NullOr(Why),
-    answered: Schema.Array(Schema.String),
     enlarged: Schema.NullOr(Schema.String),
     whyOpen: Schema.NullOr(Schema.String),
     placed: Schema.Array(Schema.String),
@@ -123,24 +118,6 @@ export const ChatShape = Actor.define('Chat', {
     StopAsked: Schema.Struct({}).annotate({
       title: 'Stop',
       description: 'Stops what the agent is doing in this chat.',
-    }),
-    AnswerAsked: Schema.Struct({
-      request: Request,
-      reply: ReplySchema.annotate({
-        examples: [null, { color: { choices: ['red'] } }],
-      }),
-    }).annotate({
-      title: 'Answer',
-      description:
-        'Answers what the agent asked: for each thing asked, the choices picked and any words, or null to skip it all.',
-    }),
-    DecideAsked: Schema.Struct({
-      askId: Schema.String.annotate({ examples: ['delete todos'] }),
-      isYes: Schema.Boolean,
-    }).annotate({
-      title: 'Allow or refuse',
-      description:
-        'Says yes or no to what the chat waits for: to delete something, or to add an App.',
     }),
     RenameAsked: Schema.Struct({ title: Title }).annotate({
       title: 'Rename this chat',
@@ -224,8 +201,6 @@ export const ChatShape = Actor.define('Chat', {
     NotStopped: { why: Why },
     Changed: {},
     NotChanged: { why: Why },
-    Answered: {},
-    NotAnswered: { request: Request, why: Why },
   },
   emits: {
     Went,
@@ -237,6 +212,7 @@ export const ChatShape = Actor.define('Chat', {
   },
   data: {
     messages: MessagesOfChat.data,
+    answers: SentAnswers.data,
     files: KnownFilesToSend.data,
     progress: KnownUploadProgress.data,
   },

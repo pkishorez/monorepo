@@ -38,14 +38,14 @@ export const asksIn = (ask: Ask) => sends(ask, 'Reply', 'Send reply');
 
 export const waitsFor = (ends: string) => Act.waitFor(text(ends));
 
-const isDone = (ends: string) => [
+export const isDone = (ends: string) => [
   text(ends),
   button('Stop the Assistant').absent(),
 ];
 
 export const isRead = (ask: Ask) =>
   isQuestion(ask)
-    ? [button('Answer').disabled(), button('Skip')]
+    ? [button('Make it small'), button('Send reply').absent()]
     : isDone(ask.ends);
 
 const asked = (ask: Ask, chat: Chat) =>
@@ -166,49 +166,11 @@ export const saysMeanwhile = (more: Chat, chat: Endless) =>
     gives: [facts.said(more, chat)],
   });
 
-export const picks = <Choice extends string>(
-  question: Question<Choice>,
-  choice: NoInfer<Choice>,
-) =>
-  inChat(question).step(`Picks “${choice}”`, {
-    do: [
-      Act.click(text(choice)),
-      press('Answer'),
-      waitsFor(question.replies[choice]),
-    ],
-    see: [text(choice), ...isDone(question.replies[choice])],
-    unless: AWAY,
-    ends: [facts.question(question)],
-  });
-
-export const answersInWords = <Choice extends string>(
-  question: Question<Choice>,
-  words: NoInfer<Choice>,
-) =>
-  inChat(question).step(`Answers “${words}”`, {
-    do: [
-      Act.type(label('Something else'), words),
-      press('Answer'),
-      waitsFor(question.replies[words]),
-    ],
-    see: [text(words), ...isDone(question.replies[words])],
-    unless: AWAY,
-    ends: [facts.question(question)],
-  });
-
 export const copies = (chat: Chat) =>
   inChat(chat).step('Copies the reply', {
     about: 'The button says “Copied” for a moment',
     do: [press('Copy the reply')],
     unless: [facts.busy(chat)],
-  });
-
-export const skips = (question: Question) =>
-  inChat(question).step('Skips the question', {
-    do: [press('Skip'), waitsFor(question.replies.skipped)],
-    see: [text('Skipped'), ...isDone(question.replies.skipped)],
-    unless: AWAY,
-    ends: [facts.question(question)],
   });
 
 export const stops = (chat: Chat) =>
@@ -245,12 +207,4 @@ export const opens = (
     to: inChat(chat),
     see: [text(sees)],
     needs: [facts.chat(chat)],
-  });
-
-export const seesWaiting = (question: Question) =>
-  chats.step(`Sees “${question.prompt}” wait for an answer`, {
-    do: [Act.waitFor(text('Waiting for your answer'))],
-    unless: AWAY,
-    gives: [facts.question(question)],
-    ends: [facts.busy(question)],
   });

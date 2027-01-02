@@ -18,6 +18,7 @@ import {
   ModelPicker,
   ModelPickerView,
 } from './children/actor-model-picker/index.ts';
+import { Asks, AsksView } from './children/actor-asks/index.ts';
 import {
   addFiles,
   bringFiles,
@@ -35,6 +36,7 @@ import { ComposerShape } from './shape.ts';
 import type { Prompt, Setup, Unwritten } from './shape.ts';
 import {
   agentNow,
+  asksNow,
   canSend,
   canTalk,
   filesNow,
@@ -45,6 +47,7 @@ import {
   settingsNow,
   takenBackHere,
   textOf,
+  titleNow,
   whyNotTaken,
   withoutNow,
 } from './shared/index.ts';
@@ -225,8 +228,8 @@ export const Composer = ComposerShape.build({
     leave: {
       while: (self) =>
         (self.state._tag === 'Starting' || self.state._tag === 'Talking') &&
-        isChatGone(self),
-      run: ({ send }) => send({ _tag: 'ChatLeft' }),
+        (isChatGone(self) || asksNow(self).length > 0),
+      run: ({ send }) => send({ _tag: 'TalkEnded' }),
     },
     talk: {
       each: ({ state }) =>
@@ -384,7 +387,7 @@ export const Composer = ComposerShape.build({
         }),
         AcceptAsked: () => ({ state: STILL }),
         DropAsked: () => ({ state: STILL }),
-        ChatLeft: () => ({ state: STILL }),
+        TalkEnded: () => ({ state: STILL }),
         MicrophoneTaken: () => ({ state: STILL }),
         SendAsked: (asked, self) => ({
           ...sendingText(self, self.model.text.trim(), asked),
@@ -419,7 +422,7 @@ export const Composer = ComposerShape.build({
               }
             : {};
         },
-        ChatLeft: (_, { state: { talkId, words, draft } }) => ({
+        TalkEnded: (_, { state: { talkId, words, draft } }) => ({
           state: { _tag: 'Finishing', talkId, words, draft, next: KEEP },
         }),
         MicrophoneTaken: (
@@ -532,6 +535,20 @@ export const Composer = ComposerShape.build({
     },
   },
   children: {
+    asks: Actor.child(Asks, {
+      while: ({ props }) => props.chatId !== null,
+      props: (self) => ({
+        account: self.props.account,
+        connections: self.props.connections,
+        computer: self.props.computer,
+        apps: self.props.apps,
+        chatId: self.props.chatId ?? '',
+        title: titleNow(self),
+        asks: asksNow(self),
+        isShown: self.props.isShown,
+        hasMicrophone: self.props.hasMicrophone,
+      }),
+    }),
     model: Actor.child(ModelPicker, {
       while: ({ props }) => props.isShown,
       props: (self) => ({
@@ -565,6 +582,11 @@ export const Composer = ComposerShape.build({
 export const ComposerView = View.make(Composer, (self) => (
   <Body
     {...self}
+    asks={
+      self.children.asks === undefined ? null : (
+        <AsksView instance={self.children.asks} />
+      )
+    }
     modelPicker={
       self.children.model === undefined ? null : (
         <ModelPickerView instance={self.children.model} />

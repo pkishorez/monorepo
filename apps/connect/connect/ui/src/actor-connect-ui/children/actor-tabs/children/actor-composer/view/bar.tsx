@@ -2,10 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { ArrowUpIcon, CheckIcon, MicIcon, PlusIcon, XIcon } from 'lucide-react';
 import { motion } from 'motion/react';
-import { VoiceField } from '@kestack/web-platform/ui/blocks/voice-field';
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { cn, feedback } from '@kestack/web-platform/ui/foundations';
-import { useTalking } from '../../../../../view/shared/index.ts';
 import type { Face } from '../shared/index.ts';
 import { Field } from './field.tsx';
 import type { FileToSend } from '../../../../../../replica/index.ts';
@@ -14,21 +12,24 @@ import { Attached } from './files/attached.tsx';
 import type { OnFile } from './files/attached.tsx';
 import { Choose } from './files/choose.tsx';
 import { Coming, MainSurface, Part, useMoves } from './moving.tsx';
+import {
+  MAIN_CLASS,
+  Round,
+  SOFT_CLASS,
+  SURFACE_CLASS,
+  Wave,
+} from './shared/index.ts';
 import { TextBox } from './text-box.tsx';
 import { Words } from './words.tsx';
 
-const BOX_CLASS =
-  '@container/bar relative grid h-16 grid-cols-[minmax(0,1fr)_auto] overflow-clip rounded-[2rem] bg-foreground/5 inset-ring-(length:--hairline) inset-ring-foreground/10';
+const BOX_CLASS = cn(
+  SURFACE_CLASS,
+  '@container/bar relative grid h-16 grid-cols-[minmax(0,1fr)_auto]',
+);
 
 const HEIGHTS = { one: 4, two: 9.125, four: 12.375 } as const;
 
 const FILES_HEIGHT = 4.75;
-
-const SOFT_CLASS =
-  'bg-foreground/10 not-data-disabled:not-data-pending:hover:bg-foreground/15';
-
-const MAIN_CLASS =
-  'isolate bg-transparent not-data-disabled:not-data-pending:hover:bg-transparent';
 
 const PILL_CLASS =
   'h-12 shrink-0 gap-1.5 rounded-full px-5 text-control [&_svg]:size-5';
@@ -243,7 +244,7 @@ export function Bar({
               grows
               className="relative h-12 min-w-0 flex-1"
             >
-              <Dots talkId={talkId} />
+              <Wave talkId={talkId} />
             </Part>
           )}
           {!isWritten && !isHearing && (
@@ -316,51 +317,5 @@ export function Bar({
         </Coming>
       </div>
     </motion.div>
-  );
-}
-
-function Dots({ talkId }: { readonly talkId: string | null }) {
-  const { talk } = useTalking();
-  const mine = talkId !== null && talk?.talkId === talkId ? talk : null;
-  return (
-    <VoiceField
-      wave={mine?.wave ?? null}
-      ms={mine?.ms ?? 0}
-      isHearing={talkId !== null}
-      left={6}
-      right={6}
-    />
-  );
-}
-
-function Round({
-  label,
-  surface = null,
-  haptic = 'light',
-  onPress,
-  children,
-}: {
-  readonly label: string;
-  readonly surface?: ReactNode;
-  readonly haptic?: 'light' | 'firm' | 'none';
-  readonly onPress: (event: MouseEvent) => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <Button
-      type="button"
-      variant={surface === null ? 'ghost' : 'primary'}
-      size="icon"
-      haptic={haptic}
-      className={cn(
-        'size-12 shrink-0 rounded-full [&_svg]:size-5',
-        surface === null ? SOFT_CLASS : MAIN_CLASS,
-      )}
-      aria-label={label}
-      onClick={onPress}
-    >
-      {surface}
-      {children}
-    </Button>
   );
 }

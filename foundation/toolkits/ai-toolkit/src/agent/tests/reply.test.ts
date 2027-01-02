@@ -18,6 +18,13 @@ const SETUP = {
   mcp: { connect: { url: 'http://connect/mcp', headers: { key: 'k' } } },
 };
 
+const SIZE = { question: 'Which size?', options: [{ label: 'Small' }] };
+
+const COLOR = {
+  question: 'Which color?',
+  options: [{ label: 'Red' }, { label: 'Blue' }],
+};
+
 const partsOf = (events: ReadonlyArray<Event>): ReadonlyArray<Part> =>
   events.flatMap((event, id) =>
     event.type === 'record'
@@ -83,11 +90,14 @@ describe.each(['claude', 'opencode'] as const)(
             { server: 'connect', tool: 'add', args: { title: 'Tea' } },
             Effect.succeed({ text: 'No such App', isError: true }),
           );
-          heard.push(yield* speaker.asks('Which color?', ['Red', 'Blue']));
+          heard.push(yield* speaker.asks([COLOR, SIZE]));
           yield* speaker.says('Done');
         }),
       );
-      expect(heard).toEqual([{ prompt: 'Hello', ...SETUP }, 'Blue']);
+      expect(heard).toEqual([
+        { prompt: 'Hello', ...SETUP },
+        { 'Which color?': 'Blue' },
+      ]);
       const parts = partsOf(events);
       const texts = parts.flatMap((part) =>
         part.type === 'text' ? [part.text] : [],
@@ -108,12 +118,9 @@ describe.each(['claude', 'opencode'] as const)(
       await played(
         harness,
         (_, speaker) =>
-          Effect.map(
-            speaker.asks('Which color?', ['Red', 'Blue']),
-            (chosen) => {
-              heard.push(chosen);
-            },
-          ),
+          Effect.map(speaker.asks([COLOR]), (chosen) => {
+            heard.push(chosen);
+          }),
         'skip',
       );
       expect(heard).toEqual([null]);

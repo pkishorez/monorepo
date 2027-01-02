@@ -31,6 +31,7 @@ import {
   todosAgain,
   todosRefused,
   train,
+  trip,
   twoTodos,
   usedUpReport,
   week,
@@ -51,6 +52,15 @@ import { forgets, oatMilk, remembersAgain } from './memories.ts';
 import { leavesForComputers, returnsByPill } from './moving.ts';
 import { lisbon, manyChats, noChats } from './openings.ts';
 import {
+  answersInWords,
+  answersMissed,
+  makesSmall,
+  passesOne,
+  picks,
+  sendsAll,
+  skips,
+} from './questions.ts';
+import {
   goesToLatest,
   goesToNewReply,
   opensAtEnd,
@@ -60,17 +70,14 @@ import {
 } from './reading.ts';
 import { addsTodos } from './settings.ts';
 import {
-  answersInWords,
   asks,
   copies,
   leaves,
   leavesItWriting,
   opens,
-  picks,
   readsOn,
   says,
   saysMeanwhile,
-  skips,
   startsReading,
   stopsUnread,
 } from './talking.ts';
@@ -170,6 +177,12 @@ export const assistantChat = Flow.group('Assistant chat', {
     leaves(lunch),
     asks(seat),
     skips(seat),
+    leaves(seat),
+    asks(trip),
+    passesOne,
+    answersMissed,
+    makesSmall,
+    sendsAll,
   ]),
   scrolling: Flow.happy('6. Scrolling: up, down, and while it writes', [
     manyChats,

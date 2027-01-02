@@ -396,8 +396,8 @@ describe('a chat', () => {
       }),
     ));
 
-  it('waits for the answer to its question', () =>
-    connect(({ ui, pressAgents, start, drawn, is }) =>
+  it('waits for the answer to its question, and asks it no more once that is taken', () =>
+    connect(({ ui, pressAgents, start, drawn, seen, is }) =>
       Effect.gen(function* () {
         yield* pressAgents('AskFirst');
         yield* start('Paint it');
@@ -407,13 +407,22 @@ describe('a chat', () => {
         );
         const item = asked.items.find(({ type }) => type === 'question');
         if (item?.type !== 'question') throw new Error('Nothing was asked');
+        const { request } = item.question;
+        const asks = Effect.map(
+          seen(() => true),
+          ([chat]) => chat?.asks,
+        );
+        expect(yield* asks).toEqual([
+          { _tag: 'Question', askId: request, question: item.question },
+        ]);
         const [color] = item.question.items;
         const [red] = color?.choices ?? [];
         yield* ui['Chats.Answer']({
           chatId: 'todos',
-          request: item.question.request,
+          request,
           reply: { [color?.id ?? '']: { choices: [red?.id ?? ''] } },
         });
+        expect(yield* asks).toEqual([]);
         const chat = yield* drawn(ends(1));
         expect(lines(chat).join(' ')).toContain('You chose Red. You said: ');
         yield* ui['Chats.Answer']({

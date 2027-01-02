@@ -15,8 +15,6 @@ type Writing = 'text' | 'reasoning';
 
 const SERVER = /^mcp-[0-9a-f]{8}-(.+)$/;
 
-const ANSWER = 'answer';
-
 const isAllowed = (
   name: string,
   permissions: SessionOptions['permissions'],
@@ -104,27 +102,31 @@ export const makeSpeaker = (
             });
         return used;
       }),
-    asks: (question, options) =>
+    asks: (questions) =>
       Effect.gen(function* () {
         yield* finish;
         const answer = yield* ask({
-          title: question,
-          fields: [
-            {
-              key: ANSWER,
-              title: question,
-              type: 'string',
-              required: true,
-              options: options.map((label) => ({ value: label, label })),
-              custom: true,
-            },
-          ],
+          title: questions.map(({ question }) => question).join(', '),
+          fields: questions.map(({ question, options, isMany = false }) => ({
+            key: question,
+            title: question,
+            type: isMany ? 'multiselect' : 'string',
+            required: true,
+            options: options.map(({ label, description }) => ({
+              value: label,
+              label,
+              description,
+            })),
+            custom: true,
+          })),
         });
-        const chosen =
-          answer !== null && 'answer' in answer
-            ? answer.answer[ANSWER]
-            : undefined;
-        return typeof chosen === 'string' ? chosen : null;
+        if (answer === null || !('answer' in answer)) return null;
+        return Object.fromEntries(
+          Object.entries(answer.answer).map(([question, chosen]) => [
+            question,
+            [chosen].flat().join(', '),
+          ]),
+        );
       }),
     plays: (name) => Effect.andThen(finish, play(name)),
   };

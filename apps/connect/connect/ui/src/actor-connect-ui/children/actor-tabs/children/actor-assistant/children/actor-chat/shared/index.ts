@@ -8,7 +8,7 @@ export {
   withLoaded,
   withWanted,
 } from './files.ts';
-export { linesOf, linesOfAgent, nameOf, timeKnown } from './lines.ts';
+export { linesOf, linesOfAgent, timeKnown } from './lines.ts';
 export {
   cardSeen,
   enlargedCard,

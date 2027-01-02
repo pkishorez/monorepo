@@ -3,6 +3,7 @@ export {
   EventSchema,
   MessageSchema,
   PROJECTION,
+  QuestionSchema,
   RecordSchema,
   ReplySchema,
   SessionSchema,

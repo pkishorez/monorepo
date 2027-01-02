@@ -3,9 +3,12 @@ import { Word } from '@kestack/plugin-voice';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
+  AddAskedApp,
+  AnswerAsk,
   ChangeChat,
   ChatSettings,
   Computer,
+  DecideAsk,
   KnownAgents,
   KnownChats,
   FilesToSend,
@@ -123,6 +126,9 @@ export const ComposerShape = Actor.define('Composer', {
       SendToChat,
       ChangeChat,
       UseApps,
+      AnswerAsk,
+      DecideAsk,
+      AddAskedApp,
       KnownFavourites,
       SaveFavourite,
       RemoveFavourite,
@@ -264,7 +270,7 @@ export const ComposerShape = Actor.define('Composer', {
     NotSent,
     Changed: {},
     NotChanged: { why: Why },
-    ChatLeft: {},
+    TalkEnded: {},
     NoticeGone: {
       which: Schema.Literals([
         'ThrownAway',

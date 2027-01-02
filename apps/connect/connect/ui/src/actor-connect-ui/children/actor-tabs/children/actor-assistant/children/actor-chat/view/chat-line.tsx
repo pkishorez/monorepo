@@ -12,16 +12,16 @@ import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { cn } from '@kestack/web-platform/ui/foundations';
+import { about } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { cardSeen, placeWith, shownFrom, timeKnown } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
-import { Asked } from './asked.tsx';
-import type { Picked } from './asked.tsx';
+import { Answers } from './answers.tsx';
 import { Live } from './cards/live.tsx';
 import { Shown } from './cards/shown.tsx';
 import { Files } from './said/files.tsx';
 import { Waiting } from './said/waiting.tsx';
-import { Ask, OwnToolCard } from './own-tools.tsx';
+import { OwnToolCard } from './own-tools.tsx';
 import { drawFile, StepPictures } from './files.tsx';
 
 function StoppedLine({ agent }: { readonly agent: string }) {
@@ -38,8 +38,6 @@ export function ChatLine({
   self,
   isHere,
   within,
-  picked,
-  onPick,
 }: {
   readonly line: Line;
   readonly self: Pick<
@@ -48,10 +46,8 @@ export function ChatLine({
   >;
   readonly isHere: boolean;
   readonly within: ReadonlyArray<string>;
-  readonly picked: Readonly<Record<string, Picked>>;
-  readonly onPick: (request: string, picked: Picked) => void;
 }) {
-  const { props, model, send } = self;
+  const { props, send } = self;
   const agent = props.agent?.name ?? 'the agent';
   switch (line.kind) {
     case 'Said':
@@ -180,36 +176,13 @@ export function ChatLine({
     case 'Asked':
       return (
         <Message from="reply">
-          <Asked
+          <Answers
             item={line.item}
-            isOff={
-              !isHere || model.answered.includes(line.item.question.request)
-            }
-            picked={picked[line.item.question.request] ?? {}}
-            onPick={(picks) => onPick(line.item.question.request, picks)}
-            onAnswer={(reply) =>
-              send({
-                _tag: 'AnswerAsked',
-                request: line.item.question.request,
-                reply,
-              })
-            }
-          />
-        </Message>
-      );
-    case 'Ask':
-      return (
-        <Message from="reply">
-          <Ask
-            ask={line.ask}
-            self={self}
-            onDecide={(isYes) =>
-              send({
-                _tag: 'DecideAsked',
-                askId: line.ask.askId,
-                isYes,
-              })
-            }
+            about={about.answer(
+              props.computer.computerId,
+              props.chatId,
+              line.item.question.request,
+            )}
           />
         </Message>
       );

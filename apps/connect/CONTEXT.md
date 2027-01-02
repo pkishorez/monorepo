@@ -122,7 +122,7 @@ A model the User starred: on one Computer, of one account, with how it thinks. C
 _Avoid_: preset, bookmark, pinned model
 
 **Ask**:
-What a chat waits for a yes or no to: deleting something, or doing something later.
+What a chat waits for the User to say: an answer to its agent's questions, or a yes or no to delete something or to add an App. It takes the Composer's place until it is answered.
 _Avoid_: permission, approval, confirmation
 
 **Card**:

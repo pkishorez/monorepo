@@ -137,3 +137,8 @@ export const noneSignedIn = (
 ) =>
   agents.some(isSignedOut) &&
   !agents.some(({ status }) => status === null || status._tag === 'Ready');
+
+export const appName = (
+  apps: ReadonlyArray<Pick<YourApp, 'id' | 'name'>>,
+  app: string,
+) => apps.find(({ id }) => id === app)?.name ?? app;

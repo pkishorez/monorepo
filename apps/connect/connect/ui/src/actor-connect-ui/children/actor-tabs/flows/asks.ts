@@ -28,6 +28,11 @@ export interface Question<Choice extends string = never> extends Ask {
   readonly replies: Readonly<Record<Choice | 'skipped', string>>;
 }
 
+const question = (text: string, ...labels: ReadonlyArray<string>) => ({
+  question: text,
+  options: labels.map((label) => ({ label })),
+});
+
 const day = (at: number) =>
   `On day ${at} you walk a little further than the day before, and rest where the view is good.`;
 
@@ -268,7 +273,7 @@ export const train: Lasting & Question<'Morning' | 'Evening'> = {
     { says: 'I look for trains to Oslo.' },
     { runs: 'trains --to Oslo', prints: 'Morning, Evening' },
     { runs: 'seats --free', prints: 'Morning, Evening' },
-    { asks: 'Which train suits you?', options: ['Morning', 'Evening'] },
+    { asks: [question('Which train suits you?', 'Morning', 'Evening')] },
     { says: 'The one at 08:12 is yours.', when: 'Morning' },
     { says: 'The one at 19:40 is yours.', when: 'Evening' },
     { says: 'Then I leave it for now.', when: 'skipped' },
@@ -287,8 +292,9 @@ export const cleanUp: Question<'Delete them' | 'Keep them'> = {
   answer: [
     { runs: 'ls ~/Downloads', prints: 'three installers' },
     {
-      asks: 'May I delete 3 old installers?',
-      options: ['Delete them', 'Keep them'],
+      asks: [
+        question('May I delete 3 old installers?', 'Delete them', 'Keep them'),
+      ],
     },
     { runs: 'rm ~/Downloads/*.dmg', when: 'Delete them' },
     { says: 'They are gone, and 2 GB is free.', when: 'Delete them' },
@@ -307,7 +313,7 @@ export const seat: Question<'Window' | 'Aisle'> = {
   prompt: 'Find me a seat',
   about: 'It asks where you like to sit',
   answer: [
-    { asks: 'Where do you like to sit?', options: ['Window', 'Aisle'] },
+    { asks: [question('Where do you like to sit?', 'Window', 'Aisle')] },
     { says: 'By the window it is.', when: 'Window' },
     { says: 'On the aisle it is.', when: 'Aisle' },
     { says: 'I take any seat that is free.', when: 'skipped' },
@@ -325,7 +331,7 @@ export const lunch: Question<'Soup' | 'Bread' | 'Something cold, with lemon'> =
     prompt: 'Order my lunch',
     about: 'It asks, and you answer in your own words',
     answer: [
-      { asks: 'What would you like?', options: ['Soup', 'Bread'] },
+      { asks: [question('What would you like?', 'Soup', 'Bread')] },
       { says: 'Soup is on its way.', when: 'Soup' },
       { says: 'Bread is on its way.', when: 'Bread' },
       {
@@ -342,6 +348,44 @@ export const lunch: Question<'Soup' | 'Bread' | 'Something cold, with lemon'> =
       skipped: 'No lunch today, then.',
     },
   };
+
+export const trip: Question<'all' | 'some'> = {
+  prompt: 'Plan a weekend away',
+  about: 'It asks three things at once',
+  answer: [
+    {
+      asks: [
+        {
+          question: 'Where do you want to go?',
+          options: [
+            { label: 'By the sea', description: 'Two hours, and a beach' },
+            { label: 'In the mountains', description: 'Four hours, and snow' },
+          ],
+        },
+        {
+          ...question('What do you like to do?', 'Walk', 'Swim', 'Eat well'),
+          isMany: true,
+        },
+        question('How do you travel?', 'By train', 'By car'),
+      ],
+    },
+    {
+      says: 'The train at nine, long walks and a good table.',
+      when: 'By the sea, Walk, Eat well, By train',
+    },
+    {
+      says: 'The train at nine, and the rest is open.',
+      when: 'By the sea, By train',
+    },
+    { says: 'Then I surprise you.', when: 'skipped' },
+  ],
+  ends: 'Where do you want to go?',
+  replies: {
+    all: 'The train at nine, long walks and a good table.',
+    some: 'The train at nine, and the rest is open.',
+    skipped: 'Then I surprise you.',
+  },
+};
 
 const showsTodos = (prompt: string, count: number): Ask => ({
   prompt,

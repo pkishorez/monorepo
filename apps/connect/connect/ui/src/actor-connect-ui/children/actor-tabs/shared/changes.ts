@@ -39,6 +39,8 @@ export const about = {
   favourite: ({ computerId, agentId, model }: Which) =>
     `favourite/${computerId}/${agentId}/${model}`,
   chat: (computer: string, chat: string) => `chat/${computer}/${chat}`,
+  answer: (computer: string, chat: string, ask: string) =>
+    `answer/${computer}/${chat}/${ask}`,
   memory: (computer: string, memory: string) => `memory/${computer}/${memory}`,
 };
 
@@ -118,6 +120,16 @@ const describe = (change: Change) => {
         about: about.chat(change.args.computer, change.args.chatId),
         on: change.args.computer,
         tried: triedInChat(change),
+      };
+    case 'AnswerAsk':
+      return {
+        about: about.answer(
+          change.args.computer,
+          change.args.chatId,
+          change.args.askId,
+        ),
+        on: change.args.computer,
+        tried: change.args.reply === null ? 'Skip it' : 'Answer it',
       };
     case 'RestoreChat':
       return {

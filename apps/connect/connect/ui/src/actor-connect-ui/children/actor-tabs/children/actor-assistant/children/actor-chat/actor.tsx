@@ -1,27 +1,20 @@
 import { View } from '@kestack/kabuki/react';
 import {
-  AddAskedApp,
-  DecideAsk,
   FilesToSend,
   KnownFilesToSend,
   KnownUploadProgress,
   MessagesOfChat,
   MessagesToSend,
+  SentAnswers,
   SentMessages,
 } from '../../../../../../../replica/index.ts';
 import {
   filesToSendSeen,
   onComputer,
+  stopChat,
   there,
 } from '../../../../shared/index.ts';
-import {
-  answerChat,
-  askLinks,
-  endLinks,
-  findFile,
-  showCard,
-  stopChat,
-} from './effects.ts';
+import { askLinks, endLinks, findFile, showCard } from './effects.ts';
 import { ChatShape } from './shape.ts';
 import {
   filesToAsk,
@@ -38,17 +31,10 @@ import {
 } from './shared/index.ts';
 import { Body } from './view/index.ts';
 
-const CHANGED = {
-  done: () => ({ _tag: 'Changed' }) as const,
-  failed: ({ message }: { readonly message: string }) =>
-    ({ _tag: 'NotChanged', why: message }) as const,
-};
-
 export const Chat = ChatShape.build({
   init: () => ({
     model: {
       pinned: null,
-      answered: [],
       refused: null,
       enlarged: null,
       whyOpen: null,
@@ -64,6 +50,7 @@ export const Chat = ChatShape.build({
       computer: props.computer.computerId,
       chat: props.chatId,
     })),
+    answers: SentAnswers.read(),
     files: KnownFilesToSend.read(({ props }) => onComputer(props)),
     progress: KnownUploadProgress.read(({ props }) => onComputer(props)),
   },
@@ -72,55 +59,6 @@ export const Chat = ChatShape.build({
     Sent: ({ promptId }, self) => ({
       model: { refused: null, pinned: promptSent(self, promptId) },
     }),
-    AnswerAsked: ({ request, reply }, { props, model }) => {
-      const at = there(props);
-      return at === null || model.answered.includes(request)
-        ? {}
-        : {
-            model: {
-              refused: null,
-              answered: [...model.answered, request],
-            },
-            command: answerChat({
-              address: at.address,
-              key: at.key,
-              chatId: props.chatId,
-              request,
-              reply,
-            }),
-          };
-    },
-    Answered: () => ({}),
-    NotAnswered: ({ request, why }, { model }) => ({
-      model: {
-        refused: why,
-        answered: model.answered.filter((one) => one !== request),
-      },
-    }),
-    DecideAsked: ({ askId, isYes }, { props }) => {
-      const ask = props.chat?.asks.find((one) => one.askId === askId);
-      if (ask === undefined) return {};
-      const which = { chatId: props.chatId, askId };
-      const model = { refused: null };
-      if (!isYes || ask._tag !== 'AddApp')
-        return {
-          model,
-          command: DecideAsk.run(
-            { ...onComputer(props), ...which, isYes },
-            CHANGED,
-          ),
-        };
-      const at = there(props);
-      if (at === null) return {};
-      const { app, folder, isNew } = ask;
-      return {
-        model,
-        command: AddAskedApp.run(
-          { ...at, ...which, app, folder, isNew },
-          CHANGED,
-        ),
-      };
-    },
     WhyOpened: ({ changeId }) => ({ model: { whyOpen: changeId } }),
     WhyClosed: () => ({ model: { whyOpen: null } }),
     TryAgainAsked: (_, { model: { whyOpen } }) =>

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { EllipsisIcon, SquareIcon } from 'lucide-react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Writing } from '@kestack/web-platform/ui/blocks/chat';
@@ -42,7 +42,6 @@ import {
   openWhy,
 } from '../shared/index.ts';
 import { Agents } from './agents.tsx';
-import type { Picked } from './asked.tsx';
 import { Enlarged } from './cards/live.tsx';
 import { Conversation, LoadingLines } from './conversation.tsx';
 import { FilesShown } from './files.tsx';
@@ -53,17 +52,11 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const { root, state, model, props, data, send } = self;
   const { chat, computer, isComing } = props;
   const [isNaming, setNaming] = useState(false);
-  const [picked, setPicked] = useState<Readonly<Record<string, Picked>>>({});
   const read = data.messages.value;
   const lines = linesIn(self);
   const isHere = reachOf(props) !== null;
   const away = awayLine(props.connections, computer);
-  const onPick = useCallback(
-    (request: string, picks: Picked) =>
-      setPicked((before) => ({ ...before, [request]: picks })),
-    [],
-  );
-  const talk = { self, isHere, picked, onPick };
+  const talk = { self, isHere };
   const title = chat?.title ?? 'Chat';
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (

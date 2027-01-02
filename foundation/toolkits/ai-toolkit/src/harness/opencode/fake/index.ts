@@ -28,4 +28,11 @@ export interface Options extends FakeOptions {
   readonly linger?: Duration.Input;
   readonly defaults?: Defaults;
 }
-export type { Asked, Reply, Speaker, Use, Used } from '../../shared/index.ts';
+export type {
+  Asked,
+  Asking,
+  Reply,
+  Speaker,
+  Use,
+  Used,
+} from '../../shared/index.ts';

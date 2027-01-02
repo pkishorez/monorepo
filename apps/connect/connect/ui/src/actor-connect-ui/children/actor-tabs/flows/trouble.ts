@@ -23,13 +23,17 @@ const { label, text } = Locator;
 
 const lines = [macbook.address, macbook.launcher].map((host) => ({ host }));
 
-const away = `${macbook.name} is away`;
+export const away = text(`${macbook.name} is away`);
+
+export const cutsLine = lines.map((line) => net.do.Cut(line));
+
+export const restoresLine = lines.map((line) => net.do.Restore(line));
 
 export const lineDrops = (chat: Chat) =>
   whileWriting(chat).step(`The line to ${macbook.name} drops`, {
-    do: lines.map((line) => net.do.Cut(line)),
+    do: cutsLine,
     to: inChat(chat),
-    see: [text(away), button('Send reply').absent()],
+    see: [away, button('Send reply').absent()],
     gives: [facts.noLine],
   });
 
@@ -74,8 +78,8 @@ export const sendsItAgain = (ask: Ask, { to: chat }: { readonly to: Chat }) =>
 
 export const lineIsBack = (chat: Chat) =>
   inChat(chat).step(`The line to ${macbook.name} is back`, {
-    do: lines.map((line) => net.do.Restore(line)),
-    see: [text(away).absent()],
+    do: restoresLine,
+    see: [away.absent()],
     ends: [facts.noLine],
   });
 
@@ -84,8 +88,8 @@ const inQueue = text('In queue');
 export const saysAndStartsAway = (more: Ask, chat: Chat, next: Ask) =>
   inChat(chat).step(`The line drops, and you say more and start another chat`, {
     do: [
-      ...lines.map((line) => net.do.Cut(line)),
-      Act.waitFor(text(away)),
+      ...cutsLine,
+      Act.waitFor(away),
       Act.type(label('Reply'), more.prompt),
       press('Send reply'),
       Act.waitFor(inQueue),
@@ -95,7 +99,7 @@ export const saysAndStartsAway = (more: Ask, chat: Chat, next: Ask) =>
       press('Start a chat'),
     ],
     to: inChat(next),
-    see: [inQueue, text(away)],
+    see: [inQueue, away],
     gives: [facts.noLine, facts.said(more, chat), facts.chat(next)],
   });
 
@@ -105,13 +109,13 @@ export const bothAreSent = (more: Ask, chat: Chat, next: Ask) =>
       ...[more, next].map(({ answer }) =>
         onMacbook(accounts.do.Answer({ parts: answer })),
       ),
-      ...lines.map((line) => net.do.Restore(line)),
+      ...restoresLine,
       Act.waitFor(text(next.ends)),
       goesBack,
       Act.click(text(chat.prompt)),
     ],
     to: inChat(chat),
-    see: [text(more.ends), inQueue.absent(), text(away).absent()],
+    see: [text(more.ends), inQueue.absent(), away.absent()],
     needs: [facts.said(more, chat), facts.chat(next)],
     ends: [facts.noLine],
   });
@@ -120,14 +124,14 @@ export const computerTurnsOff = (chat: Chat) =>
   whileWriting(chat).step(`${macbook.name} is turned off`, {
     do: [onMacbook(macbook.power.do.TurnOff())],
     to: inChat(chat),
-    see: [text(away), button('Send reply').absent()],
+    see: [away, button('Send reply').absent()],
     gives: [facts.noPower],
   });
 
 export const computerTurnsOn = (chat: Chat) =>
   inChat(chat).step(`${macbook.name} is turned on again`, {
     do: [onMacbook(macbook.power.do.TurnOn())],
-    see: [text('Connect restarted before this was done.'), text(away).absent()],
+    see: [text('Connect restarted before this was done.'), away.absent()],
     ends: [facts.noPower, facts.busy(chat)],
   });
 

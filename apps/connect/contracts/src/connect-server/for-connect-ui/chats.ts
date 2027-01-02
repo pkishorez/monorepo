@@ -1,6 +1,10 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { MessageSchema, ReplySchema } from '@kestack/ai-toolkit/projection';
+import {
+  MessageSchema,
+  QuestionSchema,
+  ReplySchema,
+} from '@kestack/ai-toolkit/projection';
 import { AppAbout } from '../../../connect/app.ts';
 import { ChatFile } from './chat-file.ts';
 import { ChatLink } from './chat-link.ts';
@@ -19,6 +23,7 @@ export const ChatStatus = Schema.Literals(['Resting', 'Working', 'Waiting']);
 const AskId = { askId: Schema.String };
 
 export const ChatAsk = Schema.TaggedUnion({
+  Question: { ...AskId, question: QuestionSchema },
   Delete: {
     ...AskId,
     app: Schema.String,

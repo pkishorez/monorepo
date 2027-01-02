@@ -211,7 +211,7 @@ describe('Composer', () => {
     { _tag: 'DropAsked' },
     { _tag: 'AcceptAsked' },
     { _tag: 'MicrophoneTaken' },
-    { _tag: 'ChatLeft' },
+    { _tag: 'TalkEnded' },
   ] as const)('lets go of a microphone that is starting on $_tag', (ending) => {
     const s = start();
     s.send({ _tag: 'Typed', text: 'Please' });
@@ -257,7 +257,7 @@ describe('Composer', () => {
 
   it('ends the recording and keeps its words when its chat is gone', () => {
     const s = talking(start('a-chat'));
-    s.send({ _tag: 'ChatLeft' });
+    s.send({ _tag: 'TalkEnded' });
     expect(s.state).toMatchObject({
       _tag: 'Finishing',
       next: { _tag: 'Keep' },

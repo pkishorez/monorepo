@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Chat as Talk, ChatItem } from '@kestack/ai-toolkit/projection';
+import type {
+  Chat as Talk,
+  ChatItem,
+  Reply,
+} from '@kestack/ai-toolkit/projection';
 import { Story } from '@kestack/kabuki/fake';
 import type {
   AgentSeen,
@@ -99,21 +103,11 @@ const props = (
   memories: [],
 });
 
-const DELETE = {
-  _tag: 'Delete',
-  askId: 'delete',
-  app: 'todos',
-  computer: null,
-  question: 'Delete Milk?',
-} as const;
-
 const start = (...given: Parameters<typeof props>) =>
   Story.start(Chat, { props: props(...given) });
 
 const commands = (s: ReturnType<typeof start>) =>
   s.running.map(({ name }) => name);
-
-const RED = { color: { choices: ['red'] } };
 
 const FAILED: Unsent = {
   changeId: 'a-change',
@@ -174,36 +168,6 @@ describe('Chat', () => {
     expect(s.state).toEqual({ _tag: 'Stopping' });
     s.resolve('stopChat', { _tag: 'Stopped' });
     expect(s.state).toEqual({ _tag: 'Still' });
-  });
-
-  it('answers a question once, and again only when that failed', () => {
-    const s = start(chat('Waiting'));
-    const answer = { _tag: 'AnswerAsked', request: 'q', reply: RED } as const;
-    s.send(answer).send(answer);
-    expect(commands(s).filter((name) => name === 'answerChat')).toHaveLength(1);
-    s.resolve('answerChat', {
-      _tag: 'NotAnswered',
-      request: 'q',
-      why: 'No answer',
-    });
-    expect(s.model).toMatchObject({ answered: [], refused: 'No answer' });
-    s.send(answer).expectRunning('answerChat');
-  });
-
-  it('decides only what is asked now, and says when that failed', () => {
-    const ask = DELETE;
-    const yes = {
-      _tag: 'DecideAsked',
-      askId: 'delete',
-      isYes: true,
-    } as const;
-    const before = start(chat('Working'));
-    before.send(yes);
-    expect(commands(before)).not.toContain('DecideAsk.run');
-    const s = start({ ...chat('Waiting'), asks: [ask] });
-    s.send(yes).expectRunning('DecideAsk.run');
-    s.send({ _tag: 'NotChanged', why: 'No room' });
-    expect(s.model.refused).toBe('No room');
   });
 
   it.each([
@@ -646,11 +610,34 @@ describe('what a chat shows', () => {
     ]);
   });
 
-  it('ends with what waits for a yes or no, and says nothing is being done', () => {
-    const ask = DELETE;
-    expect(
-      lines([prompt('p', 'Go')], { status: 'Waiting', asks: [ask] }).at(-1),
-    ).toEqual({ key: 'ask/delete', kind: 'Ask', ask });
+  it('shows a question once it has an answer, on its way or taken, and not while it waits', () => {
+    const reply = { color: { choices: ['red'] } };
+    const asked = (status: 'open' | 'answered'): ChatItem => ({
+      ...at('q'),
+      type: 'question',
+      question: {
+        type: 'question',
+        request: 'q',
+        kind: 'question',
+        title: 'Which color?',
+        items: [],
+      },
+      status,
+      ...(status === 'answered' && { reply }),
+    });
+    const shown = (item: ChatItem, answers: ReadonlyMap<string, Reply>) =>
+      linesOf(
+        { items: [item], agents: {} },
+        chat(answers.size === 0 ? 'Waiting' : 'Working'),
+        [],
+        new Map(),
+        new Map(),
+        answers,
+      );
+    expect(shown(asked('open'), new Map())).toEqual([]);
+    const sent = shown(asked('open'), new Map([['q', reply]]));
+    expect(sent).toMatchObject([{ kind: 'Asked', item: { reply } }]);
+    expect(shown(asked('answered'), new Map())).toEqual(sent);
   });
 
   it('shows what was just asked before the agent has it, once, under one key', () => {

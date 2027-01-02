@@ -7,6 +7,7 @@ import {
   Schema,
   Stream,
 } from 'effect';
+import { ReplySchema } from '@kestack/ai-toolkit/projection';
 import { Replica, ReplicaOffline, Sync } from '@kestack/replica-toolkit';
 import {
   Apps,
@@ -825,6 +826,24 @@ const withoutAsk =
     if (chat.asks.length === 0) chat.status = 'Working';
   };
 
+export const AnswerAsk = Replica.mutation('AnswerAsk', {
+  queue: lineTo,
+  requires: { chats: Chats, computers: KnownComputers },
+  args: Schema.Struct({
+    ...OneChat,
+    askId: Schema.String,
+    reply: ReplySchema,
+  }),
+  error: NotDone,
+  optimistic: ({ account, computer, chatId, askId }, { chats }) => {
+    chats.at({ account, computer }).update(chatId, withoutAsk(askId));
+  },
+  run: ({ chatId, askId, reply, ...line }) =>
+    onceThere(line, ({ chats }, at) => chats.answer(at, chatId, askId, reply)),
+});
+
+export const SentAnswers = Replica.transactions([AnswerAsk]);
+
 export const DecideAsk = Replica.mutation('DecideAsk', {
   queue: lineTo,
   requires: { chats: Chats, computers: KnownComputers },
@@ -989,6 +1008,7 @@ const CHANGES = [
   RemoveAgent,
   ChangeChat,
   UseApps,
+  AnswerAsk,
   DecideAsk,
   RenameChat,
   RemoveChat,

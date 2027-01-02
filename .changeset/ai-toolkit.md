@@ -22,9 +22,10 @@
 - `makeClaude` takes `env`: what Claude Code runs with, on top of the env of the program that starts it. A name set to `undefined` is left out.
 - An MCP server with a `url` in `setup.mcp` takes a `callTimeout`: how long the harness waits for one of its tools.
 - `model` takes a `speed`, and each model in a `status` lists its `speeds`, such as Claude's Fast mode.
-- `makeClaude` and `makeOpenCode` of `harness/*/fake` take a `reply`: a program that says words, uses tools, asks questions and fails, told in that harness's own messages. So an app's Fake can run the real `makeAgent`. They wait on Effect's clock, so a test can move it.
+- `makeClaude` and `makeOpenCode` of `harness/*/fake` take a `reply`: a program that says words, uses tools, asks several questions at once and fails, told in that harness's own messages. So an app's Fake can run the real `makeAgent`. They wait on Effect's clock, so a test can move it.
 - OpenCode's Messages have the pictures a tool gave back and the ones a prompt came with, as Claude's do.
 - Each of a chat's `agents` says when it last `began`, when it `ended`, and the `error` it failed with. A tool's call says when it `ended`.
+- `QuestionSchema` is exported from `projection`.
 
 **Patch**
 

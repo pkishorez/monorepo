@@ -17,7 +17,9 @@ closed on every device.
 - **Away, its chats can be read**, from the copy on the device. What you say then, in a
   chat or to start one, and what you change, such as a chat's name or its
   model, waits as “In queue” on the device, and is sent in order once the Computer is
-  back. Only answering a question, a sign-in and stopping it need the Computer.
+  back. An answer to a question waits the same way, and is dropped without a word when
+  the chat no longer waits for it. Only adding an App, a sign-in and stopping it need the
+  Computer.
 
 ## A chat
 
@@ -85,16 +87,21 @@ User's.
 
 ### What waits for the User
 
-Two things, each an **ask** the Assistant's Actor holds and never keeps on disk. The
-agent's call stays open until the User answers on any device, and the chat is **Waiting**.
+Three things, each an **ask**. The agent's call stays open until the User answers on any
+device, and the chat is **Waiting**. An ask takes the place of the message box, one at a
+time, and what was typed there is kept behind it.
 
+- **The questions of its agent**, asked together and shown one by one. Any may be passed
+  over: what has no answer is skipped. Once sent, each question and its answer stay in the
+  chat as a card.
 - **Anything an App calls a delete.** The agent writes the question itself, in
   `askFirst`, which every such tool must be given. Calls with the same question are
   asked once.
-- **Adding a Local App.** The card is the one **From a folder** ends in: its name, its folder and
+- **Adding a Local App.** It shows what **From a folder** ends in: its name, its folder and
   its Computer. Nothing is written before the yes, and after a no there is no trace.
 
-An ask goes with the call that waits for it: when the chat is stopped, the agent stops
+The Assistant's Actor holds the last two, and never keeps them on disk; the questions are
+the agent's session's. An ask goes with the call that waits for it: when the chat is stopped, the agent stops
 waiting or Connect restarts, nothing was done.
 
 This covers the Apps of Connect. An agent also has the User's files and terminal,
@@ -119,7 +126,8 @@ What keeps the parts together:
 
 - **Its name** goes in `OWN_TOOLS`, in the contracts. The chat does not build while it lacks
   one of them, and a test fails when the server offers any others.
-- **Its card and its question** do not build until the chat draws them.
+- **Its card** does not build until the chat draws it, nor **its question** until the
+  Composer's Asks do.
 - **Each button of them** needs a Flow, in the Tabs' `flows/`: nothing else presses it.
   The agent there can say how its tool went, with `when: 'done'` and `when: 'refused'`.
 

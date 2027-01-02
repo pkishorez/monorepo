@@ -198,7 +198,7 @@ export const connectServerLayer = Layer.effect(ConnectServer)(
         stop: (at, chatId) =>
           asked(at, TO_FINISH, (server) => server['Chats.Stop']({ chatId })),
         answer: (at, chatId, request, reply) =>
-          asked(at, TO_READ, (server) =>
+          asked(at, TO_FINISH, (server) =>
             server['Chats.Answer']({ chatId, request, reply }),
           ),
         change: (at, chatId, settings) =>

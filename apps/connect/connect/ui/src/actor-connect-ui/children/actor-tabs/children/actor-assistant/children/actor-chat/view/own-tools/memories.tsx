@@ -1,8 +1,8 @@
 import { Button } from '@kestack/web-platform/ui/components/button';
 import { about } from '../../../../../../shared/index.ts';
 import { SavingMark } from '../../../../../../view/shared/index.ts';
-import { Card } from '../cards/card.tsx';
-import type { CardProps } from '../cards/props.ts';
+import { Card } from './card.tsx';
+import type { CardProps } from './props.ts';
 
 export function Remembered({
   card: {
