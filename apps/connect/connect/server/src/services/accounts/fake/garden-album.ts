@@ -24,11 +24,17 @@ const told = (
 const uses = (agent: string | null, id: string, name: string, input: object) =>
   told('assistant', agent, { type: 'tool_use', id, name, input });
 
-const gets = (agent: string | null, id: string, content: object) =>
+const gets = (
+  agent: string | null,
+  id: string,
+  content: object,
+  isError = false,
+) =>
   told('user', agent, {
     type: 'tool_result',
     tool_use_id: id,
     content: [content],
+    is_error: isError,
   });
 
 const words = (text: string) => ({ type: 'text', text });
@@ -77,4 +83,20 @@ const ends: Recording = {
   ],
 };
 
-export const gardenAlbum = [begins, ends];
+const PRINTS = 'prints-album';
+
+const NO_PAPER = 'The printer has no paper.';
+
+const fails: Recording = {
+  name: 'garden-album-not-printed',
+  entries: [
+    asks(null, PRINTS, 'Print the album'),
+    A_MOMENT,
+    uses(PRINTS, 'sends-to-printer', 'Bash', { command: 'lp album.pdf' }),
+    A_MOMENT,
+    gets(PRINTS, 'sends-to-printer', words(NO_PAPER), true),
+    gets(null, PRINTS, words(NO_PAPER), true),
+  ],
+};
+
+export const gardenAlbum = [begins, ends, fails];

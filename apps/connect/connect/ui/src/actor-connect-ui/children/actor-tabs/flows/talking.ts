@@ -181,6 +181,28 @@ export const picks = <Choice extends string>(
     ends: [facts.question(question)],
   });
 
+export const answersInWords = <Choice extends string>(
+  question: Question<Choice>,
+  words: NoInfer<Choice>,
+) =>
+  inChat(question).step(`Answers “${words}”`, {
+    do: [
+      Act.type(label('Something else'), words),
+      press('Answer'),
+      waitsFor(question.replies[words]),
+    ],
+    see: [text(words), ...isDone(question.replies[words])],
+    unless: AWAY,
+    ends: [facts.question(question)],
+  });
+
+export const copies = (chat: Chat) =>
+  inChat(chat).step('Copies the reply', {
+    about: 'The button says “Copied” for a moment',
+    do: [press('Copy the reply')],
+    unless: [facts.busy(chat)],
+  });
+
 export const skips = (question: Question) =>
   inChat(question).step('Skips the question', {
     do: [press('Skip'), waitsFor(question.replies.skipped)],

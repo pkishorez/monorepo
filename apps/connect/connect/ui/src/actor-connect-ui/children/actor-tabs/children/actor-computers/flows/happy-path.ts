@@ -34,7 +34,7 @@ import {
 } from './settings.ts';
 
 export const happyPath = {
-  computers: Flow.happy('8. Computers: adds a second one', [
+  computers: Flow.happy('4. Computers: adds a second one', [
     oneComputer,
     connectsAnother,
     removesIt,
@@ -57,7 +57,7 @@ export const happyPath = {
     makesOpusFirst,
     goesBackToOpus,
   ]),
-  apps: Flow.happy('5. Apps: adds, opens and updates one', [
+  apps: Flow.happy('3. Apps: adds, opens and updates one', [
     oneComputer,
     addsTodos,
     looksAt(todos),
@@ -69,7 +69,7 @@ export const happyPath = {
     findsPulse,
     addsPulse,
   ]),
-  settings: Flow.happy('9. Settings: updates Connect', [
+  settings: Flow.happy('5. Settings: updates Connect', [
     oneComputer,
     opensSettings,
     findsUpdate,

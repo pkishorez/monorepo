@@ -18,6 +18,27 @@ export const opensPicture = (chat: Chat, { name }: { readonly name: string }) =>
 
 const isLarge = (name: string) => `“${name}” in full`;
 
+const isTurned = (name: string) => `“${name}” on its side`;
+
+export const turnsPicture = (chat: Chat, { name }: { readonly name: string }) =>
+  inChat(chat).step(`Turns “${name}”`, {
+    do: [press('Rotate')],
+    see: [button('Reset')],
+    needs: [isLarge(name)],
+    unless: [isTurned(name)],
+    gives: [isTurned(name)],
+  });
+
+export const turnsPictureBack = (
+  chat: Chat,
+  { name }: { readonly name: string },
+) =>
+  inChat(chat).step(`Turns “${name}” back`, {
+    do: [press('Reset'), Act.waitFor(button('Reset').disabled())],
+    needs: [isLarge(name), isTurned(name)],
+    ends: [isTurned(name)],
+  });
+
 export const closesPicture = (
   chat: Chat,
   { name }: { readonly name: string },

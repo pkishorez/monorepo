@@ -1,29 +1,36 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import type { Lasting } from './asks.ts';
-import { AWAY, button, facts, inChat, press } from './places.ts';
+import { AWAY, button, chats, facts, inChat, press } from './places.ts';
 import type { Chat } from './places.ts';
 import { asksIn, isRead, waitsFor } from './talking.ts';
 
-const { text } = Locator;
+const { role, text } = Locator;
 
 const toLatest = button('Go to the latest message');
 
 const toNew = button('Go to the new reply');
 
-type Passed = ReadonlyArray<string>;
-
-const readsUp = (past: Passed) => past.map((said) => Act.click(text(said)));
+const scrolls = ({ prompt }: Chat, screens: number) =>
+  Act.scroll(role('log', { name: prompt }), screens);
 
 export const isAtEnd = [toLatest.absent(), toNew.absent()];
 
-export const readsFurtherUp = (
-  chat: Chat,
-  { past }: { readonly past: Passed },
-) =>
-  inChat(chat).step('Reads further up', {
-    do: [...readsUp(past), Act.waitFor(toLatest)],
-    see: past.slice(-1).map(text),
+export const scrollsUp = (chat: Chat) =>
+  inChat(chat).step('Scrolls up, to read what was said', {
+    do: [scrolls(chat, -1.5), Act.waitFor(toLatest), scrolls(chat, -2)],
+    see: [toLatest],
+    unless: [facts.busy(chat), facts.readsUp(chat)],
     gives: [facts.readsUp(chat)],
+  });
+
+export const scrollsToEnd = (chat: Chat, { sees }: { readonly sees: string }) =>
+  inChat(chat).step('Scrolls down to the end', {
+    about: 'The button goes as the end is there',
+    do: [scrolls(chat, 2), scrolls(chat, 2)],
+    see: [text(sees), ...isAtEnd],
+    needs: [facts.readsUp(chat)],
+    unless: [facts.busy(chat)],
+    ends: [facts.readsUp(chat)],
   });
 
 export const goesToLatest = (chat: Chat, { sees }: { readonly sees: string }) =>
@@ -34,19 +41,19 @@ export const goesToLatest = (chat: Chat, { sees }: { readonly sees: string }) =>
     ends: [facts.readsUp(chat)],
   });
 
-export const readsUpWhileItWrites = (
+export const scrollsUpWhileItWrites = (
   ask: Lasting,
-  { to: chat, past }: { readonly to: Chat; readonly past: Passed },
+  { to: chat }: { readonly to: Chat },
 ) =>
-  inChat(chat).step(`Says “${ask.prompt}”, and reads further up`, {
+  inChat(chat).step(`Says “${ask.prompt}”, and scrolls up`, {
     about: 'What is read stays where it is, and the button marks a new reply',
     do: [
       ...asksIn(ask),
       waitsFor(ask.begins),
-      ...readsUp(past),
+      scrolls(chat, -1.5),
       Act.waitFor(toNew),
     ],
-    see: past.slice(-1).map(text),
+    see: [toNew],
     unless: [...AWAY, facts.busy(chat), facts.signedOut],
     gives: [facts.readsUp(chat), facts.busy(chat)],
   });
@@ -61,4 +68,12 @@ export const goesToNewReply = (
     needs: [facts.readsUp(chat)],
     unless: AWAY,
     ends: [facts.readsUp(chat), facts.busy(chat)],
+  });
+
+export const opensAtEnd = (chat: Chat, { sees }: { readonly sees: string }) =>
+  chats.step(`Comes back to “${chat.prompt}”, at its end`, {
+    do: [Act.click(text(chat.prompt)), waitsFor(sees)],
+    to: inChat(chat),
+    see: isAtEnd,
+    needs: [facts.chat(chat)],
   });

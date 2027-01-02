@@ -149,6 +149,40 @@ export const album: Ask & { readonly agents: readonly [string, string] } = {
   unless: [facts.signedOut, facts.chatGpt],
 };
 
+export const printing: Ask & { readonly agent: string } = {
+  prompt: 'Print it for me',
+  about: 'The agent it asks fails',
+  answer: [
+    { plays: 'garden-album-not-printed' },
+    { says: 'There is no paper. I print it once there is.' },
+  ],
+  agent: 'Print the album',
+  ends: 'There is no paper. I print it once there is.',
+  unless: [facts.signedOut, facts.chatGpt],
+};
+
+export const seeds: Ask = {
+  prompt: 'What can I sow this month?',
+  about: 'Its answer has headings, lists, a table, a quote and code',
+  answer: [
+    {
+      says: [
+        '## Under glass',
+        'Start these **now**, on a warm *windowsill*:',
+        '1. Tomatoes\n2. Peppers\n3. Basil',
+        '## In the open',
+        '- Peas\n- Spinach\n- Broad beans, in `2` rows',
+        '| Seed | Days | Depth |\n| --- | --- | --- |\n| Peas | 10 | 4 cm |\n| Spinach | 8 | 2 cm |\n| Broad beans | 14 | 5 cm |',
+        '> Sow dry, and set out wet.',
+        'To be reminded, add this:',
+        '```sh\nremind --every 2d "Water the seeds"\n```',
+        'All of it fits in one bed.',
+      ].join('\n\n'),
+    },
+  ],
+  ends: 'All of it fits in one bed.',
+};
+
 export const garden: Ask = {
   prompt: 'What do I have about the garden?',
   about: 'It shows a picture, a video, two files, and one that is gone',
@@ -257,6 +291,46 @@ export const cleanUp: Question<'Delete them' | 'Keep them'> = {
   },
 };
 
+export const seat: Question<'Window' | 'Aisle'> = {
+  prompt: 'Find me a seat',
+  about: 'It asks where you like to sit',
+  answer: [
+    { asks: 'Where do you like to sit?', options: ['Window', 'Aisle'] },
+    { says: 'By the window it is.', when: 'Window' },
+    { says: 'On the aisle it is.', when: 'Aisle' },
+    { says: 'I take any seat that is free.', when: 'skipped' },
+  ],
+  ends: 'Where do you like to sit?',
+  replies: {
+    Window: 'By the window it is.',
+    Aisle: 'On the aisle it is.',
+    skipped: 'I take any seat that is free.',
+  },
+};
+
+export const lunch: Question<'Soup' | 'Bread' | 'Something cold, with lemon'> =
+  {
+    prompt: 'Order my lunch',
+    about: 'It asks, and you answer in your own words',
+    answer: [
+      { asks: 'What would you like?', options: ['Soup', 'Bread'] },
+      { says: 'Soup is on its way.', when: 'Soup' },
+      { says: 'Bread is on its way.', when: 'Bread' },
+      {
+        says: 'A cold lemon salad is on its way.',
+        when: 'Something cold, with lemon',
+      },
+      { says: 'No lunch today, then.', when: 'skipped' },
+    ],
+    ends: 'What would you like?',
+    replies: {
+      Soup: 'Soup is on its way.',
+      Bread: 'Bread is on its way.',
+      'Something cold, with lemon': 'A cold lemon salad is on its way.',
+      skipped: 'No lunch today, then.',
+    },
+  };
+
 const showsTodos = (prompt: string, count: number): Ask => ({
   prompt,
   about: `It shows ${count} todos, as a card`,
@@ -275,6 +349,7 @@ export const twoTodos = showsTodos('What is on my list?', 2);
 
 export const todosRefused: Ask = {
   ...twoTodos,
+  prompt: 'What is left for today?',
   about: 'Claude reaches for it anyway, and is refused',
   answer: [
     { uses: 'todos_show_todos', args: { todoIds: ['1', '2'] } },

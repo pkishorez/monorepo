@@ -1,6 +1,6 @@
 import { Act, Locator } from '@kestack/kabuki/fake';
 import { accounts } from '../../../../fakes/index.ts';
-import type { album } from './asks.ts';
+import type { album, printing } from './asks.ts';
 import {
   AWAY,
   button,
@@ -13,6 +13,7 @@ import {
   onMacbook,
   press,
 } from './places.ts';
+import type { Chat } from './places.ts';
 
 const { label, role, text } = Locator;
 
@@ -59,6 +60,26 @@ export const opensAgentInside = (ask: Album) =>
       text(`${ask.agents[1]}, and say what you found.`),
     ],
     needs: [isHeld(ask)],
+  });
+
+type Printing = typeof printing;
+
+export const opensFailedAgent = (ask: Printing, { to: chat }: { to: Chat }) =>
+  inChat(chat).step(`Opens “${ask.agent}”, which failed`, {
+    do: [press(`${ask.agent}, failed`)],
+    to: inAgent(chat, ask.agent, { level: 1 }),
+    see: [
+      role('heading', { name: ask.agent }),
+      text('The printer has no paper.'),
+    ],
+    needs: [facts.said(ask, chat)],
+  });
+
+export const leavesFailedAgent = (ask: Printing, { to: chat }: { to: Chat }) =>
+  inAgent(chat, ask.agent, { level: 1 }).step('Goes back to the chat', {
+    do: [goesBack],
+    to: inChat(chat),
+    see: [text(ask.ends)],
   });
 
 export const agentsFinish = (ask: Album) =>

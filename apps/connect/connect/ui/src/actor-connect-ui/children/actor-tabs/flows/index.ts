@@ -1,19 +1,9 @@
 import { Flow } from '@kestack/kabuki/fake';
 import {
-  agentsFinish,
-  goesUpToAgent,
-  goesUpToChat,
-  opensAgent,
-  opensAgentInside,
-  startsAgents,
-} from './agents.ts';
-import {
-  album,
   buildJob,
   cleanUp,
   dinner,
   firstHalf,
-  garden,
   secondHalf,
   helper,
   instantWalk,
@@ -24,17 +14,11 @@ import {
   tenTodos,
   tests,
   thanks,
-  todosAgain,
-  todosRefused,
   train,
   twoTodos,
-  usedUpReport,
   week,
-  whileSignedOut,
 } from './asks.ts';
-import { asksWithoutTodos, switchesTodosOff, switchesTodosOn } from './apps.ts';
 import {
-  adds,
   cancels,
   diskFillsMeanwhile,
   diskIsFull,
@@ -44,7 +28,6 @@ import {
   lineDropsMeanwhile,
   losesAPart,
   notes,
-  removes as removesFile,
   report,
   saysBehind,
   sendsAtOnce as sendsFileAtOnce,
@@ -54,7 +37,7 @@ import {
   sunset,
   triesAgainWithRoom,
 } from './uploads.ts';
-import { opensFolded, showsAll, ticksMilk } from './cards.ts';
+import { opensFolded, showsAll } from './cards.ts';
 import { asksToDelete, keeps, keptMilk } from './deletes.ts';
 import {
   asksForPulse,
@@ -92,8 +75,8 @@ import {
   undoesAndReturns,
 } from './moving.ts';
 import { bar } from './states.ts';
-import { lisbon, manyChats, noChats, noMicrophone } from './openings.ts';
-import { asksForFiles, closesPicture, opensPicture } from './files.ts';
+import { manyChats, noChats, noMicrophone } from './openings.ts';
+import { closesPicture, opensPicture } from './files.ts';
 import {
   asksToSchedule,
   doesNotSchedule,
@@ -108,12 +91,6 @@ import {
   schedulesLater,
   undoesRemoval,
 } from './schedules.ts';
-import {
-  goesToLatest,
-  goesToNewReply,
-  readsFurtherUp,
-  readsUpWhileItWrites,
-} from './reading.ts';
 import {
   addsChatGpt,
   addsTodos,
@@ -133,22 +110,15 @@ import {
   says,
   saysMeanwhile,
   seesWaiting,
-  skips,
   startsReading,
   stops,
   stopsUnread,
 } from './talking.ts';
 import {
   bothAreSent,
-  claudeSignsIn,
-  claudeSignsOut,
   computerTurnsOff,
   computerTurnsOn,
-  lineDrops,
-  lineIsBack,
   saysAndStartsAway,
-  saysOnFullDisk,
-  sendsItAgain,
 } from './trouble.ts';
 import {
   accepts,
@@ -179,7 +149,7 @@ import {
   wordsFail,
 } from './voice.ts';
 
-export { happyPath } from './happy-path.ts';
+export { assistantChat } from './assistant-chat.ts';
 
 const forTwo = 'And for two people?';
 
@@ -348,13 +318,6 @@ export const flows = Flow.group('Assistant', {
         stops(week),
         says(dinner, { to: week }),
       ]),
-      steers: Flow.make('Says more while Claude writes, and stops it all', [
-        noChats,
-        startsReading(summer),
-        saysMeanwhile(sunday, summer),
-        stopsUnread(summer),
-        says(dinner, { to: summer }),
-      ]),
       'by-itself': Flow.make(
         'Says more while Claude goes on by itself, and stops it',
         [
@@ -399,41 +362,8 @@ export const flows = Flow.group('Assistant', {
           picks(train, 'Morning'),
         ],
       ),
-      'old-and-long': Flow.make('Goes on with an old chat of 400 messages', [
-        manyChats,
-        opens(lisbon, { sees: lisbon.ends }),
-        says(thanks, { to: lisbon }),
-      ]),
-    }),
-    reading: Flow.group('Reading a long chat', {
-      'back-to-the-end': Flow.make(
-        'Reads further up, goes back to the end, and is answered',
-        [
-          manyChats,
-          opens(lisbon, { sees: lisbon.ends }),
-          readsFurtherUp(lisbon, { past: lisbon.before }),
-          goesToLatest(lisbon, { sees: lisbon.ends }),
-          says(instantWalk, { to: lisbon }),
-        ],
-      ),
-      'new-reply': Flow.make('Reads further up while Claude writes', [
-        manyChats,
-        opens(lisbon, { sees: lisbon.ends }),
-        readsUpWhileItWrites(pausingStory, { to: lisbon, past: lisbon.before }),
-        goesToNewReply(pausingStory, { to: lisbon }),
-      ]),
     }),
     asking: Flow.group('Asking you', {
-      skipped: Flow.make('Claude asks which one, and you skip', [
-        noChats,
-        asks(train),
-        skips(train),
-      ]),
-      'may-delete': Flow.make('Claude asks to delete, and you allow it', [
-        noChats,
-        asks(cleanUp),
-        picks(cleanUp, 'Delete them'),
-      ]),
       'may-not-delete': Flow.make(
         'Claude asks to delete, and you keep the files',
         [noChats, asks(cleanUp), picks(cleanUp, 'Keep them')],
@@ -448,30 +378,6 @@ export const flows = Flow.group('Assistant', {
       ]),
     }),
     working: Flow.group('Working', {
-      'looks-in': Flow.make(
-        'Claude works with other agents, and you look in on each',
-        [
-          noChats,
-          startsAgents(album),
-          opensAgent(album),
-          opensAgentInside(album),
-          agentsFinish(album),
-          goesUpToAgent(album),
-          goesUpToChat(album),
-          opensPicture(album, { name: 'Picture 2' }),
-          closesPicture(album, { name: 'Picture 2' }),
-        ],
-      ),
-      files: Flow.make('Claude shows a picture, a video and files', [
-        noChats,
-        asksForFiles(garden),
-        opensPicture(garden, { name: 'The garden in May' }),
-        closesPicture(garden, { name: 'The garden in May' }),
-      ]),
-      'one-step-fails': Flow.make('Claude runs three things, and one fails', [
-        noChats,
-        asks(tests),
-      ]),
       'another-agent': Flow.make('Claude asks another agent', [
         noChats,
         asks(helper),
@@ -515,12 +421,6 @@ export const flows = Flow.group('Assistant', {
           findsItSent(dinner, sunday),
         ],
       ),
-      removed: Flow.make('Removes a file while it uploads, and sends', [
-        noChats,
-        adds(report, notes),
-        removesFile(report),
-        sendsWithFiles(dinner, { sees: notes }),
-      ]),
       cancelled: Flow.make(
         'Cancels before it is sent, and sends it after all',
         [
@@ -584,17 +484,6 @@ export const flows = Flow.group('Assistant', {
         addsTodos,
         asks(tenTodos),
         showsAll(tenTodos),
-      ]),
-    }),
-    switches: Flow.group('Which Apps a chat may use', {
-      'todos-off': Flow.make('Switches Todos off for a chat, and on again', [
-        noChats,
-        addsTodos,
-        switchesTodosOff,
-        asksWithoutTodos(todosRefused),
-        switchesTodosOn(todosRefused),
-        says(todosAgain, { to: todosRefused }),
-        ticksMilk(todosRefused),
       ]),
     }),
     deletes: Flow.group('Deleting in an App', {
@@ -684,25 +573,6 @@ export const flows = Flow.group('Assistant', {
       asks(overloadedInbox),
       says(dinner, { to: overloadedInbox }),
     ]),
-    'used-up': Flow.make('Claude’s usage limit is reached', [
-      noChats,
-      asks(usedUpReport),
-    ]),
-    'signed-out': Flow.make('Claude is signed out, and in again', [
-      noChats,
-      asks(dinner),
-      claudeSignsOut(dinner),
-      says(whileSignedOut, { to: dinner }),
-      claudeSignsIn(dinner),
-      says(thanks, { to: dinner }),
-    ]),
-    'line-drops': Flow.make('The line drops while Claude writes', [
-      noChats,
-      startsReading(week),
-      lineDrops(week),
-      lineIsBack(week),
-      readsOn(week),
-    ]),
     'says-while-away': Flow.make(
       'Says more while the Computer is away, and it is sent later',
       [
@@ -712,12 +582,6 @@ export const flows = Flow.group('Assistant', {
         bothAreSent(thanks, dinner, instantWalk),
       ],
     ),
-    'not-sent': Flow.make('A message is refused, and is sent again', [
-      noChats,
-      asks(dinner),
-      saysOnFullDisk(thanks, { to: dinner }),
-      sendsItAgain(thanks, { to: dinner }),
-    ]),
     'turned-off': Flow.make('The Computer is turned off while Claude writes', [
       noChats,
       startsReading(week),

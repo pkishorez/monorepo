@@ -18,7 +18,7 @@ import {
   words,
 } from './places.ts';
 import type { Chat } from './places.ts';
-import { isRead, waitsFor, writes } from './talking.ts';
+import { asksIn, isRead, waitsFor, writes } from './talking.ts';
 
 const { label, text } = Locator;
 
@@ -80,6 +80,57 @@ export const adds = (...files: ReadonlyArray<File>) =>
     see: [button('Start a chat')],
     unless: CANT_TYPE,
     gives: [facts.words],
+  });
+
+export const drops = (file: File) =>
+  attached.step(`Drops ${file.name} on the chat`, {
+    do: [
+      Act.drop(label('Ask the Assistant'), [file]),
+      Act.waitFor(button(`Remove ${file.name}`)),
+    ],
+    needs: [facts.words],
+  });
+
+export const sendsBeforeItIsThere = (ask: Ask, { name }: File) =>
+  attached.step(`Sends “${ask.prompt}” while ${name} uploads`, {
+    about: 'It is sent by itself once the file is there',
+    do: [writes(ask.prompt), press('Start a chat')],
+    to: inChat(ask),
+    see: [text('Uploading, 0%'), button('Cancel')],
+    needs: [facts.words],
+    gives: [facts.chat(ask), waiting(ask)],
+    ends: [facts.words],
+  });
+
+export const arrives = (ask: Ask) =>
+  inChat(ask).step('It arrives, and the message is sent', {
+    do: [
+      answers(ask),
+      onMacbook(uploadFiles.do.LetPartsGo()),
+      waitsFor(ask.ends),
+    ],
+    see: [button('Cancel').absent(), ...isRead(ask)],
+    needs: [waiting(ask)],
+    unless: [facts.noLine],
+    ends: [waiting(ask)],
+  });
+
+export const pastesAndSays = (
+  ask: Ask,
+  file: File,
+  { to: chat }: { readonly to: Chat },
+) =>
+  inChat(chat).step(`Pastes ${file.name}, and says “${ask.prompt}”`, {
+    about: ask.about,
+    do: [
+      Act.paste(label('Reply'), [file]),
+      Act.waitFor(button(`Remove ${file.name}`)),
+      ...asksIn(ask),
+      waitsFor(ask.ends),
+    ],
+    see: [text(file.name), ...isRead(ask)],
+    unless: [waiting(chat), facts.noLine],
+    gives: [facts.said(ask, chat)],
   });
 
 export const removes = ({ name }: File) =>
