@@ -440,6 +440,24 @@ describe('Replica.query', () => {
       }),
     ));
 
+  it('lets go of rows that are deleted, the last one too', () =>
+    within(({ ProjectTasks, server }) =>
+      Effect.gen(function* () {
+        const args = { account: 'acct', projectId: 'p1' };
+        const { last } = yield* follow(ProjectTasks.effect.stream(args));
+        const ids = () =>
+          (last() as { value: ReadonlyArray<Task> | null }).value?.map(
+            ({ id }) => id,
+          );
+        yield* eventually(() => expect(ids()).toEqual(['b', 'a']));
+        for (const left of [['a'], []]) {
+          server.tasks = server.tasks.filter(({ id }) => left.includes(id));
+          yield* ProjectTasks.effect.refresh(args);
+          yield* eventually(() => expect(ids()).toEqual(left));
+        }
+      }),
+    ));
+
   it('gives the same list while it only fetches', () =>
     within(({ ProjectTasks, server }) =>
       Effect.gen(function* () {

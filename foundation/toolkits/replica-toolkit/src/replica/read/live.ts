@@ -8,6 +8,8 @@ import type { Reads } from './plan.js';
 
 const VIRTUAL = ['$hasPendingWrites', '$origin', '$collectionId'];
 
+const DELETES_TOO = { includeInitialState: false };
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' &&
   value !== null &&
@@ -74,7 +76,7 @@ export const openLive = (built: unknown, reads: Reads) =>
     let rows: ReadonlyArray<unknown> | null = null;
     const changes = live.subscribeChanges(() => {
       rows = null;
-    });
+    }, DELETES_TOO);
     yield* Effect.addFinalizer(() => Effect.sync(() => changes.unsubscribe()));
     const value = () => {
       rows ??= live.toArray.map((row) => cleaned(row));
@@ -86,7 +88,7 @@ export const openLive = (built: unknown, reads: Reads) =>
       status: leased.status,
       listen: (tell) => {
         const stop = leased.listen(tell);
-        const subscription = live.subscribeChanges(tell);
+        const subscription = live.subscribeChanges(tell, DELETES_TOO);
         return () => {
           stop();
           subscription.unsubscribe();
