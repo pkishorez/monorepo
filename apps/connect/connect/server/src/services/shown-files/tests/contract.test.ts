@@ -161,20 +161,15 @@ const keepsTheContract = (run: ReturnType<typeof using>) => {
 describe('fake', () => {
   keepsTheContract(using(fakeWorld.layer));
 
-  it('gives an address a page can show, until they are ended', () =>
+  it('gives an address a page can show with no server', () =>
     using(fakeWorld.layer)(
       Effect.gen(function* () {
         const { links } = yield* ShownFiles;
         const [film] = yield* links('todos', ['~/Movies/waves.mp4']);
-        const asked = Effect.promise(async () => {
-          const answer = await fetch(film?.address ?? '');
-          return (await answer.blob()).size;
-        });
-        expect(yield* asked).toBe(film?.bytes);
-        yield* fakeWorld.control('shownFiles', 'EndLinks', {});
-        expect((yield* Effect.exit(asked))._tag).toBe('Failure');
-        const [again] = yield* links('todos', ['~/Movies/waves.mp4']);
-        expect(again?.address).not.toBe(film?.address);
+        const shown = yield* Effect.promise(async () =>
+          (await fetch(film?.address ?? '')).blob(),
+        );
+        expect([shown.type, shown.size]).toEqual(['video/mp4', film?.bytes]);
       }),
     ));
 });

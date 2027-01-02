@@ -91,9 +91,9 @@ pnpm -F @kestack/connect-ui dev:fake
   `~/Pictures/garden.png`, `~/Movies/waves.mp4`, `~/Documents/lease.pdf` and
   `~/Documents/notes.txt`, and its `Fill` and `Free` fill it and make room. The
   `uploadFiles` Fake keeps what is uploaded on that disk; `HoldParts`, `LetPartsGo`,
-  `SlowDown` and `DropNext` say how the parts arrive. The `shownFiles` Fake gives
-  `blob:` addresses, which an `<img>`, a `<video>` or a download in the page opens,
-  and `EndLinks` ends them all. The three go in a `FakeWorld` after `folders` and
+  `SlowDown` and `DropNext` say how the parts arrive.
+  The `shownFiles` Fake gives `data:` addresses, which an `<img>`, a `<video>` or a
+  download in the page opens with no server. The three go in a `FakeWorld` after `folders` and
   `assistantData`, in this order: `disk`, `uploadFiles`, `shownFiles`.
 
 ### Run it for real
