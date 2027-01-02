@@ -13,8 +13,9 @@ export interface Queue {
   /**
    * Runs it until the app is quiet, or `within` milliseconds have passed.
    *
-   * The page has a turn between runs, so promises already answered are read. A
-   * sleep, or IndexedDB, is not waited for.
+   * The page has a turn between runs, so promises already answered are read, and
+   * WebCrypto, which works beside the page, answers what it was asked. A sleep,
+   * or IndexedDB, is not waited for.
    */
   readonly settle: (within: number) => Effect.Effect<void>;
 }
@@ -28,6 +29,14 @@ const turn = Effect.callback<void>((resume) => {
   port2.postMessage(null);
   return Effect.sync(() => port1.close());
 });
+
+const cryptoAnswered = Effect.suspend(() =>
+  globalThis.crypto?.subtle === undefined
+    ? Effect.void
+    : Effect.promise(() =>
+        crypto.subtle.digest('SHA-256', new Uint8Array()),
+      ).pipe(Effect.andThen(turn)),
+);
 
 export const makeQueue = (): Queue => {
   const waiting = new Set<{ readonly task: () => void }>();
@@ -60,6 +69,7 @@ export const makeQueue = (): Queue => {
         run();
         before = added;
         yield* turn;
+        if (added === before) yield* cryptoAnswered;
       } while (added !== before && Date.now() < until);
     });
   return {

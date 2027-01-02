@@ -344,8 +344,9 @@ Why the code is as it is.
   least 4ms each time. A Stage gives the app a Queue instead, run at once until
   it is empty.
 - **Settled** means the Queue is empty, and still empty after the page has had
-  one turn, so promises already answered are read. It never waits for a sleep
-  or for IndexedDB.
+  one turn, so promises already answered are read, and WebCrypto has answered.
+  WebCrypto works beside the page, so without that time would run past the app's
+  own limits while it hashes. It never waits for a sleep or for IndexedDB.
 - **`Fake.control` takes the state's Schema only for its type.** TypeScript
   does not carry `state` from `Fake.make`'s argument into a call written inside
   it, so a control that named only its payload would see its state as `unknown`.
