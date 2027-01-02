@@ -109,11 +109,11 @@ and Connect asks nothing about those.
 Each group of them, such as `schedules`, is one file in each of these folders, with a line
 in the list beside the folder, `own-tools.ts` or `own-tools.tsx`:
 
-| Folder                                    | Holds                                                       |
-| ----------------------------------------- | ----------------------------------------------------------- |
-| the server's `http/for-agent/own-tools/`  | the tools and what they do                                  |
-| the chat's `shared/own-tools/`, in the UI | what each is called in the chat, and which answer is a card |
-| the chat's `view/own-tools/`, in the UI   | its cards, when it has any                                  |
+| Folder                                    | Holds                      |
+| ----------------------------------------- | -------------------------- |
+| the server's `http/for-agent/own-tools/`  | the tools and what they do |
+| the chat's `shared/own-tools/`, in the UI | which answer is a card     |
+| the chat's `view/own-tools/`, in the UI   | its cards, when it has any |
 
 A tool that waits for a yes calls the Assistant's `ask` with a question of its own, which is
 one more case of `ChatAsk` in the contracts. When a tool needs more than its description to be
@@ -126,6 +126,18 @@ What keeps the parts together:
 - **Its card and its question** do not build until the chat draws them.
 - **Each button of them** needs a Flow, in the Tabs' `flows/`: nothing else presses it.
   The agent there can say how its tool went, with `when: 'done'` and `when: 'refused'`.
+
+## What an agent does
+
+- **Its steps are one line**: how many, and how long. It counts up while the agent
+  works and does not open: no command and no output is shown anywhere.
+- **Pictures its steps gave back** are in one row under that line. A press opens the
+  Gallery.
+- **Another agent it asked is a row**: what it was asked, how it is and for how long.
+  A press opens all it said and did, as a screen over the chat, and so does an agent it
+  asked in turn. Back goes up one, to where that screen was left.
+- **Those screens are read from the chat's own records**, so they are live, and nothing
+  more is loaded to open one.
 
 ## Files in a chat
 
@@ -155,6 +167,13 @@ uploads/
 - **Messages carry no pictures, only where each is**, also those a tool gave back. A
   device asks for an address of what it shows, which ends after half a day or when
   Connect restarts.
+- **The agent shows a file by its path**, written as a Markdown picture or link. A
+  picture or a video shows in place, any other file is a row with its name and size, and
+  one that is not there, or that this chat may not show, says “No longer there”. A path
+  in plain words stays words.
+- **Addresses are asked for together**, only for what is near the screen, and again once
+  they end or Connect restarted. All of it is `shared/files.ts` and `view/files.tsx` of
+  the chat.
 - **An address opens one file.** It is signed with a secret of this run, and says
   nothing when it is wrong. Pictures, films, sound, PDF and text open in place;
   everything else, a page and an SVG included, is only ever downloaded.

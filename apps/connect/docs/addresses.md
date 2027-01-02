@@ -3,17 +3,18 @@
 Every place in Connect has an address, on the web and in the phone app. The words are in
 [CONTEXT.md](../CONTEXT.md).
 
-| Address                                    | Place                                         | Back goes to |
-| ------------------------------------------ | --------------------------------------------- | ------------ |
-| `/`                                        | the Computers                                 |              |
-| `/settings`                                | Settings                                      | `/`          |
-| `/computers/<computer>`                    | a Computer                                    | `/`          |
-| `/computers/<computer>/agents/<agent>`     | an agent                                      | its Computer |
-| `/assistant`                               | the Assistant, on whichever Computer it opens | `/`          |
-| `/assistant/<computer>`                    | the chats of a Computer                       | `/`          |
-| `/assistant/<computer>/chats/<chat>`       | a chat                                        | the chats    |
-| `/apps/<app>`                              | an App                                        | `/`          |
-| `/apps/<app>/<computer>/<collection>/<id>` | a thing in an App, such as a todo or a video  | the App      |
+| Address                                              | Place                                                           | Back goes to |
+| ---------------------------------------------------- | --------------------------------------------------------------- | ------------ |
+| `/`                                                  | the Computers                                                   |              |
+| `/settings`                                          | Settings                                                        | `/`          |
+| `/computers/<computer>`                              | a Computer                                                      | `/`          |
+| `/computers/<computer>/agents/<agent>`               | an agent                                                        | its Computer |
+| `/assistant`                                         | the Assistant, on whichever Computer it opens                   | `/`          |
+| `/assistant/<computer>`                              | the chats of a Computer                                         | `/`          |
+| `/assistant/<computer>/chats/<chat>`                 | a chat                                                          | the chats    |
+| `/assistant/<computer>/chats/<chat>/agents/<agents>` | an agent of a chat, after those that asked it, with `~` between | who asked it |
+| `/apps/<app>`                                        | an App                                                          | `/`          |
+| `/apps/<app>/<computer>/<collection>/<id>`           | a thing in an App, such as a todo or a video                    | the App      |
 
 - **The address follows the place, never the other way round.** Where the User is lies in one
   spot, the `at` of the Actor `Tabs`. One Worker shows its address, and another turns Back,
