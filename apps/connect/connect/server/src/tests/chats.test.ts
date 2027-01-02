@@ -512,6 +512,32 @@ describe('a chat', () => {
       }),
     ));
 
+  it('comes back with a message that arrives while it is archived, and answers it', () =>
+    connect(({ ui, pressAgents, start, send, drawn, seen }) =>
+      Effect.gen(function* () {
+        yield* pressAgents('HoldReplies');
+        yield* start('Hello');
+        yield* drawn(({ items }) => items.some(({ type }) => type === 'text'));
+        yield* pressAgents('LetRepliesGo');
+        yield* Effect.all(
+          [ui['Chats.Archive']({ chatId: 'todos' }), send('Go on')],
+          { concurrency: 'unbounded' },
+        );
+        expect(
+          lines(
+            yield* drawn(({ items }) =>
+              items.some(
+                (item) =>
+                  item.type === 'text' && item.text === 'You said: Go on',
+              ),
+            ),
+          ),
+        ).toContain('> Go on');
+        const [chat] = yield* seen(() => true);
+        expect(chat).toMatchObject({ isArchived: false });
+      }),
+    ));
+
   it('refuses what cannot be done, and says why', () =>
     connect(({ ui, start, send, drawn }) =>
       Effect.gen(function* () {
@@ -705,6 +731,25 @@ describe('a chat on a Computer with a full disk', () => {
           why: 'The disk of this Computer is full',
         });
         expect(yield* seen(() => true)).toEqual([]);
+      }),
+    ));
+
+  it('is archived once there is room, also after it was refused', () =>
+    connect(({ ui, pressData, start, drawn, is, seen }) =>
+      Effect.gen(function* () {
+        yield* start('Hello');
+        yield* drawn(ends(1));
+        yield* is('Resting');
+        yield* pressData('StopKeeping');
+        const archive = ui['Chats.Archive']({ chatId: 'todos' });
+        expect(yield* Effect.flip(archive)).toMatchObject({
+          why: 'The disk of this Computer is full',
+        });
+        yield* ui['Chats.Stop']({ chatId: 'todos' });
+        yield* pressData('KeepAgain');
+        yield* archive;
+        const [chat] = yield* seen(() => true);
+        expect(chat).toMatchObject({ isArchived: true });
       }),
     ));
 

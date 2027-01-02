@@ -3,10 +3,9 @@ import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { SendToChat, StartChat } from '../../../../../../replica/index.ts';
 import { Microphone } from '../../../../../capabilities/microphone/contract/index.ts';
-import { hear, orNotHeard, writeDown } from '../../../shared/index.ts';
 import { Prompt } from '../shape.ts';
 import type { ComposerShape } from '../shape.ts';
-import { titleNow } from '../shared/index.ts';
+import { hear, orNotHeard, titleNow, writeDown } from '../shared/index.ts';
 import { notSent } from './not-sent.ts';
 
 export {

@@ -1,5 +1,4 @@
 import { Schema } from 'effect';
-import { Word } from '@kestack/plugin-voice';
 import { Actor } from '@kestack/kabuki';
 import { Replica } from '@kestack/replica-toolkit';
 import {
@@ -19,24 +18,13 @@ import {
   TalkId,
 } from '../../../../../../shared/index.ts';
 import { YourApp } from '../../../../shared/index.ts';
+import { Preparing, Why, Words } from '../../shape.ts';
 
 const AskId = Schema.String.annotate({ examples: ['trip', 'delete-todos'] });
 
 const ItemId = Schema.String.annotate({ examples: ['when', 'where'] });
 
 const ChoiceId = Schema.String.annotate({ examples: ['first', 'second'] });
-
-const Words = Schema.Array(Word).annotate({
-  examples: [[], [{ text: 'Hello', atMs: 0, endMs: 300 }]],
-});
-
-const Preparing = Schema.NullOr(Schema.Number).annotate({
-  examples: [null, 0.5],
-});
-
-const Why = Schema.String.annotate({
-  examples: ['The disk of this Computer is full'],
-});
 
 const Picks = Schema.Struct({
   choices: Schema.Array(Schema.String),

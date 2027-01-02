@@ -22,5 +22,5 @@ export const chatsFinished = (seen: Seen) =>
     (chat) => !isBusy(chat) && unsentIn(seen, chat.chatId).length === 0,
   );
 
-export const archivedCount = (seen: Seen) =>
-  chatsSeen(seen).filter(({ isArchived }) => isArchived).length;
+export const chatsArchived = (seen: Parameters<typeof chatsSeen>[0]) =>
+  chatsSeen(seen).filter(({ isArchived }) => isArchived);

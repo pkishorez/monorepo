@@ -1,8 +1,8 @@
 import { Effect, Equal, Option, Stream } from 'effect';
 import type { NoteNow, Word } from '@kestack/plugin-voice';
-import { Microphone } from '../../../capabilities/microphone/contract/index.ts';
-import type { Recording } from '../../../capabilities/microphone/contract/index.ts';
-import type { Talk } from '../../../shared/index.ts';
+import { Microphone } from '../../../../../capabilities/microphone/contract/index.ts';
+import type { Recording } from '../../../../../capabilities/microphone/contract/index.ts';
+import type { Talk } from '../../../../../shared/index.ts';
 
 interface Said {
   readonly words: ReadonlyArray<Word>;

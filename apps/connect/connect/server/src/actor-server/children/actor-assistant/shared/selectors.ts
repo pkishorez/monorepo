@@ -78,12 +78,13 @@ const isNew = ({ keeping }: Pick<Model, 'keeping'>, { chatId }: Chat) =>
 export const awakeChats = (model: Model) =>
   liveChats(model).filter(
     (chat) =>
-      chat.archivedAt === null &&
       !isNew(model, chat) &&
-      (chat.prompts.length > 0 ||
-        !isAtRest(chat.session) ||
-        model.latest.includes(chat.chatId)),
+      (!isResting(chat) ||
+        (chat.archivedAt === null && model.latest.includes(chat.chatId))),
   );
+
+export const isKeptArchived = ({ keeping }: Model, chat: Chat) =>
+  (keeping[chat.chatId]?.before ?? chat).archivedAt !== null;
 
 export const computersFor = (
   computers: ReadonlyArray<NamedComputer>,
@@ -144,6 +145,18 @@ const statusOf = (model: Asks, chat: Chat): ChatStatus => {
     : 'Resting';
 };
 
+const doingOf = (
+  model: Asks,
+  chat: Chat,
+): Pick<ChatSeen, 'status' | 'jobs' | 'asks'> =>
+  chat.archivedAt === null
+    ? {
+        status: statusOf(model, chat),
+        jobs: chat.session?.jobs.length ?? 0,
+        asks: openAsks(model, chat),
+      }
+    : { status: 'Resting', jobs: 0, asks: [] };
+
 const keptChats = ({ chats, keeping }: Model) =>
   chats.flatMap((chat) => {
     const kept = keeping[chat.chatId];
@@ -159,11 +172,9 @@ export const seenChats = (model: Model): ReadonlyArray<ChatSeen> =>
       agentId: chat.agentId,
       saidAt: chat.saidAt,
       isArchived: chat.archivedAt !== null,
-      status: statusOf(model, chat),
-      jobs: chat.session?.jobs.length ?? 0,
+      ...doingOf(model, chat),
       problem: chat.problem,
       prompts: seenPrompts(chat),
       settings: chat.settings,
       without: chat.without,
-      asks: openAsks(model, chat),
     }));

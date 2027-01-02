@@ -3,7 +3,7 @@ export { runsWith } from './runs-with.ts';
 export {
   allUnsent,
   begun,
-  hasWork,
+  isToClose,
   isAsked,
   isInterrupted,
   isReplying,

@@ -21,7 +21,7 @@ const Stops = Schema.Finite.annotate({ examples: [1, 2] });
 
 export const ChatShape = Actor.define('Chat', {
   description:
-    'One chat with its agent: hands it each prompt, stop and answer in turn, and keeps every word it says before anyone sees it',
+    'One chat with its agent: hands it each prompt, stop and answer in turn, ends all it does once archived, and keeps every word it says before anyone sees it',
   requires: [Accounts, AppKeys, AssistantData, Folders, UploadFiles],
   input: Input,
   props: {
@@ -30,13 +30,13 @@ export const ChatShape = Actor.define('Chat', {
     settings: ChatSettings,
     prompts: Schema.Array(ChatPrompt),
     session: Schema.NullOr(SessionSchema),
+    isArchived: Schema.Boolean,
   },
   model: {
     ...Input,
     begun: Schema.Array(Schema.String),
     handed: Schema.Array(Schema.String),
     stops: Schema.Finite,
-    isClosing: Schema.Boolean,
     stopped: Schema.Finite,
     replies: Schema.Array(
       Schema.Struct({ request: Schema.String, reply: ReplySchema }),
@@ -50,7 +50,6 @@ export const ChatShape = Actor.define('Chat', {
     Begun: { promptId: PromptId },
     SessionHeard: { session: SessionSchema, at: At },
     StopAsked: {},
-    CloseAsked: {},
     Stopped: { stops: Stops },
     AnswerAsked: { request: Request, reply: ReplySchema },
     Answered: { request: Request },
@@ -63,7 +62,6 @@ export const ChatShape = Actor.define('Chat', {
   },
   operations: {
     stop: { result: Schema.Void },
-    close: { result: Schema.Void },
     answer: {
       args: { request: Schema.String, reply: ReplySchema },
       result: Schema.Void,

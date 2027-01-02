@@ -1,32 +1,7 @@
 import { CheckIcon } from 'lucide-react';
-import type { Reply } from '@kestack/ai-toolkit/projection';
 import { SavingMark } from '../../../../../view/shared/index.ts';
+import { answersTo } from '../shared/index.ts';
 import type { QuestionItem } from '../shared/index.ts';
-
-type Item = QuestionItem['question']['items'][number];
-
-const HIDDEN = '••••';
-
-interface Answer {
-  readonly label: string;
-  readonly more?: string | undefined;
-}
-
-const answersTo = (
-  { id, choices, secret }: Item,
-  reply: Reply,
-): ReadonlyArray<Answer> => {
-  const { choices: picked = [], text = '' } = reply?.[id] ?? {};
-  if (secret)
-    return picked.length + text.length === 0 ? [] : [{ label: HIDDEN }];
-  return [
-    ...picked.map((one) => {
-      const choice = choices.find((each) => each.id === one);
-      return { label: choice?.label ?? one, more: choice?.description };
-    }),
-    ...(text === '' ? [] : [{ label: text }]),
-  ];
-};
 
 export function Answers({
   item: { question, status, reply = null },

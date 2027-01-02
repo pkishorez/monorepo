@@ -12,10 +12,9 @@ import type {
   ChatSeen,
 } from '../../../../../../../../replica/index.ts';
 import type { Unsent } from '../../../shared/index.ts';
+import type { QuestionItem } from './answers.ts';
 import { isOwn, ownCard } from './own-tools.ts';
 import type { OwnCard } from './own-tools.ts';
-
-export type QuestionItem = Extract<ChatItem, { readonly type: 'question' }>;
 
 const AGENT_STATUS = {
   running: 'working',

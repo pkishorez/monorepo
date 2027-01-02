@@ -22,7 +22,7 @@ import { ComposerSlot, Rename } from '../../../view/shared/index.ts';
 import type { AssistantShape } from '../shape.ts';
 import {
   chatsRead,
-  archivedCount,
+  chatsArchived,
   chatsFinished,
   chatsListed,
   removedLine,
@@ -96,7 +96,7 @@ export function Body({
                   onMakePrimary={() => send({ _tag: 'PrimaryAsked' })}
                 />
                 <ListActions
-                  archived={archivedCount(self)}
+                  archived={chatsArchived(self).length}
                   finished={chatsFinished(self).length}
                   onOpenArchive={() => go({ inArchive: true })}
                   onArchiveFinished={() =>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Story } from '@kestack/kabuki/fake';
 import { Archived } from '../index.ts';
-import { chatsArchived, deletedLine } from '../shared/index.ts';
+import { chatsArchived } from '../../../shared/index.ts';
+import { deletedLine } from '../shared/index.ts';
 
 const CHAT = {
   chatId: 'a-chat',

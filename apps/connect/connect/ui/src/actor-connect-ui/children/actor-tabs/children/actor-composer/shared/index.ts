@@ -28,5 +28,6 @@ export {
   whyNotTaken,
 } from './files.ts';
 export { goneModel } from './setup.ts';
+export { hear, orNotHeard, writeDown } from './hear.ts';
 export { joined, textOf } from './words.ts';
 export type { Face } from './selectors.ts';

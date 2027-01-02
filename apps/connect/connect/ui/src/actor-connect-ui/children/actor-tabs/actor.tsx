@@ -285,7 +285,9 @@ export const Tabs = TabsShape.build({
             ? shownChat(self)
             : null,
         agents: shownAgents(self),
-        inArchive: isInArchive(self),
+        inArchive:
+          shownComputer(self)?.computerId === self.row.computerId &&
+          isInArchive(self),
         sending: self.model.sending,
         justClosed:
           shownComputer(self)?.computerId === self.row.computerId

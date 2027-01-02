@@ -146,6 +146,18 @@ describe('Assistant', () => {
     expect(s.model.removed).toBeNull();
   });
 
+  it('offers to undo each chat again that could not be brought back', () => {
+    const s = Story.start(Assistant, { props: props(null) });
+    const chats = ['one', 'two'].map((chatId) => ({ chatId, title: chatId }));
+    for (const chat of chats)
+      s.send({
+        _tag: 'NotRestored',
+        removed: { _tag: 'Chats', chats: [chat] },
+        why: 'No room',
+      });
+    expect(s.model.removed).toEqual({ _tag: 'Chats', chats });
+  });
+
   it('undoes also while its Computer is away, when the open chat asks', () => {
     const s = Story.start(Assistant, { props: props('a-chat', 'Unreached') });
     s.send({ _tag: 'NotRestored', removed: REMOVED, why: 'No room' });

@@ -4,7 +4,7 @@ import type { Session } from '@kestack/ai-toolkit/projection';
 import { Story } from '@kestack/kabuki/fake';
 import type { Steps } from '@kestack/kabuki/fake/types';
 import { Chat } from '../index.ts';
-import { hasWork, isAsked, unsent } from '../shared/index.ts';
+import { isAsked, isToClose, unsent } from '../shared/index.ts';
 
 const IDLE: Session = {
   type: 'session',
@@ -34,6 +34,7 @@ const OPTIONS = {
     without: [],
     prompts: [FIRST, SECOND],
     session: null,
+    isArchived: false,
   },
 };
 
@@ -117,30 +118,21 @@ describe('Ready', () => {
       expect(isAsked(here(s))).toBe(false);
     }));
 
-  it('ends its session only when it is closed, not when it is stopped', () =>
+  it('is to close once archived, as long as anything of it goes on, a job too', () =>
     story((s) => {
       ready(s);
-      s.send({ _tag: 'StopAsked' });
-      expect(s.model.isClosing).toBe(false);
-      s.send({ _tag: 'CloseAsked' });
-      expect(s.model).toMatchObject({ stops: 2, isClosing: true });
-      s.send({ _tag: 'Stopped', stops: 2 });
-      expect(s.model).toMatchObject({ stopped: 2, isClosing: false });
-    }));
-
-  it('has work while a job runs behind it, also at rest', () =>
-    story((s) => {
-      ready(s);
-      begun(s, 'first');
-      begun(s, 'second');
-      const at = (session: Session) => ({
+      const at = (session: Session, isArchived = true) => ({
         model: s.model,
-        props: { ...OPTIONS.props, session },
+        props: { ...OPTIONS.props, session, isArchived },
       });
       const job = { id: 'build', kind: 'command', title: 'Build' } as const;
-      expect(hasWork(at(IDLE))).toBe(false);
-      expect(hasWork(at({ ...IDLE, jobs: [job] }))).toBe(true);
-      expect(hasWork(at({ ...IDLE, status: 'waiting' }))).toBe(true);
+      expect(isToClose(at(IDLE))).toBe(true);
+      begun(s, 'first');
+      begun(s, 'second');
+      expect(isToClose(at(IDLE))).toBe(false);
+      expect(isToClose(at({ ...IDLE, jobs: [job] }))).toBe(true);
+      expect(isToClose(at({ ...IDLE, status: 'waiting' }))).toBe(true);
+      expect(isToClose(at({ ...IDLE, jobs: [job] }, false))).toBe(false);
     }));
 
   it('says why it broke, and starts over with nothing left to do', () =>
@@ -174,7 +166,6 @@ describe('every order of events', () => {
         { _tag: 'StopAsked' },
         { _tag: 'AnswerAsked', request: 'color', reply: null },
         { _tag: 'Answered', request: 'color' },
-        { _tag: 'CloseAsked' },
         { _tag: 'Handed', promptId: 'second' },
         { _tag: 'Taken' },
         { _tag: 'Begun', promptId: 'first' },

@@ -31,13 +31,16 @@ export const isReplying = ({ model, props: { session } }: Here) =>
   session?.status === 'working' ||
   session?.status === 'waiting';
 
-export const hasWork = (here: Here) =>
-  isAsked(here) ||
-  isReplying(here) ||
-  (here.props.session?.jobs.length ?? 0) > 0;
+export const isToClose = (here: Here) =>
+  here.props.isArchived &&
+  (unsent(here) !== undefined ||
+    isReplying(here) ||
+    (here.props.session?.jobs.length ?? 0) > 0);
 
-export const isInterrupted = ({ model }: Pick<Here, 'model'>) =>
-  model.stops > model.stopped || model.replies.length > 0;
+export const isInterrupted = (here: Here) =>
+  here.model.stops > here.model.stopped ||
+  here.model.replies.length > 0 ||
+  isToClose(here);
 
 export const isAsked = (here: Here) =>
   isInterrupted(here) || unsent(here) !== undefined;

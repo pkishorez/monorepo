@@ -8,6 +8,7 @@ import type { Asked, AssistantShape } from './shape.ts';
 import {
   findAsk,
   forgetFilesIn,
+  isResting,
   liveChats,
   newChat,
   seenChats,
@@ -16,6 +17,8 @@ import {
 type Self = SelfOf<typeof AssistantShape>;
 
 const AGAIN_LATER = Schedule.spaced('5 seconds');
+
+const PATIENCE = '20 seconds';
 
 const GONE = 'This chat is not here any more.';
 
@@ -84,11 +87,12 @@ const chatAt = (self: Self, chatId: string) =>
     );
   });
 
+const onceSettled = (self: Self, chatId: string) =>
+  self.until(({ model }) => model.keeping[chatId] === undefined);
+
 const onceKept = (self: Self, chatId: string) =>
   Effect.gen(function* () {
-    const { model } = yield* self.until(
-      ({ model }) => model.keeping[chatId] === undefined,
-    );
+    const { model } = yield* onceSettled(self, chatId);
     const why = model.refused[chatId];
     if (why !== undefined) return yield* refuse(why);
   });
@@ -207,9 +211,8 @@ export const operations = {
     Effect.gen(function* () {
       yield* chatAt(self, chatId);
       yield* self.send({ _tag: 'Decided', chatId, askId, isYes });
-      yield* onceKept(self, chatId);
     }),
-  settled: (self, { chatId }) => onceKept(self, chatId),
+  settled: (self, { chatId }) => Effect.asVoid(onceSettled(self, chatId)),
   rename: (self, { chatId, title }) =>
     Effect.gen(function* () {
       if (title.trim() === '') return yield* refuse('A chat needs a name.');
@@ -227,6 +230,11 @@ export const operations = {
         at: yield* Clock.currentTimeMillis,
       });
       yield* onceKept(self, chatId);
+      yield* self
+        .until(({ model }) =>
+          isResting(model.chats.find((chat) => chat.chatId === chatId)),
+        )
+        .pipe(Effect.timeout(PATIENCE), Effect.ignore);
     }),
   unarchive: (self, { chatId }) =>
     Effect.gen(function* () {

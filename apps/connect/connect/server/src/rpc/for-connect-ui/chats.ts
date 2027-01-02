@@ -59,16 +59,7 @@ export const chatsHandlers = (server: RunningServer) => {
         'Chats.UseApps': (asked) => answered(operations.useApps(asked)),
         'Chats.Decide': (asked) => answered(operations.decide(asked)),
         'Chats.Rename': (chat) => answered(operations.rename(chat)),
-        'Chats.Archive': (chat) =>
-          answered(
-            Effect.andThen(
-              Effect.flatMap(
-                awake(chat.chatId),
-                (one) => one?.operations.close() ?? Effect.void,
-              ),
-              operations.archive(chat),
-            ),
-          ),
+        'Chats.Archive': (chat) => answered(operations.archive(chat)),
         'Chats.Unarchive': (chat) => answered(operations.unarchive(chat)),
         'Chats.Remove': (chat) => answered(operations.remove(chat)),
         'Chats.Restore': (chat) => answered(operations.restore(chat)),

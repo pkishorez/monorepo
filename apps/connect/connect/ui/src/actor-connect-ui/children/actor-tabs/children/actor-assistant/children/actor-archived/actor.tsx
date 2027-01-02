@@ -7,7 +7,7 @@ import {
 } from '../../../../../../../replica/index.ts';
 import type { ChatSeen } from '../../../../../../../replica/index.ts';
 import { onComputer } from '../../../../shared/index.ts';
-import { chatsArchived } from './shared/index.ts';
+import { chatsArchived } from '../../shared/index.ts';
 import { ArchivedShape } from './shape.ts';
 import { Body } from './view/index.ts';
 
@@ -17,7 +17,7 @@ interface Failure {
 
 const done = () => ({ _tag: 'Done' }) as const;
 
-const deleteAll = (
+const deleting = (
   at: ReturnType<typeof onComputer>,
   chats: ReadonlyArray<ChatSeen>,
 ) => ({
@@ -45,7 +45,7 @@ export const Archived = ArchivedShape.build({
       emit: { _tag: 'BroughtBack', chatId },
     }),
     DeleteAsked: ({ chatId }, self) => ({
-      ...deleteAll(
+      ...deleting(
         onComputer(self.props),
         chatsArchived(self)
           .filter((chat) => chat.chatId === chatId)
@@ -57,7 +57,7 @@ export const Archived = ArchivedShape.build({
       const chats = chatsArchived(self).map(Replica.value);
       const open = chats.find(({ chatId }) => chatId === self.props.chatId);
       return {
-        ...deleteAll(onComputer(self.props), chats),
+        ...deleting(onComputer(self.props), chats),
         ...(open !== undefined && {
           emit: { _tag: 'ChatGone', chatId: open.chatId } as const,
         }),

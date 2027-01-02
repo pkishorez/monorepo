@@ -10,6 +10,8 @@ import {
   awakeChats,
   computersFor,
   findAsk,
+  isKeptArchived,
+  isResting,
   keptPrompts,
   seenChats,
   titleFor,
@@ -268,18 +270,39 @@ describe('Ready', () => {
       expect(seenChats(s.model)).toHaveLength(1);
     }));
 
-  it('puts its agent to sleep when it is archived, and a message brings it back', () =>
+  it('rests for who looks once it is archived, and its agent sleeps when it has ended', () =>
     story((s) => {
-      recovered(s, [{ ...CHAT, session: session('working') }]).send({
-        _tag: 'ArchiveAsked',
+      const job = { id: 'build', kind: 'command', title: 'Build' } as const;
+      recovered(s, [
+        { ...CHAT, session: { ...session('waiting'), jobs: [job] } },
+      ]).send({ _tag: 'ArchiveAsked', chatId: 'todos', at: 5 });
+      expect(isKeptArchived(s.model, only(s))).toBe(false);
+      kept(s, 1);
+      expect(isKeptArchived(s.model, only(s))).toBe(true);
+      expect(seenChats(s.model)[0]).toMatchObject({
+        isArchived: true,
+        status: 'Resting',
+        jobs: 0,
+        asks: [],
+      });
+      expect(awake(s)).toEqual(['todos']);
+      s.send({
+        _tag: 'SessionChanged',
         chatId: 'todos',
-        at: 5,
+        session: session('stopped'),
+        at: 6,
       });
       expect(awake(s)).toEqual([]);
+    }));
+
+  it('comes back with a message', () =>
+    story((s) => {
+      recovered(s, [{ ...CHAT, archivedAt: 5 }]).send({
+        _tag: 'SendAsked',
+        chatId: 'todos',
+        prompt: SECOND,
+      });
       kept(s, 1);
-      expect(seenChats(s.model)[0]).toMatchObject({ isArchived: true });
-      s.send({ _tag: 'SendAsked', chatId: 'todos', prompt: SECOND });
-      kept(s, 2);
       expect(awake(s)).toEqual(['todos']);
       expect(seenChats(s.model)[0]).toMatchObject({ isArchived: false });
     }));
@@ -412,7 +435,7 @@ describe('every order of events', () => {
         expect(model.latest.length).toBeLessThanOrEqual(3);
         for (const chat of awakeChats(model)) {
           expect(chat.removedAt).toBeNull();
-          expect(chat.archivedAt).toBeNull();
+          expect(chat.archivedAt !== null && isResting(chat)).toBe(false);
           for (const prompt of keptPrompts(model, chat))
             expect(chat.prompts).toContain(prompt);
         }

@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import type { SelfOf } from '@kestack/kabuki/types';
-import { hear } from '../../../../shared/index.ts';
+import { hear } from '../../shared/index.ts';
 import type { AsksShape } from './shape.ts';
 
 export const talk = (self: SelfOf<typeof AsksShape>, talkId: string) =>

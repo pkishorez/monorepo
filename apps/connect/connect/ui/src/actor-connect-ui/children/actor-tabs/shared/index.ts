@@ -85,7 +85,6 @@ export { alone, claim } from './alone.ts';
 export { foundAgain } from './found-again.ts';
 export { printOf } from './print.ts';
 export { isSent, sentMessages } from './sent.ts';
-export { hear, orNotHeard, writeDown } from './hear.ts';
 export { stopChat } from './stop-chat.ts';
 export { onComputer, there } from './there.ts';
 export {

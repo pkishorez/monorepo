@@ -28,6 +28,7 @@ import {
   listedNow,
   memoriesSeen,
   needsAnswer,
+  removedWith,
   removedWithout,
   unsentIn,
 } from './shared/index.ts';
@@ -45,30 +46,26 @@ const orNotRemoved = (id: string) => ({
     ({ _tag: 'NotRemoved', id, why: message }) as const,
 });
 
+const orNotRestored = (removed: Removed) => ({
+  ...ANSWERED,
+  failed: ({ message }: { readonly message: string }) =>
+    ({ _tag: 'NotRestored', removed, why: message }) as const,
+});
+
 const restore = (at: ReturnType<typeof onComputer>, removed: Removed) => {
-  const answers = {
-    ...ANSWERED,
-    failed: ({ message }: { readonly message: string }) =>
-      ({ _tag: 'NotRestored', removed, why: message }) as const,
-  };
   switch (removed._tag) {
     case 'Chats':
       return removed.chats.map((chat) =>
         UnarchiveChat.run(
           { ...at, chatId: chat.chatId },
-          {
-            ...ANSWERED,
-            failed: ({ message }: { readonly message: string }) =>
-              ({
-                _tag: 'NotRestored',
-                removed: { _tag: 'Chats', chats: [chat] },
-                why: message,
-              }) as const,
-          },
+          orNotRestored({ _tag: 'Chats', chats: [chat] }),
         ),
       );
     case 'Memory':
-      return RestoreMemory.run({ ...at, memory: removed.memory }, answers);
+      return RestoreMemory.run(
+        { ...at, memory: removed.memory },
+        orNotRestored(removed),
+      );
   }
 };
 
@@ -211,7 +208,7 @@ export const Assistant = AssistantShape.build({
         ANSWERED,
       ),
     }),
-    NotStarted: ({ chatId }) => ({ emit: { _tag: 'ChatGone', chatId } }),
+    ChatGone: ({ chatId }) => ({ emit: { _tag: 'ChatGone', chatId } }),
     Done: () => ({}),
     Refused: ({ why }) => ({ model: { refused: why } }),
     NoticeGone: ({ notice }) => ({ model: { [notice]: null } }),
@@ -221,8 +218,8 @@ export const Assistant = AssistantShape.build({
         removed: removed === null ? null : removedWithout(removed, id),
       },
     }),
-    NotRestored: ({ removed, why }) => ({
-      model: { refused: why, removed },
+    NotRestored: ({ removed, why }, { model }) => ({
+      model: { refused: why, removed: removedWith(model.removed, removed) },
     }),
   },
   children: {
@@ -237,7 +234,7 @@ export const Assistant = AssistantShape.build({
       emits: {
         Went: ({ to }) => ({ _tag: 'Went', to }),
         BroughtBack: ({ chatId }) => ({ _tag: 'BringBackAsked', chatId }),
-        ChatGone: ({ chatId }) => ({ _tag: 'NotStarted', chatId }),
+        ChatGone: ({ chatId }) => ({ _tag: 'ChatGone', chatId }),
       },
     }),
     chat: Actor.child(Chat, {
@@ -280,7 +277,7 @@ export const Assistant = AssistantShape.build({
           chatId,
           title,
         }),
-        Gone: (_, chatId) => ({ _tag: 'NotStarted', chatId }),
+        Gone: (_, chatId) => ({ _tag: 'ChatGone', chatId }),
         Archived: (_, chatId) => ({ _tag: 'ArchiveAsked', chatId }),
         BroughtBack: (_, chatId) => ({ _tag: 'BringBackAsked', chatId }),
         Forgotten: ({ memoryId }) => ({ _tag: 'ForgetAsked', memoryId }),

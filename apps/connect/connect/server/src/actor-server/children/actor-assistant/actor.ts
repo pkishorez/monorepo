@@ -13,6 +13,7 @@ import {
   computersFor,
   findAsk,
   isAtRest,
+  isKeptArchived,
   isResting,
   keptPrompts,
   latestWith,
@@ -257,6 +258,7 @@ export const Assistant = AssistantShape.build({
             settings: row.settings,
             prompts: keptPrompts(model, row),
             session: row.session,
+            isArchived: isKeptArchived(model, row),
           }),
           emits: {
             PromptBegun: ({ promptId }, chatId) => ({

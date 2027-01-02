@@ -149,7 +149,7 @@ export const AssistantShape = Actor.define('Assistant', {
       result: Schema.Void,
       error: Refused,
     },
-    settled: { args: OneChat, result: Schema.Void, error: Refused },
+    settled: { args: OneChat, result: Schema.Void },
     rename: {
       args: { ...OneChat, title: Schema.String },
       result: Schema.Void,

@@ -44,7 +44,6 @@ export function Body(self: ViewPropsOf<typeof AsksShape>) {
   const small = isSmall(self);
   const question = questionNow(self);
   const sendAnswers = () => {
-    if (isOff) return;
     feedback('sent');
     send({ _tag: 'AnswerAsked', askId });
   };
@@ -61,14 +60,7 @@ export function Body(self: ViewPropsOf<typeof AsksShape>) {
           </p>
         </AboveComposer>
       )}
-      <ComposerFrame
-        aria-label={line.label}
-        onSend={() => {
-          if (question === null || small || isOff) return;
-          if (question.next === null) sendAnswers();
-          else show(question.next);
-        }}
-      >
+      <ComposerFrame aria-label={line.label} onSend={() => {}}>
         <motion.div
           className={SURFACE_CLASS}
           initial={{ height: SMALL_HEIGHT }}
@@ -138,7 +130,7 @@ export function Body(self: ViewPropsOf<typeof AsksShape>) {
 
 function Own({
   self,
-  page: { item, picks },
+  page: { item, picks, ownWords },
 }: {
   readonly self: ViewPropsOf<typeof AsksShape>;
   readonly page: QuestionNow['pages'][number];
@@ -154,18 +146,10 @@ function Own({
         onDrop={() => send({ _tag: 'DropAsked' })}
       />
     );
-  const isOnly = item.choices.length === 0;
-  if (!item.other && !isOnly) return null;
+  if (ownWords === null) return null;
   return (
     <OwnWords
-      label={isOnly ? item.text : 'Your own answer'}
-      hint={
-        isOnly
-          ? 'Your answer…'
-          : item.multiple
-            ? 'Anything else…'
-            : 'Something else…'
-      }
+      {...ownWords}
       text={picks.text}
       isSecret={item.secret}
       isOff={state._tag !== 'Still'}

@@ -138,6 +138,16 @@ export const replyNow = (now: Now): Reply => {
   return answered.length === 0 ? null : Object.fromEntries(answered);
 };
 
+const ownWordsFor = ({ choices, other, multiple, text }: Item) => {
+  if (choices.length === 0) return { label: text, hint: 'Your answer…' };
+  return other
+    ? {
+        label: 'Your own answer',
+        hint: multiple ? 'Anything else…' : 'Something else…',
+      }
+    : null;
+};
+
 const listed = (numbers: ReadonlyArray<number>) =>
   numbers.length < 2
     ? numbers.join('')
@@ -160,7 +170,12 @@ export const questionNow = (now: Now) => {
   const { askId, question } = ask;
   const pages = question.items.map((item) => {
     const picks = picksIn(now.model.drafts, { askId, itemId: item.id });
-    return { item, picks, isAnswered: isAnswered(picks) };
+    return {
+      item,
+      picks,
+      ownWords: ownWordsFor(item),
+      isAnswered: isAnswered(picks),
+    };
   });
   const at = Math.max(
     0,

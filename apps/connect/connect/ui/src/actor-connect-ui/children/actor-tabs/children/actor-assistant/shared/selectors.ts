@@ -28,6 +28,11 @@ export const removedWithout = (
   return chats.length === 0 ? null : { _tag: 'Chats', chats };
 };
 
+export const removedWith = (removed: Removed | null, back: Removed): Removed =>
+  removed?._tag === 'Chats' && back._tag === 'Chats'
+    ? { _tag: 'Chats', chats: [...removed.chats, ...back.chats] }
+    : back;
+
 export const removedLine = (removed: Removed) => {
   switch (removed._tag) {
     case 'Chats':

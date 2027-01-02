@@ -108,17 +108,20 @@ export function Questions({
         <div className="ml-auto flex gap-2">
           {next !== null && (
             <Button
-              type="button"
+              type="submit"
               {...main(send === null && shown?.isAnswered === true)}
               disabled={isOff}
-              onClick={() => onShow(next)}
+              onClick={({ currentTarget }) => {
+                currentTarget.focus({ preventScroll: true });
+                onShow(next);
+              }}
             >
               Next
             </Button>
           )}
           {send !== null && (
             <Button
-              type="button"
+              type={now.answered === 0 ? 'button' : 'submit'}
               {...main(send.isMain)}
               haptic="none"
               disabled={isOff}

@@ -119,7 +119,7 @@ export const AssistantShape = Actor.define('Assistant', {
     ArchiveFinishedAsked: Schema.Struct({}).annotate({
       title: 'Archive finished chats',
       description:
-        'Moves every chat to the archive that neither works nor waits for an answer.',
+        'Moves every chat to the archive, but those that work, wait for an answer, or have a message on its way.',
     }),
     BringBackAsked: Schema.Struct({ chatId: ChatId }).annotate({
       title: 'Bring a chat back',
@@ -132,7 +132,7 @@ export const AssistantShape = Actor.define('Assistant', {
       description:
         'Makes this Computer the primary one: the Assistant opens on it from now on.',
     }),
-    NotStarted: { chatId: ChatId },
+    ChatGone: { chatId: ChatId },
     Done: {},
     Refused: { why: Why },
     NoticeGone: { notice: Schema.Literals(['refused', 'removed']) },

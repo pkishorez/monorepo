@@ -13,7 +13,8 @@ import {
   EmptyTitle,
 } from '@kestack/web-platform/ui/components/empty';
 import { ToastNotice } from '@kestack/web-platform/ui/components/toast';
-import { chatsArchived, deletedLine } from '../shared/index.ts';
+import { chatsArchived } from '../../../shared/index.ts';
+import { deletedLine } from '../shared/index.ts';
 import type { ArchivedShape } from '../shape.ts';
 import { Rows } from './rows.tsx';
 

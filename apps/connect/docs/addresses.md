@@ -13,6 +13,8 @@ Every place in Connect has an address, on the web and in the phone app. The word
 | `/assistant/<computer>`                              | the chats of a Computer                                         | `/`          |
 | `/assistant/<computer>/chats/<chat>`                 | a chat                                                          | the chats    |
 | `/assistant/<computer>/chats/<chat>/agents/<agents>` | an agent of a chat, after those that asked it, with `~` between | who asked it |
+| `/assistant/<computer>/archived`                     | its archived chats                                              | the chats    |
+| `/assistant/<computer>/archived/<chat>`              | an archived chat, and the agents in it as in any chat           | the archive  |
 | `/apps/<app>`                                        | an App                                                          | `/`          |
 | `/apps/<app>/<computer>/<collection>/<id>`           | a thing in an App, such as a todo or a video                    | the App      |
 

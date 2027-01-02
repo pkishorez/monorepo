@@ -50,8 +50,8 @@ closed on every device.
 - **Archive puts a chat away**, and can be undone. The list leaves it out, and everything it
   said and its files stay.
 - **Archiving ends what the chat does**: its reply, its jobs and its questions. So one at work, or
-  waiting, asks first. **Archive finished chats** leaves those, and any with an unsent
-  message, where they are.
+  waiting, asks first. **Archive finished chats** leaves those, and any with a message
+  on its way, where they are. Words typed and not sent stay in their chat, and come back with it.
 - **An archived chat can be read, and not written in.** **Bring back** returns it to the
   list. So does a message that was still on its way to it, from another device.
 - **Deleting is only in the archive**, one chat or all of them, and can be undone. A deleted

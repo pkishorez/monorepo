@@ -112,7 +112,7 @@ const Said = { words: Words, draft: Words };
 
 export const ComposerShape = Actor.define('Composer', {
   description:
-    'What the User says next to the Assistant, in one chat or to start a new one: spoken, written down and sent, or typed. It keeps what is not sent yet while something else is shown, and says which account and model it goes to',
+    'What the User says next to the Assistant, in one chat or to start a new one: spoken, written down and sent, or typed. What the agent of the chat asks takes its place until it is answered. It keeps what is not sent yet while something else is shown, and says which account and model it goes to',
   requires: [
     Cloud,
     CloudUi,
@@ -297,7 +297,7 @@ export const ComposerShape = Actor.define('Composer', {
   },
 });
 
-export { ChatId, Prompt };
+export { ChatId, Preparing, Prompt, Why, Words };
 
 export type Prompt = typeof Prompt.Type;
 export type Unwritten = typeof Unwritten.Type;

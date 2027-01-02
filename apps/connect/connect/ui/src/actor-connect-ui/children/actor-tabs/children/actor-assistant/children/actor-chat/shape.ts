@@ -54,7 +54,7 @@ const LinkAddress = Schema.String.annotate({ examples: [A_LINK.address] });
 
 export const ChatShape = Actor.define('Chat', {
   description:
-    'One chat with the Assistant, open: what was said, what its agent is doing, and what it asks',
+    'One chat with the Assistant, open: what was said and answered, and what its agent is doing',
   requires: [
     Cloud,
     CloudUi,

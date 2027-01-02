@@ -19,11 +19,11 @@ import { UploadFiles } from '../../../../../services/upload-files/contract/index
 import type { ChatShape } from './shape.ts';
 import {
   allUnsent,
-  hasWork,
   instructionsFor,
   isAsked,
   isInterrupted,
   isReplying,
+  isToClose,
   nextTaken,
   runsWith,
   toolsPath,
@@ -184,7 +184,9 @@ const hand = (
           : live.send({ ...input, session, mode: 'steer' }),
       ),
       Effect.as(
-        self.until(({ model }) => model.stops > stops),
+        self.until(
+          ({ model, props }) => model.stops > stops || props.isArchived,
+        ),
         null,
       ),
     );
@@ -208,30 +210,45 @@ const hand = (
     return begun.success.session;
   });
 
+const sayCancelled = (
+  self: Self,
+  live: AgentService,
+  prompts: ReadonlyArray<ChatPrompt>,
+) =>
+  Effect.forEach(prompts, (one) =>
+    Effect.gen(function* () {
+      yield* sayNotBegun(self, live.harness, one, {
+        type: 'ended',
+        status: 'cancelled',
+      });
+      yield* begin(self, one.promptId);
+    }),
+  );
+
 const takeTurns = (self: Self, live: AgentService) =>
   Effect.gen(function* () {
     let session = (yield* self.get).props.session?.session ?? null;
     let using: ReturnType<typeof runsWith> | null = null;
     while (true) {
       const now = yield* self.until(isAsked);
-      const { stops, stopped, isClosing, replies } = now.model;
+      const { stops, stopped, replies } = now.model;
       const [answer] = replies;
       const prompt = unsent(now);
-      if (stops > stopped) {
+      if (isToClose(now)) {
         if (session !== null)
-          yield* (isClosing ? live.close(session) : live.cancel(session)).pipe(
-            Effect.timeout(PATIENCE),
-            Effect.ignore,
-          );
-        yield* Effect.forEach(allUnsent(now), (one) =>
-          Effect.gen(function* () {
-            yield* sayNotBegun(self, live.harness, one, {
-              type: 'ended',
-              status: 'cancelled',
-            });
-            yield* begin(self, one.promptId);
-          }),
-        );
+          yield* live
+            .close(session)
+            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+        yield* sayCancelled(self, live, allUnsent(now));
+        yield* self
+          .until((here) => !isToClose(here))
+          .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+      } else if (stops > stopped) {
+        if (session !== null)
+          yield* live
+            .cancel(session)
+            .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+        yield* sayCancelled(self, live, allUnsent(now));
         yield* self.send({ _tag: 'Stopped', stops });
         yield* self.until(({ model }) => model.stopped >= stops);
       } else if (answer !== undefined) {
@@ -291,22 +308,12 @@ export const talk = (self: Self) =>
     }),
   );
 
-const stoppedBy = (self: Self, message: 'StopAsked' | 'CloseAsked') =>
-  Effect.gen(function* () {
-    const { stops } = (yield* self.get).model;
-    yield* self.send({ _tag: message });
-    yield* self.until(({ model }) => model.stopped > stops);
-  });
-
 export const operations = {
-  stop: (self) => stoppedBy(self, 'StopAsked'),
-  close: (self) =>
+  stop: (self) =>
     Effect.gen(function* () {
-      if (!hasWork(yield* self.get)) return;
-      yield* stoppedBy(self, 'CloseAsked');
-      yield* self
-        .until((here) => !hasWork(here))
-        .pipe(Effect.timeout(PATIENCE), Effect.ignore);
+      const { stops } = (yield* self.get).model;
+      yield* self.send({ _tag: 'StopAsked' });
+      yield* self.until(({ model }) => model.stopped > stops);
     }),
   answer: (self, { request, reply }) =>
     Effect.gen(function* () {

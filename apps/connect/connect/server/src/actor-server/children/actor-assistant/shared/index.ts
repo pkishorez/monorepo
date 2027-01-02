@@ -6,6 +6,7 @@ export {
   computersFor,
   findAsk,
   isAtRest,
+  isKeptArchived,
   isResting,
   keptPrompts,
   latestWith,
