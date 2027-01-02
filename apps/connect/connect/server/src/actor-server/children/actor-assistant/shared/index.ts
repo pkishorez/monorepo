@@ -2,6 +2,7 @@ export {
   asksBut,
   asksWithout,
   awakeChats,
+  computersFor,
   findAsk,
   isAtRest,
   isResting,

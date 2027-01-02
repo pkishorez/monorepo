@@ -11,6 +11,7 @@ import { Assistant } from '../index.ts';
 import type { Chat } from '../shape.ts';
 import {
   awakeChats,
+  computersFor,
   findAsk,
   keptPrompts,
   seenChats,
@@ -444,4 +445,22 @@ describe('every order of events', () => {
       depth: 4,
     });
   });
+});
+
+it('tells the agent of no App that is off in its chat, on any Computer', () => {
+  const on = (name: string, apps: ReadonlyArray<string>) => ({
+    computerId: name,
+    name,
+    apps,
+    isHere: false,
+  });
+  const computers = [
+    on('macbook', ['todos', 'library']),
+    on('mini', ['todos']),
+  ];
+  expect(computersFor(computers, { without: ['todos', 'gone'] })).toEqual([
+    on('macbook', ['library']),
+    on('mini', []),
+  ]);
+  expect(computersFor(computers, CHAT)).toEqual(computers);
 });

@@ -50,8 +50,12 @@ Claude ── the chat's key ──▶ Connect server /mcp/chats/<chat> ──�
                                                               └─▶ Connect server /mcp of another Computer
 ```
 
-- **Every chat may use every App on every Computer of the User.** There is nothing to switch
-  on, and an App added later is there with the next message.
+- **Every chat may use every App on every Computer of the User**, and an App added later is
+  there with the next message. One can be switched off for one chat, so what a chat keeps is
+  what is off, never what is on.
+- **An App that is off is not there for the agent**, from the next message on: none of its
+  tools are listed, on any Computer, and the instructions do not name it. A call to one
+  anyway is refused, and says who switched it off. Connect's own tools always stay.
 - **Each chat has an address and a key of its own**, on this Computer only. The key
   is made from the secret of this run, so it ends when Connect stops, and an agent
   never sees a Computer's key.

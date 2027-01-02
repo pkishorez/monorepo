@@ -135,6 +135,7 @@ export const AssistantShape = Actor.define('Assistant', {
       result: Schema.Void,
       error: Refused,
     },
+    without: { args: OneChat, result: Without, error: Refused },
     ask: {
       args: Asked.fields,
       result: Schema.NullOr(ChatAsk),

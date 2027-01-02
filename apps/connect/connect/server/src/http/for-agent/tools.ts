@@ -25,6 +25,9 @@ const LONGEST_START = '8 seconds';
 const awayNow = (computer: string) =>
   `${computer} is away, so nothing was read or changed there. Say so.`;
 
+const switchedOff = (app: string) =>
+  `The User switched ${app} off for this chat, so nothing was read or changed. Say so, and do not look for another way to it.`;
+
 const isDelete = (tool: McpSchema.Tool) =>
   tool.annotations?.destructiveHint === true &&
   tool.annotations.readOnlyHint !== true;
@@ -38,8 +41,15 @@ const askingFirst = (tool: McpSchema.Tool) =>
       })
     : tool;
 
-export const listTools = (server: RunningServer) =>
+const offIn = (server: RunningServer, chatId: string) =>
+  server.children.assistant.operations.without({ chatId });
+
+export const listTools = (server: RunningServer, chatId: string) =>
   Effect.gen(function* () {
+    const without = yield* Effect.orElseSucceed(
+      offIn(server, chatId),
+      (): ReadonlyArray<string> => [],
+    );
     const here = (yield* onceStarted(server, LONGEST_START)).map(
       ({ tool }) => tool,
     );
@@ -61,7 +71,10 @@ export const listTools = (server: RunningServer) =>
         .toReversed()
         .map((tool) => [tool.name, tool]),
     );
-    return [...tools.values()].toReversed().map((tool) => {
+    const offered = [...tools.values()]
+      .toReversed()
+      .filter(({ name }) => !without.includes(appOf(name)));
+    return offered.map((tool) => {
       const has = places.filter(({ apps, isHere }) =>
         isHere
           ? here.some(({ name }) => name === tool.name)
@@ -82,6 +95,8 @@ export const callTool = (
 ) =>
   Effect.gen(function* () {
     const app = appOf(name);
+    if ((yield* offIn(server, chatId)).includes(app))
+      return failed(switchedOff(app));
     const {
       which,
       args: { [ASK]: question, ...args },

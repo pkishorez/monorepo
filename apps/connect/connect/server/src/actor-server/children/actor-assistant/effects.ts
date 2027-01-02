@@ -213,6 +213,8 @@ export const operations = {
       yield* self.send({ _tag: 'UseAppsAsked', chatId, without });
       yield* onceKept(self, chatId);
     }),
+  without: (self, { chatId }) =>
+    Effect.map(chatAt(self, chatId), ({ without }) => without),
   ask: (self, asked) =>
     Effect.andThen(chatAt(self, asked.chatId), decided(self, asked)),
   decide: (self, { chatId, askId, isYes, when }) =>

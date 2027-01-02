@@ -5,6 +5,7 @@ import type {
   ChatSeen,
   ChatStatus,
 } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import type { NamedComputer } from '../../../shared/index.ts';
 import type { AssistantShape, Chat } from '../shape.ts';
 
 type Model = InstanceOf<typeof AssistantShape>['model'];
@@ -81,6 +82,15 @@ export const awakeChats = (model: Model) =>
         !isAtRest(chat.session) ||
         model.latest.includes(chat.chatId)),
   );
+
+export const computersFor = (
+  computers: ReadonlyArray<NamedComputer>,
+  { without }: Pick<Chat, 'without'>,
+): ReadonlyArray<NamedComputer> =>
+  computers.map((computer) => ({
+    ...computer,
+    apps: computer.apps.filter((app) => !without.includes(app)),
+  }));
 
 export const keptPrompts = ({ keeping }: Model, { chatId, prompts }: Chat) => {
   const before = keeping[chatId]?.before;

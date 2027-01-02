@@ -11,6 +11,7 @@ import {
   asksBut,
   asksWithout,
   awakeChats,
+  computersFor,
   findAsk,
   isAtRest,
   isResting,
@@ -301,7 +302,7 @@ export const Assistant = AssistantShape.build({
             connect: model.connect,
           }),
           props: ({ model, props, row }) => ({
-            computers: props.computers,
+            computers: computersFor(props.computers, row),
             agentId: row.agentId,
             settings: row.settings,
             prompts: keptPrompts(model, row),

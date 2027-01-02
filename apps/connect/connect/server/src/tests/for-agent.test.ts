@@ -380,6 +380,46 @@ it('asks about no folder that holds no App', () =>
     }),
   ));
 
+it('offers and calls no App that is off in its chat, and every other, one added later too', () =>
+  asAgent(
+    { computers: [here(['todos']), mini('10.0.0.9')] },
+    ({ ask, done, names, ui, wanted: apps }) =>
+      Effect.gen(function* () {
+        yield* serving(
+          '10.0.0.9',
+          undefined,
+          'mini-key',
+          answering(done, 'mini', 'todos_'),
+        );
+        const use = (without: ReadonlyArray<string>) =>
+          ui['Chats.UseApps']({ chatId: CHAT.chatId, without });
+        yield* use(['todos']);
+        expect([...(yield* names)].toSorted()).toEqual(
+          [...OWN_TOOLS].toSorted(),
+        );
+        for (const onComputer of ['Ada-MacBook', 'Ada-Mini'])
+          expect(yield* ask('todos_add', { onComputer })).toContain(
+            'Failed: The User switched todos off for this chat',
+          );
+        expect(done).toEqual([]);
+
+        yield* Ref.update(apps, (now) => [...now, wanted('pulse')]);
+        yield* ui['Cloud.Check']();
+        const later = yield* names.pipe(
+          Effect.filterOrFail((now) => now.includes('pulse_list')),
+          Effect.retry(Schedule.spaced('10 millis')),
+        );
+        expect(later.filter((name) => name.startsWith('todos_'))).toEqual([]);
+        expect(yield* ask('pulse_add')).toBe('add on macbook {}');
+
+        yield* use([]);
+        expect(yield* names).toContain('todos_add');
+        expect(yield* ask('todos_add', { onComputer: 'Ada-Mini' })).toBe(
+          'add on mini {}',
+        );
+      }),
+  ));
+
 it('asks before it deletes, and deletes only after a yes', () =>
   asAgent({ computers: [here(['todos'])] }, ({ ask, decide, done, tools }) =>
     Effect.gen(function* () {
