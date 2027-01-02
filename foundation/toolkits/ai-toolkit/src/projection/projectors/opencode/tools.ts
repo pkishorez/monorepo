@@ -7,6 +7,7 @@ import {
   optional,
   str,
   type FileEdit,
+  type Image,
   type Part,
   type Result,
   type Tool,
@@ -123,9 +124,32 @@ export const toolOf = (id: string, value: unknown): Tool => {
   };
 };
 
+const INLINE = /^data:([^;,]+);base64,$/;
+
+const isPicture = (item: unknown): item is { readonly mime: string } =>
+  isObject(item) && str(item['mime'])?.startsWith('image/') === true;
+
+const sourceOf = (item: Input): Image | undefined => {
+  const data = str(item['data']);
+  if (data !== undefined) return { data };
+  const uri = str(item['uri']);
+  if (uri === undefined) return undefined;
+  const starts = uri.indexOf(',') + 1;
+  return INLINE.test(uri.slice(0, starts))
+    ? { data: uri.slice(starts) }
+    : { url: uri };
+};
+
+export const imagesOf = (items: unknown): ReadonlyArray<Image> =>
+  (Array.isArray(items) ? items : []).filter(isPicture).flatMap((item) => {
+    const source = sourceOf({ ...item });
+    return source === undefined ? [] : [{ mediaType: item.mime, ...source }];
+  });
+
 const textOf = (content: unknown): string =>
   Array.isArray(content)
     ? content
+        .filter((item) => !isPicture(item))
         .map((item) =>
           isObject(item) && item['type'] === 'text'
             ? (str(item['text']) ?? '')
@@ -144,11 +168,13 @@ export const resultOf = (
     .filter((one) => one !== undefined && one !== '')
     .join('\n');
   const { text, truncated } = cut(output, limit);
+  const images = imagesOf(content);
   return {
     type: 'result',
     call: id,
     output: text,
     truncated,
     error: error !== undefined,
+    ...(images.length === 0 ? {} : { images }),
   };
 };

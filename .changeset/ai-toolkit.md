@@ -23,6 +23,7 @@
 - An MCP server with a `url` in `setup.mcp` takes a `callTimeout`: how long the harness waits for one of its tools.
 - `model` takes a `speed`, and each model in a `status` lists its `speeds`, such as Claude's Fast mode.
 - `makeClaude` and `makeOpenCode` of `harness/*/fake` take a `reply`: a program that says words, uses tools, asks questions and fails, told in that harness's own messages. So an app's Fake can run the real `makeAgent`. They wait on Effect's clock, so a test can move it.
+- OpenCode's Messages have the pictures a tool gave back and the ones a prompt came with, as Claude's do.
 
 **Patch**
 

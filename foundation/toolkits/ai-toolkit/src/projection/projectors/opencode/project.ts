@@ -17,7 +17,7 @@ import {
   type Projected,
   type Question,
 } from '../../shared/index.ts';
-import { namedOf, resultOf, toolOf } from './tools.ts';
+import { imagesOf, namedOf, resultOf, toolOf } from './tools.ts';
 
 type Field = FormCreated['data']['form']['fields'][number];
 
@@ -176,7 +176,7 @@ export const raw = (
         : one({
             type: 'prompt',
             text: item.payload.text,
-            images: [],
+            images: imagesOf(item.payload.files),
             steered: false,
           });
     }
@@ -254,5 +254,10 @@ export const raw = (
 export const promptOf = (message: unknown): Part => {
   const payload = isObject(message) ? message['payload'] : undefined;
   const text = isObject(payload) ? str(payload['text']) : undefined;
-  return { type: 'prompt', text: text ?? '', images: [], steered: true };
+  return {
+    type: 'prompt',
+    text: text ?? '',
+    images: imagesOf(isObject(payload) ? payload['files'] : undefined),
+    steered: true,
+  };
 };
