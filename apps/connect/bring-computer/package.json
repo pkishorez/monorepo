@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-bring-computer",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "description": "How to bring a Computer to Connect: the picture, the command to run there, and whether it is here yet",
   "repository": {

@@ -1,5 +1,23 @@
 # @kestack/use-gesture
 
+## 0.0.9
+
+### Patch Changes
+
+- [#180](https://github.com/pkishorez/monorepo/pull/180) [`2a3dde1`](https://github.com/pkishorez/monorepo/commit/2a3dde147ca98d0ffac2954229a4355a079aab10) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Minor**
+
+  - `useSwipe` takes `travel`, for what moves with the fingers: it then acts at 40% of the way with its momentum, or on a 500 px/s flick, and never once the fingers turned back.
+  - `useSwipe`, `useSidebar`, `useBackSwipe`, `useForwardSwipe` and `usePullToRefresh` take `onPass`: the fingers crossed the point where letting go will act, or came back over it. It is the moment for a haptic.
+  - `GestureProvider` takes `reducedMotion`, for an app with a setting of its own: true and false win over the device's setting.
+
+  **Patch**
+
+  - A sidebar, a back and a forward swipe act at 40% of the way, where they took half.
+  - A one-finger touch within 24px of the left edge is always the Back Swipe's, even over a row that swipes right.
+
+  - A `GestureZone` given only `userSelect` lets its text be selected in Chrome and Safari too: its own `-webkit-user-select: none` no longer wins.
+  - The README says a `GestureZone` needs a box of its own: iOS lets only a box cancel a touchmove, so a zone with `display: contents` loses its swipes to the browser.
+
 ## 0.0.4
 
 ### Patch Changes

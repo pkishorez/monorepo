@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-voice",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A voice recorded and written down as an Effect Layer: words as they are spoken, on the device, in browsers and in the iOS and Android apps.",
   "keywords": [

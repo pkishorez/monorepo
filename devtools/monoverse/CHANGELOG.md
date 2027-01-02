@@ -1,5 +1,13 @@
 # @kestack/monoverse
 
+## 0.0.3
+
+### Patch Changes
+
+- [#184](https://github.com/pkishorez/monorepo/pull/184) [`b914eef`](https://github.com/pkishorez/monorepo/commit/b914eef93eb0052fd51d4f5aeb09c797e6b65b4a) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Breaking**
+
+  - **Breaking:** install `@oxlint/plugins` `^1.99.0`, from `^1.94.0`.
+
 ## 0.0.2
 
 ### Patch Changes

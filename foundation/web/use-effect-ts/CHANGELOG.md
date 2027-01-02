@@ -1,5 +1,14 @@
 # use-effect-ts
 
+## 0.0.15
+
+### Patch Changes
+
+- [#184](https://github.com/pkishorez/monorepo/pull/184) [`b914eef`](https://github.com/pkishorez/monorepo/commit/b914eef93eb0052fd51d4f5aeb09c797e6b65b4a) Thanks [@kishorenuma](https://github.com/kishorenuma)! - **Breaking**
+
+  - **Breaking:** install `effect` `^4.2.2`, from `^4.1.5`.
+  - **Breaking:** `use-effect-ts/query` is gone, and TanStack Query with it: `useEffectQuery`, `effectQueryOptions` and the re-exported client, provider and hook. Call `@tanstack/react-query` yourself, with `Effect.runPromise(effect, { signal })` as its `queryFn`. The hooks at `use-effect-ts` stay as they are.
+
 ## 0.0.14
 
 ### Patch Changes

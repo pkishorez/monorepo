@@ -1,6 +1,6 @@
 {
   "name": "@kestack/devtools",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": false,
   "description": "Local DevTools: a host for Kabuki apps, to see and control each one open in a browser, from a screen or over MCP",
   "keywords": [
