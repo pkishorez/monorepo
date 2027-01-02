@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
-import { Effect, Option, Stream } from 'effect';
-import type { Scope } from 'effect';
+import { Effect, Fiber, Option, Stream } from 'effect';
+import type { Duration, Scope } from 'effect';
+import { TestClock } from 'effect/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Part, VoicePlugin } from '../../contract/index.ts';
 import { transaction } from '../shared/index.ts';
@@ -44,6 +45,34 @@ const keep = (id: string, kept: object, samples: Int16Array, at = 0) =>
       'readwrite',
     );
   });
+
+const atOnce = <A, E>(checks: Effect.Effect<A, E, Voice | Scope.Scope>) =>
+  Effect.runPromise(
+    checks.pipe(
+      Effect.scoped,
+      Effect.provide(Voice.layer),
+      Effect.provide(TestClock.layer()),
+    ),
+  );
+
+const settle = Effect.promise(async () => {
+  for (let turn = 0; turn < 20; turn++)
+    await new Promise((resolve) => setImmediate(resolve));
+});
+
+const pass = (time: Duration.Input) =>
+  Effect.andThen(settle, Effect.andThen(TestClock.adjust(time), settle));
+
+const startsToRecord = Effect.flatMap(Voice, ({ record }) =>
+  Effect.forkChild(Effect.exit(Effect.scoped(record(ADA))), {
+    startImmediately: true,
+  }),
+);
+
+const NOT_STARTED = {
+  reason: 'Failed',
+  why: 'The microphone did not start.',
+};
 
 let microphone: ReturnType<typeof plugInMicrophone>;
 beforeEach(() => {
@@ -100,6 +129,111 @@ it('drafts words while it records, settles them at the stop, and ends its change
         [8000, false, true],
       ]);
       expect(yield* notes.list).toMatchObject([{ id: note.id, ms: 1500 }]);
+    }),
+  );
+});
+
+it('records only once the first sound is in', () =>
+  atOnce(
+    Effect.gen(function* () {
+      microphone.givesNoSound();
+      const starting = yield* startsToRecord;
+      yield* pass('1 second');
+      expect(microphone.isListening()).toBe(true);
+      expect(starting.pollUnsafe()).toBeUndefined();
+      microphone.firstSound();
+      yield* pass('20 millis');
+      expect(starting.pollUnsafe()).toBeDefined();
+    }),
+  ));
+
+it('gives up on a microphone without a sound, and starts when asked again', () =>
+  atOnce(
+    Effect.gen(function* () {
+      const { record, notes } = yield* Voice;
+      microphone.givesNoSound();
+      const starting = yield* Effect.forkChild(Effect.flip(record(ADA)), {
+        startImmediately: true,
+      });
+      yield* pass('8 seconds');
+      expect(yield* Fiber.join(starting)).toMatchObject(NOT_STARTED);
+      expect(microphone.isListening()).toBe(false);
+      expect(yield* notes.list).toEqual([]);
+      microphone.givesSound();
+      yield* record(ADA);
+    }),
+  ));
+
+it('listens to nobody when it was given up before the person allowed it', () =>
+  atOnce(
+    Effect.gen(function* () {
+      const { record, notes } = yield* Voice;
+      const allow = microphone.asksFirst();
+      const starting = yield* startsToRecord;
+      yield* pass('20 seconds');
+      expect(starting.pollUnsafe()).toBeUndefined();
+      yield* Fiber.interrupt(starting);
+      allow();
+      yield* settle;
+      expect(microphone.isListening()).toBe(false);
+      expect(yield* notes.list).toEqual([]);
+      yield* record(ADA);
+      expect(microphone.isListening()).toBe(true);
+    }),
+  ));
+
+it('goes on with a phone that pauses it before its first sound', () => {
+  let isPaused = true;
+  native.platform = 'IosApp';
+  native.plugin = {
+    start: async () => {},
+    resume: async () => {
+      isPaused = false;
+    },
+    stop: async () => {},
+    status: async () => ({
+      frames: isPaused ? 0 : 160,
+      state: isPaused ? 'Paused' : 'Recording',
+      wave: { from: 0, peaks: [] },
+    }),
+    close: async () => {},
+    addListener: async () => ({ remove: async () => {} }),
+    hear: async () => ({ words: [], draft: [] }),
+  };
+  return atOnce(
+    Effect.gen(function* () {
+      const starting = yield* startsToRecord;
+      yield* pass('20 millis');
+      expect(starting.pollUnsafe()).toMatchObject({ _tag: 'Success' });
+      expect(isPaused).toBe(false);
+    }),
+  );
+});
+
+it('stops a phone that starts to record after it was given up', () => {
+  const { promise: answer, resolve: allow } = Promise.withResolvers<void>();
+  let isRecording = false;
+  native.platform = 'IosApp';
+  native.plugin = {
+    start: async () => {
+      await answer;
+      isRecording = true;
+    },
+    stop: async () => {
+      isRecording = false;
+    },
+    remove: async () => {},
+    close: async () => {},
+    addListener: async () => ({ remove: async () => {} }),
+  };
+  return atOnce(
+    Effect.gen(function* () {
+      const starting = yield* startsToRecord;
+      yield* settle;
+      yield* Fiber.interrupt(starting);
+      allow();
+      yield* settle;
+      expect(isRecording).toBe(false);
     }),
   );
 });

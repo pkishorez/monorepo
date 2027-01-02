@@ -19,6 +19,7 @@ const PEAKS_KEPT = 2000 / PEAK_MS;
 const SAMPLE = 'Remind me to water the plants on Friday';
 const BROKEN = 'The words could not be written down.';
 const STUCK = 'The recorder did not answer.';
+const NOT_STARTED = 'The microphone did not start.';
 const SILENT_SOUND =
   'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
 
@@ -39,6 +40,8 @@ const State = Schema.Struct({
   breaks: Schema.Boolean,
   isLate: Schema.Boolean,
   isStuck: Schema.Boolean,
+  isHeld: Schema.Boolean,
+  isStartStuck: Schema.Boolean,
   areWordsHeld: Schema.Boolean,
   notes: Schema.Array(KeptNote),
 });
@@ -235,6 +238,17 @@ const voiceOn = (
       };
     }),
   });
+  const open = Effect.gen(function* () {
+    const isStuck = yield* SubscriptionRef.modify(state, (now) => [
+      now.isStartStuck,
+      { ...now, isStartStuck: false },
+    ]);
+    if (isStuck) {
+      yield* Effect.sleep(LATE_MS);
+      return yield* failed(NOT_STARTED);
+    }
+    yield* Fake.until(state, ({ isHeld }) => !isHeld);
+  });
   const begin = (owner: string): Effect.Effect<Note, VoiceError> =>
     Effect.gen(function* () {
       const created = yield* Clock.currentTimeMillis;
@@ -300,6 +314,7 @@ const voiceOn = (
     warm: Effect.void,
     record: ({ owner }) =>
       Effect.gen(function* () {
+        yield* open;
         const note = yield* Effect.acquireRelease(begin(owner), ({ stop }) =>
           Effect.ignore(stop),
         );
@@ -377,6 +392,8 @@ export const voice = Fake.make({
     breaks: false,
     isLate: false,
     isStuck: false,
+    isHeld: false,
+    isStartStuck: false,
     areWordsHeld: false,
     notes: [],
   },
@@ -426,6 +443,18 @@ export const voice = Fake.make({
     StopStuck: control(
       'Fails the next stop of a recording once, as a recorder that does not answer does.',
       (now) => ({ ...now, isStuck: true }),
+    ),
+    HoldMicrophone: control(
+      'Keeps a microphone that was asked for from starting, until it lets it.',
+      (now) => ({ ...now, isHeld: true }),
+    ),
+    LetMicrophoneStart: control('Starts the microphone held.', (now) => ({
+      ...now,
+      isHeld: false,
+    })),
+    StartStuck: control(
+      'Fails the next recording once, after a moment, as a microphone that never starts does.',
+      (now) => ({ ...now, isStartStuck: true }),
     ),
     UnplugMicrophone: control(
       'Takes the microphone off this device, which ends a recording under way.',

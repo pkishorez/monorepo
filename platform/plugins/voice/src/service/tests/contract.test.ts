@@ -319,6 +319,25 @@ describe('Voice, only on its Fake', () => {
       }),
     ));
 
+  it('starts to record only once its microphone does, and may never', () =>
+    run((press) =>
+      Effect.gen(function* () {
+        const { record, notes } = yield* Voice;
+        yield* press('HoldMicrophone');
+        const starting = yield* Effect.forkChild(record(ADA));
+        yield* TestClock.adjust('1 second');
+        expect(yield* notes.list).toEqual([]);
+        yield* press('LetMicrophoneStart');
+        yield* (yield* Fiber.join(starting)).stop;
+        yield* press('StartStuck');
+        const stuck = yield* Effect.forkChild(Effect.flip(record(ADA)));
+        yield* TestClock.adjust('1 second');
+        expect((yield* Fiber.join(stuck)).why).toBe(
+          'The microphone did not start.',
+        );
+      }),
+    ));
+
   it('tells at once when the microphone is unplugged and plugged in', () =>
     run((press) =>
       Effect.gen(function* () {

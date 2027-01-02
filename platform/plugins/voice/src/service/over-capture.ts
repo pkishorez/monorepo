@@ -26,6 +26,10 @@ import { wav } from './wav.ts';
 import { makeWriter, readTranscript, type Written } from './writer.ts';
 
 const LOOK_EVERY = '80 millis';
+const LISTEN_EVERY = '20 millis';
+const OPENS_WITHIN = '8 seconds';
+const ANSWERED_WITHIN = '1 minute';
+const NOT_STARTED = 'The microphone did not start.';
 const READ_AT_ONCE = RATE * 15;
 const SILENCE: NoteNow['wave'] = { from: 0, peaks: [] };
 const REASONS: ReadonlyArray<Reason> = ['Refused', 'Busy', 'Failed'];
@@ -90,6 +94,12 @@ const read = (id: string) =>
 const readAll = asked(
   () => transaction('notes', (store) => store.getAll()) as Promise<Kept[]>,
 );
+
+const within = (duration: typeof OPENS_WITHIN | typeof ANSWERED_WITHIN) =>
+  Effect.timeoutOrElse({
+    duration,
+    orElse: () => Effect.fail(failed(NOT_STARTED)),
+  });
 
 const forget = (store: 'notes' | 'transcripts', id: string) =>
   asked(() => transaction(store, (kept) => kept.delete(id), 'readwrite'));
@@ -301,7 +311,43 @@ export const voiceOverCapture = (
       }
     });
 
-    const begin = (owner: string) =>
+    const firstSound = (id: string) =>
+      Effect.gen(function* () {
+        while (true) {
+          const { frames, state } = yield* asked(() => capture.status({ id }));
+          if (frames > 0) return;
+          if (state === 'Stopped') return yield* failed(NOT_STARTED);
+          if (state === 'Paused')
+            yield* Effect.ignore(asked(() => capture.resume()));
+          yield* Effect.sleep(LISTEN_EVERY);
+        }
+      });
+
+    const open = (id: string) =>
+      Effect.gen(function* () {
+        const isAllowed = yield* Effect.promise(() => capture.isAllowed());
+        const starting = capture.start({ id });
+        const endsOnceStarted = Effect.sync(() => {
+          void starting.then(() => capture.stop()).catch(() => {});
+        });
+        yield* asked(() => starting).pipe(
+          within(isAllowed ? OPENS_WITHIN : ANSWERED_WITHIN),
+          Effect.andThen(within(OPENS_WITHIN)(firstSound(id))),
+          Effect.onError(() =>
+            Effect.andThen(
+              endsOnceStarted,
+              Effect.ignore(asked(() => capture.stop())),
+            ),
+          ),
+        );
+      });
+
+    const begin = (
+      owner: string,
+      untilCancelled: <A, E>(
+        opening: Effect.Effect<A, E>,
+      ) => Effect.Effect<A, E>,
+    ) =>
       inTurn(
         Effect.gen(function* () {
           yield* recover;
@@ -317,10 +363,16 @@ export const voiceOverCapture = (
           };
           const one = yield* follower(kept);
           yield* save(kept);
-          yield* asked(() => capture.start({ id: kept.id })).pipe(
-            Effect.tapError(() => Effect.ignore(forget('notes', kept.id))),
+          yield* untilCancelled(open(kept.id)).pipe(
+            Effect.onError(() =>
+              Effect.andThen(
+                Effect.ignore(asked(() => capture.remove({ id: kept.id }))),
+                Effect.ignore(forget('notes', kept.id)),
+              ),
+            ),
           );
           live = one;
+          yield* Effect.ignore(look(one));
           yield* follow(one);
           return one.note;
         }),
@@ -403,7 +455,11 @@ export const voiceOverCapture = (
         }
       }),
       record: ({ owner }) =>
-        Effect.acquireRelease(begin(owner), (note) => Effect.ignore(note.stop)),
+        Effect.uninterruptibleMask((untilCancelled) =>
+          Effect.acquireRelease(begin(owner, untilCancelled), (note) =>
+            Effect.ignore(note.stop),
+          ),
+        ),
       current: inTurn(
         Effect.andThen(
           Effect.ignore(recover),

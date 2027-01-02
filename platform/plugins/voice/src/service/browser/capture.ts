@@ -69,6 +69,13 @@ export class BrowserCapture implements Capture {
   private failure: unknown;
   private flushed: (() => void) | undefined;
   private quiet = () => {};
+  private giveUp = () => {};
+  async isAllowed() {
+    const microphone = await navigator.permissions
+      ?.query({ name: 'microphone' })
+      .catch(() => null);
+    return microphone?.state === 'granted';
+  }
   async start({ id }: Named) {
     if (this.active) throw withCode('Busy', 'Already recording.');
     const free = await reserve();
@@ -81,11 +88,18 @@ export class BrowserCapture implements Capture {
     const asking = navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1 },
     });
+    const givenUp = new Promise<never>((_, reject) => {
+      this.giveUp = () =>
+        reject(withCode('Failed', 'The recording was given up.'));
+    });
     try {
-      const [stream] = await Promise.all([
-        asking,
-        context.audioWorklet.addModule(worklet),
-        context.resume(),
+      const [stream] = await Promise.race([
+        Promise.all([
+          asking,
+          context.audioWorklet.addModule(worklet),
+          asking.then(() => context.resume()),
+        ]),
+        givenUp,
       ]);
       const node = new AudioWorkletNode(context, 'kestack-voice', {
         channelCount: 1,
@@ -121,7 +135,7 @@ export class BrowserCapture implements Capture {
         (stream) => stream.getTracks().forEach((t) => t.stop()),
         () => {},
       );
-      await context.close();
+      void context.close();
       this.quiet();
       throw whyNot(error);
     }
@@ -167,6 +181,7 @@ export class BrowserCapture implements Capture {
     await this.active?.context.resume();
   }
   async stop() {
+    this.giveUp();
     const session = this.active;
     if (session) {
       session.stream.getTracks().forEach((t) => t.stop());

@@ -85,7 +85,9 @@ const dictate = Effect.gen(function* () {
 ```
 
 - `record` asks for the microphone, and fails with `Refused` when the person
-  says no. `owner` says whose Note it is. The Note stops when its Scope closes, or with `note.stop`.
+  says no. It answers once the first sound is in, so the person can be told to
+  speak then. A microphone that gives none for 8 seconds fails it, and
+  interrupting it lets the microphone go. `owner` says whose Note it is. The Note stops when its Scope closes, or with `note.stop`.
 - `words` are settled. `draft` may still change.
 - `changes` ends once the last word is written, which is a moment after `stop`.
 - `preparing` is a percentage while the speech model is fetched. `problem` is

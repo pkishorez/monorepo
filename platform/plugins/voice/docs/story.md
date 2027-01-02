@@ -25,6 +25,10 @@ and an Engine when it has one.
 writer reads only what is kept. So words can fall behind, fail or be asked for
 again, and nothing spoken is lost.
 
+**A Note begins with its first sound.** A Capture may say it has started before
+the microphone gives anything, so `over-capture.ts` waits for the first frame,
+the same on every platform. What pauses it before then is asked to go on.
+
 **One Engine at a time, and one Note at a time.** An Engine holds a large model.
 The writer starts with the best Engine. When one fails, the next goes on from
 the last settled word, not from the start.
@@ -44,6 +48,8 @@ times a second, and each part of the sound is given once.
 
 ## What the code cannot say
 
+- **A browser may hold an AudioContext back until the page captures.** Its `resume`
+  then never answers, so it is asked only once the microphone is there.
 - **The worklet, the Worker and the wasm start from a `data:` or `blob:` URL**
   as well as from a file. Connect's UI is one file loaded from a `blob:` URL,
   and must carry them inside it. They add about 430 KB to it, gzipped.
