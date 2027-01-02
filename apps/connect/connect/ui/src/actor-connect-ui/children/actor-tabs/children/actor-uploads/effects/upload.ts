@@ -76,6 +76,9 @@ const NOT_SAVED = {
   why: 'It is there, but this device could not save that. Make room on it.',
 } as const;
 
+const untilSaved = <A, E, R>(change: Effect.Effect<A, E, R>) =>
+  Effect.retry(change, Schedule.spaced('5 seconds'));
+
 const saysHowFar = (at: ReturnType<typeof onComputer>, fileId: string) => {
   let savedAt = -SAVED_EVERY_MS;
   return (arrived: number) =>
@@ -97,7 +100,7 @@ export const upload = (self: Self, fileId: string) =>
     if (file === undefined) return;
     const bytes = yield* Effect.retry(read(which), TRY_AGAIN);
     if (bytes?.size !== file.bytes)
-      return yield* change({ problem: lost(file) });
+      return yield* untilSaved(change({ problem: lost(file) }));
     const computer = onComputer((yield* self.get).props);
     yield* sendFile(
       {
@@ -110,17 +113,19 @@ export const upload = (self: Self, fileId: string) =>
     ).pipe(
       Effect.andThen(arrived(which)),
       Effect.andThen(
-        Effect.catch(change({ isThere: true }), () =>
-          change({ problem: NOT_SAVED, picture: null }),
+        untilSaved(
+          Effect.catch(change({ isThere: true }), () =>
+            change({ problem: NOT_SAVED, picture: null }),
+          ),
         ),
       ),
       Effect.andThen(
         Effect.ignore(UploadProgress.effect.remove(computer, [fileId])),
       ),
       Effect.catchTags({
-        Unreadable: () => change({ problem: lost(file) }),
+        Unreadable: () => untilSaved(change({ problem: lost(file) })),
         AskRefused: ({ message }) =>
-          change({ problem: { fix: 'TryAgain', why: message } }),
+          untilSaved(change({ problem: { fix: 'TryAgain', why: message } })),
       }),
     );
   }).pipe(Effect.ignoreCause({ log: true }));

@@ -36,6 +36,11 @@ export const fileBytesLayer = () =>
               });
         });
 
+      const letGo = (fileId: string) => {
+        held.get(fileId)?.letGo();
+        held.delete(fileId);
+      };
+
       const removeKept = ({ fileId, ...computer }: Which) =>
         BytesToSend.effect
           .remove(computer, [fileId])
@@ -71,7 +76,9 @@ export const fileBytesLayer = () =>
             const now = yield* hold(fileId);
             if (now.bytes !== null) return now.bytes;
             const all = yield* bytesToSend(computer);
-            now.bytes = all.find((one) => one.fileId === fileId)?.bytes ?? null;
+            now.bytes ??=
+              all.find((one) => one.fileId === fileId)?.bytes ?? null;
+            if (now.bytes === null) letGo(fileId);
             return now.bytes;
           }).pipe(Effect.provide(kept)),
         arrived: (which) =>
@@ -91,8 +98,7 @@ export const fileBytesLayer = () =>
           ).pipe(Effect.provide(kept), Effect.ignoreCause({ log: true })),
         forget: (which) =>
           Effect.suspend(() => {
-            held.get(which.fileId)?.letGo();
-            held.delete(which.fileId);
+            letGo(which.fileId);
             return removeKept(which);
           }),
       };

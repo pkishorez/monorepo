@@ -1,5 +1,6 @@
-import { Effect } from 'effect';
-import { describe, expect, it } from 'vitest';
+import { Effect, Fiber } from 'effect';
+import { TestClock } from 'effect/testing';
+import { describe, expect, it, vi } from 'vitest';
 import {
   BytesToSend,
   FilesToSend,
@@ -101,6 +102,38 @@ describe('an upload', () => {
       problem: { fix: 'TryAgain' },
     });
   });
+});
+
+it('is there once the device has room again, when it could save nothing at all', async () => {
+  let isFull = false;
+  const refused: Array<string> = [];
+  const row = await onDevice(
+    Effect.gen(function* () {
+      yield* keeps({ files: [file('a')], bytes: { a: 'four' } });
+      isFull = true;
+      const going = yield* Effect.forkChild(upload(selfHere(), 'a'));
+      yield* Effect.promise(() =>
+        vi.waitFor(() =>
+          expect(refused.filter((table) => table === 'files-to-send')).toEqual([
+            'files-to-send',
+            'files-to-send',
+          ]),
+        ),
+      );
+      isFull = false;
+      yield* TestClock.adjust('1 minute');
+      yield* Fiber.join(going);
+      return (yield* filesToSend(AT))[0];
+    }).pipe(Effect.provide(TestClock.layer())),
+    {
+      uploads: takes,
+      writes: (table) => {
+        if (isFull) refused.push(table);
+        return isFull;
+      },
+    },
+  );
+  expect(row).toMatchObject({ isThere: true, problem: null });
 });
 
 describe('a message whose files are there', () => {
