@@ -150,7 +150,7 @@ export const makeFold = () => {
 
   const describe = (
     thread: Thread,
-    about: About | Pick<ChatAgent, 'status'>,
+    about: About | Pick<ChatAgent, 'status' | 'ended'>,
   ) => {
     const { id, call } = thread.about;
     const known = Object.entries(about).filter(
@@ -173,7 +173,12 @@ export const makeFold = () => {
     else working.delete(slot);
   };
 
-  const stopTools = (list: List, run?: string | null) => {
+  const startAgent = (thread: Thread) => {
+    thread.about = Struct.omit(thread.about, ['ended']);
+    describe(thread, { status: 'running' });
+  };
+
+  const stopTools = (list: List, at: number, run?: string | null) => {
     for (const slot of working) {
       const { item } = slot;
       if (
@@ -181,22 +186,26 @@ export const makeFold = () => {
         item.status === 'running' &&
         (run === undefined || (item.run === run && item.job === undefined))
       )
-        settle(slot, 'stopped');
+        settle(slot, 'stopped', at);
     }
   };
 
-  const endAgent = (thread: Thread, status: JobStatus) => {
-    describe(thread, { status });
-    stopTools(thread);
+  const endAgent = (thread: Thread, status: JobStatus, at: number) => {
+    describe(thread, { status, ended: at });
+    stopTools(thread, at);
   };
 
   const agentIn = ({ item: { agent } }: Slot<ItemOf<'tool'>>) =>
     agent === undefined ? undefined : agents.get(agent);
 
-  const settle = (slot: Slot<ItemOf<'tool'>>, status: JobStatus) => {
+  const settle = (
+    slot: Slot<ItemOf<'tool'>>,
+    status: JobStatus,
+    at: number,
+  ) => {
     setWork(slot, { status });
     const thread = agentIn(slot);
-    if (thread?.about.status === 'running') endAgent(thread, status);
+    if (thread?.about.status === 'running') endAgent(thread, status, at);
   };
 
   const attach = (thread: Thread) => {
@@ -224,18 +233,18 @@ export const makeFold = () => {
     if (slot === undefined) return;
     setWork(slot, { job: job.id, status: 'running' });
     const thread = agentIn(slot);
-    if (thread !== undefined) describe(thread, { status: 'running' });
+    if (thread !== undefined) startAgent(thread);
   };
 
-  const endJob = (id: string, status: JobStatus) => {
+  const endJob = (id: string, status: JobStatus, at: number) => {
     const job = jobs.get(id);
     if (job === undefined) return;
     jobs.set(id, { ...job, status });
     const call = callOf(job);
     const slot = call === undefined ? undefined : tools.get(call);
-    if (slot !== undefined) settle(slot, status);
+    if (slot !== undefined) settle(slot, status, at);
     const thread = agents.get(id);
-    if (thread?.about.status === 'running') endAgent(thread, status);
+    if (thread?.about.status === 'running') endAgent(thread, status, at);
   };
 
   const pushEnd = (item: ItemOf<'end'>) => {
@@ -250,9 +259,10 @@ export const makeFold = () => {
     for (const job of jobs.values())
       if (job.status === 'running')
         jobs.set(job.id, { ...job, status: 'stopped' });
-    stopTools(main);
+    stopTools(main, place.at);
     for (const thread of agents.values())
-      if (thread.about.status === 'running') endAgent(thread, 'stopped');
+      if (thread.about.status === 'running')
+        endAgent(thread, 'stopped', place.at);
     for (const slot of questions.values())
       if (slot.item.status === 'open') change(slot, { status: 'expired' });
     for (const run of running)
@@ -299,7 +309,7 @@ export const makeFold = () => {
   const add = (place: Place, agent: string | null, part: Part): void => {
     switch (part.type) {
       case 'start':
-        if (agent !== null) describe(threadOf(agent), { status: 'running' });
+        if (agent !== null) startAgent(threadOf(agent));
         else if (place.run !== null) running.add(place.run);
         return;
       case 'queued':
@@ -337,7 +347,7 @@ export const makeFold = () => {
         }
         const { job } = slot.item;
         if (job !== undefined && jobs.get(job)?.status === 'running') return;
-        settle(slot, part.error ? 'failed' : 'completed');
+        settle(slot, part.error ? 'failed' : 'completed', place.at);
         return;
       }
       case 'agent': {
@@ -377,7 +387,7 @@ export const makeFold = () => {
         startJob(part.job);
         return;
       case 'jobEnd':
-        endJob(part.job, part.status);
+        endJob(part.job, part.status, place.at);
         return;
       case 'plan':
         plan(place, agent, part.todos);
@@ -398,12 +408,12 @@ export const makeFold = () => {
       }
       case 'end': {
         if (agent !== null) {
-          endAgent(threadOf(agent), DONE[part.status]);
+          endAgent(threadOf(agent), DONE[part.status], place.at);
           return;
         }
         const { at: fork, error, status } = part;
         if (place.run !== null) running.delete(place.run);
-        stopTools(main, place.run);
+        stopTools(main, place.at, place.run);
         pushEnd({
           ...place,
           type: 'end',

@@ -104,7 +104,8 @@
    "prompt": "Run the shell command: echo hello-sub. Then reply with the single word banana.",
    "title": "Haiku subagent echo test",
    "agentType": "general-purpose",
-   "model": "haiku"
+   "model": "haiku",
+   "ended": 28
   }
  },
  "jobs": [

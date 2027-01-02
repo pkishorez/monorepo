@@ -132,7 +132,8 @@
    "title": "child",
    "agentType": "general",
    "call": "call_2",
-   "prompt": "CHILDTASK"
+   "prompt": "CHILDTASK",
+   "ended": 54
   }
  },
  "jobs": [

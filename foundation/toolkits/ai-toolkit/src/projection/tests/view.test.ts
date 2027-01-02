@@ -98,6 +98,20 @@ describe('view', () => {
     ).toMatchObject([{ status: 'stopped' }]);
   });
 
+  it('says when an agent ended, once it has', () => {
+    const working = [...begin('r1', 'hi'), text(0, 'below', 'a1')];
+    expect(shownBy(working).agents['a1']).not.toHaveProperty('ended');
+    const over = { type: 'jobEnded', job: 'a1', status: 'completed' } as const;
+    const job = { id: 'a1', kind: 'agent', title: 'Look' } as const;
+    expect(
+      shownBy([
+        ...working,
+        record('r1', { type: 'jobStarted', job }),
+        { ...record(null, over), at: 4000 },
+      ]).agents['a1'],
+    ).toMatchObject({ status: 'completed', ended: 4000 });
+  });
+
   it('ends all that was left when the app stopped', () => {
     const shown = shownBy([
       ...begin('r1', 'hi'),

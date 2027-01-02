@@ -97,6 +97,7 @@ export const ChatAgentSchema = Schema.Struct({
   id: Schema.String,
   parent: Schema.NullOr(Schema.String),
   status: WorkStatusSchema,
+  ended: Schema.optionalKey(Schema.Finite),
   call: Schema.optionalKey(Schema.String),
   title: Schema.optionalKey(Schema.String),
   prompt: Schema.optionalKey(Schema.String),
