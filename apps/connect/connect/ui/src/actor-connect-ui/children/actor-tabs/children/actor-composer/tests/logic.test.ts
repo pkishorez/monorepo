@@ -119,7 +119,7 @@ const recordsInItsStates = ({
   const names = running.map(({ name }) => name);
   return (
     names.includes('talk') ===
-      (state._tag === 'Talking' || state._tag === 'Finishing') &&
+      ['Starting', 'Talking', 'Finishing'].includes(state._tag) &&
     names.includes('rewrite') === (state._tag === 'Rewriting')
   );
 };
@@ -127,8 +127,13 @@ const recordsInItsStates = ({
 const words = (...said: ReadonlyArray<string>) =>
   said.map((text, at) => ({ text, atMs: at * 300, endMs: at * 300 + 300 }));
 
+const listening = (s: S) =>
+  s
+    .send({ _tag: 'TalkAsked', talkId: 'a-talk' })
+    .send({ _tag: 'MicrophoneStarted' });
+
 const talking = (s: S) =>
-  s.send({ _tag: 'TalkAsked', talkId: 'a-talk' }).send({
+  listening(s).send({
     _tag: 'Heard',
     words: words('Plan', 'my'),
     draft: words('week'),
@@ -179,6 +184,42 @@ describe('Composer', () => {
     expect(commands(s)).not.toContain('startChat');
   });
 
+  it('says it is starting until the microphone has started', () => {
+    const s = start();
+    s.send({ _tag: 'TalkAsked', talkId: 'a-talk' }).expectRunning('talk');
+    expect(s.state).toEqual({ _tag: 'Starting', talkId: 'a-talk' });
+    s.send({ _tag: 'MicrophoneStarted' }).expectRunning('talk');
+    expect(s.state._tag).toBe('Talking');
+  });
+
+  it.each([
+    { _tag: 'DropAsked' },
+    { _tag: 'AcceptAsked' },
+    { _tag: 'MicrophoneTaken' },
+    { _tag: 'ChatLeft' },
+  ] as const)('lets go of a microphone that is starting on $_tag', (ending) => {
+    const s = start();
+    s.send({ _tag: 'Typed', text: 'Please' });
+    s.send({ _tag: 'TalkAsked', talkId: 'a-talk' }).send(ending);
+    expect(s.state).toEqual({ _tag: 'Still' });
+    expect(s.model).toMatchObject({ text: 'Please', notice: null });
+    expect(commands(s)).not.toContain('talk');
+  });
+
+  it('says why the microphone did not start, and tries again', () => {
+    const s = start();
+    s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });
+    s.send({ _tag: 'NotHeard', why: 'It did not start' });
+    expect(s.state).toEqual({ _tag: 'Still' });
+    expect(s.model.notice).toEqual({
+      _tag: 'NotStarted',
+      why: 'It did not start',
+    });
+    s.send({ _tag: 'TalkAsked', talkId: 'another-talk' });
+    expect(s.state._tag).toBe('Starting');
+    expect(s.model.notice).toBeNull();
+  });
+
   it('throws away only what was just said, and brings it back on Undo', () => {
     const s = start();
     s.send({ _tag: 'Typed', text: 'Please' });
@@ -212,7 +253,7 @@ describe('Composer', () => {
 
   it('offers no Undo when nothing was said', () => {
     const s = start();
-    s.send({ _tag: 'TalkAsked', talkId: 'a-talk' }).send({ _tag: 'DropAsked' });
+    listening(s).send({ _tag: 'DropAsked' });
     expect(s.model.notice).toBeNull();
   });
 
@@ -262,7 +303,7 @@ describe('Composer', () => {
   it('brings back a recording that could not be written down, on Undo, also without a word', () => {
     for (const ways of [[], [{ _tag: 'WriteAsked' }]] as const) {
       const s = start();
-      s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });
+      listening(s);
       s.send({ _tag: 'AcceptAsked' }).send({ ...BROKEN, words: [] });
       for (const way of ways) s.send(way);
       s.send({ _tag: 'DropAsked' });
@@ -311,7 +352,7 @@ describe('Composer', () => {
 
   it('keeps the words when they can’t be sent any more once written down', () => {
     const s = start();
-    s.send({ _tag: 'TalkAsked', talkId: 'a-talk' });
+    listening(s);
     s.send({ _tag: 'SendAsked', chatId: 'a-chat', promptId: 'first' });
     expect(s.state._tag).toBe('Talking');
     s.send({ _tag: 'AcceptAsked' }).send(written('Plan', 'my', 'week'));
@@ -361,7 +402,7 @@ describe('Composer', () => {
     });
   });
 
-  it('records exactly while it is Talking or Finishing, in random Stories', () =>
+  it('records exactly while it is Starting, Talking or Finishing, in random Stories', () =>
     Effect.runPromise(
       Story.check(
         Composer,
@@ -386,6 +427,7 @@ describe('Composer', () => {
           {
             messages: [
               { _tag: 'TalkAsked', talkId: 'a-talk' },
+              { _tag: 'MicrophoneStarted' },
               { _tag: 'AcceptAsked' },
               { _tag: 'SendAsked', chatId: 'a-chat', promptId: 'first' },
               { _tag: 'NotHeard', why: 'It broke' },

@@ -115,7 +115,9 @@ import {
   findsItAsked,
   fixesWords,
   isCalled,
+  isHeard,
   mayNotListen,
+  neverStarts,
   recorderHangs,
   saysMore,
   sendsAndLeaves,
@@ -124,12 +126,16 @@ import {
   sendsIt,
   sendsMeanwhile,
   sendsWhatIsKept,
+  sendsWhileStarting,
+  stopsWaiting,
   talks,
+  talksAfterAll,
   talksMeanwhile,
   throwsAway,
   throwsUnwrittenAway,
   triesAgain,
   undoesIt,
+  waitsForMicrophone,
   wordsFail,
 } from './voice.ts';
 
@@ -141,6 +147,24 @@ export const flows = Flow.group('Assistant', {
   bar,
   voice: Flow.group('Voice', {
     talking: Flow.group('Talking out loud', {
+      'slow-microphone': Flow.make(
+        'Waits for a slow microphone, then talks and sends',
+        [
+          noChats,
+          waitsForMicrophone(dinner.prompt),
+          isHeard(dinner.prompt),
+          sendsIt(dinner),
+        ],
+      ),
+      'does-not-wait': Flow.make(
+        'Does not wait for a slow microphone, and types',
+        [
+          noChats,
+          waitsForMicrophone(dinner.prompt),
+          stopsWaiting,
+          sendsWhileStarting(dinner),
+        ],
+      ),
       'before-the-words': Flow.make('Sends before the words are there', [
         noChats,
         sendsAtOnce(dinner),
@@ -239,6 +263,10 @@ export const flows = Flow.group('Assistant', {
         mayNotListen,
         asks(dinner),
       ]),
+      'never-starts': Flow.make(
+        'The microphone never starts, until you try again',
+        [noChats, neverStarts, talksAfterAll(dinner.prompt), sendsIt(dinner)],
+      ),
       call: Flow.make('A phone call comes, and the words are kept', [
         noChats,
         talks(dinner.prompt),

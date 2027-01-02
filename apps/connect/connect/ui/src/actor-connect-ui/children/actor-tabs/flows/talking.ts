@@ -31,6 +31,9 @@ const sends = ({ prompt, answer }: Ask, field: string, send: string) => [
   press(send),
 ];
 
+export const writes = (words: string) =>
+  Act.type(label('Ask the Assistant'), words);
+
 export const waitsFor = (ends: string) => Act.waitFor(text(ends));
 
 const isDone = (ends: string) => [

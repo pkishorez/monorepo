@@ -92,6 +92,7 @@ const Notice = Schema.TaggedUnion({
   },
   Kept: {},
   CutOff: {},
+  NotStarted: { why: Why },
 });
 
 const Said = { words: Words, draft: Words };
@@ -135,6 +136,7 @@ export const ComposerShape = Actor.define('Composer', {
   },
   state: {
     Still: {},
+    Starting: { talkId: TalkId },
     Talking: { talkId: TalkId, ...Said, preparing: Preparing },
     Finishing: { talkId: TalkId, ...Said, next: Then },
     Unwritten: { ...Unwritten.fields, draft: Words },
@@ -145,7 +147,7 @@ export const ComposerShape = Actor.define('Composer', {
     TalkAsked: Schema.Struct({ talkId: TalkId }).annotate({
       title: 'Talk',
       description:
-        'Starts to record, and writes down what is said after what is there already. Its id is a new one.',
+        'Starts the microphone, then records, and writes down what is said after what is there already. Its id is a new one.',
     }),
     AcceptAsked: Schema.Struct({}).annotate({
       title: 'Accept what was said',
@@ -195,6 +197,7 @@ export const ComposerShape = Actor.define('Composer', {
       description:
         'From now on what is sent goes to this account, with this model, thinking and speed. An open chat keeps its account.',
     }),
+    MicrophoneStarted: {},
     Heard: { ...Said, preparing: Preparing },
     Written: { words: Words, isCutOff: Schema.Boolean },
     NotWritten: Unwritten,
@@ -207,7 +210,13 @@ export const ComposerShape = Actor.define('Composer', {
     NotChanged: { why: Why },
     ChatLeft: {},
     NoticeGone: {
-      which: Schema.Literals(['ThrownAway', 'Kept', 'CutOff', 'Refused']),
+      which: Schema.Literals([
+        'ThrownAway',
+        'Kept',
+        'CutOff',
+        'NotStarted',
+        'Refused',
+      ]),
     },
   },
   emits: {

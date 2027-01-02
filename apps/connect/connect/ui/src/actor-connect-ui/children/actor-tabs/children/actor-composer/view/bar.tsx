@@ -26,6 +26,8 @@ const MAIN_CLASS =
 const PILL_CLASS =
   'h-12 shrink-0 gap-1.5 rounded-full px-5 text-control [&_svg]:size-5';
 
+const STARTING = 'Starting…';
+
 const WRITING = 'Writing it down…';
 
 const SENDING = 'Sending…';
@@ -41,7 +43,13 @@ const listeningLine = (preparing: number | null) =>
     ? 'Listening…'
     : `Listening… Getting ready to write, ${Math.round(preparing * 100)}%`;
 
-const busyLine = (face: Face, isSending: boolean) => {
+const waitingLine = (face: Face, preparing: number | null) => {
+  if (face === 'Starting') return STARTING;
+  return face === 'Talking' ? listeningLine(preparing) : '';
+};
+
+const busyLine = (face: Face, isSending: boolean, hasWords: boolean) => {
+  if (face === 'Starting') return hasWords ? STARTING : null;
   if (face === 'Finishing') return isSending ? SENDING : WRITING;
   return face === 'Rewriting' ? WRITING : null;
 };
@@ -93,13 +101,19 @@ export function Bar({
   const field = useRef<HTMLTextAreaElement>(null);
   const isWritten = face === 'Empty' || face === 'Words';
   const isHearing = face === 'Talking';
+  const isStarting = face === 'Starting';
+  const wasStarting = useRef(isStarting);
   const isBig = isWritten ? isTyping && isLong : isUnfolded;
   const isTall = isTyping || face !== 'Empty';
-  const busy = busyLine(face, isSending);
+  const busy = busyLine(face, isSending, sure !== '');
   const look = [face, isTall, canTalk, canSend].join();
   const surface = useId();
   const { moves } = useMoves();
 
+  useEffect(() => {
+    if (wasStarting.current && isHearing) feedback('notice');
+    wasStarting.current = isStarting;
+  }, [isStarting, isHearing]);
   useEffect(() => {
     if (!isShown) field.current?.blur();
   }, [isShown]);
@@ -124,7 +138,7 @@ export function Bar({
       className={BOX_CLASS}
     >
       <p role="status" className="sr-only">
-        {isHearing ? 'Listening' : busy}
+        {isHearing ? 'Listening' : isStarting ? 'Starting' : busy}
       </p>
       <TextBox
         isTall={isTall}
@@ -145,7 +159,7 @@ export function Bar({
           <Words
             sure={sure}
             draft={draft}
-            waiting={isHearing ? listeningLine(preparing) : ''}
+            waiting={waitingLine(face, preparing)}
             isBig={isBig}
             onPress={() => unfold(!isUnfolded)}
           />
@@ -196,7 +210,7 @@ export function Bar({
               </p>
             </Part>
           )}
-          {isHearing && (
+          {(isHearing || isStarting) && (
             <Part key="accept" look={look}>
               <Round
                 label="Accept"

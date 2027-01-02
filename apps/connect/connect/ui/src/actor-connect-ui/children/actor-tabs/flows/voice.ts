@@ -11,13 +11,14 @@ import {
   kept,
   onMacbook,
   press,
+  starting,
   talking,
   unwritten,
   whileWriting,
   words as written,
 } from './places.ts';
 import type { Chat } from './places.ts';
-import { isRead, waitsFor } from './talking.ts';
+import { isRead, waitsFor, writes } from './talking.ts';
 
 const { label, role, text } = Locator;
 
@@ -30,6 +31,10 @@ const CANT_WRITE = 'The words could not be written down.';
 const CUT_OFF = 'Something else took the microphone. What you said is kept.';
 
 const STUCK = 'The recorder did not answer.';
+
+const NOT_STARTED = 'The microphone did not start.';
+
+export const listens = waitsFor('Listening…');
 
 const WHILE_TALKING = [button('Accept'), button('Throw away')];
 
@@ -80,6 +85,7 @@ export const sendsAtOnce = (ask: Ask) =>
       says(ask.prompt),
       answers(ask),
       press('Talk'),
+      listens,
       press('Start a chat'),
       waitsFor('Sending…'),
       waitsFor(ask.ends),
@@ -98,6 +104,7 @@ export const sendsAndLeaves = (ask: Ask, chat: Chat) =>
       says(ask.prompt),
       answers(ask),
       press('Talk in this chat'),
+      listens,
       press('Send reply'),
       goesBack,
     ],
@@ -199,9 +206,80 @@ export const sendsMeanwhile = (more: Chat, chat: Ask) =>
 
 export const mayNotListen = chats.step('Talks, but the microphone is refused', {
   do: [voice.do.RefuseMicrophone(), press('Talk')],
-  see: [text(`That didn’t work: ${REFUSED}`), button('Talk')],
+  see: [text(REFUSED), button('Try again'), button('Talk')],
   unless: [facts.noMicrophone, facts.words],
 });
+
+export const waitsForMicrophone = (words: string) =>
+  chats.step('Presses Talk, and the microphone takes a moment', {
+    about: 'It says Listening only once it does',
+    do: [voice.do.HoldMicrophone(), says(words), press('Talk')],
+    to: starting.forNew,
+    see: [
+      text('Starting…'),
+      text('Listening…').absent(),
+      button('Throw away'),
+      button('Accept'),
+    ],
+    unless: [facts.noMicrophone, facts.words],
+  });
+
+export const stopsWaiting = starting.forNew.step('Does not wait for it', {
+  do: [press('Throw away')],
+  to: chats,
+  see: [button('Talk'), text('Thrown away').absent()],
+});
+
+export const isHeard = (words: string) =>
+  starting.forNew.step(`It listens, and hears “${words}”`, {
+    do: [voice.do.LetMicrophoneStart(), listens, waitsFor(words)],
+    to: talking.forNew,
+    see: WHILE_TALKING,
+    gives: [facts.words],
+  });
+
+export const sendsWhileStarting = (ask: Ask) =>
+  chats.step(`Types “${ask.prompt}”, presses Talk, and sends at once`, {
+    about: 'What was typed is sent, as nothing was heard yet',
+    do: [
+      voice.do.HoldMicrophone(),
+      answers(ask),
+      writes(ask.prompt),
+      press('Talk'),
+      waitsFor('Starting…'),
+      press('Start a chat'),
+      waitsFor(ask.ends),
+    ],
+    to: inChat(ask),
+    see: [...isRead(ask), button('Talk in this chat')],
+    unless: [...AWAY, facts.noMicrophone, facts.words],
+    gives: [facts.chat(ask)],
+  });
+
+export const neverStarts = chats.step(
+  'Presses Talk, and the microphone never starts',
+  {
+    do: [
+      voice.do.StartStuck(),
+      press('Talk'),
+      waitsFor('Starting…'),
+      waitsFor(NOT_STARTED),
+    ],
+    see: [button('Try again'), button('Talk'), text('Starting…').absent()],
+    unless: [facts.noMicrophone, facts.words],
+    gives: [NOT_STARTED],
+  },
+);
+
+export const talksAfterAll = (words: string) =>
+  chats.step(`Tries again, and says “${words}”`, {
+    do: [says(words), press('Try again'), waitsFor(words)],
+    to: talking.forNew,
+    see: [...WHILE_TALKING, text(NOT_STARTED).absent()],
+    needs: [NOT_STARTED],
+    ends: [NOT_STARTED],
+    gives: [facts.words],
+  });
 
 export const isCalled = talking.forNew.step('A phone call takes over', {
   do: [voice.do.TakeMicrophoneAway()],
@@ -227,6 +305,7 @@ export const recorderHangs = (words: string) =>
       voice.do.StopStuck(),
       says(words),
       press('Talk'),
+      listens,
       press('Accept'),
     ],
     to: unwritten.forNew,

@@ -40,6 +40,12 @@ export const bar = Flow.states('The bar', Composer, {
     { name: 'Typing', model: { text: short, isTyping: true } },
     { name: 'Long text', model: { text: long, isTyping: true } },
     { name: 'Not typing', model: { text: long } },
+    { name: 'Starting', state: { _tag: 'Starting', talkId } },
+    {
+      name: 'Starting, to say more',
+      model: { text: short },
+      state: { _tag: 'Starting', talkId },
+    },
     {
       name: 'Listening',
       state: { _tag: 'Talking', talkId, words: [], draft: [], preparing: null },

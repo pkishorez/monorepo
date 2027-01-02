@@ -168,9 +168,17 @@ export const Composer = ComposerShape.build({
       while: ({ props, model }) => model.isTyping && !props.isShown,
       run: ({ send }) => send({ _tag: 'TypingTurned', isOn: false }),
     },
+    leave: {
+      while: (self) =>
+        (self.state._tag === 'Starting' || self.state._tag === 'Talking') &&
+        isChatGone(self),
+      run: ({ send }) => send({ _tag: 'ChatLeft' }),
+    },
     talk: {
       each: ({ state }) =>
-        state._tag === 'Talking' || state._tag === 'Finishing'
+        state._tag === 'Starting' ||
+        state._tag === 'Talking' ||
+        state._tag === 'Finishing'
           ? [state.talkId]
           : [],
       run: talk,
@@ -229,12 +237,7 @@ export const Composer = ComposerShape.build({
                   refused: null,
                 },
                 command: forgetting(self),
-                state: {
-                  _tag: 'Talking',
-                  talkId,
-                  ...NOTHING_SAID,
-                  preparing: null,
-                },
+                state: { _tag: 'Starting', talkId },
               }
             : {},
         UndoAsked: (_, { model: { text, notice } }) => {
@@ -251,13 +254,31 @@ export const Composer = ComposerShape.build({
           sendingText(self, self.model.text.trim(), asked),
       },
     },
-    Talking: {
-      workers: {
-        leave: {
-          while: isChatGone,
-          run: ({ send }) => send({ _tag: 'ChatLeft' }),
-        },
+    Starting: {
+      on: {
+        MicrophoneStarted: (_, { state: { talkId } }) => ({
+          state: {
+            _tag: 'Talking',
+            talkId,
+            ...NOTHING_SAID,
+            preparing: null,
+          },
+        }),
+        AcceptAsked: () => ({ state: STILL }),
+        DropAsked: () => ({ state: STILL }),
+        ChatLeft: () => ({ state: STILL }),
+        MicrophoneTaken: () => ({ state: STILL }),
+        SendAsked: (asked, self) => ({
+          ...sendingText(self, self.model.text.trim(), asked),
+          state: STILL,
+        }),
+        NotHeard: ({ why }) => ({
+          model: { notice: { _tag: 'NotStarted', why } },
+          state: STILL,
+        }),
       },
+    },
+    Talking: {
       on: {
         Heard: ({ words, draft, preparing }, { state: { talkId } }) => ({
           state: { _tag: 'Talking', talkId, words, draft, preparing },

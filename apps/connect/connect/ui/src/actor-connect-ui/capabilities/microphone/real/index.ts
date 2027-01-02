@@ -30,14 +30,8 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
           if (now - created > LEFT_BEHIND_MS) yield* forget(id);
       });
       yield* Effect.forkScoped(Effect.ignore(tidyUp));
-      const record = (talk: Talk) =>
+      const record = (talkId: string, leave: Effect.Effect<void>) =>
         Effect.gen(function* () {
-          const { talkId } = talk;
-          const leave = self.send({ _tag: 'TalkLeft', talkId });
-          yield* Effect.acquireRelease(
-            self.send({ _tag: 'TalkBegan', talk }),
-            () => leave,
-          );
           const unkept = yield* Ref.make<string | null>(null);
           yield* Effect.addFinalizer(() =>
             Effect.flatMap(Ref.get(unkept), (noteId) =>
@@ -47,7 +41,6 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
           const { who } = (yield* self.get).state;
           const note = yield* voice.record({ owner: who.account.id }).pipe(
             Effect.tap(({ id }) => Ref.set(unkept, id)),
-            Effect.uninterruptible,
             Effect.retry({
               while: ({ reason }) => reason === 'Busy',
               ...UNTIL_THE_LAST_ONE_STOPPED,
@@ -74,6 +67,18 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
             ),
             stop: Effect.andThen(note.stop, leave),
             keep: Ref.set(unkept, null),
+          };
+        });
+      const take = (talk: Talk) =>
+        Effect.gen(function* () {
+          const { talkId } = talk;
+          const leave = self.send({ _tag: 'TalkLeft', talkId });
+          yield* Effect.acquireRelease(
+            self.send({ _tag: 'TalkBegan', talk }),
+            () => leave,
+          );
+          return {
+            record: record(talkId, leave),
             lost: self
               .until(({ state }) => lostTo(state.talk, talkId) !== null)
               .pipe(
@@ -83,6 +88,6 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
               ),
           };
         });
-      return { record, write: voice.notes.write, forget };
+      return { take, write: voice.notes.write, forget };
     }),
   );

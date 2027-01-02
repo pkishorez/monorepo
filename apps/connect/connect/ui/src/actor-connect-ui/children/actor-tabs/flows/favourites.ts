@@ -22,6 +22,7 @@ import {
   picks,
 } from './settings.ts';
 import { asks } from './talking.ts';
+import { listens } from './voice.ts';
 
 const { label, role, text } = Locator;
 
@@ -217,6 +218,7 @@ export const sendsAndSwitches = (words: string) =>
       voice.do.HoldWords(),
       voice.do.SayNext({ text: words }),
       press('Talk'),
+      listens,
       press('Start a chat'),
       press(`Assistant, on ${macbook.name}`),
       Act.click(text(studio.name)),

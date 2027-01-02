@@ -13,6 +13,7 @@
 - An App shows all your Computers together, or the one you pick. It opens and works with no network, and may fill the screen.
 - The Assistant has your chats. It can do things later and remember what you tell it, and shows things of your Apps as cards: press one, and the App opens on it. Todos are ticked right in the chat. A long card opens in full, and an older one folds to a line.
 - You can talk to the Assistant. Your words show as you say them, on the device and with no network, and nothing is sent until you send it. Send at once, before the words are even there, or keep them to fix a word or say more. Throw away what you just said, with Undo. A phone call ends it, and keeps what you said. Typed and spoken words are one text.
+- Talk says “Starting…” until the microphone truly hears you, then “Listening…”, and you feel it. A microphone that does not start says so, with **Try again**.
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
 - Each account shows the real logo of its provider.

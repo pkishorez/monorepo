@@ -35,13 +35,19 @@ export function Pill({
         onClick={() => onOpen(talk)}
       >
         <span className="relative h-full w-24">
-          <VoiceField wave={wave} ms={ms} isHearing left={4} right={4} />
+          <VoiceField
+            wave={wave}
+            ms={ms}
+            isHearing={ms > 0}
+            left={4}
+            right={4}
+          />
         </span>
         <span className="max-w-32 truncate text-label font-medium">
           {title}
         </span>
         <span className="text-label font-normal text-muted-foreground tabular-nums">
-          {timeLine(ms)}
+          {ms > 0 ? timeLine(ms) : 'Starting…'}
         </span>
       </Pressable>
       <Button

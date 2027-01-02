@@ -80,7 +80,9 @@ it('ends a recording that a phone call pauses, and says it was cut off', () =>
       yield* TestClock.adjust('1 millis');
       const { current, notes } = yield* Voice;
       const recording = yield* Effect.provideContext(
-        Effect.flatMap(Microphone, ({ record }) => record(TALK)),
+        Effect.flatMap(Microphone, ({ take }) =>
+          Effect.flatMap(take(TALK), ({ record }) => record),
+        ),
         context,
       );
       yield* TestClock.adjust('1 second');

@@ -119,12 +119,13 @@ export const isListening = ({ state }: Pick<Self, 'state'>) =>
   state._tag === 'Talking';
 
 export const notSent = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
-  const said = state._tag === 'Still' ? '' : textOf(state.words);
+  const said = 'words' in state ? textOf(state.words) : '';
   return joined(model.text, said);
 };
 
 export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   switch (state._tag) {
+    case 'Starting':
     case 'Talking':
     case 'Finishing':
     case 'Rewriting':
@@ -138,8 +139,7 @@ export const faceNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
 export type Face = ReturnType<typeof faceNow>;
 
 export const saidNow = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
-  const { words, draft } =
-    state._tag === 'Still' ? { words: [], draft: [] } : state;
+  const { words, draft } = 'words' in state ? state : { words: [], draft: [] };
   return {
     sure: joined(model.text, textOf(words)),
     draft: textOf(draft),
@@ -151,7 +151,12 @@ export const canTalk = (now: Now) => now.props.hasMicrophone && !isClosed(now);
 export const isSending = ({ state }: Pick<Self, 'state'>) =>
   state._tag === 'Finishing' && state.next._tag === 'Send';
 
-const SENDABLE: ReadonlyArray<Face> = ['Words', 'Talking', 'Finishing'];
+const SENDABLE: ReadonlyArray<Face> = [
+  'Words',
+  'Starting',
+  'Talking',
+  'Finishing',
+];
 
 export const hasSend = (now: Now & Pick<Self, 'state'>) =>
   canSend(now) && !isSending(now) && SENDABLE.includes(faceNow(now));

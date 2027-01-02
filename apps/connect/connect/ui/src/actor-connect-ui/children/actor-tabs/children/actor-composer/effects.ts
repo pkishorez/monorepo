@@ -102,16 +102,16 @@ const notWritten = (
 
 export const talk = (self: Self, talkId: string) =>
   Effect.gen(function* () {
-    const { record } = yield* Microphone;
+    const { take } = yield* Microphone;
     const now = yield* self.get;
     const { chatId, computer } = now.props;
-    const recording = yield* record({
+    const { record, lost } = yield* take({
       talkId,
       title: titleNow(now),
       computerId: computer.computerId,
       chatId,
     });
-    yield* recording.lost.pipe(
+    yield* lost.pipe(
       Effect.flatMap((how) =>
         self.send({
           _tag: how === 'Taken' ? 'MicrophoneTaken' : 'DropAsked',
@@ -119,6 +119,8 @@ export const talk = (self: Self, talkId: string) =>
       ),
       Effect.forkScoped,
     );
+    const recording = yield* record;
+    yield* self.send({ _tag: 'MicrophoneStarted' });
     const stopping = self
       .until(({ state }) => state._tag === 'Finishing')
       .pipe(Effect.andThen(recording.stop), Effect.andThen(Effect.never));

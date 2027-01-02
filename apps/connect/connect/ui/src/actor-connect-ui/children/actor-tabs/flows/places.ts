@@ -77,6 +77,8 @@ const saying = (what: string, face: Face) => ({
     ),
 });
 
+export const starting = saying('while the microphone starts', 'Starting');
+
 export const talking = saying('while you talk', 'Talking');
 
 export const words = saying('with words not sent yet', 'Words');

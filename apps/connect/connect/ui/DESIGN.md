@@ -130,6 +130,9 @@ The landing does not go away: it turns into the opening.
 - **Spoken and typed words are one text**, in one field. Pressing the words edits them.
 - **Nothing listens before Talk is pressed**, and nothing is sent by itself, however long it
   is quiet.
+- **Talk says "Starting…" until the microphone truly hears, then "Listening…"**, with a light
+  touch and the dots that move with the voice: now speak. ✕ and ✓ stop it, and Send sends only
+  what was typed before. One that does not start says why, with **Try again**.
 - **Send is there from the moment Talk is pressed.** It never waits for the words: they are
   sent once they are written down. With nothing said, nothing is sent.
 - **A button that can do nothing is not there**, rather than grey. Send is gone while the
