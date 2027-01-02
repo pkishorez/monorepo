@@ -119,6 +119,103 @@ describe('long-running server', () => {
     ));
 });
 
+const PIECE = 1024 * 1024;
+const Bytes = RpcGroup.make(
+  Rpc.make('Turn', {
+    payload: { at: Schema.Finite, data: Schema.Uint8Array },
+    success: Schema.Struct({ at: Schema.Finite, data: Schema.Uint8Array }),
+    error: Schema.String,
+  }),
+);
+const turning = Bytes.toLayer({
+  Turn: ({ at, data }) =>
+    data.length === 0
+      ? Effect.fail('There is nothing to turn')
+      : Effect.succeed({ at, data: data.toReversed() }),
+});
+
+const bytesOver = (binary: boolean, sent: Array<unknown> = []) =>
+  Effect.gen(function* () {
+    const url = yield* listeningTo(
+      server(Bytes, turning, { path: '/rpc', key: KEY, binary }),
+    );
+    const protocol = yield* Layer.build(
+      client(Bytes, {
+        url,
+        key: KEY,
+        binary,
+        retryTransientErrors: false,
+        dial: (at, protocols) => {
+          const socket = recording(at, protocols);
+          const send = socket.send.bind(socket);
+          socket.send = (data: string | Uint8Array<ArrayBuffer>) => {
+            sent.push(data);
+            send(data);
+          };
+          return socket;
+        },
+      }),
+    );
+    return yield* RpcClient.make(Bytes).pipe(Effect.provideContext(protocol));
+  });
+
+describe('long-running server that speaks binary', () => {
+  const using = <A, E>(work: Effect.Effect<A, E, Scope.Scope>) =>
+    Effect.runPromise(Effect.scoped(work).pipe(Effect.timeout('5 seconds')));
+
+  it('carries many large pieces at once, each as its own bytes', () =>
+    using(
+      Effect.gen(function* () {
+        const sent: Array<unknown> = [];
+        const bytes = yield* bytesOver(true, sent);
+        const pieces = [1, 2, 3, 4, 5, 6].map((at) => {
+          const data = new Uint8Array(PIECE).fill(at);
+          data[0] = 100 + at;
+          return { at, data };
+        });
+        const turned = yield* Effect.forEach(
+          pieces,
+          (piece) => bytes.Turn(piece),
+          { concurrency: 'unbounded' },
+        );
+        for (const [index, { at, data }] of turned.entries()) {
+          expect(at).toBe(index + 1);
+          expect(data.length).toBe(PIECE);
+          expect([data[0], data.at(-1)]).toEqual([at, 100 + at]);
+        }
+        const size = sent.reduce<number>(
+          (sum, one) => sum + (one as Uint8Array).byteLength,
+          0,
+        );
+        expect(size).toBeLessThan(pieces.length * PIECE * 1.01);
+      }),
+    ));
+
+  it('tells why a call failed', () =>
+    using(
+      Effect.gen(function* () {
+        const bytes = yield* bytesOver(true);
+        expect(
+          yield* Effect.flip(bytes.Turn({ at: 0, data: new Uint8Array() })),
+        ).toBe('There is nothing to turn');
+      }),
+    ));
+
+  it('speaks JSON unless told', () =>
+    using(
+      Effect.gen(function* () {
+        const sent: Array<unknown> = [];
+        const bytes = yield* bytesOver(false, sent);
+        const { data } = yield* bytes.Turn({
+          at: 1,
+          data: new Uint8Array([1, 2]),
+        });
+        expect([...data]).toEqual([2, 1]);
+        expect(sent.every((one) => typeof one === 'string')).toBe(true);
+      }),
+    ));
+});
+
 const Visitor = Context.Reference<string>('test/Visitor', {
   defaultValue: () => 'nobody',
 });

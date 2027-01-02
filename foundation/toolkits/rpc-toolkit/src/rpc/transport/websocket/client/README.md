@@ -227,6 +227,7 @@ client(group, options: {
   protocols?: ReadonlyArray<string> | Effect<ReadonlyArray<string>>
   retryTransientErrors?: boolean // default true
   watch?: SocketWatch            // each socket's first frame in, and its close
+  binary?: boolean               // SchemaBinary instead of JSON, false by default
 }): Layer.Layer<RpcClient.Protocol | RpcConnection | RpcClient.ConnectionHooks>
 
 connection         // the RpcConnection service:
@@ -244,8 +245,9 @@ type SocketWatch                 // { answered?, closed? }
 
 The connection layer and its constructor are deliberately **not** exported —
 `client` is the only supported way to get an `RpcConnection`, so there is
-no way to end up with a tracker the transport is not driving. The serialization is not an
-option either: the client and server both speak JSON, so they always agree.
+no way to end up with a tracker the transport is not driving. The client speaks JSON, as
+both servers do. `binary: true` changes that, for calls that carry bytes, and only
+the long-running server speaks it: give it `binary: true` too.
 
 ---
 

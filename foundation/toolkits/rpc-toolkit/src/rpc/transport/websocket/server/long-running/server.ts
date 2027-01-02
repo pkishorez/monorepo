@@ -1,14 +1,10 @@
 import { Context, Deferred, Effect, Layer } from 'effect';
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http';
 import { NetAddress } from 'effect/net';
-import {
-  RpcSerialization,
-  RpcServer,
-  type Rpc,
-  type RpcGroup,
-} from 'effect/rpc';
+import { RpcServer, type Rpc, type RpcGroup } from 'effect/rpc';
 import { Socket, SocketServer } from 'effect/socket';
 import { keyOffered, sameKey } from '../../key/index.ts';
+import { serializationLayer } from '../../serialization/index.ts';
 import type { ConnectionEnd, ConnectionSlot } from '../connection/index.ts';
 
 type HasEnded = Effect.Effect<boolean>;
@@ -107,9 +103,11 @@ export const server = <Rpcs extends Rpc.Any, E, R, A = never>(
     readonly path: HttpRouter.PathInput;
     readonly key?: string | undefined;
     readonly connection?: ConnectionSlot<A> | undefined;
+    /** Speaks Effect's SchemaBinary instead of JSON, to a `client` with `binary` too. */
+    readonly binary?: boolean | undefined;
   },
 ): Layer.Layer<never, E, R | HttpRouter.HttpRouter> => {
-  const { path, key, connection } = options;
+  const { path, key, connection, binary } = options;
 
   const contextOf = (request: HttpServerRequest.HttpServerRequest) =>
     connection === undefined
@@ -153,5 +151,5 @@ export const server = <Rpcs extends Rpc.Any, E, R, A = never>(
         Layer.provide(Layer.succeed(RpcServer.Protocol, protocol)),
       );
     }),
-  ).pipe(Layer.provide(handlers), Layer.provide(RpcSerialization.layerJson));
+  ).pipe(Layer.provide(handlers), Layer.provide(serializationLayer(binary)));
 };

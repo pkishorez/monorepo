@@ -1,15 +1,11 @@
 import { Context, Effect, Layer, Stream } from 'effect';
-import {
-  RpcClient,
-  RpcSerialization,
-  type Rpc,
-  type RpcGroup,
-} from 'effect/rpc';
+import { RpcClient, type Rpc, type RpcGroup } from 'effect/rpc';
 import { Socket } from 'effect/socket';
 import { makeRpcConnection, type RpcConnectionService } from './connection.ts';
 import { withExitObservers } from '../../on-exit/index.ts';
 import { resolveUrl } from './url.ts';
 import { offeringKey } from '../key/index.ts';
+import { serializationLayer } from '../serialization/index.ts';
 import { ReopenWhen } from '../../reopen/index.ts';
 
 export type { ConnectionStatus } from './connection.ts';
@@ -181,8 +177,8 @@ type Offer =
     };
 
 /**
- * The `RpcClient.Protocol` for `group` over a WebSocket speaking JSON, with the
- * connection tracked.
+ * The `RpcClient.Protocol` for `group` over a WebSocket speaking JSON, or
+ * `binary`, with the connection tracked.
  *
  * Compose it with `Layer.provideMerge`: plain `Layer.provide` would hide
  * `RpcConnection` from your own code. The URL is absolute, or relative to
@@ -204,6 +200,12 @@ export const client = <Rpcs extends Rpc.Any>(
     readonly watch?: SocketWatch | undefined;
     /** Opens each socket; else the `Socket.WebSocketConstructor` in context, else the global `WebSocket`. */
     readonly dial?: Dial | undefined;
+    /**
+     * Speaks Effect's SchemaBinary instead of JSON, for calls that carry bytes.
+     *
+     * Only a long-running `server` with `binary` too understands it.
+     */
+    readonly binary?: boolean | undefined;
   } & Offer,
 ): Layer.Layer<
   RpcClient.Protocol | RpcConnection | RpcClient.ConnectionHooks
@@ -231,7 +233,7 @@ export const client = <Rpcs extends Rpc.Any>(
               options.watch,
               dial,
             ),
-            RpcSerialization.layerJson,
+            serializationLayer(options.binary),
           ),
         ),
         Layer.merge(layer),

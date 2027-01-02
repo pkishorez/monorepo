@@ -20,6 +20,7 @@
 - `PortFile`, from `rpc/message-port`, is a Schema for a `Blob` or `File` that crosses a message port as itself.
 - The message-port `server` takes `onUnknownCall`, told the name of a call its group does not have: the other end was built with another version of it.
 - The websocket `client` opens its sockets with the `WebSocketConstructor` its context gives, when no `dial` is given.
+- The websocket `client` and the long-running `server` take `binary`: calls that carry bytes, such as a `Schema.Uint8Array`, then cross as bytes, not as text. Both ends must say so; JSON stays the default.
 
 **Patch**
 

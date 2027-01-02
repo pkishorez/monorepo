@@ -33,7 +33,7 @@ The two flavours of the toolkit, `Rpc` and `HttpApi`. Each is self-contained wit
 _Avoid_: adapter, transport layer
 
 **Transport**:
-How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (JSON, answered by a Long-Running Server or a Durable Object Server), `messagePort` (a `MessageChannel` port, JSON values by structured clone) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
+How an Api is called and served: `http` (POST, NDJSON, batched), `websocket` (JSON, or binary when both ends say so, answered by a Long-Running Server or a Durable Object Server), `messagePort` (a `MessageChannel` port, JSON values by structured clone) or `inProcess` (no wire). Each is a client and server pair with the protocol fixed, so the two always agree.
 _Avoid_: protocol (never chosen by a consumer), connection
 
 **In-Process Transport**:

@@ -10,6 +10,10 @@
       "for": "*",
       "why": "The websocket client offers a key and the long-running server checks it, and the one way to write it belongs to neither."
     },
+    "src/rpc/transport/websocket/serialization": {
+      "for": "*",
+      "why": "The websocket client and the long-running server must write calls the same way, in JSON or in binary."
+    },
     "src/rpc/transport/websocket/server/connection": {
       "for": "*",
       "why": "Both servers work out a connection's value and end the connection the same way."

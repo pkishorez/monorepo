@@ -21,6 +21,7 @@ rpc                  what every call needs: middleware and onExit
           fake         a Durable Object for tests
         connection     what both know of one connection, and when it ends
       key            the secret both sides know, for long-running
+      serialization  JSON, or binary for calls that carry bytes
     message-port     between two windows
     in-process       both sides in one program
     on-exit          tells how a call ended
