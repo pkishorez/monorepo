@@ -28,10 +28,20 @@ export const droppedIn = (data: DataTransfer): GivenFiles => {
   };
 };
 
+const isOnlyNames = (text: string, files: ReadonlyArray<File>) => {
+  const names = files.map(({ name }) => name.normalize());
+  return text
+    .split(/[\r\n]+/)
+    .filter((line) => line !== '')
+    .every((line) => names.includes(line.normalize()));
+};
+
 export const pastedIn = (data: DataTransfer, now: Date): GivenFiles | null => {
-  if (data.files.length === 0 || data.getData('text/plain') !== '') return null;
+  const files = [...data.files];
+  if (files.length === 0 || !isOnlyNames(data.getData('text/plain'), files))
+    return null;
   return {
-    files: [...data.files].map(
+    files: files.map(
       (file) =>
         new File([file], pastedName(file.name, now), { type: file.type }),
     ),
