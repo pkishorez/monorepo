@@ -4,7 +4,7 @@ import type { Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { View } from '../../../renderers/react/view/public.ts';
 import type { AppRuntime } from '../../../shared/app/index.ts';
-import { Act, Flow } from '../../index.ts';
+import { Act, Flow, Locator } from '../../index.ts';
 import type { Progress, Speed, Touch } from '../../types.ts';
 import {
   asks,
@@ -396,5 +396,47 @@ describe('showing a component in its states', () => {
     expect(ok).toBe(false);
     expect(failure?.step).toBe(1);
     expect(failure?.reason).toContain('the Model put at Desk');
+  });
+});
+
+describe('what a person does beside tapping and typing', () => {
+  const log = Locator.role('log');
+
+  const withLog = (height: number) => {
+    const scroller = document.createElement('div');
+    scroller.setAttribute('role', 'log');
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: height },
+      clientHeight: { value: 100 },
+    });
+    scroller.scrollTop = 500;
+    element.append(scroller);
+    return scroller;
+  };
+
+  const doing = (act: ReturnType<typeof Act.scroll>) =>
+    list.step('Scrolls', { do: [act] });
+
+  it('scrolls by as many screens at Instant as watched, and there bit by bit', async () => {
+    for (const speed of ['instant', 10] as const) {
+      const scroller = withLog(1_000);
+      const wheels: Array<number> = [];
+      scroller.addEventListener('wheel', ({ deltaY }) => wheels.push(deltaY));
+      const { failure } = await play(
+        [start, doing(Act.scroll(log, -2))],
+        speed,
+      );
+      expect(failure).toBeNull();
+      expect(scroller.scrollTop).toBeCloseTo(300, 0);
+      expect(wheels.every((each) => each <= 0)).toBe(true);
+      expect(wheels.length > 1).toBe(speed !== 'instant');
+      scroller.remove();
+    }
+  });
+
+  it('says when there is nothing to scroll', async () => {
+    withLog(100);
+    const { failure } = await play([start, doing(Act.scroll(log, -1))]);
+    expect(failure?.reason).toBe('Scrolls up: it has nothing to scroll');
   });
 });

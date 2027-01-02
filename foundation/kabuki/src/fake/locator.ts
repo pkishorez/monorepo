@@ -226,6 +226,8 @@ const isInView = (element: Element) => {
 export const isInSight = (element: Element): boolean =>
   isInView(element) && covering(element) === undefined;
 
+type Files = ReadonlyArray<File>;
+
 type Found = { readonly element: Element } | { readonly reason: string };
 
 export const found = (screen: ParentNode, locator: Locator): Found => {
@@ -302,6 +304,12 @@ export const typeInto = (
   return undefined;
 };
 
+const carrying = (window: Window & typeof globalThis, files: Files) => {
+  const carried = new window.DataTransfer();
+  for (const file of files) carried.items.add(file);
+  return carried;
+};
+
 export const chooseIn = (
   element: Element,
   files: ReadonlyArray<File>,
@@ -310,12 +318,53 @@ export const chooseIn = (
   if (!(element instanceof window.HTMLInputElement) || element.type !== 'file')
     return 'it takes no files';
   if (files.length > 1 && !element.multiple) return 'it takes one file';
-  const chosen = new window.DataTransfer();
-  for (const file of files) chosen.items.add(file);
-  element.files = chosen.files;
+  element.files = carrying(window, files).files;
   fire(element, new window.Event('input', { bubbles: true }));
   fire(element, new window.Event('change', { bubbles: true }));
   return undefined;
+};
+
+export const pasteInto = (element: Element, files: Files): void => {
+  const window = element.ownerDocument.defaultView!;
+  (element as HTMLElement).focus?.();
+  fire(
+    element,
+    new window.ClipboardEvent('paste', {
+      bubbles: true,
+      cancelable: true,
+      clipboardData: carrying(window, files),
+    }),
+  );
+};
+
+export const dragOver = (
+  element: Element,
+  files: Files,
+): { readonly drop: () => void } => {
+  const window = element.ownerDocument.defaultView!;
+  const has = (name: 'dragover' | 'drop') =>
+    fire(
+      element,
+      new window.DragEvent(name, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: carrying(window, files),
+      }),
+    );
+  has('dragover');
+  return { drop: () => has('drop') };
+};
+
+export const canScroll = (element: Element): boolean =>
+  element.scrollHeight > element.clientHeight;
+
+export const scrollBy = (element: Element, pixels: number): void => {
+  const window = element.ownerDocument.defaultView!;
+  fire(
+    element,
+    new window.WheelEvent('wheel', { bubbles: true, deltaY: pixels }),
+  );
+  element.scrollTop += pixels;
 };
 
 /**

@@ -3,18 +3,22 @@ import type { AnyActor, LiveInstance, Runtime } from '../../core/index.ts';
 import type { WorldClock } from '../clock.ts';
 import { instancesIn, isOf } from '../instances.ts';
 import {
+  canScroll,
   chooseIn,
   clickOn,
+  dragOver,
   failing,
   found,
   holdOn,
   isInSight,
+  pasteInto,
   reachable,
+  scrollBy,
   typeInto,
 } from '../locator.ts';
 import { changedOn, later, NO_SCREEN } from '../on-screen.ts';
 import { labelOf } from '../act.ts';
-import type { Act, TypeStep } from '../act.ts';
+import type { Act, GiveStep, ScrollStep, TypeStep } from '../act.ts';
 import type { Opening, Path, Place } from './flow.ts';
 import { partId } from './flow.ts';
 import type { FlowStage } from './stage.ts';
@@ -81,6 +85,9 @@ const LONGEST = 30_000;
 const REAL_TURN = 20;
 const HOP = 100;
 const TYPED_IN = 3;
+const SCREEN_TAKES = 900;
+const SCROLL_TAKES_AT_MOST = 2_000;
+const IS_OVER = Duration.millis(700);
 const SETTLES = Duration.seconds(1);
 
 type Why = string | undefined;
@@ -161,10 +168,61 @@ const reached = (
     return why === undefined ? { element: element! } : { why };
   });
 
-const pressed = (
-  act: Exclude<Extract<Act, { readonly locator: unknown }>, TypeStep>,
+const nextFrame = Effect.callback<void>((resume) => {
+  const asked = requestAnimationFrame(() => resume(Effect.void));
+  return Effect.sync(() => cancelAnimationFrame(asked));
+});
+
+const eased = (at: number) => at * at * (3 - 2 * at);
+
+const scrolled = (
+  { clock, isInstant }: Hands,
   element: Element,
-) =>
+  screens: number,
+): Effect.Effect<Why> =>
+  Effect.gen(function* () {
+    if (!canScroll(element)) return 'it has nothing to scroll';
+    const far = screens * element.clientHeight;
+    if (isInstant) {
+      scrollBy(element, far);
+      return undefined;
+    }
+    const takes = Math.min(
+      SCROLL_TAKES_AT_MOST,
+      SCREEN_TAKES * Math.abs(screens),
+    );
+    const began = clock.now();
+    let at = 0;
+    while (at < 1) {
+      yield* nextFrame;
+      const next = Math.min(1, (clock.now() - began) / takes);
+      if (next > at) scrollBy(element, far * (eased(next) - eased(at)));
+      at = next;
+    }
+    return undefined;
+  });
+
+const given = (
+  { clock, isInstant }: Hands,
+  { _tag, files }: GiveStep,
+  element: Element,
+): Effect.Effect<Why> =>
+  Effect.gen(function* () {
+    if (_tag === 'Paste') pasteInto(element, files);
+    else {
+      const { drop } = dragOver(element, files);
+      if (!isInstant) yield* clock.sleep(IS_OVER);
+      drop();
+    }
+    return undefined;
+  });
+
+type Press = Exclude<
+  Extract<Act, { readonly locator: unknown }>,
+  TypeStep | GiveStep | ScrollStep
+>;
+
+const pressed = (act: Press, element: Element) =>
   Effect.sync((): Why => {
     if (act._tag === 'Choose') return chooseIn(element, act.files);
     if (act._tag === 'Hold') holdOn(element);
@@ -190,10 +248,24 @@ const typed = (element: Element, text: string, onPart: Effect.Effect<void>) =>
     return undefined;
   });
 
-const touched = (
-  hands: Hands,
-  act: Extract<Act, { readonly locator: unknown }>,
-): Effect.Effect<Why> =>
+const moved = (hands: Hands, act: GiveStep | ScrollStep) =>
+  Effect.gen(function* () {
+    const at = yield* reached(hands, act.locator);
+    if ('why' in at) return at.why;
+    const { element } = at;
+    const tell = (phase: Touch['phase']) =>
+      hands.isInstant
+        ? Effect.void
+        : hands.onTouch({ act: 'Click', phase, element });
+    yield* tell('Goes');
+    const why = yield* act._tag === 'Scroll'
+      ? scrolled(hands, element, act.screens)
+      : given(hands, act, element);
+    yield* tell('Leaves');
+    return why;
+  });
+
+const touched = (hands: Hands, act: Press | TypeStep): Effect.Effect<Why> =>
   Effect.gen(function* () {
     const { isInstant, onTouch } = hands;
     if (isInstant) {
@@ -250,6 +322,10 @@ const done = (stage: FlowStage, hands: Hands, act: Act): Effect.Effect<Why> =>
             }),
           ),
         );
+      case 'Paste':
+      case 'Drop':
+      case 'Scroll':
+        return yield* moved(hands, act);
       default:
         return yield* touched(hands, act);
     }

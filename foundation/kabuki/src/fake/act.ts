@@ -31,6 +31,19 @@ export interface ChooseStep {
   readonly files: ReadonlyArray<File>;
 }
 
+export interface GiveStep {
+  readonly _tag: 'Paste' | 'Drop';
+  readonly locator: Locator;
+  readonly files: ReadonlyArray<File>;
+}
+
+export interface ScrollStep {
+  readonly _tag: 'Scroll';
+  readonly locator: Locator;
+  /** How far, in heights of what scrolls: below 0 is up. */
+  readonly screens: number;
+}
+
 export interface WaitForStep {
   readonly _tag: 'WaitFor';
   readonly seen: Seen;
@@ -43,6 +56,8 @@ export type Act =
   | HoldStep
   | TypeStep
   | ChooseStep
+  | GiveStep
+  | ScrollStep
   | WaitForStep;
 
 const click = (locator: Locator): ClickStep => ({ _tag: 'Click', locator });
@@ -61,6 +76,24 @@ const choose = (locator: Locator, files: ReadonlyArray<File>): ChooseStep => ({
   files,
 });
 
+const paste = (locator: Locator, files: ReadonlyArray<File>): GiveStep => ({
+  _tag: 'Paste',
+  locator,
+  files,
+});
+
+const drop = (locator: Locator, files: ReadonlyArray<File>): GiveStep => ({
+  _tag: 'Drop',
+  locator,
+  files,
+});
+
+const scroll = (locator: Locator, screens: number): ScrollStep => ({
+  _tag: 'Scroll',
+  locator,
+  screens,
+});
+
 const waitFor = (seen: Seen): WaitForStep => ({ _tag: 'WaitFor', seen });
 
 const on = (machine: string, step: ControlStep): ControlStep => ({
@@ -69,6 +102,9 @@ const on = (machine: string, step: ControlStep): ControlStep => ({
 });
 
 const quoted = ({ value, name }: Locator) => `“${name ?? value}”`;
+
+const named = (files: ReadonlyArray<File>) =>
+  files.map(({ name }) => `“${name}”`).join(', ');
 
 const awaited = (seen: Seen): string => {
   if (seen._tag === 'Locator') return quoted(seen);
@@ -106,7 +142,13 @@ export const labelOf = (act: Act): string => {
     case 'Type':
       return `Types “${act.text}”`;
     case 'Choose':
-      return `Chooses ${act.files.map(({ name }) => `“${name}”`).join(', ')}`;
+      return `Chooses ${named(act.files)}`;
+    case 'Paste':
+      return `Pastes ${named(act.files)}`;
+    case 'Drop':
+      return `Drops ${named(act.files)}`;
+    case 'Scroll':
+      return `Scrolls ${act.screens < 0 ? 'up' : 'down'}`;
     case 'WaitFor':
       return `Waits for ${awaited(act.seen)}`;
   }
@@ -115,9 +157,21 @@ export const labelOf = (act: Act): string => {
 /**
  * What a Step does.
  *
- * `click`, `hold`, `type` and `choose` are a person's, where `hold` is a long press
- * or a right-click, and `choose` picks files in a file field; `waitFor` waits until something is seen; `on` runs a Fake's
- * control on one Machine. None is a delay: a Flow watched at a speed rests a
- * moment before each Step and each of a person's acts by itself. A Fake's own controls are acts too, by its `do`.
+ * `click`, `hold`, `type`, `choose`, `paste`, `drop` and `scroll` are a person's, where
+ * `hold` is a long press or a right-click, `choose` picks files in a file field, and
+ * `scroll` moves what scrolls by so many of its heights, up when below 0; `waitFor`
+ * waits until something is seen; `on` runs a Fake's control on one Machine. None is a
+ * delay: a Flow watched at a speed rests a moment before each Step and each of a
+ * person's acts by itself. A Fake's own controls are acts too, by its `do`.
  */
-export const Act = { click, hold, type, choose, waitFor, on };
+export const Act = {
+  click,
+  hold,
+  type,
+  choose,
+  paste,
+  drop,
+  scroll,
+  waitFor,
+  on,
+};

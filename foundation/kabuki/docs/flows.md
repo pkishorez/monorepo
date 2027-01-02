@@ -109,15 +109,18 @@ export const flows = Flow.group('Assistant', {
 
 ### Acts
 
-| Act                          | What it does                                                    |
-| ---------------------------- | --------------------------------------------------------------- |
-| `Act.click(locator)`         | Taps it                                                         |
-| `Act.hold(locator)`          | A long press, or a right-click                                  |
-| `Act.type(locator, text)`    | Types it in place of what the field held                        |
-| `Act.choose(locator, files)` | Picks these `File`s in a file field, as in the phone's picker   |
-| `Act.waitFor(seen)`          | Waits until it is seen, 30 seconds of the world's clock at most |
-| `fake.do.Control(payload)`   | What the outside does                                           |
-| `Act.on(machine, control)`   | The same, on one [Machine](../CONTEXT.md)'s Fake                |
+| Act                            | What it does                                                    |
+| ------------------------------ | --------------------------------------------------------------- |
+| `Act.click(locator)`           | Taps it                                                         |
+| `Act.hold(locator)`            | A long press, or a right-click                                  |
+| `Act.type(locator, text)`      | Types it in place of what the field held                        |
+| `Act.choose(locator, files)`   | Picks these `File`s in a file field, as in the phone's picker   |
+| `Act.paste(locator, files)`    | Pastes these `File`s                                            |
+| `Act.drop(locator, files)`     | Drags these `File`s over it, and drops them                     |
+| `Act.scroll(locator, screens)` | Scrolls it by so many of its heights, up when below 0           |
+| `Act.waitFor(seen)`            | Waits until it is seen, 30 seconds of the world's clock at most |
+| `fake.do.Control(payload)`     | What the outside does                                           |
+| `Act.on(machine, control)`     | The same, on one [Machine](../CONTEXT.md)'s Fake                |
 
 ### On the screen
 

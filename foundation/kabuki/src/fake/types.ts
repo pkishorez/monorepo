@@ -23,7 +23,9 @@ export type {
   ClickStep,
   ControlStep,
   ChooseStep,
+  GiveStep,
   HoldStep,
+  ScrollStep,
   TypeStep,
   WaitForStep,
 } from './act.ts';
