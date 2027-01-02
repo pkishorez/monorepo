@@ -25,13 +25,25 @@ export interface TypeStep {
   readonly text: string;
 }
 
+export interface ChooseStep {
+  readonly _tag: 'Choose';
+  readonly locator: Locator;
+  readonly files: ReadonlyArray<File>;
+}
+
 export interface WaitForStep {
   readonly _tag: 'WaitFor';
   readonly seen: Seen;
 }
 
 /** One thing a Step does: what a person does, what they wait for, or what the outside does. */
-export type Act = ControlStep | ClickStep | HoldStep | TypeStep | WaitForStep;
+export type Act =
+  | ControlStep
+  | ClickStep
+  | HoldStep
+  | TypeStep
+  | ChooseStep
+  | WaitForStep;
 
 const click = (locator: Locator): ClickStep => ({ _tag: 'Click', locator });
 
@@ -41,6 +53,12 @@ const type = (locator: Locator, text: string): TypeStep => ({
   _tag: 'Type',
   locator,
   text,
+});
+
+const choose = (locator: Locator, files: ReadonlyArray<File>): ChooseStep => ({
+  _tag: 'Choose',
+  locator,
+  files,
 });
 
 const waitFor = (seen: Seen): WaitForStep => ({ _tag: 'WaitFor', seen });
@@ -87,6 +105,8 @@ export const labelOf = (act: Act): string => {
       return `Holds ${quoted(act.locator)}`;
     case 'Type':
       return `Types “${act.text}”`;
+    case 'Choose':
+      return `Chooses ${act.files.map(({ name }) => `“${name}”`).join(', ')}`;
     case 'WaitFor':
       return `Waits for ${awaited(act.seen)}`;
   }
@@ -95,9 +115,9 @@ export const labelOf = (act: Act): string => {
 /**
  * What a Step does.
  *
- * `click`, `hold` and `type` are a person's, where `hold` is a long press or a
- * right-click; `waitFor` waits until something is seen; `on` runs a Fake's
+ * `click`, `hold`, `type` and `choose` are a person's, where `hold` is a long press
+ * or a right-click, and `choose` picks files in a file field; `waitFor` waits until something is seen; `on` runs a Fake's
  * control on one Machine. None is a delay: a Flow watched at a speed rests a
  * moment before each Step and each of a person's acts by itself. A Fake's own controls are acts too, by its `do`.
  */
-export const Act = { click, hold, type, waitFor, on };
+export const Act = { click, hold, type, choose, waitFor, on };

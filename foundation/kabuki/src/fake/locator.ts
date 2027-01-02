@@ -302,6 +302,22 @@ export const typeInto = (
   return undefined;
 };
 
+export const chooseIn = (
+  element: Element,
+  files: ReadonlyArray<File>,
+): string | undefined => {
+  const window = element.ownerDocument.defaultView!;
+  if (!(element instanceof window.HTMLInputElement) || element.type !== 'file')
+    return 'it takes no files';
+  if (files.length > 1 && !element.multiple) return 'it takes one file';
+  const chosen = new window.DataTransfer();
+  for (const file of files) chosen.items.add(file);
+  element.files = chosen.files;
+  fire(element, new window.Event('input', { bubbles: true }));
+  fire(element, new window.Event('change', { bubbles: true }));
+  return undefined;
+};
+
 /**
  * Finding things on the screen as a person does, for a person's acts and `see`.
  *

@@ -22,6 +22,7 @@ export type {
   Act,
   ClickStep,
   ControlStep,
+  ChooseStep,
   HoldStep,
   TypeStep,
   WaitForStep,

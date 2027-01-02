@@ -3,6 +3,7 @@ import type { AnyActor, LiveInstance, Runtime } from '../../core/index.ts';
 import type { WorldClock } from '../clock.ts';
 import { instancesIn, isOf } from '../instances.ts';
 import {
+  chooseIn,
   clickOn,
   failing,
   found,
@@ -13,7 +14,7 @@ import {
 } from '../locator.ts';
 import { changedOn, later, NO_SCREEN } from '../on-screen.ts';
 import { labelOf } from '../act.ts';
-import type { Act } from '../act.ts';
+import type { Act, TypeStep } from '../act.ts';
 import type { Opening, Path, Place } from './flow.ts';
 import { partId } from './flow.ts';
 import type { FlowStage } from './stage.ts';
@@ -160,9 +161,13 @@ const reached = (
     return why === undefined ? { element: element! } : { why };
   });
 
-const clicked = (act: 'Click' | 'Hold', element: Element) =>
+const pressed = (
+  act: Exclude<Extract<Act, { readonly locator: unknown }>, TypeStep>,
+  element: Element,
+) =>
   Effect.sync((): Why => {
-    if (act === 'Hold') holdOn(element);
+    if (act._tag === 'Choose') return chooseIn(element, act.files);
+    if (act._tag === 'Hold') holdOn(element);
     else clickOn(element);
     return undefined;
   });
@@ -196,10 +201,14 @@ const touched = (
       if ('why' in at) return at.why;
       return act._tag === 'Type'
         ? typeInto(at.element, act.text)
-        : yield* clicked(act._tag, at.element);
+        : yield* pressed(act, at.element);
     }
     const tell = (phase: Touch['phase'], element: Element) =>
-      onTouch({ act: act._tag, phase, element });
+      onTouch({
+        act: act._tag === 'Choose' ? 'Click' : act._tag,
+        phase,
+        element,
+      });
     const sought = yield* reached(hands, act.locator, found);
     if ('why' in sought) return sought.why;
     if (!isInSight(sought.element)) yield* tell('Seeks', sought.element);
@@ -214,7 +223,7 @@ const touched = (
     const { element } = now;
     const why = yield* act._tag === 'Type'
       ? typed(element, act.text, tell('Types', element))
-      : clicked(act._tag, element);
+      : pressed(act, element);
     yield* tell('Leaves', element);
     return why;
   });
