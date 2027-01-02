@@ -1,4 +1,4 @@
-import { Effect, Layer, Stream } from 'effect';
+import { Effect, Fiber, Layer, Stream } from 'effect';
 import type { Scope } from 'effect';
 import { TestClock } from 'effect/testing';
 import { expect, it } from 'vitest';
@@ -91,5 +91,31 @@ it('ends a recording that a phone call pauses, and says it was cut off', () =>
       const all = yield* Stream.runCollect(recording.changes);
       expect(all.at(-1)).toMatchObject({ state: 'Interrupted', draft: [] });
       expect(yield* current).toBeNull();
+    }),
+  ));
+
+it('keeps nothing when it is given up just as the recording begins', () =>
+  run(() =>
+    Effect.gen(function* () {
+      const real = yield* Voice;
+      const cutAsItBegins = Layer.succeed(Voice)({
+        ...real,
+        record: (to) =>
+          Effect.tap(real.record(to), () =>
+            Effect.withFiber((fiber) =>
+              Effect.sync(() => fiber.interruptUnsafe()),
+            ),
+          ),
+      });
+      const context = yield* Effect.provide(microphone, cutAsItBegins);
+      const talking = yield* Effect.forkChild(
+        Effect.scoped(
+          Effect.flatMap(Microphone, ({ take }) =>
+            Effect.flatMap(take(TALK), ({ record }) => record),
+          ),
+        ).pipe(Effect.provideContext(context)),
+      );
+      yield* Fiber.await(talking);
+      expect(yield* real.notes.list).toEqual([]);
     }),
   ));

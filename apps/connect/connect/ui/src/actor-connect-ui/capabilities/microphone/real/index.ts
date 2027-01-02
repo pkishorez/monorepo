@@ -32,19 +32,20 @@ export const microphoneLayer = (self: SelfOf<typeof ConnectUiShape, 'Open'>) =>
       yield* Effect.forkScoped(Effect.ignore(tidyUp));
       const record = (talkId: string, leave: Effect.Effect<void>) =>
         Effect.gen(function* () {
-          const unkept = yield* Ref.make<string | null>(null);
+          const id = crypto.randomUUID();
+          const unkept = yield* Ref.make<string | null>(id);
           yield* Effect.addFinalizer(() =>
             Effect.flatMap(Ref.get(unkept), (noteId) =>
               noteId === null ? Effect.void : forget(noteId),
             ),
           );
           const { who } = (yield* self.get).state;
-          const note = yield* voice.record({ owner: who.account.id }).pipe(
-            Effect.tap(({ id }) => Ref.set(unkept, id)),
+          const note = yield* voice.record({ owner: who.account.id, id }).pipe(
             Effect.retry({
               while: ({ reason }) => reason === 'Busy',
               ...UNTIL_THE_LAST_ONE_STOPPED,
             }),
+            Effect.tapError(() => Ref.set(unkept, null)),
           );
           return {
             noteId: note.id,
