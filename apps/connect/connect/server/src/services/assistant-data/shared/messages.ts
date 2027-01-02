@@ -32,6 +32,12 @@ export const say = (chatId: string, said: Said, asked: Asked | null) =>
     });
   });
 
+export const isSaid = (chatId: string, promptId: string) =>
+  Effect.map(
+    messages.query('primary', { pk: { chatId }, '>=': null }, EVERY_ROW),
+    ({ items }) => items.some(({ value }) => value.promptId === promptId),
+  );
+
 const messageIn = ({ messageId, record }: MessageRecord) =>
   project({ id: messageId, record: JSON.parse(record) }) ?? null;
 

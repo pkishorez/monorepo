@@ -37,6 +37,10 @@ export class AssistantData extends Context.Service<
     readonly keepMemory: (memory: MemoryRecord) => Kept;
     readonly forgetMemory: (memoryId: string) => Kept;
     readonly say: (chatId: string, said: Said, asked: Asked | null) => Kept;
+    readonly isSaid: (
+      chatId: string,
+      promptId: string,
+    ) => Effect.Effect<boolean, NotKept>;
     readonly messages: (
       chatId: string,
       after: string | null,

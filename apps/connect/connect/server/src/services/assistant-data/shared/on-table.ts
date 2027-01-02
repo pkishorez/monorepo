@@ -6,7 +6,7 @@ import { AssistantData, NotKept } from '../contract/index.ts';
 import { keepAgent, readAgents } from './agents.ts';
 import { forgetChat, forgetMessages, keepChat, readChats } from './chats.ts';
 import { forgetMemory, keepMemory, readMemories } from './memories.ts';
-import { readMessages, readPicture, say } from './messages.ts';
+import { isSaid, readMessages, readPicture, say } from './messages.ts';
 import { forgetSchedule, keepSchedule, readSchedules } from './schedules.ts';
 
 const notKept = ({ reason }: DatabaseError) =>
@@ -39,6 +39,7 @@ export const assistantDataOn = <E, R>(
         keepMemory: (memory) => kept(keepMemory(memory)),
         forgetMemory: (memoryId) => kept(forgetMemory(memoryId)),
         say: (chatId, said, asked) => kept(say(chatId, said, asked)),
+        isSaid: (chatId, promptId) => kept(isSaid(chatId, promptId)),
         messages: (chatId, after) =>
           readMessages(chatId, after).pipe(
             Stream.provideContext(table),

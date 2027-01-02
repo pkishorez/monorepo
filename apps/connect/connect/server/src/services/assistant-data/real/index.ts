@@ -26,6 +26,7 @@ const nothingKept = (cause: Cause.Cause<unknown>) => {
     keepMemory: () => why,
     forgetMemory: () => why,
     say: () => why,
+    isSaid: () => why,
     messages: () => Stream.fromEffect(why),
     picture: () => why,
   });

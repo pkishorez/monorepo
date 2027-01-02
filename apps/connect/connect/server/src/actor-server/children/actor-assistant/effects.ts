@@ -180,7 +180,12 @@ export const operations = {
   send: (self, { chatId, promptId, text, files }) =>
     Effect.gen(function* () {
       yield* said(text, files);
-      yield* agentHere((yield* chatAt(self, chatId)).agentId);
+      const { agentId } = yield* chatAt(self, chatId);
+      const isRepeat = yield* (yield* AssistantData)
+        .isSaid(chatId, promptId)
+        .pipe(Effect.mapError(({ message }) => refused(message)));
+      if (isRepeat) return;
+      yield* agentHere(agentId);
       yield* filesMoved(chatId, files);
       yield* self.send({
         _tag: 'SendAsked',

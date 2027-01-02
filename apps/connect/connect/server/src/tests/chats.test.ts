@@ -236,6 +236,25 @@ describe('a chat', () => {
       }),
     ));
 
+  it('ignores a prompt said long ago that is sent once more, and rests', () =>
+    connect(({ start, send, drawn, is }) =>
+      Effect.gen(function* () {
+        yield* start('Hello');
+        yield* drawn(ends(1));
+        yield* send('Again');
+        yield* drawn(ends(2));
+        yield* send('Last');
+        yield* drawn(ends(3));
+        yield* send('Again');
+        yield* send('Hello');
+        yield* is('Resting');
+        yield* send('After');
+        expect(
+          lines(yield* drawn(ends(4))).filter((line) => line.startsWith('>')),
+        ).toEqual(['> Hello', '> Again', '> Last', '> After']);
+      }),
+    ));
+
   it('takes what is said meanwhile into the reply it is writing', () =>
     connect(({ pressAgents, start, send, drawn, agentHas }) =>
       Effect.gen(function* () {
@@ -461,7 +480,7 @@ describe('a chat', () => {
         yield* start('Hello');
         yield* drawn(ends(1));
         yield* ui['Agents.Remove']({ agentId: 'claude' });
-        expect(yield* why(send('Hello'))).toMatchObject({
+        expect(yield* why(send('Again'))).toMatchObject({
           why: 'The account of this chat was removed.',
         });
       }),
