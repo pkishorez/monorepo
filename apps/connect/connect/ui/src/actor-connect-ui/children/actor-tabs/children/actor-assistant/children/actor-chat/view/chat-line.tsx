@@ -101,7 +101,6 @@ export function ChatLine({
               isFolded={line.isFolded}
               onOpen={open}
               onEnlarge={() => send({ _tag: 'CardEnlarged', card: line.key })}
-              onClose={() => send({ _tag: 'CardClosed' })}
               onPlace={(place) => send({ _tag: 'CardPlaced', place })}
               onGone={(place) => send({ _tag: 'CardGone', place })}
             />

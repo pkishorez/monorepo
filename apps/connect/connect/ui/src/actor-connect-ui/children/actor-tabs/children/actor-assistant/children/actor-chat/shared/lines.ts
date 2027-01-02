@@ -94,7 +94,7 @@ const CONNECT = 'connect';
 
 const readShown = Schema.decodeUnknownOption(Schema.fromJsonString(ShownCards));
 
-export const promptKey = (index: number) => `prompt/${index}`;
+export const promptKey = (id: string) => `prompt/${id}`;
 
 export const nameOf = (apps: Apps, app: string) =>
   apps.find(({ id }) => id === app)?.name ?? app;
@@ -209,7 +209,7 @@ const workingSince = (
   return (asked?.type === 'question' ? items[from + 1] : asked)?.at ?? null;
 };
 
-export const isBegun = (
+const isBegun = (
   prompt: ChatSeen['prompts'][number],
   items: ReadonlyArray<ChatItem>,
   promptIds: ReadonlyMap<string, string>,
@@ -251,12 +251,14 @@ interface Turn {
 const turnsOf = (
   items: ReadonlyArray<ChatItem>,
   dues: ReadonlyMap<string, number>,
+  promptIds: ReadonlyMap<string, string>,
   isWorking: boolean,
   until: number | null,
 ): ReadonlyArray<Turn> => {
   const starts = items.flatMap(({ type }, index) =>
     type === 'prompt' ? [index] : [],
   );
+  const idOf = (item: ChatItem) => promptIds.get(item.id) ?? item.id;
   const turn = (from: number, to: number, key: string): Turn => ({
     items: items.slice(from, to),
     key,
@@ -267,7 +269,11 @@ const turnsOf = (
   return [
     turn(0, starts[0] ?? items.length, ''),
     ...starts.map((from, said) =>
-      turn(from, starts[said + 1] ?? items.length, promptKey(said)),
+      turn(
+        from,
+        starts[said + 1] ?? items.length,
+        promptKey(idOf(items[from]!)),
+      ),
     ),
   ];
 };
@@ -415,27 +421,22 @@ export const linesOf = (
   const isWorking = status === 'Working';
   const last = items.at(-1);
   const until = status === 'Resting' ? (last?.at ?? null) : null;
-  const turns = turnsOf(items, dues, isWorking, until);
+  const turns = turnsOf(items, dues, promptIds, isWorking, until);
   const lines = turns.flatMap((turn) => drawnTurn(turn, agents));
-  let said = turns.length - 1;
   const waiting = prompts.filter(
     (prompt) => !isBegun(prompt, items, promptIds),
   );
   const changeOf = ({ promptId }: ChatSeen['prompts'][number]) =>
     unsent.find((one) => one.promptId === promptId) ?? null;
-  const say = (
-    text: string,
-    at: number,
-    due: number | null,
-    change: Unsent | null,
-  ) => {
-    lines.push(saidLine(promptKey(said), text, at, due, change));
-    said += 1;
-  };
-  for (const prompt of waiting)
-    say(prompt.text, prompt.at, prompt.due, changeOf(prompt));
+  for (const prompt of waiting) {
+    const { promptId, text, at, due } = prompt;
+    lines.push(saidLine(promptKey(promptId), text, at, due, changeOf(prompt)));
+  }
   for (const one of unsent)
-    if (one.saving === 'failed') say(one.text, one.at, null, one);
+    if (one.saving === 'failed')
+      lines.push(
+        saidLine(promptKey(one.promptId), one.text, one.at, null, one),
+      );
   const isQueued =
     isIdle(last) && waiting[0] !== undefined
       ? changeOf(waiting[0])?.saving === 'queued'
@@ -455,14 +456,16 @@ export const linesOf = (
 
 const NO_DUES: ReadonlyMap<string, number> = new Map();
 
+const NO_PROMPT_IDS: ReadonlyMap<string, string> = new Map();
+
 export const linesOfAgent = (
   { items, prompt, status, ended }: ChatAgent,
   agents: Chat['agents'],
 ): ReadonlyArray<Line> => {
   const isWorking = status === 'running';
   const until = isWorking ? null : (ended ?? items.at(-1)?.at ?? null);
-  const did = turnsOf(items, NO_DUES, isWorking, until).flatMap((turn) =>
-    drawnTurn(turn, agents),
+  const did = turnsOf(items, NO_DUES, NO_PROMPT_IDS, isWorking, until).flatMap(
+    (turn) => drawnTurn(turn, agents),
   );
   const lines =
     prompt === undefined || items[0]?.type === 'prompt'

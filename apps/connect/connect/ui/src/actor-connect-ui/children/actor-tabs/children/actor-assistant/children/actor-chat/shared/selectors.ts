@@ -6,7 +6,7 @@ import type { InstanceOf } from '@kestack/kabuki/types';
 import { appOn, appServer } from '../../../../../../../shared/index.ts';
 import { withAgents } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isBegun, linesOf, linesOfAgent, nameOf, promptKey } from './lines.ts';
+import { linesOf, linesOfAgent, nameOf, promptKey } from './lines.ts';
 import type { Line } from './lines.ts';
 
 type Self = InstanceOf<typeof ChatShape>;
@@ -170,10 +170,11 @@ export const liveCard = (self: Pick<Self, 'props' | 'model'>, line: Line) => {
   };
 };
 
+const openLines = (self: Pick<Self, 'data' | 'props'>) =>
+  [linesIn(self), ...openAgents(self).map(({ lines }) => lines)].flat();
+
 export const liveCards = (self: Pick<Self, 'data' | 'props' | 'model'>) =>
-  [linesIn(self), ...openAgents(self).map(({ lines }) => lines)].flatMap(
-    (lines) => lines.flatMap((line) => liveCard(self, line) ?? []),
-  );
+  openLines(self).flatMap((line) => liveCard(self, line) ?? []);
 
 export const liveKey = ({
   place,
@@ -191,13 +192,24 @@ export const cardSeen = (
     name: nameOf(self.props.apps, line.app),
     icon: self.props.apps.find(({ id }) => id === line.app)?.icon ?? '',
     height: isLive ? height : null,
-    isEnlarged: self.model.enlarged === line.key,
+    app: line.app,
     small: cardPlace(self, line, 'small'),
     large: cardPlace(self, line, 'large'),
   };
 };
 
 export type CardSeen = ReturnType<typeof cardSeen>;
+
+export const enlargedCard = (
+  self: Pick<Self, 'data' | 'props' | 'model'>,
+): CardSeen | null => {
+  const { enlarged } = self.model;
+  const line =
+    enlarged === null
+      ? undefined
+      : openLines(self).find(({ key }) => key === enlarged);
+  return line?.kind === 'Shown' ? cardSeen(self, line) : null;
+};
 
 export const shownFrom = (
   { apps, computer: here, computers, connections }: Self['props'],
@@ -257,13 +269,9 @@ export const promptSent = (
   self: Pick<Self, 'data' | 'props'>,
   promptId: string,
 ) => {
-  const { items } = viewIn(self);
-  const promptIds = promptIdsIn(self);
-  const waiting = (self.props.chat?.prompts ?? []).filter(
-    (prompt) =>
-      prompt.promptId !== promptId && !isBegun(prompt, items, promptIds),
+  const key = promptKey(promptId);
+  const isFirst = linesIn(self).every(
+    (line) => (line.kind !== 'Said' && line.kind !== 'Run') || line.key === key,
   );
-  const before =
-    items.filter(({ type }) => type === 'prompt').length + waiting.length;
-  return before === 0 ? null : promptKey(before);
+  return isFirst ? null : key;
 };

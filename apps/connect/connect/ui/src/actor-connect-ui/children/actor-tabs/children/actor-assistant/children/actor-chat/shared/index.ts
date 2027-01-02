@@ -11,6 +11,7 @@ export { linesOf, linesOfAgent, nameOf } from './lines.ts';
 export {
   cardSeen,
   duesIn,
+  enlargedCard,
   isRunning,
   linesIn,
   liveCard,

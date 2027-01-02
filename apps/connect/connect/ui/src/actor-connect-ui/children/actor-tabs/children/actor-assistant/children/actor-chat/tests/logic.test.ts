@@ -146,7 +146,7 @@ describe('Chat', () => {
     }
   });
 
-  it('shows what was just sent at the top, and the first prompt without it', () => {
+  it('brings each message just sent into view, and not the first', () => {
     const s = Story.start(Chat, {
       props: {
         ...props({
@@ -159,7 +159,10 @@ describe('Chat', () => {
       },
     });
     s.resolve('sent', { _tag: 'Sent', promptId: 'second' });
-    expect(s.model.pinned).not.toBeNull();
+    const { pinned } = s.model;
+    expect(pinned).not.toBeNull();
+    s.send({ _tag: 'Sent', promptId: 'third' });
+    expect(s.model.pinned).not.toBe(pinned);
     const first = start();
     first.send({ _tag: 'Sent', promptId: 'first' });
     expect(first.model.pinned).toBeNull();
@@ -343,7 +346,9 @@ const lines = (
   agents: Talk['agents'] = {},
   dues: ReadonlyMap<string, number> = new Map(),
   unsent: ReadonlyArray<Unsent> = [],
-) => linesOf({ items, agents }, { ...chat(), ...seen }, dues, unsent);
+  promptIds: ReadonlyMap<string, string> = new Map(),
+) =>
+  linesOf({ items, agents }, { ...chat(), ...seen }, dues, unsent, promptIds);
 
 const kinds = (...given: Parameters<typeof lines>) =>
   lines(...given).map(({ kind }) => kind);
@@ -583,9 +588,16 @@ describe('what a chat shows', () => {
       prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: null }],
     };
     const before = lines([], asked);
-    const after = lines([prompt('p', 'Go')], asked);
+    const after = lines(
+      [prompt('p', 'Go')],
+      asked,
+      {},
+      new Map(),
+      [],
+      new Map([['p', '1']]),
+    );
     expect(before).toMatchObject([
-      { key: 'prompt/0', kind: 'Said', text: 'Go', isUnread: false },
+      { kind: 'Said', text: 'Go', isUnread: false },
     ]);
     expect(after).toEqual(before);
   });
@@ -795,11 +807,18 @@ describe('what a chat shows', () => {
       prompts: [{ promptId: '1', text: 'Go', files: [], at: 9, due: 5 }],
     };
     expect(lines([], waiting)).toEqual([
-      { key: 'prompt/0', kind: 'Run', text: 'Go', due: 5, at: 9 },
+      { key: 'prompt/1', kind: 'Run', text: 'Go', due: 5, at: 9 },
     ]);
     expect(
-      lines([prompt('p', 'Go')], waiting, {}, new Map([['p', 5]])),
-    ).toEqual([{ key: 'prompt/0', kind: 'Run', text: 'Go', due: 5, at: 10 }]);
+      lines(
+        [prompt('p', 'Go')],
+        waiting,
+        {},
+        new Map([['p', 5]]),
+        [],
+        new Map([['p', '1']]),
+      ),
+    ).toEqual([{ key: 'prompt/1', kind: 'Run', text: 'Go', due: 5, at: 10 }]);
   });
 });
 

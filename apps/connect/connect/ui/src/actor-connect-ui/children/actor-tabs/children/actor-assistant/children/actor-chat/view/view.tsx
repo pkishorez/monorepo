@@ -30,9 +30,16 @@ import {
 } from '../../../../../view/shared/index.ts';
 import { ChatActions } from '../../../view/shared/index.ts';
 import type { ChatShape } from '../shape.ts';
-import { isRunning, linesIn, openAgents, openWhy } from '../shared/index.ts';
+import {
+  enlargedCard,
+  isRunning,
+  linesIn,
+  openAgents,
+  openWhy,
+} from '../shared/index.ts';
 import { Agents } from './agents.tsx';
 import type { Picked } from './asked.tsx';
+import { Enlarged } from './cards/live.tsx';
 import { Conversation, LoadingLines } from './conversation.tsx';
 import { FilesShown } from './files.tsx';
 
@@ -138,6 +145,15 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
           <Agents {...talk} open={openAgents(self)} level={0} />
         </Trail>
       </FilesShown>
+      <Enlarged
+        card={enlargedCard(self)}
+        onOpen={(app, thing) =>
+          send({ _tag: 'Went', to: { _tag: 'OpenApp', app, thing } })
+        }
+        onClose={() => send({ _tag: 'CardClosed' })}
+        onPlace={(place) => send({ _tag: 'CardPlaced', place })}
+        onGone={(place) => send({ _tag: 'CardGone', place })}
+      />
       <NotSaved
         change={openWhy(self)}
         onClose={() => send({ _tag: 'WhyClosed' })}

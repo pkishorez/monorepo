@@ -16,7 +16,7 @@
 - Talk says “Starting…” until the microphone truly hears you, then “Listening…”, and you feel it. A microphone that does not start says so, with **Try again**.
 - Keep talking while you look at something else: what you were saying stays in its chat, and a small bar takes you back to it.
 - Say more while the Assistant works: it reads that at its next step. One **Stop** ends it all, and the chat says what was stopped and what was not read any more.
-- A chat opens at its end and scrolls without a jump, however long it is. What you send glides to the middle and its answer is followed until you scroll, and a round button brings you back down, with a dot when there is something new.
+- A chat opens at its end and scrolls without a jump, however long it is. What you send glides to the middle and its answer is followed until you scroll, and a round button brings you back down, with a dot when there is something new. A card opened in full stays open while its answer goes on.
 - What the Assistant does is one line, how many steps and how long, that counts up while it works. The pictures it looked at are in a row under it.
 - An agent that the Assistant asks for help is a row of its own. Press it to see all it says and does, live, and an agent that one asked in turn. Back goes up one, to where you were.
 - The Assistant shows pictures, videos and files of its Computer right in the chat, on any device. What is not there any more says so.

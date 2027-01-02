@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import type { Thing } from '@kestack/connect-contracts/connect-ui/for-app-ui';
 import { ListChevron } from '@kestack/web-platform/ui/blocks/list';
 import { Button, Pressable } from '@kestack/web-platform/ui/components/button';
@@ -26,7 +26,6 @@ export function Live({
   isFolded,
   onOpen,
   onEnlarge,
-  onClose,
   onPlace,
   onGone,
 }: {
@@ -34,7 +33,6 @@ export function Live({
   readonly isFolded: boolean;
   readonly onOpen: (thing: Thing | null) => void;
   readonly onEnlarge: () => void;
-  readonly onClose: () => void;
 } & Places) {
   const { label, name, icon, elsewhere, height, isOpenable, rows } = card;
   const isCut = (height ?? rows.length * ROW_HEIGHT) > TALLEST;
@@ -99,24 +97,44 @@ export function Live({
           </div>
         </>
       )}
-      <Dialog
-        open={card.isEnlarged}
-        onOpenChange={(isOpen) => !isOpen && onClose()}
-      >
+    </div>
+  );
+}
+
+export function Enlarged({
+  card,
+  onOpen,
+  onClose,
+  onPlace,
+  onGone,
+}: {
+  readonly card: CardSeen | null;
+  readonly onOpen: (app: string, thing: Thing) => void;
+  readonly onClose: () => void;
+} & Places) {
+  const [last, setLast] = useState(card);
+  if (card !== null && card.large !== last?.large) setLast(card);
+  const shown = card ?? last;
+  return (
+    <Dialog
+      open={card !== null}
+      onOpenChange={(isOpen) => !isOpen && onClose()}
+    >
+      {shown !== null && (
         <DialogContent>
-          <DialogTitle>{name}</DialogTitle>
+          <DialogTitle>{shown.name}</DialogTitle>
           <div className="-mx-6 -mb-4">
             <Inside
-              card={card}
-              place={card.large}
-              onOpen={onOpen}
+              card={shown}
+              place={shown.large}
+              onOpen={(thing) => onOpen(shown.app, thing)}
               onPlace={onPlace}
               onGone={onGone}
             />
           </div>
         </DialogContent>
-      </Dialog>
-    </div>
+      )}
+    </Dialog>
   );
 }
 
