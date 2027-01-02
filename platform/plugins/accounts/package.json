@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-accounts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "The accounts signed in on an app, the same on the web and in its iOS, Android and desktop shells: one Effect Layer that signs in with the Auth Worker's cookie on the web and through the system's sign-in window in the apps, and signs every guarded call.",
   "keywords": [

@@ -1,6 +1,6 @@
 {
   "name": "@kestack/plugin-downloads",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Files an app downloads and keeps, as an Effect Layer: started, paused, resumed, listed live and opened the same way on every platform, and going on while the iOS and Android apps are in the background.",
   "keywords": [

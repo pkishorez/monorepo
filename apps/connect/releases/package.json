@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-releases",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "What a Connect release is, the bucket that keeps every one, and publishing what was built",
   "repository": {

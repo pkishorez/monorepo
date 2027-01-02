@@ -1,6 +1,6 @@
 {
   "name": "@kestack/connect-app-library",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "YouTube videos kept on your own Computer, shortened and summed up by itself",
   "repository": {

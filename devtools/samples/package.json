@@ -1,6 +1,6 @@
 {
   "name": "@kestack/samples",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Small real apps that sign in with auth-toolkit in every way there is, run on your machine only by DevTools' Workbench",
   "repository": {

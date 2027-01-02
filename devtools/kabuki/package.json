@@ -1,6 +1,6 @@
 {
   "name": "@kestack/devtools-kabuki",
-  "version": "0.0.19",
+  "version": "0.0.20",
   "private": false,
   "description": "DevTools for Kabuki apps: an app's Flows over it on its fakes, its Actors and a console in a panel, and the calls through which DevTools and its agents read and drive an app open elsewhere",
   "repository": {
