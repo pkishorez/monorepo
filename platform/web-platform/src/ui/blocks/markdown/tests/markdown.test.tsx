@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Markdown } from '../index.ts';
+import type { MarkdownFile, MarkdownProps } from '../index.ts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -28,8 +29,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const draw = (text: string, props: { streaming?: boolean } = {}) =>
-  act(() => root.render(<Markdown {...props}>{text}</Markdown>));
+const draw = (
+  text: string,
+  props: Pick<MarkdownProps, 'streaming' | 'file'> = {},
+) => act(() => root.render(<Markdown {...props}>{text}</Markdown>));
 
 const button = (name: string) =>
   host.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
@@ -90,6 +93,32 @@ describe('a picture', () => {
     expect(video.getAttribute('src')).toBe('/demo.mp4');
     expect(video.hasAttribute('controls')).toBe(true);
     expect(host.querySelector('[role="button"]')).toBeNull();
+  });
+});
+
+describe('a path on a computer', () => {
+  it('is drawn by the caller, who hears whether it is in a sentence', () => {
+    const asked: Array<MarkdownFile> = [];
+    const file = (one: MarkdownFile) => {
+      asked.push(one);
+      return <b>{one.name}</b>;
+    };
+    draw(
+      [
+        '![A garden](/Users/ada/garden.png)',
+        '[The lease](</Users/ada/my lease.pdf>)',
+        '- [Notes](file:///Users/ada/notes.txt)',
+        'See [the notes](~/notes.txt), [a page](https://a.dev/b.png) and [below](#end).',
+      ].join('\n\n'),
+      { file },
+    );
+    expect(asked).toEqual([
+      { path: '/Users/ada/garden.png', name: 'A garden', isInline: false },
+      { path: '/Users/ada/my%20lease.pdf', name: 'The lease', isInline: false },
+      { path: 'file:///Users/ada/notes.txt', name: 'Notes', isInline: false },
+      { path: '~/notes.txt', name: 'the notes', isInline: true },
+    ]);
+    expect(host.querySelectorAll('a')).toHaveLength(2);
   });
 });
 

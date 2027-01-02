@@ -62,6 +62,8 @@ export const CODE_CLASS = 'not-prose my-[1.25em]';
 
 export const MEDIA_CLASS = 'my-[1.25em] flex flex-wrap gap-2';
 
+export const FILES_CLASS = 'not-prose flex flex-col gap-2';
+
 export const IMAGE_CLASS = 'my-0 max-h-[28rem] rounded-card';
 
 export const VIDEO_CLASS =

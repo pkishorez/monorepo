@@ -61,5 +61,9 @@ use it is in [composition.md](../src/ui/composition.md).
 ## Links and media
 
 - A link that leaves the app opens in a new tab and tells the page nothing.
+- With `file`, a link or a picture whose address is a path on a computer is
+  drawn by the caller, which alone knows how to reach it. `isInline` says that
+  it is in the middle of a sentence; links alone in a paragraph or in a list's
+  item are not, so they have room for a row.
 - Pictures open in the Gallery. A picture whose address is a video's plays
   where it is.
