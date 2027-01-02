@@ -34,6 +34,7 @@ const HEADINGS_AND_LABELS = cn(
 const LIST_MARKERS_IN_A_GUTTER = cn(
   'prose-ol:ps-[2.75em] prose-ul:ps-[2.75em] prose-li:ps-0 marker:tabular-nums',
   'prose-ul:list-none [&_ul>li]:relative [&_ul>li]:before:absolute [&_ul>li]:before:start-[-2.25em] [&_ul>li]:before:top-[0.6625em] [&_ul>li]:before:size-[0.375em] [&_ul>li]:before:rounded-full [&_ul>li]:before:border-[1.5px] [&_ul>li]:before:border-(--tw-prose-bullets) [&_ul>li]:before:content-[""] [&_ul>li.task-list-item]:before:content-none',
+  '[&_ul>li[data-files]]:-ms-[2.75em] [&_ul>li[data-files]]:before:content-none',
 );
 
 const INLINE_CODE_CHIP =

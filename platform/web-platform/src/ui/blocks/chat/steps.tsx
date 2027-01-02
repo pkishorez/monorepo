@@ -1,7 +1,5 @@
-import { Elapsed } from './elapsed.tsx';
+import { AndElapsed } from './elapsed.tsx';
 import { STEPS_CLASS } from './styles.ts';
-
-const LONG_ENOUGH_TO_SAY = 1000;
 
 export type StepsProps = {
   /** How many things were done. */
@@ -16,13 +14,8 @@ export type StepsProps = {
 export function Steps({ count, since, until }: StepsProps) {
   return (
     <p className={STEPS_CLASS}>
-      {count === 1 ? '1 step' : `${count} steps`}
-      {(until === null || until - since >= LONG_ENOUGH_TO_SAY) && (
-        <>
-          <span className="whitespace-pre"> · </span>
-          <Elapsed since={since} until={until} />
-        </>
-      )}
+      <span>{count === 1 ? '1 step' : `${count} steps`}</span>
+      <AndElapsed since={since} until={until} />
     </p>
   );
 }

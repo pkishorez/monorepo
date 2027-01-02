@@ -7,7 +7,7 @@ import {
 } from '../list/index.ts';
 import { StatusDot } from '../status-dot/index.ts';
 import type { StatusTone } from '../status-dot/index.ts';
-import { Elapsed } from './elapsed.tsx';
+import { AndElapsed } from './elapsed.tsx';
 import { AGENT_ROW_CLASS, TIME_CLASS } from './styles.ts';
 
 export type AgentStatus = 'working' | 'done' | 'failed' | 'stopped';
@@ -34,7 +34,8 @@ export type AgentStateProps = {
 export function AgentState({ status, since, until }: AgentStateProps) {
   return (
     <span className={TIME_CLASS}>
-      {SAID[status].word} · <Elapsed since={since} until={until} />
+      {SAID[status].word}
+      <AndElapsed since={since} until={until} />
     </span>
   );
 }
@@ -58,6 +59,7 @@ export function AgentRow({
   return (
     <Pressable
       className={AGENT_ROW_CLASS}
+      aria-label={`${name}, ${SAID[state.status].word.toLowerCase()}`}
       aria-current={isOpen ? 'page' : undefined}
       disabled={onOpen === undefined}
       onClick={onOpen}

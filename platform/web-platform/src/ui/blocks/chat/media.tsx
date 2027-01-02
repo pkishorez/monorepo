@@ -48,7 +48,7 @@ export function Media({
   const fit = MEDIA_FIT[size];
   if (isGone)
     return (
-      <div className={frame}>
+      <div className={cn(frame, 'bg-transparent')}>
         <p className={MEDIA_GONE_CLASS}>
           {size === 'row' ? 'No longer there' : `${name} is no longer there`}
         </p>
@@ -181,9 +181,15 @@ export function FileRow({
 export function FileLink({
   name,
   address,
-}: Pick<FileRowProps, 'name' | 'address'>) {
-  return address === null ? (
-    <span>{name}</span>
+  isGone = false,
+}: Pick<FileRowProps, 'name' | 'address' | 'isGone'>) {
+  return address === null || isGone ? (
+    <span>
+      {name}
+      {isGone && (
+        <span className="text-muted-foreground"> (no longer there)</span>
+      )}
+    </span>
   ) : (
     <a {...opening(address, name)} className={FILE_LINK_CLASS}>
       {name}

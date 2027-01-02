@@ -140,16 +140,14 @@ const components: Components = {
   },
   li: function MarkdownItem({ children, node, ...rest }) {
     const drawFile = useContext(FileDrawing);
-    return (
-      <li {...rest}>
-        {drawFile !== undefined && holdsOnlyFiles(node) ? (
-          <div className={FILES_CLASS}>
-            <IsAlone value>{children}</IsAlone>
-          </div>
-        ) : (
-          children
-        )}
+    return drawFile !== undefined && holdsOnlyFiles(node) ? (
+      <li {...rest} data-files="">
+        <div className={FILES_CLASS}>
+          <IsAlone value>{children}</IsAlone>
+        </div>
       </li>
+    ) : (
+      <li {...rest}>{children}</li>
     );
   },
   p: function MarkdownParagraph({ children, node }) {

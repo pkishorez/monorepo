@@ -1,8 +1,13 @@
 import {
+  AgentRow,
   Composer,
   ComposerTextarea,
+  FileRow,
+  Media,
+  MediaRow,
   Message,
   MessageActions,
+  Steps,
   Transcript,
   Writing,
 } from '@kestack/web-platform/ui/blocks/chat';
@@ -501,6 +506,45 @@ export function Attachments() {
       >
         <Field placeholder="Ask anything" />
       </Composer>
+    </Panel>
+  );
+}
+
+const PICTURES = ['/study-0.jpg', '/study-1.jpg', '/study-2.jpg'];
+
+export function Work() {
+  const [since] = useState(() => Date.now());
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <Panel>
+      <div className="flex flex-col items-start gap-4">
+        <Steps count={5} since={since - 80_000} until={since} />
+        <MediaRow label="Pictures from the steps">
+          {PICTURES.map((address, at) => (
+            <Media
+              key={address}
+              kind="picture"
+              size="row"
+              name={`Study ${at + 1}`}
+              address={address}
+            />
+          ))}
+        </MediaRow>
+        <AgentRow
+          name="Compare the studies"
+          status="working"
+          since={since}
+          until={null}
+          isOpen={isOpen}
+          onOpen={() => setOpen((was) => !was)}
+        />
+        <FileRow
+          name="field-notes.html"
+          bytes={4_200}
+          address="/field-notes.html"
+        />
+        <FileRow name="old-notes.pdf" bytes={null} address={null} isGone />
+      </div>
     </Panel>
   );
 }

@@ -41,6 +41,7 @@ link's click when it returns true.
 | `children`    | The Markdown, as a string.                                       |
 | `streaming`   | More is arriving: code in the last block stays plain until then. |
 | `onLinkClick` | Called with a link's `href`. Return true to take over the click. |
+| `file`        | Draws a link or picture whose address is a path on a computer.   |
 | `block`       | Wraps each block drawn: `(at, drawn) => …`.                      |
 | `from`        | The first block drawn; those before it are left out.             |
 | `className`   | For placing it, and setting how its words break.                 |
@@ -132,3 +133,8 @@ picture whose address is a video's, `.mp4`, `.webm` or `.mov`, plays
 where it is.
 
 <Media />
+
+An address that is a path on a computer, such as `/Users/ada/lease.pdf`,
+`~/Movies/waves.mp4` or `file:///…`, means nothing to a browser. Give
+`file` to draw those: it gets the path, the name, whether it was written
+as a picture, and `isInline` for one in the middle of a sentence.

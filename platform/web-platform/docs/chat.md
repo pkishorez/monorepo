@@ -19,7 +19,7 @@ How the Chat block's parts behave, and why. How to use them is in
 
 - **`Steps`** is one line for everything done between two things a reply says:
   "5 steps · 1m 20s". It does not open. The time counts up in place, in digits
-  of one width, until `until` is given.
+  of one width, until `until` is given. Under a second it says no time.
 - **`AgentRow`** is another agent that helps: what it does, a dot and a word
   for how it is, and how long it has worked. A press opens what it did, where
   `AgentState` says the same under its name.
