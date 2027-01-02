@@ -14,7 +14,7 @@ export {
 export { AppDataCalls } from './app-data.ts';
 export { AppsCalls, AppsSeen, Builds, LocalApp, LocalStatus } from './apps.ts';
 export { CardsCalls } from './cards.ts';
-export { ChatFile } from './chat-file.ts';
+export { ChatFile, FileId } from './chat-file.ts';
 export { ChatLink, FILES_PREFIX } from './chat-link.ts';
 export { ChatSettings } from './chat-settings.ts';
 export {

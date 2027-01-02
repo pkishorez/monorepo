@@ -1,9 +1,13 @@
 import {
+  chmodSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
   realpathSync,
+  rmSync,
   statSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -113,6 +117,7 @@ const keepsTheContract = (run: ReturnType<typeof using>) => {
           { ...LETTER, fileId: '' },
           { ...LETTER, fileId: '.' },
           { ...LETTER, fileId: 'a/b' },
+          { ...LETTER, fileId: 'Letter' },
           { ...LETTER, bytes: -1 },
           { ...LETTER, bytes: 1.5 },
           { ...LETTER, bytes: LARGEST_FILE + 1 },
@@ -153,6 +158,19 @@ const keepsTheContract = (run: ReturnType<typeof using>) => {
         expect(yield* files.inChat('other', 'letter')).toBeNull();
         yield* files.forgetChat('todos');
         expect(yield* files.inChat('todos', 'letter')).toBeNull();
+      }),
+    ));
+
+  it('says a file is all there once a chat has it, and keeps no second copy', () =>
+    run((files) =>
+      Effect.gen(function* () {
+        yield* arrive(files);
+        yield* files.moveToChat('todos', [LETTER]);
+        expect(yield* files.open(LETTER)).toBe(LETTER.bytes);
+        yield* Effect.flip(
+          files.add({ fileId: 'letter', at: 0, data: bytesOf('0') }),
+        );
+        expect(yield* files.open({ ...LETTER, name: 'Other.txt' })).toBe(0);
       }),
     ));
 
@@ -225,6 +243,55 @@ describe('real', () => {
     );
   });
 
+  it('removes the copy that waits when its chat has the file already', async () => {
+    const folder = freshFolder();
+    const waiting = join(folder, 'uploads/waiting');
+    await using(() => realLayer(folder))((files) =>
+      Effect.gen(function* () {
+        yield* arrive(files);
+        const copy = readFileSync(join(waiting, 'letter/.about.json'));
+        yield* files.moveToChat('todos', [LETTER]);
+        mkdirSync(join(waiting, 'letter'), { recursive: true });
+        writeFileSync(join(waiting, 'letter/.about.json'), copy);
+        yield* files.moveToChat('todos', [LETTER]);
+        expect(readdirSync(waiting)).toEqual([]);
+      }),
+    );
+  });
+
+  it('leaves a file whose description can not be read, and removes one that has none', async () => {
+    const folder = freshFolder();
+    const waiting = join(folder, 'uploads/waiting');
+    await using(() => realLayer(folder))((files) =>
+      Effect.gen(function* () {
+        for (const fileId of ['broken', 'closed', 'none'])
+          yield* arrive(files, { ...LETTER, fileId });
+        writeFileSync(join(waiting, 'broken/.about.json'), '{');
+        chmodSync(join(waiting, 'closed/.about.json'), 0);
+        rmSync(join(waiting, 'none/.about.json'));
+        yield* TestClock.setTime(Date.now() + 99 * HOUR);
+        yield* files.forgetLeftOvers([]);
+        expect(readdirSync(waiting).sort()).toEqual(['broken', 'closed']);
+      }).pipe(Effect.provide(TestClock.layer())),
+    );
+  });
+
+  it('keeps chats apart that differ only in capital letters, on any disk', () =>
+    using(() => realLayer(freshFolder()))((files) =>
+      Effect.gen(function* () {
+        const paths = yield* Effect.forEach(['Todos', 'todos'], (chatId) =>
+          Effect.gen(function* () {
+            const file = { ...LETTER, fileId: `in-${chatId.charCodeAt(0)}` };
+            yield* arrive(files, file);
+            yield* files.moveToChat(chatId, [file]);
+            const path = (yield* files.inChat(chatId, file.fileId))?.path ?? '';
+            return path.toLowerCase().split('/').at(-3);
+          }),
+        );
+        expect(new Set(paths).size).toBe(2);
+      }),
+    ));
+
   it('keeps every file inside its own folder, whatever it and its chat are called', async () => {
     const folder = freshFolder();
     await using(() => realLayer(folder))((files) =>
@@ -238,7 +305,7 @@ describe('real', () => {
             const found = yield* files.inChat('../..', file.fileId);
             expect(realpathSync(found?.path ?? '')).toMatch(
               new RegExp(
-                `/uploads/chats/%2E%2E%2F%2E%2E/file-${place}/[^/.][^/]*$`,
+                `/uploads/chats/%2e%2e%2f%2e%2e/file-${place}/[^/.][^/]*$`,
               ),
             );
           }),

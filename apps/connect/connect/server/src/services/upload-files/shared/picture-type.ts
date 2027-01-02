@@ -39,6 +39,25 @@ const sizeOfWebp = (data: Uint8Array, view: DataView) => {
   }
 };
 
+const endsWith = (data: Uint8Array, ending: string) =>
+  textAt(data, data.length - ending.length, ending.length) === ending;
+
+const isWhole = (data: Uint8Array, mediaType: string) => {
+  switch (mediaType) {
+    case 'image/png':
+      return endsWith(data, 'IEND\xae\x42\x60\x82');
+    case 'image/jpeg':
+      return endsWith(data, '\xff\xd9');
+    case 'image/gif':
+      return endsWith(data, ';');
+    default:
+      return (
+        new DataView(data.buffer, data.byteOffset).getUint32(4, true) + 8 <=
+        data.length
+      );
+  }
+};
+
 const looked = (data: Uint8Array) => {
   if (data.length < 30) return null;
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -62,6 +81,7 @@ const looked = (data: Uint8Array) => {
 export const pictureTypeOf = (data: Uint8Array) => {
   const found = looked(data);
   if (found === null || found.size === null) return null;
+  if (!isWhole(data, found.mediaType)) return null;
   const { width, height } = found.size;
   return Math.min(width, height) > 0 && Math.max(width, height) <= LONGEST_SIDE
     ? found.mediaType

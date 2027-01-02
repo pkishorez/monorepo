@@ -39,6 +39,13 @@ const doing = <A>(work: () => Promise<A>) =>
 const orNull = <A>(work: () => Promise<A>) =>
   Effect.orElseSucceed(Effect.tryPromise(work), () => null);
 
+const unlessMissing = <A, B>(work: Promise<A>, missing: B) =>
+  work.catch((error: unknown) => {
+    const code = codeOf(error);
+    if (code === 'ENOENT' || code === 'ENOTDIR') return missing;
+    throw error;
+  });
+
 const madeFolderOf = (path: string) =>
   mkdir(dirname(path), { recursive: true, mode: ONLY_THE_USER.folder });
 
@@ -73,21 +80,13 @@ const opened = (path: string) =>
 export const nodeDiskLayer = Layer.succeed(Disk)({
   realPath: (path) => orNull(() => realpath(path)),
   look: (path) =>
-    Effect.map(
-      orNull(() => lstat(path)),
-      (found) =>
-        found?.isFile() === true
-          ? { bytes: found.size, changedAt: found.mtimeMs }
-          : null,
-    ),
-  list: (folder) =>
-    doing(() =>
-      readdir(folder).catch((error: unknown) => {
-        const code = codeOf(error);
-        if (code === 'ENOENT' || code === 'ENOTDIR') return [];
-        throw error;
-      }),
-    ),
+    doing(async () => {
+      const found = await unlessMissing(lstat(path), null);
+      return found?.isFile() === true
+        ? { bytes: found.size, changedAt: found.mtimeMs }
+        : null;
+    }),
+  list: (folder) => doing(() => unlessMissing(readdir(folder), [])),
   read: (path, { at, bytes }) =>
     Stream.unwrap(
       Effect.map(opened(path), (file) =>

@@ -1,4 +1,4 @@
-import { Clock, Effect, Layer, Schema, Semaphore, Stream } from 'effect';
+import { Clock, Effect, Layer, Schema, Stream } from 'effect';
 import { Base64 } from 'effect/encoding';
 import {
   ChatFile,
@@ -10,6 +10,7 @@ import type { DiskFailed } from '../../disk/contract/index.ts';
 import { NotTaken, PartNotNext, UploadFiles } from '../contract/index.ts';
 import type { FileInChat, ForAgent } from '../contract/index.ts';
 import { pictureTypeOf } from './picture-type.ts';
+import { oneAtATimeIn } from './one-at-a-time.ts';
 import { promptWithFiles } from './prompt-with-files.ts';
 import {
   aboutIn,
@@ -34,6 +35,7 @@ const LARGEST_TOGETHER = 10 * 1024 ** 2;
 const LARGEST_ABOUT = 64 * 1024;
 
 const NOT_A_FILE = 'This file cannot be taken.';
+const UNREADABLE = 'What was said of this file can not be read.';
 const TOO_LARGE = 'A file can be 2 GB at most.';
 const NOT_OPENED = 'This file is not being uploaded.';
 const TOO_MUCH = 'More of this file came than was said.';
@@ -45,7 +47,15 @@ const refuse = (message: string) => Effect.fail(new NotTaken({ message }));
 const orRefused = <A>(work: Effect.Effect<A, DiskFailed>) =>
   Effect.mapError(work, ({ message }) => new NotTaken({ message }));
 
-const refusing = ({ list, write, append, move, remove }: Disk['Service']) => ({
+const refusing = ({
+  look,
+  list,
+  write,
+  append,
+  move,
+  remove,
+}: Disk['Service']) => ({
+  look: (path: string) => orRefused(look(path)),
   list: (folder: string) => orRefused(list(folder)),
   write: (path: string, data: Uint8Array) => orRefused(write(path, data)),
   append: (path: string, data: Uint8Array) => orRefused(append(path, data)),
@@ -64,9 +74,8 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
   Layer.effect(UploadFiles)(
     Effect.gen(function* () {
       const given = yield* Disk;
-      const { look, read } = given;
       const disk = refusing(given);
-      const locks = new Map<string, Semaphore.Semaphore>();
+      const inTurn = oneAtATimeIn(new Map());
       const places = Effect.map(root, (at) => ({
         waiting: `${at}/waiting`,
         chats: `${at}/chats`,
@@ -75,39 +84,39 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
       const oneAtATime =
         (fileId: string) =>
         <A, E>(work: Effect.Effect<A, E>) =>
-          Effect.suspend((): Effect.Effect<A, E | NotTaken> => {
-            if (!isFileId(fileId)) return refuse(NOT_A_FILE);
-            const lock = locks.get(fileId) ?? Semaphore.makeUnsafe(1);
-            locks.set(fileId, lock);
-            return lock.withPermit(Effect.uninterruptible(work));
-          });
+          isFileId(fileId) ? inTurn(fileId)(work) : refuse(NOT_A_FILE);
 
       const readWhole = (path: string, largest: number) =>
         Effect.gen(function* () {
-          const found = yield* look(path);
+          const found = yield* disk.look(path);
           return found === null || found.bytes > largest
             ? null
-            : yield* Stream.mkUint8Array(
-                read(path, { at: 0, bytes: found.bytes }),
+            : yield* orRefused(
+                Stream.mkUint8Array(
+                  given.read(path, { at: 0, bytes: found.bytes }),
+                ),
               );
-        }).pipe(Effect.orElseSucceed(() => null));
+        });
 
       const fileAt = (folder: string) =>
         Effect.gen(function* () {
+          if ((yield* disk.look(aboutIn(folder))) === null) return null;
           const text = yield* readWhole(aboutIn(folder), LARGEST_ABOUT);
-          if (text === null) return null;
-          const about = yield* Schema.decodeEffect(About)(
-            new TextDecoder().decode(text),
+          const about = yield* Effect.mapError(
+            Schema.decodeEffect(About)(
+              new TextDecoder().decode(text ?? undefined),
+            ),
+            () => new NotTaken({ message: UNREADABLE }),
           );
           const path = fileIn(folder, about.name);
-          const found = yield* look(path);
+          const found = yield* disk.look(path);
           return {
             about,
             path,
             arrived: found?.bytes ?? 0,
             changedAt: found?.changedAt ?? 0,
           };
-        }).pipe(Effect.orElseSucceed(() => null));
+        });
 
       const waitingAt = (fileId: string) =>
         Effect.map(places, ({ waiting }) => `${waiting}/${fileId}`);
@@ -129,13 +138,26 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
           Effect.orElseSucceed(() => null),
         ) satisfies Effect.Effect<FileInChat | null>;
 
-      const pictureIn = ({ path }: FileInChat) =>
-        Effect.map(readWhole(path, LARGEST_PICTURE), (data) => {
-          const mediaType = data === null ? null : pictureTypeOf(data);
-          return data === null || mediaType === null
-            ? null
-            : { mediaType, data: Base64.encode(data) };
+      const isInAnyChat = (file: ChatFile) =>
+        Effect.gen(function* () {
+          const { chats } = yield* places;
+          for (const chat of yield* disk.list(chats)) {
+            const found = yield* fileAt(`${chats}/${chat}/${file.fileId}`);
+            if (found !== null && isSame(found.about, file)) return true;
+          }
+          return false;
         });
+
+      const pictureIn = ({ path }: FileInChat) =>
+        Effect.map(
+          Effect.orElseSucceed(readWhole(path, LARGEST_PICTURE), () => null),
+          (data) => {
+            const mediaType = data === null ? null : pictureTypeOf(data);
+            return data === null || mediaType === null
+              ? null
+              : { mediaType, data: Base64.encode(data) };
+          },
+        );
 
       const removeOlder = (folder: string, age: number) =>
         Effect.gen(function* () {
@@ -149,7 +171,7 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
                 if (found === null || now - found.changedAt >= age)
                   yield* disk.remove(at);
               }),
-            );
+            ).pipe(Effect.catch(({ message }) => Effect.logWarning(message)));
           }
         });
 
@@ -162,6 +184,8 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
             const before = yield* fileAt(folder);
             if (before !== null && !isSame(before.about, file))
               return yield* refuse('Another file is being uploaded as this.');
+            if (before === null && (yield* isInAnyChat(file)))
+              return file.bytes;
             if (before === null)
               yield* disk.write(
                 aboutIn(folder),
@@ -196,8 +220,12 @@ export const uploadFilesIn = (root: Effect.Effect<string, NotTaken>) =>
             const moving = yield* Effect.forEach(files, (file) =>
               Effect.gen(function* () {
                 const sent = yield* inChat(chatId, file.fileId);
-                if (sent !== null && isSame(sent, file)) return [];
-                const found = yield* fileAt(yield* waitingAt(file.fileId));
+                const waiting = yield* waitingAt(file.fileId);
+                if (sent !== null && isSame(sent, file)) {
+                  yield* disk.remove(waiting);
+                  return [];
+                }
+                const found = yield* fileAt(waiting);
                 return found !== null &&
                   isSame(found.about, file) &&
                   found.arrived === file.bytes

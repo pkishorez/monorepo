@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 import { Rpc, RpcGroup } from 'effect/rpc';
-import { ChatFile } from './chat-file.ts';
+import { ChatFile, FileId } from './chat-file.ts';
 import { Refused } from './refused.ts';
 
 export const UPLOADS_PATH = '/rpc/for-connect-ui/uploads';
@@ -9,7 +9,7 @@ export const PART_BYTES = 1024 ** 2;
 
 export const LARGEST_FILE = 2 * 1024 ** 3;
 
-const OneFile = { fileId: Schema.String };
+const OneFile = { fileId: FileId };
 
 const Arrived = { arrived: Schema.Finite };
 

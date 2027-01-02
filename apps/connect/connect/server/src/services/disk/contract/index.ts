@@ -13,7 +13,9 @@ export class Disk extends Context.Service<
   Disk,
   {
     readonly realPath: (path: string) => Effect.Effect<string | null>;
-    readonly look: (path: string) => Effect.Effect<FoundFile | null>;
+    readonly look: (
+      path: string,
+    ) => Effect.Effect<FoundFile | null, DiskFailed>;
     readonly list: (
       folder: string,
     ) => Effect.Effect<ReadonlyArray<string>, DiskFailed>;
