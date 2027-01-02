@@ -3,11 +3,15 @@ import { Replica } from '@kestack/replica-toolkit';
 import {
   Computer,
   FilesToSend,
+  KnownChats,
   KnownFilesToSend,
   KnownMessagesToSend,
+  KnownUploadProgress,
   MessagesToSend,
   SendToChat,
+  SentMessages,
   StartChat,
+  UploadProgress,
 } from '../../../../../replica/index.ts';
 import { Cloud } from '../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../services/cloud-ui/contract/index.ts';
@@ -28,6 +32,9 @@ export const UploadsShape = Actor.define('Uploads', {
       FilesToSend,
       KnownMessagesToSend,
       MessagesToSend,
+      KnownChats,
+      KnownUploadProgress,
+      UploadProgress,
       StartChat,
       SendToChat,
     ),
@@ -39,6 +46,8 @@ export const UploadsShape = Actor.define('Uploads', {
   },
   message: {},
   data: {
+    chats: KnownChats.data,
+    sent: SentMessages.data,
     files: KnownFilesToSend.data,
     messages: KnownMessagesToSend.data,
   },

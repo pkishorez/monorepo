@@ -52,11 +52,19 @@ const changesIn = (seen: Seen, which: string): ReadonlyArray<Unsent> =>
       why: error?.message ?? '',
     }));
 
-const problemOf = (seen: Seen, promptId: string) => {
-  const file = filesToSendSeen(seen).find(
-    (one) => one.promptId === promptId && one.problem !== null,
+const GONE = 'It is no longer on this device. Cancel, and add it again.';
+
+const problemOf = (seen: Seen, files: Unsent['files']) => {
+  if (seen.data.files.value._tag !== 'Success') return '';
+  const rows = new Map(
+    filesToSendSeen(seen).map((file) => [file.fileId, file]),
   );
-  return file?.problem == null ? '' : `“${file.name}”: ${file.problem.why}`;
+  for (const { fileId, name } of files) {
+    const row = rows.get(fileId);
+    const why = row === undefined ? GONE : row.problem?.why;
+    if (why !== undefined) return `“${row?.name ?? name}”: ${why}`;
+  }
+  return '';
 };
 
 export const unsentIn = (seen: Seen, which: string): ReadonlyArray<Unsent> => {
@@ -74,7 +82,7 @@ export const unsentIn = (seen: Seen, which: string): ReadonlyArray<Unsent> => {
         files,
         at,
         saving: 'waiting' as const,
-        why: problemOf(seen, promptId),
+        why: problemOf(seen, files),
       })),
   ];
 };

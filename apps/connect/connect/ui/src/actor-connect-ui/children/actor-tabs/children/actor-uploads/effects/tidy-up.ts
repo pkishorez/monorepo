@@ -2,33 +2,47 @@ import { Effect } from 'effect';
 import {
   FilesToSend,
   filesToSend,
+  KnownChats,
+  KnownUploadProgress,
   messagesToSend,
-  SentMessages,
+  UploadProgress,
 } from '../../../../../../replica/index.ts';
+import type { FileToSend } from '../../../../../../replica/index.ts';
 import { FileBytes } from '../../../capabilities/file-bytes/contract/index.ts';
-import { onComputer } from '../../../shared/index.ts';
+import { NEW_CHAT, onComputer, sentMessages } from '../../../shared/index.ts';
 import type { Self } from './one-file.ts';
 
 export const tidyUp = (self: Self) =>
   Effect.gen(function* () {
     const at = onComputer((yield* self.get).props);
-    const waiting = new Set(
-      (yield* messagesToSend(at)).map(({ promptId }) => promptId),
-    );
-    for (const one of yield* SentMessages.effect.snapshot)
-      if (one.status !== 'unreadable') waiting.add(one.args.promptId);
+    const chats = yield* KnownChats.effect.snapshot(at);
+    if (chats._tag !== 'Success') return;
     const files = yield* filesToSend(at);
-    const isSent = (promptId: string | null) =>
-      promptId !== null && !waiting.has(promptId);
-    const sent = files.filter(({ promptId }) => isSent(promptId));
-    const kept = new Set(
-      files
-        .filter((file) => !file.isThere && !isSent(file.promptId))
-        .map(({ fileId }) => fileId),
+    const waiting = [...(yield* messagesToSend(at)), ...(yield* sentMessages)];
+    const prompts = new Set(waiting.map(({ promptId }) => promptId));
+    const places = new Set([
+      NEW_CHAT,
+      ...[...chats.value, ...waiting].map(({ chatId }) => chatId),
+    ]);
+    const isNeeded = ({ promptId, place }: FileToSend) =>
+      promptId === null ? places.has(place) : prompts.has(promptId);
+    const needed = files.filter(isNeeded);
+    yield* (yield* FileBytes).keepOnly(
+      at,
+      new Set(
+        needed.filter(({ isThere }) => !isThere).map(({ fileId }) => fileId),
+      ),
     );
-    yield* (yield* FileBytes).keepOnly(at, kept);
     yield* FilesToSend.effect.remove(
       at,
-      sent.map(({ fileId }) => fileId),
+      files.filter((file) => !isNeeded(file)).map(({ fileId }) => fileId),
     );
+    const progress = yield* KnownUploadProgress.effect.snapshot(at);
+    if (progress._tag === 'Success')
+      yield* UploadProgress.effect.remove(
+        at,
+        progress.value
+          .map(({ fileId }) => fileId)
+          .filter((fileId) => needed.every((one) => one.fileId !== fileId)),
+      );
   }).pipe(Effect.ignoreCause({ log: true }));

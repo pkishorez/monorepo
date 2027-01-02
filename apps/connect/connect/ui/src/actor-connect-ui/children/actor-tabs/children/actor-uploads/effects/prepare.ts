@@ -1,7 +1,7 @@
 import { Effect, Schedule } from 'effect';
 import { FileBytes } from '../../../capabilities/file-bytes/contract/index.ts';
 import { asJpeg, isHeic, jpegName, smallPicture } from './pictures.ts';
-import { LOST, oneFile } from './one-file.ts';
+import { lost, oneFile } from './one-file.ts';
 import type { Self } from './one-file.ts';
 import { printOf } from '../../../shared/index.ts';
 
@@ -13,7 +13,7 @@ export const prepare = (self: Self, fileId: string) =>
     const given = yield* read(which);
     const print = given === null ? null : yield* printOf(given);
     if (given === null || print === null)
-      return yield* change({ problem: LOST });
+      return yield* change({ problem: lost(file) });
     const jpeg = isHeic(file) ? yield* asJpeg(given) : null;
     if (jpeg !== null) yield* keep(which, jpeg);
     yield* change({
@@ -21,6 +21,7 @@ export const prepare = (self: Self, fileId: string) =>
         name: jpegName(file.name),
         mediaType: jpeg.type,
         bytes: jpeg.size,
+        modified: null,
       }),
       print: jpeg === null ? print : yield* printOf(jpeg),
       picture: yield* smallPicture(jpeg ?? given),

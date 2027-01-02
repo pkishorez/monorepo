@@ -14,13 +14,16 @@ export const FileToSend = Schema.Struct({
   place: Schema.String,
   promptId: Schema.NullOr(Schema.String),
   addedAt: Schema.Finite,
+  modified: Schema.NullOr(Schema.Finite),
   isReady: Schema.Boolean,
-  arrived: Schema.Finite,
   isThere: Schema.Boolean,
   print: Schema.NullOr(Schema.String),
   picture: Schema.NullOr(Schema.String),
   problem: Schema.NullOr(
-    Schema.Struct({ isLost: Schema.Boolean, why: Schema.String }),
+    Schema.Struct({
+      fix: Schema.Literals(['TryAgain', 'ChooseAgain', 'AddAgain']),
+      why: Schema.String,
+    }),
   ),
 });
 
@@ -40,6 +43,11 @@ export const MessageToSend = Schema.Struct({
   isTakenBack: Schema.Boolean,
 });
 
+const Progress = Schema.Struct({
+  fileId: Schema.String,
+  arrived: Schema.Finite,
+});
+
 const KeptBytes = Schema.Struct({
   fileId: Schema.String,
   bytes: Schema.declare((value): value is Blob => value instanceof Blob),
@@ -55,6 +63,12 @@ export const MessagesToSend = Replica.collection('messages-to-send', {
   group: ComputerGroup,
   schema: MessageToSend,
   id: 'promptId',
+});
+
+export const UploadProgress = Replica.collection('upload-progress', {
+  group: ComputerGroup,
+  schema: Progress,
+  id: 'fileId',
 });
 
 export const BytesToSend = Replica.collection('bytes-to-send', {
@@ -85,6 +99,15 @@ export const KnownMessagesToSend = Replica.query('KnownMessagesToSend', {
         .orderBy(({ message }) => message.at, 'asc'),
 });
 
+export const KnownUploadProgress = Replica.query('KnownUploadProgress', {
+  requires: { progress: UploadProgress },
+  args: OnComputer,
+  query:
+    (computer, { progress }) =>
+    (q) =>
+      q.from({ one: progress.at(computer) }),
+});
+
 const KnownBytesToSend = Replica.query('KnownBytesToSend', {
   requires: { kept: BytesToSend },
   args: OnComputer,
@@ -94,22 +117,27 @@ const KnownBytesToSend = Replica.query('KnownBytesToSend', {
       q.from({ one: kept.at(computer) }),
 });
 
-const rowsIn = <A, E>(
-  read: ReplicaResult<ReadonlyArray<A>, E>,
-): ReadonlyArray<A> => (read._tag === 'Pending' ? [] : (read.value ?? []));
+const NOT_READ = {
+  _tag: 'NotRead',
+  message: 'Connect could not read what it keeps on this device.',
+} as const;
+
+const rowsIn = <A, E>(read: ReplicaResult<ReadonlyArray<A>, E>) =>
+  read._tag === 'Success' ? Effect.succeed(read.value) : Effect.fail(NOT_READ);
 
 export const filesToSend = (computer: typeof OnComputer.Type) =>
-  Effect.map(KnownFilesToSend.effect.snapshot(computer), rowsIn);
+  Effect.flatMap(KnownFilesToSend.effect.snapshot(computer), rowsIn);
 
 export const messagesToSend = (computer: typeof OnComputer.Type) =>
-  Effect.map(KnownMessagesToSend.effect.snapshot(computer), rowsIn);
+  Effect.flatMap(KnownMessagesToSend.effect.snapshot(computer), rowsIn);
 
 export const bytesToSend = (computer: typeof OnComputer.Type) =>
-  Effect.map(KnownBytesToSend.effect.snapshot(computer), rowsIn);
+  Effect.flatMap(KnownBytesToSend.effect.snapshot(computer), rowsIn);
 
 export const toSendLayer = Layer.mergeAll(
   FilesToSend.layer,
   MessagesToSend.layer,
+  UploadProgress.layer,
   BytesToSend.layer,
 );
 

@@ -4,6 +4,7 @@ import {
   DecideAsk,
   FilesToSend,
   KnownFilesToSend,
+  KnownUploadProgress,
   MessagesOfChat,
   MessagesToSend,
   SentMessages,
@@ -17,6 +18,7 @@ import {
   answerChat,
   askLinks,
   endLinks,
+  findFile,
   showCard,
   stopChat,
 } from './effects.ts';
@@ -63,6 +65,7 @@ export const Chat = ChatShape.build({
       chat: props.chatId,
     })),
     files: KnownFilesToSend.read(({ props }) => onComputer(props)),
+    progress: KnownUploadProgress.read(({ props }) => onComputer(props)),
   },
   on: {
     Went: ({ to }) => ({ emit: { _tag: 'Went', to } }),
@@ -158,6 +161,15 @@ export const Chat = ChatShape.build({
           })),
         ),
     }),
+    FileFound: ({ fileId, file }, self) => {
+      const before = filesToSendSeen(self).find((one) => one.fileId === fileId);
+      return file === null || before === undefined
+        ? {}
+        : {
+            model: { refused: null },
+            command: findFile({ ...onComputer(self.props), before, file }),
+          };
+    },
     CardEnlarged: ({ card }) => ({ model: { enlarged: card } }),
     CardClosed: () => ({ model: { enlarged: null } }),
     CardPlaced: ({ place }, { model: { placed } }) =>

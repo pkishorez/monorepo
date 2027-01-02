@@ -1,10 +1,11 @@
-import { Effect, Schedule, Stream } from 'effect';
+import { Clock, Effect, Schedule, Stream } from 'effect';
 import { PART_BYTES } from '@kestack/connect-contracts/connect-server/for-connect-ui';
+import { UploadProgress } from '../../../../../../replica/index.ts';
 import type { ChatFile } from '../../../../../../replica/index.ts';
 import { ConnectServer } from '../../../../../../services/connect-server/contract/index.ts';
 import { FileBytes } from '../../../capabilities/file-bytes/contract/index.ts';
-import { there } from '../../../shared/index.ts';
-import { LOST, oneFile } from './one-file.ts';
+import { onComputer } from '../../../shared/index.ts';
+import { chatFile, lost, oneFile, reached } from './one-file.ts';
 import type { Self } from './one-file.ts';
 
 const IN_FLIGHT = 4;
@@ -68,37 +69,58 @@ const isTagged = (error: unknown, tag: string) =>
   '_tag' in error &&
   error._tag === tag;
 
+const SAVED_EVERY_MS = 500;
+
+const NOT_SAVED = {
+  fix: 'TryAgain',
+  why: 'It is there, but this device could not save that. Make room on it.',
+} as const;
+
+const saysHowFar = (at: ReturnType<typeof onComputer>, fileId: string) => {
+  let savedAt = -SAVED_EVERY_MS;
+  return (arrived: number) =>
+    Effect.gen(function* () {
+      const now = yield* Clock.currentTimeMillis;
+      if (now - savedAt < SAVED_EVERY_MS) return;
+      savedAt = now;
+      yield* Effect.ignore(
+        UploadProgress.effect.upsert(at, [{ fileId, arrived }]),
+      );
+    });
+};
+
 export const upload = (self: Self, fileId: string) =>
   Effect.gen(function* () {
     const { uploads } = yield* ConnectServer;
     const { read, arrived } = yield* FileBytes;
     const { file, which, change } = yield* oneFile(self, fileId);
     if (file === undefined) return;
-    const bytes = yield* read(which);
-    if (bytes === null) return yield* change({ problem: LOST });
-    const at = self
-      .until(({ props }) => there(props) !== null)
-      .pipe(Effect.map(({ props }) => there(props)!));
+    const bytes = yield* Effect.retry(read(which), TRY_AGAIN);
+    if (bytes?.size !== file.bytes)
+      return yield* change({ problem: lost(file) });
+    const computer = onComputer((yield* self.get).props);
     yield* sendFile(
       {
         uploads,
-        at,
-        arrived: (so) => change({ arrived: so }),
+        at: reached(self),
+        arrived: saysHowFar(computer, fileId),
       },
-      {
-        fileId,
-        name: file.name,
-        mediaType: file.mediaType,
-        bytes: file.bytes,
-      },
+      chatFile(file),
       bytes,
     ).pipe(
       Effect.andThen(arrived(which)),
-      Effect.andThen(change({ isThere: true })),
+      Effect.andThen(
+        Effect.catch(change({ isThere: true }), () =>
+          change({ problem: NOT_SAVED, picture: null }),
+        ),
+      ),
+      Effect.andThen(
+        Effect.ignore(UploadProgress.effect.remove(computer, [fileId])),
+      ),
       Effect.catchTags({
-        Unreadable: () => change({ problem: LOST }),
+        Unreadable: () => change({ problem: lost(file) }),
         AskRefused: ({ message }) =>
-          change({ problem: { isLost: false, why: message } }),
+          change({ problem: { fix: 'TryAgain', why: message } }),
       }),
     );
-  }).pipe(Effect.retry(TRY_AGAIN), Effect.ignoreCause({ log: true }));
+  }).pipe(Effect.ignoreCause({ log: true }));

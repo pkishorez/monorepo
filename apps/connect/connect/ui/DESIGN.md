@@ -186,7 +186,10 @@ The landing does not go away: it turns into the opening.
 - **A file that stopped says why**, above the bar or under its message, with **Try again**. A line
   that drops and a Computer that is away are no problem: it goes on by itself where it was.
 - **A file this device could not keep is asked for again** after a reload, by its name, and goes
-  on where it was. Another file in its place is refused.
+  on where it was, also under a message that waits. Another file in its place is refused, and a
+  newer version of it starts from zero.
+- **A message whose chat is gone gives its words and files back**, to the field of a new chat.
+- **✕ hands the focus to the next ✕**, and after the last one to the field where there is a mouse.
 - What can't be added is refused at once, in words: more than 2 GB, an empty file, a folder.
 - **In the chat a picture keeps its place before it is there**, and opens in full. Any other file
   is a chip that opens it, or downloads it.

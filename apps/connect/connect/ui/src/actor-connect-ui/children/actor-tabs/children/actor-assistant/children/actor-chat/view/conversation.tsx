@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { Transcript } from '@kestack/web-platform/ui/blocks/chat';
 import { Skeleton } from '@kestack/web-platform/ui/components/skeleton';
-import { filesToSendSeen } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { liveCard } from '../shared/index.ts';
 import type { Line } from '../shared/index.ts';
@@ -34,20 +33,18 @@ export function Conversation({
   readonly label: string;
 }) {
   const { props, model, send } = self;
-  const toSend = filesToSendSeen(self);
   const draw = useCallback(
     (line: Line) => (
       <ChatLine
         line={line}
         self={{ props, model, send }}
-        toSend={toSend}
         isHere={isHere}
         within={within}
         picked={picked}
         onPick={onPick}
       />
     ),
-    [props, model, send, toSend, isHere, within, picked, onPick],
+    [props, model, send, isHere, within, picked, onPick],
   );
   return (
     <Transcript

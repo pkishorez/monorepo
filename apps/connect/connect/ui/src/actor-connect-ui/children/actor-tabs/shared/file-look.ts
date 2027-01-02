@@ -1,6 +1,6 @@
 const UNITS = ['KB', 'MB', 'GB'] as const;
 
-export const sizeLine = (bytes: number) => {
+const sizeLine = (bytes: number) => {
   let size = bytes / 1000;
   let unit = 0;
   while (size >= 999.5 && unit < UNITS.length - 1) {

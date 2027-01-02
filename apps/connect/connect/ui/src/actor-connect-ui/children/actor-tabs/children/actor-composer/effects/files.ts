@@ -10,7 +10,13 @@ import {
   RemoveUpload,
 } from '../../../../../../replica/index.ts';
 import { FileBytes } from '../../../capabilities/file-bytes/contract/index.ts';
-import { NEW_CHAT, onComputer, printOf } from '../../../shared/index.ts';
+import {
+  alone,
+  foundAgain,
+  isSent,
+  NEW_CHAT,
+  onComputer,
+} from '../../../shared/index.ts';
 import { Prompt } from '../shape.ts';
 import type { ComposerShape } from '../shape.ts';
 import { placeNow } from '../shared/index.ts';
@@ -28,7 +34,6 @@ const refused = ({ message }: { readonly message: string }) =>
 const isNew = {
   promptId: null,
   isReady: false,
-  arrived: 0,
   isThere: false,
   print: null,
   picture: null,
@@ -61,6 +66,7 @@ export const addFiles = Command.make('addFiles', {
           name: file.name,
           mediaType: file.type,
           bytes: file.size,
+          modified: file.lastModified,
           addedAt: now + index / 1000,
         })),
       );
@@ -82,24 +88,7 @@ export const removeFile = Command.make('removeFile', {
 export const findFile = Command.make('findFile', {
   args: Schema.Struct({ ...OnComputer, before: FileToSend, file: Schema.File }),
   run: ({ before, file, ...at }) =>
-    Effect.gen(function* () {
-      const { fileId, name, bytes, print } = before;
-      const isSame =
-        file.name === name &&
-        file.size === bytes &&
-        (print === null || (yield* printOf(file)) === print);
-      if (!isSame)
-        return {
-          _tag: 'FilesRefused',
-          why: `That is another file. Choose “${name}” again, or remove it.`,
-        } as const;
-      yield* (yield* FileBytes).keep({ ...at, fileId }, file);
-      yield* FilesToSend.effect.update(at, fileId, (row) => ({
-        ...row,
-        problem: null,
-      }));
-      return DONE;
-    }).pipe(Effect.catch(refused)),
+    foundAgain(at, before, file).pipe(Effect.as(DONE), Effect.catch(refused)),
 });
 
 export const waitToSend = Command.make('waitToSend', {
@@ -114,9 +103,11 @@ export const waitToSend = Command.make('waitToSend', {
       const { chatId, promptId, text, computerId } = prompt;
       const { agentId, settings, without } = prompt;
       const at = { account, computer: computerId };
-      const files = (yield* filesToSend(at)).filter(({ fileId }) =>
-        fileIds.includes(fileId),
+      const files = (yield* filesToSend(at)).filter(
+        (file) => file.promptId === null && fileIds.includes(file.fileId),
       );
+      if (text === '' && files.length === 0)
+        return { _tag: 'Sent', promptId } as const;
       const now = yield* Clock.currentTimeMillis;
       const before = (yield* messagesToSend(at)).map((one) => one.at + 1);
       yield* MessagesToSend.effect.upsert(at, [
@@ -157,6 +148,8 @@ export const takeBack = (self: Self, promptId: string) =>
       (one) => one.promptId === promptId,
     );
     if (message === undefined) return;
+    if (yield* isSent(promptId))
+      return yield* MessagesToSend.effect.remove(at, [promptId]);
     yield* Effect.forEach(
       message.files,
       ({ fileId }) =>
@@ -169,7 +162,10 @@ export const takeBack = (self: Self, promptId: string) =>
     );
     yield* self.send({ _tag: 'TakenBack', text: message.text });
     yield* MessagesToSend.effect.remove(at, [promptId]);
-  }).pipe(Effect.ignoreCause({ log: true }));
+  }).pipe(
+    alone(`message-to-send/${promptId}`),
+    Effect.ignoreCause({ log: true }),
+  );
 
 export const bringFiles = (self: Self, here: string) =>
   Effect.gen(function* () {
@@ -190,7 +186,7 @@ export const bringFiles = (self: Self, here: string) =>
         const fileId = crypto.randomUUID();
         yield* keep({ ...to, fileId }, bytes);
         yield* FilesToSend.effect.upsert(to, [
-          { ...row, fileId, arrived: 0, isThere: false, problem: null },
+          { ...row, fileId, isThere: false, problem: null },
         ]);
         yield* FilesToSend.effect.remove(from, [row.fileId]);
         yield* forget(which);

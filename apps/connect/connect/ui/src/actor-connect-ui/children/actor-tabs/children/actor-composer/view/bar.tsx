@@ -9,6 +9,7 @@ import { useTalking } from '../../../../../view/shared/index.ts';
 import type { Face } from '../shared/index.ts';
 import { Field } from './field.tsx';
 import type { FileToSend } from '../../../../../../replica/index.ts';
+import type { Arrived } from '../../../shared/index.ts';
 import { Attached } from './files/attached.tsx';
 import type { OnFile } from './files/attached.tsx';
 import { Choose } from './files/choose.tsx';
@@ -78,6 +79,7 @@ export function Bar({
   preparing,
   talkId,
   files,
+  arrived,
   onFile,
   choices,
   on,
@@ -96,6 +98,7 @@ export function Bar({
   readonly preparing: number | null;
   readonly talkId: string | null;
   readonly files: ReadonlyArray<FileToSend>;
+  readonly arrived: Arrived;
   readonly onFile: OnFile;
   readonly choices: ReactNode;
   readonly on: {
@@ -157,7 +160,9 @@ export function Bar({
       <p role="status" className="sr-only">
         {isHearing ? 'Listening' : isStarting ? 'Starting' : busy}
       </p>
-      {hasFiles && <Attached files={files} on={onFile} />}
+      {hasFiles && (
+        <Attached files={files} arrived={arrived} field={field} on={onFile} />
+      )}
       <TextBox
         isLow={hasFiles}
         isTall={isTall}

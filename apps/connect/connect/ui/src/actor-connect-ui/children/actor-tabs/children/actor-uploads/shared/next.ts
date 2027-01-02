@@ -1,6 +1,7 @@
 import type { InstanceOf } from '@kestack/kabuki/types';
 import type { FileToSend } from '../../../../../../replica/index.ts';
 import {
+  chatSeen,
   filesToSendSeen,
   messagesToSendSeen,
   there,
@@ -27,20 +28,37 @@ export const toUpload = (self: Self) =>
   there(self.props) === null ? [] : nextOnes(self, ({ isReady }) => isReady);
 
 export const toSend = (self: Pick<Self, 'data'>) => {
-  if (self.data.files.value._tag === 'Pending') return [];
-  const onTheirWay = new Set(
+  const there = new Set(
     filesToSendSeen(self)
-      .filter(({ isThere }) => !isThere)
+      .filter(({ isThere }) => isThere)
       .map(({ fileId }) => fileId),
   );
   const seen = new Set<string>();
   return messagesToSendSeen(self).flatMap(
-    ({ chatId, promptId, files, isTakenBack }) => {
+    ({ chatId, promptId, files, start, isTakenBack }) => {
       if (isTakenBack || seen.has(chatId)) return [];
       seen.add(chatId);
-      return files.some(({ fileId }) => onTheirWay.has(fileId))
-        ? []
-        : [promptId];
+      const hasChat = start !== null || chatSeen(self, chatId) !== null;
+      return hasChat && files.every(({ fileId }) => there.has(fileId))
+        ? [promptId]
+        : [];
     },
   );
+};
+
+export const toGiveBack = (self: Pick<Self, 'data'>) => {
+  const { chats, sent } = self.data;
+  if (chats.value._tag !== 'Success') return [];
+  const known = new Set([
+    ...chats.value.value.map(({ chatId }) => chatId),
+    ...sent.value.flatMap((one) =>
+      one.status === 'unreadable' ? [] : [one.args.chatId],
+    ),
+  ]);
+  return messagesToSendSeen(self)
+    .filter(
+      ({ chatId, start, isTakenBack }) =>
+        start === null && !isTakenBack && !known.has(chatId),
+    )
+    .map(({ promptId }) => promptId);
 };

@@ -8,8 +8,15 @@ import {
   MediaRow,
 } from '@kestack/web-platform/ui/blocks/chat';
 import type { MarkdownFile } from '@kestack/web-platform/ui/blocks/markdown';
+import type { FileToSend } from '../../../../../../../../replica/index.ts';
+import type { Arrived } from '../../../../../shared/index.ts';
 import type { ChatShape } from '../shape.ts';
 import { fileSeen } from '../shared/index.ts';
+
+interface Coming {
+  readonly toSend: ReadonlyArray<FileToSend>;
+  readonly arrived: Arrived;
+}
 
 type Self = ViewPropsOf<typeof ChatShape>;
 
@@ -20,12 +27,21 @@ interface Files {
 
 const ShownFiles = createContext<Files | null>(null);
 
+const FilesComing = createContext<Coming>({ toSend: [], arrived: new Map() });
+
+export const useComing = () => useContext(FilesComing);
+
 export function FilesShown({
   files,
   send,
+  coming,
   children,
-}: Files & { readonly children: ReactNode }) {
-  return <ShownFiles value={{ files, send }}>{children}</ShownFiles>;
+}: Files & { readonly coming: Coming; readonly children: ReactNode }) {
+  return (
+    <ShownFiles value={{ files, send }}>
+      <FilesComing value={coming}>{children}</FilesComing>
+    </ShownFiles>
+  );
 }
 
 export const useFile = (of: string, isWanted = true) => {

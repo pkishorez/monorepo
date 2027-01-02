@@ -748,7 +748,7 @@ describe('the files of a message', () => {
   });
 
   it('can be sent without words, but not while one has a problem', () => {
-    const why = { isLost: false, why: 'The disk is full' };
+    const why = { fix: 'TryAgain', why: 'The disk is full' } as const;
     expect(hasSend(now({}))).toBe(false);
     expect(hasSend(now({ files: [attached('one')] }))).toBe(true);
     expect(

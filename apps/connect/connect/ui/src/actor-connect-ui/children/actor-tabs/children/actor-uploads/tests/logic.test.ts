@@ -2,6 +2,7 @@ import { Effect, Fiber } from 'effect';
 import { TestClock } from 'effect/testing';
 import { describe, expect, it } from 'vitest';
 import type {
+  ChatSeen,
   FileToSend,
   MessageToSend,
 } from '../../../../../../replica/index.ts';
@@ -10,49 +11,28 @@ import {
   ConnectServerUnreachable,
   PartNotNext,
 } from '../../../../../../services/connect-server/contract/index.ts';
+import { chat, file, message } from '../../../tests/device.ts';
 import { sendFile } from '../effects/index.ts';
-import { toPrepare, toSend, toUpload } from '../shared/index.ts';
+import { toGiveBack, toPrepare, toSend, toUpload } from '../shared/index.ts';
 
 const MIB = 1024 ** 2;
 
-const file = (fileId: string, is: Partial<FileToSend> = {}): FileToSend => ({
-  fileId,
-  name: fileId,
-  mediaType: '',
-  bytes: 1,
-  place: 'a-chat',
-  promptId: null,
-  addedAt: 1,
-  isReady: true,
-  arrived: 0,
-  isThere: false,
-  print: null,
-  picture: null,
-  problem: null,
-  ...is,
-});
-
-const message = (
-  promptId: string,
-  fileIds: ReadonlyArray<string>,
-  is: Partial<MessageToSend> = {},
-): MessageToSend => ({
-  promptId,
-  chatId: 'a-chat',
-  text: promptId,
-  files: fileIds.map((fileId) => file(fileId)),
-  at: 1,
-  start: null,
-  isTakenBack: false,
-  ...is,
-});
-
-const PROBLEM = { isLost: false, why: 'The disk of this Computer is full' };
+const PROBLEM = {
+  fix: 'TryAgain',
+  why: 'The disk of this Computer is full',
+} as const;
 
 const now = (
   files: ReadonlyArray<FileToSend> | null,
   messages: ReadonlyArray<MessageToSend> = [],
   status: 'Online' | 'Offline' = 'Online',
+  {
+    chats = [chat('a-chat'), chat('another')],
+    sent = [],
+  }: {
+    readonly chats?: ReadonlyArray<ChatSeen> | null;
+    readonly sent?: ReadonlyArray<string>;
+  } = {},
 ) =>
   ({
     props: {
@@ -80,6 +60,15 @@ const now = (
             : { _tag: 'Success', value: files },
       },
       messages: { value: { _tag: 'Success', value: messages } },
+      chats: {
+        value:
+          chats === null
+            ? { _tag: 'Pending' }
+            : { _tag: 'Success', value: chats },
+      },
+      sent: {
+        value: sent.map((chatId) => ({ status: 'failed', args: { chatId } })),
+      },
     },
   }) as unknown as Parameters<typeof toUpload>[0];
 
@@ -123,8 +112,33 @@ describe('which message goes next', () => {
       ['b'],
     ],
     ['none before the files are read', null, [message('a', ['there'])]],
+    ['none while a file is not known', [], [message('a', ['gone'])]],
+    ['none in a chat that is gone', [], [message('a', [], { chatId: 'gone' })]],
   ] as const)('is %s', (_, files, messages, sent: ReadonlyArray<string> = []) =>
     expect(toSend(now(files, messages))).toEqual(sent),
+  );
+});
+
+describe('which message is given back', () => {
+  const start = {
+    agentId: 'claude',
+    settings: { model: null, effort: null, speed: null },
+    without: [],
+  };
+  it.each([
+    ['one whose chat is gone', { chats: [] }, {}, ['a']],
+    ['none while its chat is there', {}, {}],
+    ['none before the chats are read', { chats: null }, {}],
+    ['none that starts its chat', { chats: [] }, { start }],
+    [
+      'none behind the refused start of its chat, until that is discarded',
+      { chats: [], sent: ['a-chat'] },
+      {},
+    ],
+  ] as const)('is %s', (_, seen, is, back: ReadonlyArray<string> = []) =>
+    expect(toGiveBack(now([], [message('a', [], is)], 'Online', seen))).toEqual(
+      back,
+    ),
   );
 });
 

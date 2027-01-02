@@ -13,9 +13,11 @@ import {
   DecideAsk,
   FilesToSend,
   KnownFilesToSend,
+  KnownUploadProgress,
   MemorySeen,
   MessagesOfChat,
   MessagesToSend,
+  RemoveUpload,
   ScheduleSeen,
   When,
 } from '../../../../../../../replica/index.ts';
@@ -24,6 +26,7 @@ import { Cloud } from '../../../../../../../services/cloud/contract/index.ts';
 import { CloudUi } from '../../../../../../../services/cloud-ui/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
 import { Account, Connections } from '../../../../../../shared/index.ts';
+import { FileBytes } from '../../../../capabilities/file-bytes/contract/index.ts';
 import { Went, YourApp } from '../../../../shared/index.ts';
 import { Unsent } from '../../shared/index.ts';
 import {
@@ -69,6 +72,7 @@ export const ChatShape = Actor.define('Chat', {
     CloudUi,
     ConnectServer,
     CardFrames,
+    FileBytes,
     ...Replica.requires(
       MessagesOfChat,
       CardPage,
@@ -76,7 +80,9 @@ export const ChatShape = Actor.define('Chat', {
       AddAskedApp,
       KnownFilesToSend,
       FilesToSend,
+      KnownUploadProgress,
       MessagesToSend,
+      RemoveUpload,
     ),
   ],
   props: {
@@ -187,6 +193,14 @@ export const ChatShape = Actor.define('Chat', {
       title: 'Try its files again',
       description: 'Goes on with the files of a message whose upload stopped.',
     }),
+    FileFound: Schema.Struct({
+      fileId: Schema.String.annotate({ examples: ['a-file'] }),
+      file: Schema.NullOr(Schema.File).annotate({ examples: [null] }),
+    }).annotate({
+      title: 'Choose a file again',
+      description:
+        'Gives back a file of a waiting message that this device no longer has.',
+    }),
     CardEnlarged: Schema.Struct({ card: OneCard }).annotate({
       title: 'Show a card in full',
       description: 'Opens one card of this chat over it, as it is now.',
@@ -238,5 +252,9 @@ export const ChatShape = Actor.define('Chat', {
     Forgotten: ForgetAsked.fields,
     Undone: {},
   },
-  data: { messages: MessagesOfChat.data, files: KnownFilesToSend.data },
+  data: {
+    messages: MessagesOfChat.data,
+    files: KnownFilesToSend.data,
+    progress: KnownUploadProgress.data,
+  },
 });

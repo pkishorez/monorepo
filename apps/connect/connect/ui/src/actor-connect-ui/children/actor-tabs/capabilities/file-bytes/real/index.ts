@@ -1,5 +1,6 @@
 import { Effect, Layer } from 'effect';
 import { BytesToSend, bytesToSend } from '../../../../../../replica/index.ts';
+import { claim } from '../../../shared/index.ts';
 import { FileBytes } from '../contract/index.ts';
 import type { Which } from '../contract/index.ts';
 
@@ -10,20 +11,6 @@ interface Held {
   bytes: Blob | null;
   hasArrived: boolean;
 }
-
-const claim = (fileId: string) =>
-  Effect.callback<() => void>((resume) => {
-    if (!('locks' in navigator)) return resume(Effect.succeed(() => {}));
-    const stop = new AbortController();
-    void navigator.locks
-      .request(
-        `connect/file-to-send/${fileId}`,
-        { signal: stop.signal },
-        () => new Promise<void>((done) => resume(Effect.succeed(done))),
-      )
-      .catch(() => {});
-    return Effect.sync(() => stop.abort());
-  });
 
 export const fileBytesLayer = () =>
   Layer.effect(FileBytes)(
@@ -42,7 +29,7 @@ export const fileBytesLayer = () =>
           const before = held.get(fileId);
           return before !== undefined
             ? Effect.succeed(before)
-            : Effect.map(claim(fileId), (letGo) => {
+            : Effect.map(claim(`file-to-send/${fileId}`), (letGo) => {
                 const now = { letGo, bytes: null, hasArrived: false };
                 held.set(fileId, now);
                 return now as Held;

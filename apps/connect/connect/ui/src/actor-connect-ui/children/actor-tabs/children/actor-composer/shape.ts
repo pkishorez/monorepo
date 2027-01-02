@@ -12,6 +12,7 @@ import {
   KnownFavourites,
   KnownFilesToSend,
   KnownMessagesToSend,
+  KnownUploadProgress,
   MessagesToSend,
   RemoveFavourite,
   RemoveUpload,
@@ -128,6 +129,7 @@ export const ComposerShape = Actor.define('Composer', {
       KnownFilesToSend,
       FilesToSend,
       KnownMessagesToSend,
+      KnownUploadProgress,
       MessagesToSend,
       RemoveUpload,
     ),
@@ -151,6 +153,7 @@ export const ComposerShape = Actor.define('Composer', {
     without: Without,
     notice: Schema.NullOr(Notice),
     refused: Schema.NullOr(Why),
+    saving: Schema.NullOr(PromptId),
   },
   state: {
     Still: {},
@@ -284,6 +287,7 @@ export const ComposerShape = Actor.define('Composer', {
     favourites: KnownFavourites.data,
     files: KnownFilesToSend.data,
     messages: KnownMessagesToSend.data,
+    progress: KnownUploadProgress.data,
   },
 });
 

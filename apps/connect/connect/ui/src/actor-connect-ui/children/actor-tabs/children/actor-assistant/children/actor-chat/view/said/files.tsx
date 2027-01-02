@@ -6,7 +6,7 @@ import type {
 } from '../../../../../../../../../replica/index.ts';
 import { isPicture, percentOf } from '../../../../../../shared/index.ts';
 import { FileFace, RingOver } from '../../../../../../view/shared/index.ts';
-import { useFile } from '../files.tsx';
+import { useComing, useFile } from '../files.tsx';
 
 interface One {
   readonly file: ChatFile;
@@ -14,18 +14,19 @@ interface One {
   readonly isSent: boolean;
 }
 
-const percentLeft = (here: FileToSend | null) =>
-  here === null || here.isThere ? null : percentOf([here]);
+const usePercentLeft = (here: FileToSend | null) => {
+  const { arrived } = useComing();
+  return here === null || here.isThere ? null : percentOf([here], arrived);
+};
 
 export function Files({
   files,
-  toSend,
   isSent,
 }: {
   readonly files: ReadonlyArray<ChatFile>;
-  readonly toSend: ReadonlyArray<FileToSend>;
   readonly isSent: boolean;
 }) {
+  const { toSend } = useComing();
   const ones = files.map((file) => {
     const here = toSend.find(({ fileId }) => fileId === file.fileId) ?? null;
     return { file, here, isSent };
@@ -62,10 +63,10 @@ function Picture(one: One & { readonly isAlone: boolean }) {
     file.fileId,
     isSent,
   );
+  const percent = usePercentLeft(here);
   const small = here?.picture ?? null;
   const shown = address ?? small;
   if (isBroken || (isGone && small === null)) return <Other {...one} />;
-  const percent = percentLeft(here);
   return (
     <GalleryItem
       aria-label={file.name}
@@ -97,10 +98,11 @@ const CHIP_CLASS =
 
 function Other({ file, here, isSent }: One) {
   const { address, isGone } = useFile(file.fileId, isSent);
+  const percent = usePercentLeft(here);
   const face = (
     <FileFace
       file={here ?? file}
-      percent={percentLeft(here)}
+      percent={percent}
       {...(isGone && { line: 'No longer there' })}
     />
   );

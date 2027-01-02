@@ -5,7 +5,9 @@ export class FileBytes extends Context.Service<
   FileBytes,
   {
     readonly keep: (which: Which, bytes: Blob) => Effect.Effect<void>;
-    readonly read: (which: Which) => Effect.Effect<Blob | null>;
+    readonly read: (
+      which: Which,
+    ) => Effect.Effect<Blob | null, { readonly message: string }>;
     readonly arrived: (which: Which) => Effect.Effect<void>;
     readonly keepOnly: (
       computer: Omit<Which, 'fileId'>,

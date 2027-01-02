@@ -3,6 +3,7 @@ import type { ViewPropsOf } from '@kestack/kabuki/react/types';
 import { ComposerFrame } from '@kestack/web-platform/ui/blocks/chat';
 import { feedback } from '@kestack/web-platform/ui/foundations';
 import { awayLine } from '../../../../../shared/index.ts';
+import { arrivedSeen } from '../../../shared/index.ts';
 import { AboveComposer } from '../../../view/shared/index.ts';
 import type { ComposerShape } from '../shape.ts';
 import {
@@ -107,6 +108,7 @@ export function Body({
             preparing={state._tag === 'Talking' ? state.preparing : null}
             talkId={state._tag === 'Talking' ? state.talkId : null}
             files={files}
+            arrived={arrivedSeen(self)}
             onFile={{
               remove: (fileId) => send({ _tag: 'FileRemoved', fileId }),
               tryAgain: (fileId) => send({ _tag: 'FileTried', fileId }),

@@ -1138,9 +1138,11 @@ export {
   filesToSend,
   KnownFilesToSend,
   KnownMessagesToSend,
+  KnownUploadProgress,
   MessagesToSend,
   messagesToSend,
   MessageToSend,
+  UploadProgress,
 } from './to-send.ts';
 
 export {

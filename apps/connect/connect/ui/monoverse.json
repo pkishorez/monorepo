@@ -23,6 +23,10 @@
       "for": ["../.."],
       "why": "Small components that several Actors below draw."
     },
+    "src/**/actor-*/tests/device.ts": {
+      "for": ["../.."],
+      "why": "The device that tests of what waits to be sent run on."
+    },
     "src/rpc/for-app-ui": {
       "for": ["src/actor-connect-ui"],
       "why": "An open App's Actor answers the App's UI it shows."

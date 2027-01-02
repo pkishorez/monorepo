@@ -10,6 +10,7 @@ import {
   KnownFavourites,
   KnownFilesToSend,
   KnownMessagesToSend,
+  KnownUploadProgress,
   UseApps,
 } from '../../../../../replica/index.ts';
 import { agentsSeen, onComputer, waitingIn } from '../../shared/index.ts';
@@ -74,7 +75,7 @@ const sending = (self: Self, prompt: Prompt) => {
   const { chatId, promptId, computerId } = prompt;
   const args = { account: self.props.account.id, prompt };
   const said = { _tag: 'Sending', chatId, promptId } as const;
-  const model = { refused: null, notice: null };
+  const model = { refused: null, notice: null, saving: promptId };
   const fileIds = filesNow(self).map(({ fileId }) => fileId);
   const waiting = waitingIn(self, chatId);
   const now = self.props.chatId === null ? startChat(args) : sendPrompt(args);
@@ -113,7 +114,14 @@ const sendingText = (
   const agent = agentNow(self);
   const settings = settingsNow(self);
   const isNothing = text === '' && filesNow(self).length === 0;
-  if (isNothing || agent === null || settings === null || !canSend(self))
+  const isSaving = self.model.saving !== null;
+  if (
+    isNothing ||
+    isSaving ||
+    agent === null ||
+    settings === null ||
+    !canSend(self)
+  )
     return { model: { text } };
   const sent = sending(self, {
     computerId: self.props.computer.computerId,
@@ -183,6 +191,7 @@ export const Composer = ComposerShape.build({
       without: [],
       notice: null,
       refused: null,
+      saving: null,
     },
     state: STILL,
   }),
@@ -200,6 +209,7 @@ export const Composer = ComposerShape.build({
     })),
     files: KnownFilesToSend.read(({ props }) => onComputer(props)),
     messages: KnownMessagesToSend.read(({ props }) => onComputer(props)),
+    progress: KnownUploadProgress.read(({ props }) => onComputer(props)),
   },
   workers: {
     bringFiles: {
@@ -235,12 +245,22 @@ export const Composer = ComposerShape.build({
     }),
     TypingTurned: ({ isOn }) => ({ model: { isTyping: isOn } }),
     Unfolded: ({ isOn }) => ({ model: { isUnfolded: isOn } }),
-    Started: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
-    Sent: ({ promptId }) => ({ emit: { _tag: 'Settled', promptId } }),
+    Started: ({ promptId }) => ({
+      model: { saving: null },
+      emit: { _tag: 'Settled', promptId },
+    }),
+    Sent: ({ promptId }) => ({
+      model: { saving: null },
+      emit: { _tag: 'Settled', promptId },
+    }),
     NotSent: ({ why, ...prompt }, { props, model }) => {
       const { chatId, promptId, computerId, agentId, settings } = prompt;
       const settled = { _tag: 'Settled', promptId } as const;
-      const back = { text: joined(prompt.text, model.text), refused: why };
+      const back = {
+        text: joined(prompt.text, model.text),
+        refused: why,
+        saving: null,
+      };
       if (props.chatId !== null) return { model: back, emit: settled };
       return {
         model: {

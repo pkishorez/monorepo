@@ -13,6 +13,19 @@ interface Files {
   readonly data: { readonly files: { readonly value: Read<FileToSend> } };
 }
 
+interface Progress {
+  readonly data: {
+    readonly progress: {
+      readonly value: Read<{
+        readonly fileId: string;
+        readonly arrived: number;
+      }>;
+    };
+  };
+}
+
+export type Arrived = ReadonlyMap<string, number>;
+
 interface Messages {
   readonly data: { readonly messages: { readonly value: Read<MessageToSend> } };
 }
@@ -27,6 +40,11 @@ const rowsIn = <A>(read: Read<A>): ReadonlyArray<A> =>
   read._tag === 'Pending' ? NONE : (read.value ?? NONE);
 
 export const filesToSendSeen = ({ data }: Files) => rowsIn(data.files.value);
+
+export const arrivedSeen = ({ data }: Progress): Arrived =>
+  new Map(
+    rowsIn(data.progress.value).map(({ fileId, arrived }) => [fileId, arrived]),
+  );
 
 export const messagesToSendSeen = ({ data }: Messages) =>
   rowsIn(data.messages.value);
@@ -64,12 +82,14 @@ export const chatOrNotStarted = (
   null;
 
 export const percentOf = (
-  files: ReadonlyArray<Pick<FileToSend, 'arrived' | 'bytes' | 'isThere'>>,
+  files: ReadonlyArray<Pick<FileToSend, 'fileId' | 'bytes' | 'isThere'>>,
+  arrived: Arrived,
 ) => {
   const all = files.reduce((sum, { bytes }) => sum + bytes, 0);
-  const arrived = files.reduce(
-    (sum, file) => sum + (file.isThere ? file.bytes : file.arrived),
+  const there = files.reduce(
+    (sum, { fileId, bytes, isThere }) =>
+      sum + (isThere ? bytes : (arrived.get(fileId) ?? 0)),
     0,
   );
-  return all === 0 ? 0 : Math.floor((100 * arrived) / all);
+  return all === 0 ? 0 : Math.floor((100 * there) / all);
 };

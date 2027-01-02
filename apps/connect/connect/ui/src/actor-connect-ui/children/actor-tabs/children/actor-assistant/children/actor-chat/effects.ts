@@ -4,9 +4,10 @@ import { ShownCards } from '@kestack/connect-contracts/cards';
 import { Command } from '@kestack/kabuki';
 import type { SelfOf } from '@kestack/kabuki/types';
 import { reachOf } from '../../../../../../shared/index.ts';
-import { CardPage } from '../../../../../../../replica/index.ts';
+import { CardPage, FileToSend } from '../../../../../../../replica/index.ts';
 import { CardFrames } from '../../../../../../../services/card-frames/contract/index.ts';
 import { ConnectServer } from '../../../../../../../services/connect-server/contract/index.ts';
+import { foundAgain } from '../../../../shared/index.ts';
 import type { ChatShape } from './shape.ts';
 import { filesToAsk, liveCards, liveKey } from './shared/index.ts';
 
@@ -46,6 +47,23 @@ export const answerChat = Command.make('answerChat', {
         onSuccess: () => ({ _tag: 'Answered' }) as const,
         onFailure: ({ message }: Failed) =>
           ({ _tag: 'NotAnswered', request, why: message }) as const,
+      }),
+    ),
+});
+
+export const findFile = Command.make('findFile', {
+  args: Schema.Struct({
+    account: Schema.String,
+    computer: Schema.String,
+    before: FileToSend,
+    file: Schema.File,
+  }),
+  run: ({ before, file, ...at }) =>
+    foundAgain(at, before, file).pipe(
+      Effect.match({
+        onSuccess: () => ({ _tag: 'Changed' }) as const,
+        onFailure: ({ message }: Failed) =>
+          ({ _tag: 'NotChanged', why: message }) as const,
       }),
     ),
 });

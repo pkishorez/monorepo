@@ -77,10 +77,14 @@ export {
   Went,
   withAgents,
 } from './place.ts';
-export { fileLine, isPicture, sizeLine } from './file-look.ts';
+export { fileLine, isPicture } from './file-look.ts';
+export { alone, claim } from './alone.ts';
+export { foundAgain } from './found-again.ts';
 export { printOf } from './print.ts';
+export { isSent, sentMessages } from './sent.ts';
 export { onComputer, there } from './there.ts';
 export {
+  arrivedSeen,
   chatOrNotStarted,
   chatsNotStarted,
   filesToSendSeen,
@@ -108,6 +112,7 @@ export {
   usageRows,
   usedUpLine,
 } from './usage.ts';
+export type { Arrived } from './to-send.ts';
 export type { AddSeen, SavingSeen } from './changes.ts';
 export type { FavouriteShown } from './favourites.ts';
 export type { AppUpdate } from './update.ts';

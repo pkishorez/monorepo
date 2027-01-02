@@ -12,7 +12,6 @@ import { Markdown } from '@kestack/web-platform/ui/blocks/markdown';
 import { Saving, savingClass } from '@kestack/web-platform/ui/blocks/saving';
 import { CopyButton } from '@kestack/web-platform/ui/components/copy-button';
 import { cn } from '@kestack/web-platform/ui/foundations';
-import type { FileToSend } from '../../../../../../../../replica/index.ts';
 import type { ChatShape } from '../shape.ts';
 import {
   cardSeen,
@@ -43,7 +42,6 @@ function StoppedLine({ agent }: { readonly agent: string }) {
 export function ChatLine({
   line,
   self,
-  toSend,
   isHere,
   within,
   picked,
@@ -54,7 +52,6 @@ export function ChatLine({
     ViewPropsOf<typeof ChatShape>,
     'props' | 'model' | 'send'
   >;
-  readonly toSend: ReadonlyArray<FileToSend>;
   readonly isHere: boolean;
   readonly within: ReadonlyArray<string>;
   readonly picked: Readonly<Record<string, Picked>>;
@@ -67,11 +64,7 @@ export function ChatLine({
       return (
         <>
           {line.files.length > 0 && (
-            <Files
-              toSend={toSend}
-              files={line.files}
-              isSent={line.saving === 'saved'}
-            />
+            <Files files={line.files} isSent={line.saving === 'saved'} />
           )}
           <div
             className={cn(
@@ -102,7 +95,7 @@ export function ChatLine({
             )}
           </div>
           {line.saving === 'waiting' && line.changeId !== null && (
-            <Waiting self={self} toSend={toSend} promptId={line.changeId} />
+            <Waiting self={self} promptId={line.changeId} />
           )}
           {line.isUnread && (
             <p className="mt-1.5 pr-1 text-right text-caption text-pretty text-muted-foreground">

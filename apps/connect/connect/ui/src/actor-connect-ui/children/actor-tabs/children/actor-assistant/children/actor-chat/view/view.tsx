@@ -21,7 +21,11 @@ import {
   MenuTrigger,
 } from '@kestack/web-platform/ui/components/menu';
 import { awayLine, reachOf } from '../../../../../../../shared/index.ts';
-import { about } from '../../../../../shared/index.ts';
+import {
+  about,
+  arrivedSeen,
+  filesToSendSeen,
+} from '../../../../../shared/index.ts';
 import {
   AboveComposer,
   ComposerSlot,
@@ -64,7 +68,11 @@ export function Body(self: ViewPropsOf<typeof ChatShape>) {
   const problem = model.refused ?? props.refused ?? chat?.problem ?? null;
   return (
     <div {...root} className="contents">
-      <FilesShown files={model.files} send={send}>
+      <FilesShown
+        files={model.files}
+        send={send}
+        coming={{ toSend: filesToSendSeen(self), arrived: arrivedSeen(self) }}
+      >
         <Trail>
           <TrailScreen name={title}>
             <Page
