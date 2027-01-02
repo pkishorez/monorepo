@@ -4,11 +4,15 @@ import { Failed, makeAgent } from '@kestack/ai-toolkit/agent';
 import type { AgentService, StartInput } from '@kestack/ai-toolkit/agent';
 import { CLAUDE } from '@kestack/ai-toolkit/accounts';
 import type { Account } from '@kestack/ai-toolkit/accounts';
-import { makeClaude } from '@kestack/ai-toolkit/harness/claude/fake';
+import {
+  makeClaude,
+  recordings,
+} from '@kestack/ai-toolkit/harness/claude/fake';
 import type { Reply } from '@kestack/ai-toolkit/harness/claude/fake';
 import { makeOpenCode } from '@kestack/ai-toolkit/harness/opencode/fake';
 import { Fake } from '@kestack/kabuki/fake';
 import { answerWith } from './answer.ts';
+import { gardenAlbum } from './garden-album.ts';
 import type { State } from './state.ts';
 import { whyNoModel, whyNotReady } from './why-not.ts';
 
@@ -17,7 +21,13 @@ const agentThat = (
   provider: string,
 ): Effect.Effect<AgentService, never, Scope.Scope> =>
   provider === CLAUDE
-    ? Effect.flatMap(makeClaude({ reply }), makeAgent)
+    ? Effect.flatMap(
+        makeClaude({
+          reply,
+          recordings: [...recordings, ...gardenAlbum],
+        }),
+        makeAgent,
+      )
     : Effect.flatMap(makeOpenCode({ reply, defaults: 'none' }), makeAgent);
 
 export const openAgent = (

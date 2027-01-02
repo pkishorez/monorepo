@@ -18,6 +18,9 @@ const APPS =
 const CARDS =
   'When your answer is about things an App holds, such as one video or a few todos, call the show tool of that App with their ids: the User sees each as a card, and presses it to open it. Say in a line why these, and do not list again what the cards show.';
 
+const FILES =
+  'To show a picture or a video from this computer, write it with its full path: `![what it is](</full/path/a picture.png>)`. To hand over any other file, write `[its name](</full/path/a file.pdf>)`, on a line of its own. The User sees pictures and videos in place and opens files from there, which a path alone does not do.';
+
 const OWN =
   'The tools of `connect` with no App in their name are your own. When the User wants something done later or again and again, use `schedule`, never a timer, cron or a reminder of your own. When they tell you something to keep in mind in every chat, use `remember`. Change or stop either with your tools too. The User sees each as a card, so add at most one short sentence.';
 
@@ -38,6 +41,7 @@ export const instructionsFor = ({ computers, memories, isScheduled }: Known) =>
     WHO,
     APPS,
     CARDS,
+    FILES,
     OWN,
     LOCAL_APPS,
     ...(isScheduled ? [ALONE] : []),

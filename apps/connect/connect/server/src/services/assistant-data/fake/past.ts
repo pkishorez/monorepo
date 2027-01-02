@@ -14,6 +14,8 @@ const HOUR = 3_600_000;
 
 const MINUTE = 60_000;
 
+const A_MOMENT = 400;
+
 const WANTS = [
   'Plan a trip to',
   'Find a hotel in',
@@ -53,32 +55,33 @@ const turnsOf = (
   Array.from({ length: turns }, (_, turn): ReadonlyArray<Said> => {
     const run = `${chatId}/${turn}`;
     const at = saidAt - (turns - 1 - turn) * MINUTE;
-    const record = (data: Said['data']): Said => ({
+    const record = (data: Said['data'], index: number): Said => ({
       type: 'record',
       session: chatId,
       run,
-      at,
+      at: at + Math.min(index * A_MOMENT, MINUTE - A_MOMENT),
       harness: 'claude',
       version: null,
       data,
     });
-    return [
-      record({
+    const did: ReadonlyArray<Said['data']> = [
+      {
         type: 'prompted',
         prompt: turn === 0 ? title : `And step ${turn + 1}?`,
         images: [],
-      }),
-      ...work(turn).map(record),
-      record({
+      },
+      ...work(turn),
+      {
         type: 'text',
         block: run,
         channel: 'text',
         agent: null,
         offset: 0,
         text: `Step ${turn + 1} is done.\n\n- It took a moment\n- Nothing is left to do`,
-      }),
-      record({ type: 'ended', status: 'completed' }),
+      },
+      { type: 'ended', status: 'completed' },
     ];
+    return did.map(record);
   }).flat();
 
 export const writePast = (
