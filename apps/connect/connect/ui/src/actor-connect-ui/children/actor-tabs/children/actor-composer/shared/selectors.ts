@@ -127,11 +127,8 @@ export const notSent = ({ model, state }: Pick<Self, 'model' | 'state'>) => {
   return joined(model.text, said);
 };
 
-export const faceNow = ({
-  model,
-  state,
-  ...now
-}: Now & Pick<Self, 'state'>) => {
+export const faceNow = (now: Now & Pick<Self, 'state'>) => {
+  const { model, state } = now;
   switch (state._tag) {
     case 'Starting':
     case 'Talking':

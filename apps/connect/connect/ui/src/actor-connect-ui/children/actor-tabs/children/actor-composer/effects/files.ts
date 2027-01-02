@@ -117,6 +117,8 @@ export const waitToSend = Command.make('waitToSend', {
       const files = (yield* filesToSend(at)).filter(({ fileId }) =>
         fileIds.includes(fileId),
       );
+      const now = yield* Clock.currentTimeMillis;
+      const before = (yield* messagesToSend(at)).map((one) => one.at + 1);
       yield* MessagesToSend.effect.upsert(at, [
         {
           promptId,
@@ -128,7 +130,7 @@ export const waitToSend = Command.make('waitToSend', {
             mediaType,
             bytes,
           })),
-          at: yield* Clock.currentTimeMillis,
+          at: Math.max(now, ...before),
           start: isNew ? { agentId, settings, without } : null,
           isTakenBack: false,
         },

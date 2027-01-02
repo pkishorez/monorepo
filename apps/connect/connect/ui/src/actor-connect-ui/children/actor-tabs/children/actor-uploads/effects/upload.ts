@@ -9,7 +9,7 @@ import type { Self } from './one-file.ts';
 
 const IN_FLIGHT = 4;
 
-const TRY_AGAIN = Schedule.spaced('2 seconds');
+const TRY_AGAIN = Schedule.spaced('1 second');
 
 type Uploads = ConnectServer['Service']['uploads'];
 

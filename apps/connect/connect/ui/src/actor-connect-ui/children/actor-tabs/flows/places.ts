@@ -3,7 +3,7 @@ import { address, macbook } from '../../../../fakes/index.ts';
 import { Assistant } from '../children/actor-assistant/index.ts';
 import { Composer, faceNow } from '../children/actor-composer/index.ts';
 import type { Face } from '../children/actor-composer/index.ts';
-import { chatsSeen } from '../shared/index.ts';
+import { chatOrNotStarted } from '../shared/index.ts';
 import { Tabs } from '../index.ts';
 
 const { role } = Locator;
@@ -33,10 +33,11 @@ export const chats = Flow.place(
 );
 
 const openChat = (
-  self: Parameters<typeof chatsSeen>[0] & {
+  self: Parameters<typeof chatOrNotStarted>[0] & {
     readonly props: { readonly chatId: string | null };
   },
-) => chatsSeen(self).find(({ chatId }) => chatId === self.props.chatId);
+) =>
+  self.props.chatId === null ? null : chatOrNotStarted(self, self.props.chatId);
 
 export const inChat = (chat: Chat) =>
   Flow.place(

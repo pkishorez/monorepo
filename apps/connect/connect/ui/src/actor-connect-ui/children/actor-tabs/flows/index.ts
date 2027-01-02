@@ -33,6 +33,27 @@ import {
   whileSignedOut,
 } from './asks.ts';
 import { asksWithoutTodos, switchesTodosOff, switchesTodosOn } from './apps.ts';
+import {
+  adds,
+  cancels,
+  diskFillsMeanwhile,
+  diskIsFull,
+  findsItSent,
+  goesOnAndIsSent,
+  isSentWithRoom,
+  lineDropsMeanwhile,
+  losesAPart,
+  notes,
+  opensPicture,
+  removes as removesFile,
+  report,
+  saysBehind,
+  sendsAtOnce as sendsFileAtOnce,
+  sendsOnlyAPicture,
+  sendsWhileAway,
+  sendsWithFiles,
+  triesAgainWithRoom,
+} from './uploads.ts';
 import { opensFolded, showsAll, ticksMilk } from './cards.ts';
 import { asksToDelete, keeps, keptMilk } from './deletes.ts';
 import {
@@ -476,6 +497,73 @@ export const flows = Flow.group('Assistant', {
         noChats,
         asksToSchedule(noNews),
         doesNotSchedule,
+      ]),
+    }),
+  }),
+
+  files: Flow.group('Files in a message', {
+    sending: Flow.group('Sending files', {
+      'by-itself': Flow.make(
+        'Sends before the file is there, leaves, and finds it sent',
+        [
+          noChats,
+          sendsFileAtOnce(dinner, report),
+          saysBehind(sunday, dinner),
+          leaves(dinner),
+          asks(thanks),
+          leaves(thanks),
+          findsItSent(dinner, sunday),
+        ],
+      ),
+      removed: Flow.make('Removes a file while it uploads, and sends', [
+        noChats,
+        adds(report, notes),
+        removesFile(report),
+        sendsWithFiles(dinner, { sees: notes }),
+      ]),
+      cancelled: Flow.make(
+        'Cancels before it is sent, and sends it after all',
+        [
+          noChats,
+          sendsFileAtOnce(dinner, report),
+          cancels(dinner, report),
+          sendsWithFiles(dinner, { sees: report }),
+        ],
+      ),
+      picture: Flow.make('Sends only a picture, and opens it', [
+        noChats,
+        sendsOnlyAPicture,
+        opensPicture,
+      ]),
+    }),
+    trouble: Flow.group('When an upload stops', {
+      'line-drops': Flow.make('The line drops, and the upload goes on', [
+        noChats,
+        sendsFileAtOnce(dinner, report),
+        lineDropsMeanwhile(dinner),
+        goesOnAndIsSent(dinner),
+      ]),
+      'part-lost': Flow.make('A part is lost on the way, and is sent again', [
+        noChats,
+        sendsFileAtOnce(dinner, report),
+        losesAPart(dinner),
+      ]),
+      away: Flow.make('The Computer is away, and it starts once it is back', [
+        noChats,
+        sendsWhileAway(dinner, report),
+        goesOnAndIsSent(dinner),
+      ]),
+      'disk-full': Flow.make('The disk is full, until there is room', [
+        noChats,
+        diskIsFull(notes),
+        triesAgainWithRoom(notes),
+        sendsWithFiles(dinner, { sees: notes }),
+      ]),
+      'disk-fills': Flow.make('The disk fills after you sent it', [
+        noChats,
+        sendsFileAtOnce(dinner, report),
+        diskFillsMeanwhile(dinner, report),
+        isSentWithRoom(dinner),
       ]),
     }),
   }),
